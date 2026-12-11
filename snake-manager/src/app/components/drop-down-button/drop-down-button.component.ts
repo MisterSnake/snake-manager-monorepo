@@ -5,6 +5,7 @@ import { eSize } from 'src/app/enums/eSize';
 
 
 @Component({
+  standalone: false,
   selector: 'app-drop-down-button',
   templateUrl: './drop-down-button.component.html',
   styleUrls: ['./drop-down-button.component.css']

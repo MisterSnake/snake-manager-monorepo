@@ -1,6 +1,6 @@
 <nav class="navbar navbar-expand-md bg-dark navbar-dark sticky-top">
   <a class="navbar-brand" routerLink="/Home">Snake Manager</a>
-  <button class="navbar-toggler navbar-toggler-right" type="button" data-toggle="collapse" data-target="#navb" aria-expanded="true">
+  <button class="navbar-toggler navbar-toggler-right" type="button" data-bs-toggle="collapse" data-bs-target="#navb" aria-expanded="true">
     <span class="navbar-toggler-icon"></span>
   </button>
   <div id="navb" class="navbar-collapse collapse hide">
@@ -13,15 +13,15 @@
       </li>
     </ul>
 
-    <ul class="nav navbar-nav ml-auto">
+    <ul class="nav navbar-nav ms-auto">
       <!--<li class="nav-item">
         <a class="nav-link" href="#"><span class="fas fa-user"></span> Sign Up</a>
       </li>-->
       <li class="nav-item">   
-        <a class="nav-link" (click)="auth.logout()" *ngIf="auth.loggedIn"><span class="fas fa-sign-in-alt"></span> Log out</a>
+        <a class="nav-link" (click)="auth.logout()" *ngIf="auth.isAuthenticated$ | async"><span class="fas fa-sign-in-alt"></span> Log out</a>
       </li>
       <li class="nav-item">
-        <a class="nav-link" (click)="auth.login()" *ngIf="!auth.loggedIn"><span class="fas fa-sign-in-alt"></span> Log in</a>
+        <a class="nav-link" (click)="auth.login()" *ngIf="(auth.isAuthenticated$ | async) === false"><span class="fas fa-sign-in-alt"></span> Log in</a>
       </li>
     </ul>
   </div>

@@ -5,7 +5,7 @@
       Fruit List
   </div>
   <div class="card-body fruit-container">
-    <div class="form-group" >
+    <div class="mb-3" >
       <ul class="list-group">
         <app-fruit-list-element 
             *ngFor="let fruit of fruitList; let i = index" 
@@ -27,10 +27,8 @@
   <div class="modal-dialog modal-sm">
     <div class="modal-content">
       <div class="modal-header">
-        <h4 id="dialog-child-name" class="modal-title pull-left">Delete {{ selectedFruit?.getSnakeParams() | json }}</h4>
-        <button type="button" class="close pull-right" aria-label="Close" (click)="declineDeleteFruit()">
-          <span aria-hidden="true">&times;</span>
-        </button>
+        <h4 id="dialog-child-name" class="modal-title float-start">Delete {{ selectedFruit?.getSnakeParams() | json }}</h4>
+        <button type="button" class="btn-close float-end" aria-label="Close" (click)="declineDeleteFruit()"></button>
       </div>
       <div class="modal-body text-center">
         <p>Do you want to confirm?</p>

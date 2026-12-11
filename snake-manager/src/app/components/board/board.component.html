@@ -2,9 +2,9 @@
     <div class="card-header text-white bg-success">
         <div class="row"> 
             <div class="col-sm-3">
-                <div class="custom-control custom-switch">
-                    <input type="checkbox"  class="custom-control-input" id="defineBoardParametersCheckBox_{{key}}" formControlName="defineBoardParametersCheckBox" (change)=changeDefineBoard($event) >
-                    <label class="custom-control-label"   for="defineBoardParametersCheckBox_{{key}}">Board definition:</label>
+                <div class="form-check form-switch">
+                    <input type="checkbox"  class="form-check-input" id="defineBoardParametersCheckBox_{{key}}" formControlName="defineBoardParametersCheckBox" (change)=changeDefineBoard($event) >
+                    <label class="form-check-label"   for="defineBoardParametersCheckBox_{{key}}">Board definition:</label>
                 </div>
             </div>
             <div *ngIf=!defineBoardParameters class="col-sm-4">
@@ -57,27 +57,27 @@
         </div>
         <!--<div class="card">
             <div class="card-header">
-                <div class="custom-control custom-switch">
-                    <input type="checkbox"  class="custom-control-input" id="defineSnakeCheckBox_{{key}}" >
-                    <label class="custom-control-label"   for="defineSnakeCheckBox_{{key}}">Define Snake</label>
+                <div class="form-check form-switch">
+                    <input type="checkbox"  class="form-check-input" id="defineSnakeCheckBox_{{key}}" >
+                    <label class="form-check-label"   for="defineSnakeCheckBox_{{key}}">Define Snake</label>
                 </div>
             </div>
             <div class="card-body">
 
             </div>
             <div class="card-header">
-                <div class="custom-control custom-switch">
-                    <input type="checkbox"  class="custom-control-input" id="defineEnemiesCheckBox_{{key}}" >
-                    <label class="custom-control-label"   for="defineEnemiesCheckBox_{{key}}">Define enemies</label>
+                <div class="form-check form-switch">
+                    <input type="checkbox"  class="form-check-input" id="defineEnemiesCheckBox_{{key}}" >
+                    <label class="form-check-label"   for="defineEnemiesCheckBox_{{key}}">Define enemies</label>
                 </div>
             </div>
             <div class="card-body">
 
             </div>
             <div class="card-header">
-                <div class="custom-control custom-switch">
-                    <input type="checkbox"  class="custom-control-input" id="defineFruitsCheckBox_{{key}}" >
-                    <label class="custom-control-label"   for="defineFruitsCheckBox_{{key}}">Define fruits</label>
+                <div class="form-check form-switch">
+                    <input type="checkbox"  class="form-check-input" id="defineFruitsCheckBox_{{key}}" >
+                    <label class="form-check-label"   for="defineFruitsCheckBox_{{key}}">Define fruits</label>
                 </div>
             </div>
             <div class="card-body">

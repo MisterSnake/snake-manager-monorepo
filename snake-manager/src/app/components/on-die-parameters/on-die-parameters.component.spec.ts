@@ -1,4 +1,8 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { UntypedFormGroup } from '@angular/forms';
+import { of } from 'rxjs';
+import { MapParameters } from '../../models/mapParameters';
+import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { OnDieParametersComponent } from './on-die-parameters.component';
 
@@ -6,16 +10,23 @@ describe('OnDieParametersComponent', () => {
   let component: OnDieParametersComponent;
   let fixture: ComponentFixture<OnDieParametersComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
-      declarations: [ OnDieParametersComponent ]
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [ OnDieParametersComponent ],
+      imports: testImports,
+      providers: testProviders,
+      schemas: testSchemas
     })
     .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(OnDieParametersComponent);
     component = fixture.componentInstance;
+    component.key = 'test';
+    component.inputsOnDie = new UntypedFormGroup({});
+    component.events = of(false);
+    component.mapParameters = new MapParameters();
     fixture.detectChanges();
   });
 

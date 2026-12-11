@@ -1,11 +1,11 @@
-require('dotenv').config()
+require('dotenv').config({ quiet: true })
 const express = require('express')
 const router = express.Router()
 const Campaign = require('../models/campaign')
-const jwt = require("express-jwt");
+const { expressjwt: jwt } = require("express-jwt");
 const jwksRsa = require("jwks-rsa");
 const util = require('util')
-const jwtDecode = require('jwt-decode');
+const { jwtDecode } = require('jwt-decode');
 
 
 // Set up Auth0 configuration
@@ -16,7 +16,7 @@ const authConfig = {
 
 
 // Define middleware that validates incoming bearer tokens
-// using JWKS from YOUR_DOMAIN
+// using JWKS from YOUR_DOMAIN. The decoded token is exposed as req.auth.
 const checkJwt = jwt({
     secret: jwksRsa.expressJwtSecret({
       cache: true,
@@ -24,7 +24,7 @@ const checkJwt = jwt({
       jwksRequestsPerMinute: 5,
       jwksUri: `https://${authConfig.domain}/.well-known/jwks.json`
     }),
-  
+
     audience: authConfig.audience,
     issuer: `https://${authConfig.domain}/`,
     algorithms: ["RS256"]
@@ -34,10 +34,6 @@ const checkJwt = jwt({
 //Getting all
 router.get('/',async (req,res) => {
     try{
-       /* Campaign.updateMany({}, {"$set":{"userId": process.env.PUBLIC_USR}}, {"multi": true}, (err, writeResult) => {
-            console.log(util.inspect(writeResult, false, null, true))
-        });*/
-
         let query = {}
         if(req.query.own === 'true' &&  req.header('Authorization')){
             let authHeader = req.header('Authorization').replace('Bearer ','');
@@ -59,24 +55,22 @@ router.get('/',async (req,res) => {
 
 //Getting one
 router.get('/:id', getCampaign, (req,res) => {
-    
+
     res.json(res.campaign)
 });
 
 
 //Creating one
 router.post('/',checkJwt, async (req,res) => {
-   const campaign = new Campaign(
+    const body = req.body ?? {}
+    const campaign = new Campaign(
         {
-            name: req.body.name,
-            userId: req.user.sub
+            name: body.name,
+            userId: req.auth.sub
         })
     console.log(util.inspect(campaign, false, null, true))
     try {
-        const newCampaign = await campaign.save({}/*,(err,resp) => {
-            console.log(err)
-            console.log(resp)
-        }*/)//be careful, if you reactivate this code, then you cannot awat the response.
+        const newCampaign = await campaign.save()
         console.log('GETTING created campaign')
         console.log(util.inspect(newCampaign, false, null, true))
         res.status(201).json(newCampaign);
@@ -86,19 +80,19 @@ router.post('/',checkJwt, async (req,res) => {
         res.status(400).json({message: err.message})
     }
 
-   
+
 });
 
 //deleting one
 router.delete('/:id',checkJwt, getCampaign, async (req, res) => {
-    if(res.campaign.userId !== req.user.sub){
+    if(res.campaign.userId !== req.auth.sub){
         res.status(403).json({message: 'Forbiden'})
         console.log(util.inspect(res.campaign, false, null, true))
-        console.log(util.inspect(req.user, false, null, true))
+        console.log(util.inspect(req.auth, false, null, true))
         return;
     }
     try{
-        await res.campaign.remove()
+        await res.campaign.deleteOne()
         res.json({success: true})
     }catch(err){
         res.status(500).json({message: err.message})
@@ -107,23 +101,25 @@ router.delete('/:id',checkJwt, getCampaign, async (req, res) => {
 
 //update one
 router.patch('/:id', checkJwt,getCampaign,async (req, res) => {
-    if(res.campaign.userId !== req.user.sub){
+    if(res.campaign.userId !== req.auth.sub){
         res.status(403).json({message: 'Forbiden'})
         console.log(util.inspect(res.campaign, false, null, true))
-        console.log(util.inspect(req.user, false, null, true))
+        console.log(util.inspect(req.auth, false, null, true))
         return;
     }
-    if(req.body.name != null){
-        res.campaign.name = req.body.name
+    // Express 5 leaves req.body undefined when no body was parsed
+    const body = req.body ?? {}
+    if(body.name != null){
+        res.campaign.name = body.name
     }
-    if(req.body.configuration != null){
-        res.campaign.configuration = req.body.configuration
+    if(body.configuration != null){
+        res.campaign.configuration = body.configuration
     }
-    if(req.body.description  != null){
-        res.campaign.description = req.body.description
+    if(body.description  != null){
+        res.campaign.description = body.description
     }
-    if(req.body.ready  != null){
-        res.campaign.ready = req.body.ready
+    if(body.ready  != null){
+        res.campaign.ready = body.ready
     }
     try{
 
@@ -135,11 +131,9 @@ router.patch('/:id', checkJwt,getCampaign,async (req, res) => {
 })
 
 async function  getCampaign(req, res,next){
-    //console.log(util.inspect(req.headers, false, null, true /* enable colors */))
-    //console.log(util.inspect(req.body, false, null, true /* enable colors */))
-    let campaign; 
+    let campaign;
     try{
-        campaign = await Campaign.findById(req.params.id)  
+        campaign = await Campaign.findById(req.params.id)
         if(campaign == null){
             return res.status(404).json({message:'cannot find campaign'})
         }
@@ -147,9 +141,6 @@ async function  getCampaign(req, res,next){
         return res.status(500).json({message: err.message})
     }
     res.campaign = campaign
-    if(req.user){
-        res.user = req.user;
-    }
     next()
 }
 

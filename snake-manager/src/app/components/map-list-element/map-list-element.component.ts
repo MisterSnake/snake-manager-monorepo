@@ -3,6 +3,7 @@ import { GlobalMap } from 'src/app/models/globalMap';
 import { DndDropEvent } from 'ngx-drag-drop';
 
 @Component({
+  standalone: false,
   selector: 'app-map-list-element',
   templateUrl: './map-list-element.component.html',
   styleUrls: ['./map-list-element.component.css']

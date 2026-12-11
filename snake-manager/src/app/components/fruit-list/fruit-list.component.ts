@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { UntypedFormGroup } from '@angular/forms';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { FruitData } from 'src/app/models/FruitData';
@@ -8,6 +8,7 @@ import { clearArray } from 'src/app/utils';
 
 
 @Component({
+  standalone: false,
   selector: 'app-fruit-list',
   templateUrl: './fruit-list.component.html',
   styleUrls: ['./fruit-list.component.css']
@@ -20,14 +21,14 @@ export class FruitListComponent implements OnInit {
   @Output()  eventUpdate: EventEmitter<FruitData> = new EventEmitter();
   @Output() eventSelect: EventEmitter<FruitData> = new EventEmitter();
    @Input() fruitList: FruitData[];
-   @Input() inputGroup: FormGroup
+   @Input() inputGroup: UntypedFormGroup
 
   selectedFruit: FruitData = null;
   isSorting: boolean = false;
   isDeleting: boolean = false;
  
 
-  @ViewChild('childModalFruit', { static: false }) childModal: ModalDirective;
+  @ViewChild('childModalFruit') childModal: ModalDirective;
 
   constructor(private fruitService: FruitService) {
    }

@@ -2,9 +2,9 @@
     <div class="card-header">
         <div class="row">
             <div class="col-sm-3">
-                <div class="custom-control custom-switch">
-                    <input type="checkbox" [(ngModel)]=defineEnemyQuantities  class="custom-control-input" id="defineEnemyQuantitiesCheckbox_{{key}}"  >
-                    <label class="custom-control-label"   for="defineEnemyQuantitiesCheckbox_{{key}}">Define Enemy Quantities:</label>
+                <div class="form-check form-switch">
+                    <input type="checkbox" [(ngModel)]=defineEnemyQuantities  class="form-check-input" id="defineEnemyQuantitiesCheckbox_{{key}}"  >
+                    <label class="form-check-label"   for="defineEnemyQuantitiesCheckbox_{{key}}">Define Enemy Quantities:</label>
                 </div>
             </div>
             <div *ngIf=!defineEnemyQuantities  class="col-sm-4">

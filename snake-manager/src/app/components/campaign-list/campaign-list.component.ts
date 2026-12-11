@@ -8,6 +8,7 @@ import { ModalDirective } from 'ngx-bootstrap/modal';
 
 
 @Component({
+  standalone: false,
   selector: 'app-campaign-list',
   templateUrl: './campaign-list.component.html',
   styleUrls: ['./campaign-list.component.css']
@@ -15,7 +16,7 @@ import { ModalDirective } from 'ngx-bootstrap/modal';
 export class CampaignListComponent implements OnInit, AfterViewChecked  {
 
   @ViewChild('scrollMe') private myScrollContainer: ElementRef;
-  @ViewChild('childModal', { static: false }) childModal: ModalDirective;
+  @ViewChild('childModal') childModal: ModalDirective;
   campaigns: Campaign[] = [];
   maximumId: number;
   editList : boolean = true;

@@ -3,6 +3,7 @@ import { FruitData } from 'src/app/models/FruitData';
 
 
 @Component({
+  standalone: false,
   selector: 'app-fruit-list-element',
   templateUrl: './fruit-list-element.component.html',
   styleUrls: ['./fruit-list-element.component.css']

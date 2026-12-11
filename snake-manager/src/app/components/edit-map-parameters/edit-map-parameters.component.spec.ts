@@ -1,4 +1,6 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { MapParameters } from '../../models/mapParameters';
+import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { EditMapParametersComponent } from './edit-map-parameters.component';
 
@@ -6,16 +8,21 @@ describe('EditMapParametersComponent', () => {
   let component: EditMapParametersComponent;
   let fixture: ComponentFixture<EditMapParametersComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
-      declarations: [ EditMapParametersComponent ]
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [ EditMapParametersComponent ],
+      imports: testImports,
+      providers: testProviders,
+      schemas: testSchemas
     })
     .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(EditMapParametersComponent);
     component = fixture.componentInstance;
+    component.key = 'test';
+    component.mapParameters = new MapParameters();
     fixture.detectChanges();
   });
 

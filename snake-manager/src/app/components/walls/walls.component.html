@@ -54,7 +54,7 @@
                                     Second: Now select a valid cell for place a segment of the body of the snake 
                                     </div>
                                     <div class="col-sm-1">
-                                        <button class="float-left btn btn-danger btn-xs" (click)=removeSnake()><i class="fas fa-trash"></i></button>
+                                        <button class="float-start btn btn-danger btn-xs" (click)=removeSnake()><i class="fas fa-trash"></i></button>
                                     </div>
                                 </ng-template>
                                 <ng-template [ngSwitchCase]="stageSnakePositioning.body">
@@ -62,7 +62,7 @@
                                     Done! If you want, you can add another segment of the body of the snake 
                                     </div>
                                     <div class="col-sm-1">
-                                        <button class="float-left btn btn-danger btn-xs" (click)=removeSnake()><i class="fas fa-trash"></i></button>
+                                        <button class="float-start btn btn-danger btn-xs" (click)=removeSnake()><i class="fas fa-trash"></i></button>
                                     </div>
                                 </ng-template>
                             </ng-container>
@@ -123,7 +123,7 @@
                             </div>
                         </div>
                         <div class="col-sm-1" *ngIf="currentStageEnemyPositioning === stageEnemyPositioning.selected">
-                            <button class="float-left btn btn-danger btn-xs" (click)=removeSelectedEnemy()><i class="fas fa-trash"></i></button>
+                            <button class="float-start btn btn-danger btn-xs" (click)=removeSelectedEnemy()><i class="fas fa-trash"></i></button>
                         </div>
                     </ng-template>
                 

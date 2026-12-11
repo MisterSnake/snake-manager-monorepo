@@ -6,7 +6,7 @@
       </div>
       <div class="card-body">
 
-<div class="form-group" >
+<div class="mb-3" >
         <ul class="list-group">
             <app-map-list-element 
                 *ngFor="let mapParameters of maps; let i = index" 
@@ -60,10 +60,8 @@
     <div class="modal-dialog modal-sm">
       <div class="modal-content">
         <div class="modal-header">
-          <h4 id="dialog-child-name" class="modal-title pull-left">Delete {{ selectedMapName }}</h4>
-          <button type="button" class="close pull-right" aria-label="Close" (click)="declineDeleteMap()">
-            <span aria-hidden="true">&times;</span>
-          </button>
+          <h4 id="dialog-child-name" class="modal-title float-start">Delete {{ selectedMapName }}</h4>
+          <button type="button" class="btn-close float-end" aria-label="Close" (click)="declineDeleteMap()"></button>
         </div>
         <div class="modal-body text-center">
           <p>Do you want to confirm?</p>

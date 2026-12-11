@@ -1,4 +1,4 @@
-<div class="form-group" [hidden] = !editList>
+<div class="mb-3" [hidden] = !editList>
   <div class="card">
     <div class="card-header">
         <h2>Adventures List</h2>
@@ -47,10 +47,8 @@
   <div class="modal-dialog modal-sm">
     <div class="modal-content">
       <div class="modal-header">
-        <h4 id="dialog-child-name" class="modal-title pull-left">Delete {{ selectedCampaignName }}</h4>
-        <button type="button" class="close pull-right" aria-label="Close" (click)="hideChildModal()">
-          <span aria-hidden="true">&times;</span>
-        </button>
+        <h4 id="dialog-child-name" class="modal-title float-start">Delete {{ selectedCampaignName }}</h4>
+        <button type="button" class="btn-close float-end" aria-label="Close" (click)="hideChildModal()"></button>
       </div>
       <div class="modal-body text-center">
         <p>Do you want to confirm?</p>

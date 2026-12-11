@@ -1,6 +1,6 @@
 import { Component, OnInit, Input, OnDestroy } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
-import { FormBuilder, FormGroup } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { Quantity } from 'src/app/models/quantity';
@@ -11,6 +11,7 @@ import { SubSink } from 'subsink';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 
 @Component({
+  standalone: false,
   selector: 'app-enemy-quantities',
   templateUrl: './enemy-quantities.component.html',
   styleUrls: ['./enemy-quantities.component.css']
@@ -19,7 +20,7 @@ export class EnemyQuantitiesComponent implements OnInit, OnDestroy {
 
 
    @Input() key: string;
-   @Input() enemyQuantitiesInput: FormGroup;
+   @Input() enemyQuantitiesInput: UntypedFormGroup;
    @Input() mapParameters: MapParameters;
    _enemyQuantities: EnemyDefinitions = null;
    @Input() set enemyQuantities(value: EnemyDefinitions){
@@ -76,8 +77,8 @@ export class EnemyQuantitiesComponent implements OnInit, OnDestroy {
     this._enemyErraticRange = value;
   }
 
-  private _enemyNormalRangeFormGroup : FormGroup = null;
-   get enemyNormalRangeGroup(): FormGroup{
+  private _enemyNormalRangeFormGroup : UntypedFormGroup = null;
+   get enemyNormalRangeGroup(): UntypedFormGroup{
      if(this._enemyNormalRangeFormGroup === null){
       this._enemyNormalRangeFormGroup = this._formBulder.group({});
       this.enemyQuantitiesInput.addControl('normalGroup',this._enemyNormalRangeFormGroup);
@@ -85,8 +86,8 @@ export class EnemyQuantitiesComponent implements OnInit, OnDestroy {
      return this._enemyNormalRangeFormGroup;
    }
 
-   private _enemyErraticRangeFormGroup : FormGroup = null;
-   get enemyErraticRangeGroup(): FormGroup{
+   private _enemyErraticRangeFormGroup : UntypedFormGroup = null;
+   get enemyErraticRangeGroup(): UntypedFormGroup{
      if(this._enemyErraticRangeFormGroup === null){
       this._enemyErraticRangeFormGroup = this._formBulder.group({});
       this.enemyQuantitiesInput.addControl('erraticGroup',this._enemyErraticRangeFormGroup);
@@ -105,7 +106,7 @@ export class EnemyQuantitiesComponent implements OnInit, OnDestroy {
      return this.syncQuantities ? eSelectButton.BoardSync: eSelectButton.Free;
    }
 
-  constructor(private _formBulder: FormBuilder, private _EventBus: EventBusService) {
+  constructor(private _formBulder: UntypedFormBuilder, private _EventBus: EventBusService) {
     this.normalEnemySusink.sink = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x)=> {this.normalEnemyListQuantity = x; console.log(`normal:${x}`)});
     this.erraticEnemySusink.sink= this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x)=> {this.erraticEnemyListQuantity = x; console.log(`erratic:${x}`)});
    }

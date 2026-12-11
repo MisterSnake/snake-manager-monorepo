@@ -1,12 +1,13 @@
 import { Component, OnInit, Input, OnDestroy } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { Quantity } from 'src/app/models/quantity';
-import {  FormBuilder, FormGroup } from '@angular/forms';
+import {  UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
 import { Observable, Subscription } from 'rxjs';
 
 
 @Component({
+  standalone: false,
   selector: 'app-range-details',
   templateUrl: './range-details.component.html',
   styleUrls: ['./range-details.component.css']
@@ -16,7 +17,7 @@ export class RangeDetailsComponent implements OnInit, OnDestroy {
  
 
   @Input() events: Observable<boolean>;
-  @Input() conditionalInput: FormGroup;
+  @Input() conditionalInput: UntypedFormGroup;
   @Input() defaultSelection: eSelectButton = null;
   private _buttonOptionList : eSelectButton[];
   @Input() set buttonOptionList(value: eSelectButton[]){
@@ -88,7 +89,7 @@ export class RangeDetailsComponent implements OnInit, OnDestroy {
   }
   selectedOption : eSelectButton;
 
-  constructor(private _formBuilder: FormBuilder) { }
+  constructor(private _formBuilder: UntypedFormBuilder) { }
 
 
   ngOnInit(): void {

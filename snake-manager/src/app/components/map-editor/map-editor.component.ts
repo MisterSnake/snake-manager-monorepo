@@ -4,6 +4,7 @@ import { GlobalCampaign } from 'src/app/models/globalCampaign';
 import { MapParameters } from 'src/app/models/mapParameters';
 
 @Component({
+  standalone: false,
   selector: 'app-map-editor',
   templateUrl: './map-editor.component.html',
   styleUrls: ['./map-editor.component.css']
