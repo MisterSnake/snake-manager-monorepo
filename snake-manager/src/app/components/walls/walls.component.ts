@@ -3,7 +3,7 @@ import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { WallParameters } from 'src/app/models/wallsParameters';
 import { Coordinates } from 'src/app/models/coordinates';
 import { Observable, Subscription } from 'rxjs';
-import { FormGroup } from '@angular/forms';
+import { UntypedFormGroup } from '@angular/forms';
 import { Dimensions } from 'src/app/models/dimesions';
 import { eDirection } from 'src/app/enums/eDirection';
 import { EnemyData } from 'src/app/models/EnemyData';
@@ -21,6 +21,7 @@ import { FruitService } from 'src/app/services/fruit.service';
 
 
 @Component({
+  standalone: false,
   selector: 'app-walls',
   templateUrl: './walls.component.html',
   styleUrls: ['./walls.component.css']
@@ -42,7 +43,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   }
 
    
-  @Input() inputGroup: FormGroup
+  @Input() inputGroup: UntypedFormGroup
 
   enumSelectButton = eSelectButton
   enumSize = eSize

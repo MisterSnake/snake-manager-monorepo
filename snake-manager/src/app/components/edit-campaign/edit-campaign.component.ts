@@ -13,6 +13,7 @@ import { mergeMap } from 'rxjs/operators';
 
 
 @Component({
+  standalone: false,
   selector: 'app-edit-campaign',
   templateUrl: './edit-campaign.component.html',
   styleUrls: ['./edit-campaign.component.css']

@@ -1,13 +1,13 @@
 <div class="dropdown "
     [ngClass]="{
-        'dropright' : useLateralDropDown
+        'dropend' : useLateralDropDown
     }"
 >
-    <button class="btn btn-block dropdown-toggle  {{selectedButtonStyle}} {{buttonWidthStyle}} "
+    <button class="btn w-100 dropdown-toggle  {{selectedButtonStyle}} {{buttonWidthStyle}} "
     [ngClass]="{
         'btn-sm': useSmallButton
     }"
-    type="button" id="{{key}}_dropDownButton'" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+    type="button" id="{{key}}_dropDownButton'" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
       {{selectedButtontext}}
     </button>
     <div class="dropdown-menu" [attr.aria-labelledby]="key+'_dropDownButton'">

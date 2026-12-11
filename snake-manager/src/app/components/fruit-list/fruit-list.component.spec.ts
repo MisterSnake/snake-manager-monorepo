@@ -1,4 +1,5 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FruitListComponent } from './fruit-list.component';
 
@@ -6,12 +7,15 @@ describe('FruitListComponent', () => {
   let component: FruitListComponent;
   let fixture: ComponentFixture<FruitListComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
-      declarations: [ FruitListComponent ]
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [ FruitListComponent ],
+      imports: testImports,
+      providers: testProviders,
+      schemas: testSchemas
     })
     .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FruitListComponent);

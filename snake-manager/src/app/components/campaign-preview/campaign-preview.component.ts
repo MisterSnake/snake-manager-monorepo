@@ -4,6 +4,7 @@ import { CampaignService } from 'src/app/services/campaign.service';
 
 
 @Component({
+  standalone: false,
   selector: 'app-campaign-preview',
   templateUrl: './campaign-preview.component.html',
   styleUrls: ['./campaign-preview.component.css']

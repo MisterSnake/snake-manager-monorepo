@@ -4,11 +4,11 @@
   
     <form [formGroup]="mapParameterForm" > 
      <div class="card card-body bg-light snake-panel">
-        <div class="form-group row">
+        <div class="mb-3 row">
             <div class="col-sm-3" >
-                <div class="custom-control custom-switch">
-                    <input type="checkbox" (change)="activateSpeed()" class="custom-control-input" id="defineSpeedCheckbox_{{key}}" formControlName="defineSpeedCheckbox" >
-                    <label class="custom-control-label"   for="defineSpeedCheckbox_{{key}}">Global Speed:</label>
+                <div class="form-check form-switch">
+                    <input type="checkbox" (change)="activateSpeed()" class="form-check-input" id="defineSpeedCheckbox_{{key}}" formControlName="defineSpeedCheckbox" >
+                    <label class="form-check-label"   for="defineSpeedCheckbox_{{key}}">Global Speed:</label>
                 </div>
             </div>
             <ng-template [ngIf]=defineSpeed [ngIfElse]=use_default_speed>
@@ -17,7 +17,7 @@
                 </div>
                 <div class="col-sm-4" formArrayName="conditionalSpeedInput">
                     <ng-container *ngFor="let inputSpeed of conditionalSpeedInput.controls; let i = index">
-                        <input type="range"  class="custom-range" [formControlName]="i"  min="{{speedValidations.min}}" max="{{speedValidations.max}}">
+                        <input type="range"  class="form-range" [formControlName]="i"  min="{{speedValidations.min}}" max="{{speedValidations.max}}">
                     </ng-container>
                 </div>
            </ng-template>
@@ -33,9 +33,9 @@
             <div class="card-header">
                 <div class="row">
                     <div class="col-sm-3">
-                        <div class="custom-control custom-switch">
-                            <input type="checkbox"  class="custom-control-input" id="defineFruitRequiredCheckbox_{{key}}" formControlName="defineFruitRequiredCheckbox" >
-                            <label class="custom-control-label"   for="defineFruitRequiredCheckbox_{{key}}">Fruit Required:</label>
+                        <div class="form-check form-switch">
+                            <input type="checkbox"  class="form-check-input" id="defineFruitRequiredCheckbox_{{key}}" formControlName="defineFruitRequiredCheckbox" >
+                            <label class="form-check-label"   for="defineFruitRequiredCheckbox_{{key}}">Fruit Required:</label>
                         </div>
                     </div>
                     <div *ngIf=!defineFruitRequired class="col-sm-4">
@@ -61,9 +61,9 @@
             <div class="card-header">
                 <div class="row"> 
                     <div class="col-sm-3">
-                        <div class="custom-control custom-switch">
-                            <input type="checkbox"  class="custom-control-input" id="defineSimultaneusFruitCheckbox_{{key}}" formControlName="defineSimultaneusFruitCheckbox" >
-                            <label class="custom-control-label"   for="defineSimultaneusFruitCheckbox_{{key}}">Simultaneus Fruit:</label>
+                        <div class="form-check form-switch">
+                            <input type="checkbox"  class="form-check-input" id="defineSimultaneusFruitCheckbox_{{key}}" formControlName="defineSimultaneusFruitCheckbox" >
+                            <label class="form-check-label"   for="defineSimultaneusFruitCheckbox_{{key}}">Simultaneus Fruit:</label>
                         </div>
                     </div>
                     <div *ngIf=!defineSimultaneusFruit class="col-sm-4">

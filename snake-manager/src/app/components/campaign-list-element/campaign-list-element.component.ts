@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Campaign } from 'src/app/models/campaign';
 
 @Component({
+  standalone: false,
   selector: 'app-campaign-list-element',
   templateUrl: './campaign-list-element.component.html',
   styleUrls: ['./campaign-list-element.component.css']

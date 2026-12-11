@@ -1,4 +1,5 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NumberEditorComponent } from './number-editor.component';
 
@@ -6,12 +7,15 @@ describe('NumberEditorComponent', () => {
   let component: NumberEditorComponent;
   let fixture: ComponentFixture<NumberEditorComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
-      declarations: [ NumberEditorComponent ]
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [ NumberEditorComponent ],
+      imports: testImports,
+      providers: testProviders,
+      schemas: testSchemas
     })
     .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(NumberEditorComponent);

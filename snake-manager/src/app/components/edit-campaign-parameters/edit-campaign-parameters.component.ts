@@ -7,6 +7,7 @@ import { eEmitEvent } from './../../enums/eEmitEvent';
 import { EmitEvent } from './../../models/EmitEvent';
 
 @Component({
+  standalone: false,
   selector: 'app-edit-campaign-parameters',
   templateUrl: './edit-campaign-parameters.component.html',
   styleUrls: ['./edit-campaign-parameters.component.css']

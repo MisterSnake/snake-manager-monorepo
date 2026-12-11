@@ -7,6 +7,7 @@ import { CampaignService } from 'src/app/services/campaign.service';
 import { Subscription, Observable } from 'rxjs';
 
 @Component({
+  standalone: false,
   selector: 'app-json-viewer',
   templateUrl: './json-viewer.component.html',
   styleUrls: ['./json-viewer.component.css']

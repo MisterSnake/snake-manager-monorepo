@@ -1,11 +1,12 @@
 import { Component, OnInit, Input, OnDestroy } from '@angular/core';
 import { OnDieParameters } from 'src/app/models/onDieParameters';
 import { MapParameters } from 'src/app/models/mapParameters';
-import { FormGroup, FormBuilder, AbstractControl } from '@angular/forms';
+import { UntypedFormGroup, UntypedFormBuilder, AbstractControl } from '@angular/forms';
 import { Observable, Subscription } from 'rxjs';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 
 @Component({
+  standalone: false,
   selector: 'app-on-die-parameters',
   templateUrl: './on-die-parameters.component.html',
   styleUrls: ['./on-die-parameters.component.css']
@@ -13,7 +14,7 @@ import { eSelectButton } from 'src/app/enums/eSelectButon';
 export class OnDieParametersComponent implements OnInit, OnDestroy {
 
   @Input() key: string;
-  @Input() inputsOnDie: FormGroup;
+  @Input() inputsOnDie: UntypedFormGroup;
   _mapParameters : MapParameters;
   @Input() set mapParameters(value: MapParameters){
     this._mapParameters = value;
@@ -80,7 +81,7 @@ export class OnDieParametersComponent implements OnInit, OnDestroy {
      this.defineResetRequiredItemQuantitiesCheckbox.setValue(value);
   }
 
-  constructor(private _formBuilder: FormBuilder) { }
+  constructor(private _formBuilder: UntypedFormBuilder) { }
   ngOnDestroy(): void {
     this._eventsSubscription.unsubscribe();
   }

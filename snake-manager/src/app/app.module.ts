@@ -1,5 +1,5 @@
 import { BrowserModule } from '@angular/platform-browser';
-import { NgModule } from '@angular/core';
+import { NgModule, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { CampaignListComponent } from './components/campaign-list/campaign-list.component';
@@ -27,7 +27,7 @@ import { ValidatorsService } from './services/validators-service';
 import { DropDownButtonComponent } from './components/drop-down-button/drop-down-button.component';
 import { EnemyQuantitiesComponent } from './components/enemy-quantities/enemy-quantities.component';
 import { RangeDetailsComponent } from './components/range-details/range-details.component';
-import { HttpClientModule } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { OnDieParametersComponent } from './components/on-die-parameters/on-die-parameters.component';
 import { BoardComponent } from './components/board/board.component';
 import { WallsComponent } from './components/walls/walls.component';
@@ -37,7 +37,8 @@ import { ToastrModule } from 'ngx-toastr';
 import { MatrixPrinter } from './pipes/matrix-printer.pipe';
 import { HomeComponent } from './components/home/home.component';
 import { HTTP_INTERCEPTORS } from '@angular/common/http';
-import { InterceptorService } from './services/interceptor.service';
+import { AuthModule, AuthHttpInterceptor } from '@auth0/auth0-angular';
+import { environment } from '../environments/environment';
 import { DndModule } from 'ngx-drag-drop';
 import { FruitListComponent } from './components/fruit-list/fruit-list.component';
 import { FruitService } from './services/fruit.service';
@@ -79,23 +80,37 @@ import { FruitListDetailComponent } from './components/fruit-list-detail/fruit-l
     AppRoutingModule,
     FormsModule,
     BrowserAnimationsModule,
-    AccordionModule.forRoot(),
-    BsDropdownModule.forRoot(),
-    ModalModule.forRoot(),
+    AccordionModule,
+    BsDropdownModule,
+    ModalModule,
     ReactiveFormsModule,
-    HttpClientModule,
     CommonModule,
     ToastrModule.forRoot(),
-    DndModule
+    DndModule,
+    AuthModule.forRoot({
+      domain: environment.oauth_domain,
+      clientId: environment.oauth_client_id,
+      authorizationParams: {
+        redirect_uri: window.location.origin,
+        audience: environment.oauth_audience
+      },
+      httpInterceptor: {
+        // Attach the token to API calls when logged in; anonymous calls still go through
+        allowedList: [{ uri: environment.baseUrl + '/*', allowAnonymous: true }]
+      }
+    })
 
   ],
   providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideZoneChangeDetection({ eventCoalescing: true }),
+    provideHttpClient(withInterceptorsFromDi()),
     CampaignService,
     ValidatorsService,
     OptionButtonService,
     {
       provide: HTTP_INTERCEPTORS,
-      useClass: InterceptorService,
+      useClass: AuthHttpInterceptor,
       multi: true
     },
     FruitService

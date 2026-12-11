@@ -1,18 +1,18 @@
-import { TestBed, async } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { testImports, testProviders, testSchemas } from '../testing/test-setup';
+import { TestBed } from '@angular/core/testing';
 import { AppComponent } from './app.component';
 
 describe('AppComponent', () => {
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
-      imports: [
-        RouterTestingModule
-      ],
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [
         AppComponent
       ],
+      imports: testImports,
+      providers: testProviders,
+      schemas: testSchemas,
     }).compileComponents();
-  }));
+  });
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(AppComponent);
@@ -26,10 +26,11 @@ describe('AppComponent', () => {
     expect(app.title).toEqual('snake-manager');
   });
 
-  it('should render title', () => {
+  it('should render the nav bar and router outlet', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    const compiled = fixture.nativeElement;
-    expect(compiled.querySelector('.content span').textContent).toContain('snake-manager app is running!');
+    const compiled: HTMLElement = fixture.nativeElement;
+    expect(compiled.querySelector('app-nav-bar')).toBeTruthy();
+    expect(compiled.querySelector('router-outlet')).toBeTruthy();
   });
 });

@@ -2,7 +2,6 @@ import { CampaignGlobalParameters } from './campaignGlobalParameters'
 import { Campaign } from './campaign'
 import { GlobalMap } from './globalMap';
 import {ISnakeParams} from './../interfaces/snakeParams'
-import { isArray } from 'util';
 
 
 export class GlobalCampaign implements ISnakeParams{ 
@@ -30,7 +29,7 @@ export class GlobalCampaign implements ISnakeParams{
                 this.mobileGlobalConfiguration.chargeConfiguration(configurationObject.general_configurations.mobile);
             }
         }
-        if( isArray(configurationObject.custom_maps)){
+        if( Array.isArray(configurationObject.custom_maps)){
             this.mapList = [];
             let i = 1;
             for(let mapConf of configurationObject.custom_maps){

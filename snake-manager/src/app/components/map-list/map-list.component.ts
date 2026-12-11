@@ -1,12 +1,13 @@
 import { Component, OnInit, Input, Output, EventEmitter, ViewChild } from '@angular/core';
 import { GlobalCampaign } from '../../models/globalCampaign';
 import { GlobalMap } from 'src/app/models/globalMap';
-import { ModalDirective } from 'ngx-bootstrap/modal/public_api';
+import { ModalDirective } from 'ngx-bootstrap/modal';
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 
 @Component({
+  standalone: false,
   selector: 'app-map-list',
   templateUrl: './map-list.component.html',
   styleUrls: ['./map-list.component.css']
@@ -52,7 +53,7 @@ export class MapListComponent implements OnInit {
     return this.selectedMap !== null ? this.selectedMap.mapName : '';
   }
 
-  @ViewChild('childModalMap', { static: false }) childModal: ModalDirective;
+  @ViewChild('childModalMap') childModal: ModalDirective;
 
   constructor( private _eventBus : EventBusService) { }
 

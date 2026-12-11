@@ -1,5 +1,5 @@
 import { Component, OnInit, Input, OnDestroy, Output, EventEmitter } from '@angular/core';
-import { FormGroup, FormBuilder, FormControl } from '@angular/forms';
+import { UntypedFormGroup, UntypedFormBuilder, UntypedFormControl } from '@angular/forms';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
@@ -9,6 +9,7 @@ import { Dimensions } from 'src/app/models/dimesions';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 
 @Component({
+  standalone: false,
   selector: 'app-board',
   templateUrl: './board.component.html',
   styleUrls: ['./board.component.css']
@@ -16,7 +17,7 @@ import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 export class BoardComponent implements OnInit, OnDestroy {
 
   @Input() key: string;
-  @Input() inputGroup: FormGroup;
+  @Input() inputGroup: UntypedFormGroup;
   _parameters : MapParameters = null
   @Input() set parameters(value: MapParameters){
     this._parameters = value;
@@ -47,7 +48,7 @@ export class BoardComponent implements OnInit, OnDestroy {
   }
 
   _defineBoardParametersCheckBox = null;
-  get defineBoardParametersCheckBox(): FormControl{ 
+  get defineBoardParametersCheckBox(): UntypedFormControl{ 
     if(this._defineBoardParametersCheckBox === null){
       this._defineBoardParametersCheckBox = this._builder.control(false);
       this.inputGroup.addControl('defineBoardParametersCheckBox', this._defineBoardParametersCheckBox);
@@ -72,7 +73,7 @@ export class BoardComponent implements OnInit, OnDestroy {
   }
 
   _dimensionXInput = null;
-  get dimensionXInput(): FormControl{ 
+  get dimensionXInput(): UntypedFormControl{ 
     if(this._dimensionXInput === null){
       this._dimensionXInput = this._builder.control(35,this.dimensionXValidations.getReactiveFormValidators());
       this.inputGroup.addControl('inputDimensionX', this._dimensionXInput);
@@ -81,7 +82,7 @@ export class BoardComponent implements OnInit, OnDestroy {
   }
 
   _dimensionYInput = null;
-  get dimensionYInput(): FormControl{ 
+  get dimensionYInput(): UntypedFormControl{ 
     if(this._dimensionYInput === null){
       this._dimensionYInput = this._builder.control(20,this.dimensionYValidations.getReactiveFormValidators());
       this.inputGroup.addControl('inputDimensionY', this._dimensionYInput);
@@ -115,7 +116,7 @@ export class BoardComponent implements OnInit, OnDestroy {
     
   }
 
-  constructor(private _builder: FormBuilder) { }
+  constructor(private _builder: UntypedFormBuilder) { }
 
   ngOnDestroy(): void {
     this._eventSubscription.unsubscribe();

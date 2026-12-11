@@ -1,5 +1,5 @@
 import { Component, OnInit, Input } from '@angular/core';
-import { FormGroup, FormControl, FormBuilder, FormArray, Validators } from '@angular/forms'
+import { UntypedFormGroup, UntypedFormControl, UntypedFormBuilder, UntypedFormArray, Validators } from '@angular/forms'
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
 import { Dimensions } from 'src/app/models/dimesions';
@@ -13,6 +13,7 @@ import { Quantity } from 'src/app/models/quantity';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 
 @Component({
+  standalone: false,
   selector: 'app-edit-map-parameters',
   templateUrl: './edit-map-parameters.component.html',
   styleUrls: ['./edit-map-parameters.component.css']
@@ -113,23 +114,23 @@ export class EditMapParametersComponent implements OnInit {
   );
 
   get conditionalSpeedInput() {
-    return this.mapParameterForm.get('conditionalSpeedInput') as FormArray;
+    return this.mapParameterForm.get('conditionalSpeedInput') as UntypedFormArray;
   }
 
   get conditionalInputEnemyQuantities() {
-    return this.mapParameterForm.get('conditionalInputEnemyQuantities') as FormGroup;
+    return this.mapParameterForm.get('conditionalInputEnemyQuantities') as UntypedFormGroup;
   }
 
   get inputsOnDie(){ 
-    return this.mapParameterForm.get('inputsOnDie') as FormGroup;
+    return this.mapParameterForm.get('inputsOnDie') as UntypedFormGroup;
   }
 
   get inputsBoard(){ 
-    return this.mapParameterForm.get('inputsBoard') as FormGroup;
+    return this.mapParameterForm.get('inputsBoard') as UntypedFormGroup;
   }
 
-  private _fruitRequiredFormGroup : FormGroup = null;
-  get fruitRequiredFormGroup(): FormGroup{
+  private _fruitRequiredFormGroup : UntypedFormGroup = null;
+  get fruitRequiredFormGroup(): UntypedFormGroup{
     if(this._fruitRequiredFormGroup === null){
      this._fruitRequiredFormGroup = this._formBuilder.group({});
      this.mapParameterForm.addControl('fruitRequiredGroup',this._fruitRequiredFormGroup);
@@ -138,8 +139,8 @@ export class EditMapParametersComponent implements OnInit {
   }
 
   
-  private _simultaneusFruitFormGroup : FormGroup = null;
-  get simultaneusFruitFormGroup(): FormGroup{
+  private _simultaneusFruitFormGroup : UntypedFormGroup = null;
+  get simultaneusFruitFormGroup(): UntypedFormGroup{
     if(this._simultaneusFruitFormGroup === null){
      this._simultaneusFruitFormGroup = this._formBuilder.group({});
      this.mapParameterForm.addControl('simultaneusFruitGroup',this._simultaneusFruitFormGroup);
@@ -159,7 +160,7 @@ activateSpeed(value = null){
 
   activateDefineFruitRequired(){}
 
-  constructor(private _formBuilder: FormBuilder, private _eventBus : EventBusService) { }
+  constructor(private _formBuilder: UntypedFormBuilder, private _eventBus : EventBusService) { }
 
 
   ngOnInit(): void {

@@ -1,20 +1,21 @@
 import { Component, OnInit, Input } from '@angular/core';
-import {NgForm, FormGroup} from '@angular/forms'
+import {NgForm, UntypedFormGroup} from '@angular/forms'
 import { NumericValidationParameters} from './../../models/numericValidationParameters'
 
 @Component({
+  standalone: false,
   selector: 'app-number-validation-messages',
   templateUrl: './number-validation-messages.component.html',
   styleUrls: ['./number-validation-messages.component.css']
 })
 export class NumberValidationMessagesComponent implements OnInit {
 
-  _inputForm: FormGroup;
-  @Input() set inputForm(value: FormGroup ){
+  _inputForm: UntypedFormGroup;
+  @Input() set inputForm(value: UntypedFormGroup ){
     this._inputForm = value;
   }
 
-  get inputForm(): FormGroup{
+  get inputForm(): UntypedFormGroup{
     return this._inputForm;
   }
 
