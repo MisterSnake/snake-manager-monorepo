@@ -1,0 +1,88 @@
+<div class="card" [formGroup]=inputGroup>
+    <div class="card-header text-white bg-success">
+        <div class="row"> 
+            <div class="col-sm-3">
+                <div class="custom-control custom-switch">
+                    <input type="checkbox"  class="custom-control-input" id="defineBoardParametersCheckBox_{{key}}" formControlName="defineBoardParametersCheckBox" (change)=changeDefineBoard($event) >
+                    <label class="custom-control-label"   for="defineBoardParametersCheckBox_{{key}}">Board definition:</label>
+                </div>
+            </div>
+            <div *ngIf=!defineBoardParameters class="col-sm-4">
+                <label>No defined</label>
+            </div>
+        </div>
+    </div>
+    <div class="card-body" *ngIf=defineBoardParameters>
+        <div class="row" >
+            <div class="col-sm-2 d-flex align-items-end">
+                <div class="w-100">
+
+                        <app-drop-down-button
+                            [key]="key" 
+                            [optionList] = "optionListBoard"
+                            [initialOption] = "selectedOptionBoard"
+                            (eventSelectButton)="changeSelectedOptionBoard($event)"
+                        ></app-drop-down-button>
+                </div>
+            </div>
+            <div class="col-sm-2" >
+                <label for="inputDimensionX_{{key}}">X</label>
+                <input id="inputDimensionX_{{key}}" [formControl]="dimensionXInput" class="form-control" type="number"   step="1" (blur)=generateDimensions() />
+            </div>
+            <div class="col-sm-2">
+                <label for="inputDimensionY_{{key}}">Y</label>
+                <input id="inputDimensionY_{{key}}" [formControl]="dimensionYInput" class="form-control" type="number"  step="1"  (blur)=generateDimensions()/>
+            </div>
+            <div class="col-sm-5">
+                <app-number-validation-messages
+                    [inputForm] =inputGroup
+                    [inputs] ="[dimensionXValidations, dimensionYValidations]"
+                ></app-number-validation-messages>
+            </div>
+        </div>
+        <br/>
+        <div class="row">
+            <div class="col-sm-12">
+                <app-walls *ngIf=defineBoard
+                    [key]="key+'_walls'" 
+                    [enemyDefinitionsParameters] = enemyDefinitions
+                    [dimensions] = dimensionsForWalls
+                    [wallsParameters] = wallsParameters
+                    [inputGroup] = inputGroup
+                    [eventSave] = eventSave.asObservable()
+                    [eventResize] = eventResize.asObservable()
+                >
+                </app-walls>
+            </div>
+        </div>
+        <!--<div class="card">
+            <div class="card-header">
+                <div class="custom-control custom-switch">
+                    <input type="checkbox"  class="custom-control-input" id="defineSnakeCheckBox_{{key}}" >
+                    <label class="custom-control-label"   for="defineSnakeCheckBox_{{key}}">Define Snake</label>
+                </div>
+            </div>
+            <div class="card-body">
+
+            </div>
+            <div class="card-header">
+                <div class="custom-control custom-switch">
+                    <input type="checkbox"  class="custom-control-input" id="defineEnemiesCheckBox_{{key}}" >
+                    <label class="custom-control-label"   for="defineEnemiesCheckBox_{{key}}">Define enemies</label>
+                </div>
+            </div>
+            <div class="card-body">
+
+            </div>
+            <div class="card-header">
+                <div class="custom-control custom-switch">
+                    <input type="checkbox"  class="custom-control-input" id="defineFruitsCheckBox_{{key}}" >
+                    <label class="custom-control-label"   for="defineFruitsCheckBox_{{key}}">Define fruits</label>
+                </div>
+            </div>
+            <div class="card-body">
+
+            </div>
+        </div>-->
+    </div>
+</div>

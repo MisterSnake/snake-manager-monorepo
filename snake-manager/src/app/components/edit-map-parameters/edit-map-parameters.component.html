@@ -1,0 +1,118 @@
+<h3>{{title}}: {{selectedMapName}} </h3>
+<p>{{description}}</p>
+
+  
+    <form [formGroup]="mapParameterForm" > 
+     <div class="card card-body bg-light snake-panel">
+        <div class="form-group row">
+            <div class="col-sm-3" >
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" (change)="activateSpeed()" class="custom-control-input" id="defineSpeedCheckbox_{{key}}" formControlName="defineSpeedCheckbox" >
+                    <label class="custom-control-label"   for="defineSpeedCheckbox_{{key}}">Global Speed:</label>
+                </div>
+            </div>
+            <ng-template [ngIf]=defineSpeed [ngIfElse]=use_default_speed>
+                <div class="col-sm-1">
+                    <label>{{speed}}</label>
+                </div>
+                <div class="col-sm-4" formArrayName="conditionalSpeedInput">
+                    <ng-container *ngFor="let inputSpeed of conditionalSpeedInput.controls; let i = index">
+                        <input type="range"  class="custom-range" [formControlName]="i"  min="{{speedValidations.min}}" max="{{speedValidations.max}}">
+                    </ng-container>
+                </div>
+           </ng-template>
+            <ng-template #use_default_speed>
+                <div class="col-sm-2" >
+                    <label>Not defined</label>
+                </div>
+            </ng-template>
+            <div class="col-sm-1" >
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">
+                <div class="row">
+                    <div class="col-sm-3">
+                        <div class="custom-control custom-switch">
+                            <input type="checkbox"  class="custom-control-input" id="defineFruitRequiredCheckbox_{{key}}" formControlName="defineFruitRequiredCheckbox" >
+                            <label class="custom-control-label"   for="defineFruitRequiredCheckbox_{{key}}">Fruit Required:</label>
+                        </div>
+                    </div>
+                    <div *ngIf=!defineFruitRequired class="col-sm-4">
+                        <label>No defined</label>
+                    </div>
+                </div>
+            </div>
+            <div *ngIf="defineFruitRequired" class="card-body">
+                <app-range-details
+                        [conditionalInput] = fruitRequiredFormGroup 
+                        [events] = eventSave.asObservable()
+                        [buttonOptionList] = fruitRequiredButtonOptionList
+                        [defaultSelection] = fruitRequiredDefaultOption
+                        [key]="key+'_fruitRequired'"
+                        [valueName]="'Fruit Required'"
+                        [rangeQuantity] = fruitRequired
+                    >
+                </app-range-details>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="row"> 
+                    <div class="col-sm-3">
+                        <div class="custom-control custom-switch">
+                            <input type="checkbox"  class="custom-control-input" id="defineSimultaneusFruitCheckbox_{{key}}" formControlName="defineSimultaneusFruitCheckbox" >
+                            <label class="custom-control-label"   for="defineSimultaneusFruitCheckbox_{{key}}">Simultaneus Fruit:</label>
+                        </div>
+                    </div>
+                    <div *ngIf=!defineSimultaneusFruit class="col-sm-4">
+                        <label>No defined</label>
+                    </div>
+                </div>
+            </div>
+            <div *ngIf="defineSimultaneusFruit" class="card-body">
+                <app-range-details
+                        [conditionalInput] = simultaneusFruitFormGroup 
+                        [events] = eventSave.asObservable()
+                        [buttonOptionList] = simultaneusFruitButtonOptionList
+                        [defaultSelection] = simultaneusFruitDefaultOption
+                        [key]="key+'_simultaneusFruit'"
+                        [valueName]="'Simultaneus Fruit'"
+                        [rangeQuantity] = simultaneusFruit
+                
+                    >
+                </app-range-details>
+            </div>
+        </div>
+        <app-enemy-quantities
+            [key] = "key+'_q'" 
+            [events] = "eventSave.asObservable()"
+            [enemyQuantitiesInput] = "conditionalInputEnemyQuantities"
+            [mapParameters] = "mapParameters"
+            [enemyQuantities] = "enemyDefinitions"
+            [eventSyncObservable] = "eventSync.asObservable()"
+        >
+        </app-enemy-quantities>
+        <app-on-die-parameters
+            [key] = "key+'_onDie'" 
+            [events] = "eventSave.asObservable()"
+            [inputsOnDie] ="inputsOnDie" 
+            [mapParameters] = "mapParameters"
+        >
+
+        </app-on-die-parameters>
+        <app-board
+            [key] = "key+'_board'" 
+            [inputGroup] = inputsBoard
+            [parameters] =  mapParameters
+            [events] = "eventSave.asObservable()"
+            (eventActivate)="syncEnemyQuantities($event)"
+        >
+        </app-board>
+    </div>
+  </form>
+    <button [style.visibility]=" (mapParameterForm.dirty || mapParameterForm.touched) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
+    <button [style.visibility]="(mapParameterForm.valid && (mapParameterForm.dirty || mapParameterForm.touched)) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>
+
+

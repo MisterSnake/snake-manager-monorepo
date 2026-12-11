@@ -1,0 +1,2 @@
+<!--<textarea name="jsonText" id="jsonText" cols="300" rows="30" [ngModel]="jsonText | json" (ngModelChange)="jsonText = $event"></textarea>-->
+<pre name="jsonText" id="jsonText"  (ngModelChange)="jsonText = $event">{{jsonText | json | matrixPrinter}}</pre>

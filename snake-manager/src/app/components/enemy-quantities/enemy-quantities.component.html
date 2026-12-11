@@ -1,0 +1,48 @@
+<div class="card">
+    <div class="card-header">
+        <div class="row">
+            <div class="col-sm-3">
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" [(ngModel)]=defineEnemyQuantities  class="custom-control-input" id="defineEnemyQuantitiesCheckbox_{{key}}"  >
+                    <label class="custom-control-label"   for="defineEnemyQuantitiesCheckbox_{{key}}">Define Enemy Quantities:</label>
+                </div>
+            </div>
+            <div *ngIf=!defineEnemyQuantities  class="col-sm-4">
+                <label>Not defined</label>
+            </div>
+        </div>
+
+    </div>
+    <div *ngIf="defineEnemyQuantities" class="card-body" >
+     
+            <ng-container  [formGroup]="enemyQuantitiesInput"> 
+               
+                    <app-range-details
+                        [conditionalInput] = enemyNormalRangeGroup
+                        [events] = eventSave.asObservable()
+                        [defaultSelection] = defaultSelection
+                        [buttonOptionList] = buttonOptionList
+                        [key]="key+'_normal'"
+                        [valueName]="'Normal enemies'"
+                        [rangeQuantity] = enemyNormalRange
+                        [listQuantity] = normalEnemyListQuantity
+                      
+                    >
+                    </app-range-details>
+                <hr/>
+                    <app-range-details
+                        [conditionalInput] = enemyErraticRangeGroup 
+                        [events] = eventSave.asObservable()
+                        [defaultSelection] = defaultSelection
+                        [buttonOptionList] = buttonOptionList
+                        [key]="key+'_erratic'"
+                        [valueName]="'Erratic enemies'"
+                        [rangeQuantity] = enemyErraticRange
+                        [listQuantity] = erraticEnemyListQuantity
+                    >
+                    </app-range-details>
+         
+            </ng-container>
+
+    </div>
+</div>

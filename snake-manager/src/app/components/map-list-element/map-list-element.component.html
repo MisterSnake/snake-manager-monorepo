@@ -1,0 +1,45 @@
+<section dndDropzone
+    dndEffectAllowed="copyMove"
+    (dndDrop)="onDrop($event)"
+    >
+    <div [dndDraggable]="draggable_data" 
+        [dndDisableIf]="disableSort"
+    >    
+        <ng-template [ngIf]="isNew" [ngIfElse]="no_editable"> 
+            <li class="list-group-item list-group-item-primary">
+                <input class="form-control" type="text" name="name" [(ngModel)]=mapParameters.mapName />
+                <button class="btn btn-danger btn-xs col-md-2" (click)=cancelCreateMap()>Cancel</button>
+                <ng-template [ngIf]="mapParameters.mapName && mapParameters.mapName.trim() !==''" >
+                    <button class="btn btn-success btn-xs col-md-2" (click)=finishCreateMap()>Save</button>
+                </ng-template>
+            </li>
+        </ng-template>
+        <ng-template #no_editable> 
+            <ng-template [ngIf]="!enableDelete" [ngIfElse]="deletable">
+                <li class="list-group-item" [class.active]="isSelected">
+                    <label>{{mapParameters.mapName}}</label>   
+                </li>
+            </ng-template>
+            <ng-template #deletable>
+                <li (click)=selectMap() class="list-group-item list-group-item-action selectable" [class.active]="isSelected">
+                    <div class="row">
+                        <div class="col-6">
+                            <label >{{mapParameters.mapName}}</label>
+                        </div>
+                        <div class="col-2 ml-auto">
+                            <button class="float-right btn btn-danger btn-xs" (click)=deleteMap()><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </li>
+            </ng-template>
+        </ng-template>
+    </div>
+
+
+    <!--optional placeholder element for dropzone-->
+    <!--will be removed from DOM on init-->
+    <!-- <div style="border: 1px orangered solid; border-radius: 5px; padding: 15px;"
+         dndPlaceholderRef>
+        placeholder
+    </div> -->
+</section>

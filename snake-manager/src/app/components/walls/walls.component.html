@@ -1,0 +1,213 @@
+<ng-container>
+ 
+
+    <div class="card">
+        <div card-body class="card-body p-2">
+            <div class="row">
+                <div class="col-sm-2 pb-2">
+                    <app-drop-down-button
+                        [key]="key+'_element'" 
+                        [optionList] = editionOptions
+                        [initialOption] = selectedEditionOption
+                        [useSmallButton] = false
+                        [useLateralDropDown] = false
+                        (eventSelectButton) = changeSelectedEditionOption($event)
+                    ></app-drop-down-button>
+                </div>
+                <div class="col-sm-10" *ngIf="selectedEditionOption === enumSelectButton.Walls">
+                    <div class="btn-group pb-2" role="group" aria-label="Basic example">
+                        <button (click)=changeSelectionMode(changeOne) type="button" class="btn" 
+                            [ngClass]="{
+                                'btn-outline-info': selectedOption !== changeOne,
+                                'btn-info': selectedOption === changeOne
+                            }" >
+                        Change Cell</button>
+                        <button (click)=changeSelectionMode(addWallRange) type="button" class="btn"
+                            [ngClass]="{
+                                'btn-outline-primary': selectedOption !== addWallRange,
+                                'btn-primary': selectedOption === addWallRange
+                            }" >
+                        Wall Range</button>
+                        <button (click)=changeSelectionMode(deleteWallRange) type="button" class="btn"
+                            [ngClass]="{
+                                'btn-outline-danger': selectedOption !== deleteWallRange,
+                                'btn-danger': selectedOption === deleteWallRange
+                            }" >
+                        Clear Range</button>
+                        <button (click)=changeSelectionMode(invertWallRange) type="button" class="btn"
+                            [ngClass]="{
+                                'btn-outline-info': selectedOption !== invertWallRange,
+                                'btn-info': selectedOption === invertWallRange
+                            }" >Invert Range</button>
+                    </div>
+                </div>
+                <ng-template [ngIf]="selectedEditionOption === enumSelectButton.Snake">
+                 
+                        <ng-container [ngSwitch]="currentSnakePositioningStage">
+                                <ng-template [ngSwitchCase]="stageSnakePositioning.head">
+                                    <div class="col-sm-6 alert alert-info slim" role="alert">
+                                    First: Select a cell fo place the snake head
+                                    </div>
+                                </ng-template>
+                                <ng-template [ngSwitchCase]="stageSnakePositioning.body0">
+                                    <div class="col-sm-6 alert alert-info slim" role="alert">
+                                    Second: Now select a valid cell for place a segment of the body of the snake 
+                                    </div>
+                                    <div class="col-sm-1">
+                                        <button class="float-left btn btn-danger btn-xs" (click)=removeSnake()><i class="fas fa-trash"></i></button>
+                                    </div>
+                                </ng-template>
+                                <ng-template [ngSwitchCase]="stageSnakePositioning.body">
+                                    <div class="col-sm-6 alert alert-success slim" role="alert">
+                                    Done! If you want, you can add another segment of the body of the snake 
+                                    </div>
+                                    <div class="col-sm-1">
+                                        <button class="float-left btn btn-danger btn-xs" (click)=removeSnake()><i class="fas fa-trash"></i></button>
+                                    </div>
+                                </ng-template>
+                            </ng-container>
+                  
+                </ng-template>
+                <ng-template [ngIf]="selectedEditionOption === enumSelectButton.Enemies">
+               
+                    <ng-template [ngIf]="currentStageEnemyPositioning === stageEnemyPositioning.placing">
+                        <div class="col-sm-6 alert alert-info slim" role="alert">
+                            Select a empty cell to place an enemy. Select an enemy to edit or delete it.
+                        </div>
+                        <!--<div class="btn-group pb-2" role="group" >
+                            <button (click)=chageEnemyEditionMode(optionsEnemyMenu.add)  type="button" class="btn  same-width"  
+                            [ngClass]="{
+                                'btn-outline-primary' : selectedOptionEnemyMenu !== optionsEnemyMenu.add,
+                                'btn-primary' : selectedOptionEnemyMenu === optionsEnemyMenu.add
+                            }"
+                            >
+                            Add/Configure</button>
+                            <button (click)=chageEnemyEditionMode(optionsEnemyMenu.delete) type="button" class="btn  same-width" 
+                            [ngClass]="{
+                                'btn-outline-danger' : selectedOptionEnemyMenu !== optionsEnemyMenu.delete,
+                                'btn-danger' : selectedOptionEnemyMenu === optionsEnemyMenu.delete
+                            }"
+                            >
+                            Delete</button>
+                        </div>-->
+                    </ng-template>
+                    <ng-template [ngIf]="currentStageEnemyPositioning === stageEnemyPositioning.configuring || currentStageEnemyPositioning === stageEnemyPositioning.selected">
+                        <div class="col-sm-6" >
+                            <div class="btn-group flex-wrap pb-2" role="group" >
+                                <app-drop-down-button
+                                    [key]="key+'_enemyType'" 
+                                    [optionList] = availableEnemyTypes
+                                    [initialOption] = selectedEnemyType
+                                    [useSmallButton] = false
+                                    [useLateralDropDown] = false
+                                    [size] = enumSize.s200
+                                    (eventSelectButton) = changeSelectedEnemyType($event)
+                                ></app-drop-down-button>
+                                <app-drop-down-button
+                                    [key]="key+'_enemyDirection'" 
+                                    [optionList] = availableEnemyDirections
+                                    [initialOption] = selectedEnemyDirection
+                                    [useSmallButton] = false
+                                    [useLateralDropDown] = false
+                                    [size] = enumSize.s200
+                                    (eventSelectButton) = changeDropDownEnemyDirection($event)
+                                ></app-drop-down-button>
+                                <ng-template [ngIf]="currentStageEnemyPositioning === stageEnemyPositioning.configuring">
+                                    <button (click)=finishEnemyEdition() type="button" class="btn btn-outline-danger same-width" >
+                                    Cancel</button>
+                                </ng-template>
+                                <ng-template [ngIf]="currentStageEnemyPositioning === stageEnemyPositioning.selected">
+                                    <button (click)=finishEnemyEdition() type="button" class="btn btn-outline-success same-width" >
+                                    Done</button>
+                                </ng-template>
+                            </div>
+                        </div>
+                        <div class="col-sm-1" *ngIf="currentStageEnemyPositioning === stageEnemyPositioning.selected">
+                            <button class="float-left btn btn-danger btn-xs" (click)=removeSelectedEnemy()><i class="fas fa-trash"></i></button>
+                        </div>
+                    </ng-template>
+                
+                </ng-template>
+                <ng-template [ngIf]="selectedEditionOption === enumSelectButton.Fruits">
+
+
+
+                   <div class="col-sm-10">
+                        <div class="btn-group pb-2" role="group" aria-label="Basic example">
+                            <button (click)=changeSelectionModeFruit(fruitSelectionMode.singlePoint) type="button" class="btn" 
+                                [ngClass]="{
+                                    'btn-outline-info': currentFruitSelectionMode !== fruitSelectionMode.singlePoint,
+                                    'btn-info': currentFruitSelectionMode === fruitSelectionMode.singlePoint
+                                }" >
+                            Fixed fruit position</button>
+                            <button (click)=changeSelectionModeFruit(fruitSelectionMode.probableRange) type="button" class="btn"
+                                [ngClass]="{
+                                    'btn-outline-primary': currentFruitSelectionMode !== fruitSelectionMode.probableRange,
+                                    'btn-primary': currentFruitSelectionMode === fruitSelectionMode.probableRange
+                                }" >
+                            Fruit probable range</button>
+    
+                        </div>
+                    </div>
+
+                </ng-template>
+            </div>
+       
+            <table (mouseleave)=cleanEditionGridAfterLeave()  [ngClass]="{
+                'range-selection': selectedOption !== changeOne,
+                'reduced-selection':  reducedSelectionAvailable,
+                'only-free-cell-selection': onlyFreeCellSelection ,
+                'normal-enemy-edition' : selectedEditionOption ===  enumSelectButton.Enemies  && selectedEnemyType === enumSelectButton.EnemyTypeNormal,  
+                'erratic-enemy-edition': selectedEditionOption ===  enumSelectButton.Enemies  && selectedEnemyType === enumSelectButton.EnemyTypeRandom
+            }">
+                <tbody>
+                    <tr *ngFor="let row of displayArray; let i = index">
+                    
+                            <td class="snake-board-cell" *ngFor="let cell of row; let j = index" (click)=clickCell(i,j) (mouseenter)=onMouseOver(i,j) (mouseleave)=onMouseOut(i,j)
+                            [ngClass]="{
+                                'empty-cell': cell === 0,
+                                'wall-cell': cell ===1,
+                                'range-selected-add': editionArray[i][j] ===1,
+                                'range-selected-remove': editionArray[i][j] ===0,
+                                'enemy-preview': editionArray[i][j] === editionMatrixValues.changeToEnemy,
+                                'available-enemy-direction': editionArray[i][j] === editionMatrixValues.avalaibleEnemyDirection || editionArray[i][j] === editionMatrixValues.changeToEnemyDirection,
+                                'preview-direction': editionArray[i][j] === editionMatrixValues.changeToEnemyDirection,
+                                'selected-enemy-direction' : editionArray[i][j] === editionMatrixValues.selectedEnemyDirection,
+                                'preview-fruit-point' : editionArray[i][j] === editionMatrixValues.changeToFruitPoint,
+                                'preview-fruit-range' : editionArray[i][j] === editionMatrixValues.changeToFruitRange,
+                                'add-snake': editionArray[i][j] === 2 || editionArray[i][j] === 3,
+                                'preview-snake': editionArray[i][j] === 3,
+                                'enemy-current-direction' : permanentDirectionMatrix[i][j] > 0,
+                                'q1': permanentDirectionMatrix[i][j] === 1,
+                                'q2': permanentDirectionMatrix[i][j] === 2,
+                                'q3': permanentDirectionMatrix[i][j] === 3,
+                                'q4': permanentDirectionMatrix[i][j] >= 4,
+                                'qp1' : permanentFruitPointsMatrix[i][j] === 1,
+                                'qp2' : permanentFruitPointsMatrix[i][j] === 2,
+                                'qp3' : permanentFruitPointsMatrix[i][j] === 3,
+                                'qp4' : permanentFruitPointsMatrix[i][j] >= 4,
+                                'qr1' : permanentFruitRangeMatrix[i][j] === 1,
+                                'qr2' : permanentFruitRangeMatrix[i][j] === 2,
+                                'qr3' : permanentFruitRangeMatrix[i][j] === 3,
+                                'qr4' : permanentFruitRangeMatrix[i][j] === 4,
+                                'qr5' : permanentFruitRangeMatrix[i][j] >= 5,
+                                'snake-head': displayArray[i][j] === 2,
+                                'snake-body': displayArray[i][j] === displayMatrixValues.snakeBody,
+                                'enemy-normal': displayArray[i][j] === displayMatrixValues.enemyNormal,
+                                'enemy-erratic': displayArray[i][j] === displayMatrixValues.enemyErratic,
+                                'selected-cell': firstCoordinate !== null && firstCoordinate.i === i && firstCoordinate.j === j
+                            }">        
+                            </td>
+                
+                    </tr>
+                </tbody>
+            </table>
+            
+            <app-fruit-list 
+             [fruitList]=fruitList
+             [inputGroup] = inputGroup
+             (eventUpdate)=updateFromList($event) 
+            ></app-fruit-list>
+        </div>
+    </div>
+</ng-container>

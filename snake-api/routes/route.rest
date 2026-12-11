@@ -1,0 +1,32 @@
+GET http://localhost:3000/campaigns?own=false
+###
+
+GET http://localhost:3000/campaigns?own=true
+Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InBSdDJ5NUdWbHlfSFo4YlFZZWRqSyJ9.eyJpc3MiOiJodHRwczovL2Rldi1hN3FyZnZmNS5hdS5hdXRoMC5jb20vIiwic3ViIjoiYXV0aDB8NWYyZDM5ODhiNWE1ZDQwMDM3YjFiYWJmIiwiYXVkIjpbImh0dHBzOi8vc25ha2UtZGV2ZWxvcG1lbnQtYXBpLWVuZHBvaW50IiwiaHR0cHM6Ly9kZXYtYTdxcmZ2ZjUuYXUuYXV0aDAuY29tL3VzZXJpbmZvIl0sImlhdCI6MTU5Njg2NjI5MSwiZXhwIjoxNTk2OTUyNjkxLCJhenAiOiJQZnQ3UHRaSEhramlheVpFMlcxbXcxM2pjdnJPZlBuOSIsInNjb3BlIjoib3BlbmlkIHByb2ZpbGUgZW1haWwifQ.XNl54rTMgOQ_1tcFDc_5psOVl15Ih_yukr8Y9-7wnsZAL7aJuOQvW84j2PJwZb1eLPZFVnAe_j5MRy0y4kL3Kl5Jrkgq52KG-7U1KHHBaC5AqXD7FaVpWnL3gAnlzLwj4G7hmtfYJPKsx3omSerxu_miYtywe4_DmBE2J3jrR__ELVlYDHxt26miVOZY36hKIcf4-Ctphhtr0rV1ioDtUfFgOI3ulTCXX70N1flloiWZBKMEBrvYRBJpsqsix-nd7j_q3MAFXHEB0KtmISpphMsbsQsNSk262uKTZj5P6enO2BEbGxA6SxBisogKjKi3dM-8X5hX5r4WyDGbmFCtsA
+###
+
+GET http://localhost:3000/campaigns/5eaab3f705e674386470dfe0
+
+
+###
+
+POST http://localhost:3000/campaigns
+Content-Type: application/json
+
+{
+    "name": "New Test Campaign"
+}
+
+###
+DELETE http://localhost:3000/campaigns/5eaab3f705e674386470dfe0
+
+###
+PATCH http://localhost:3000/campaigns/5eaab40105e674386470dfe1
+Content-Type: application/json
+
+{
+    "name": "Updated Campaign",
+    "description": "Updated from API",
+    "configuration" : { "hola" : "mundo"},
+    "ready": true
+}

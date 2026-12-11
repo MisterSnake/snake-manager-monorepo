@@ -1,0 +1,8 @@
+.fruit-container{
+    height: 300px;
+    overflow-y: auto;
+}
+
+.card-header {
+    padding: .5rem 1.25rem;
+}

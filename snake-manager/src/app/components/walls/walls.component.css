@@ -1,0 +1,283 @@
+
+/** enemy direction****/
+
+
+.snake-board-cell.enemy-current-direction.q1{
+    background-color: #ffd7bc;
+}
+
+.snake-board-cell.enemy-current-direction.q2{
+    background-color: #fcc39d;
+}
+.snake-board-cell.enemy-current-direction.q3{
+    background-color: #fcb789;
+}
+.snake-board-cell.enemy-current-direction.q4{
+    background-color: #f8aa75;
+}
+/***************************/
+
+.btn.same-width{
+    width: 150px;
+    max-width: 150px;
+}
+
+
+.snake-board-cell{
+    width: 25px;
+    height:25px;
+    border-style: solid;
+    border-color: black;
+    border-width: thin;
+    cursor: pointer;
+}
+
+.range-selection .snake-board-cell{
+    cursor: cell;
+}
+
+.reduced-selection .snake-board-cell{
+    cursor: default;
+} 
+
+.only-free-cell-selection .snake-board-cell{
+    cursor: pointer;
+} 
+
+.snake-board-cell.empty-cell{
+    background-color: white;
+}
+
+.snake-board-cell.empty-cell.add-snake{
+    background-color: #c3f8b8;
+    cursor: pointer;
+}
+
+.snake-board-cell.snake-body{
+    background-color: #2daf13; 
+    cursor: default;
+}
+
+.snake-board-cell.snake-body.enemy-current-direction{
+    background-color: #78af13;
+}
+
+.snake-board-cell.empty-cell.preview-snake{
+    background-color: #58e63b;
+}
+
+
+
+.snake-board-cell.wall-cell{
+    background-color:dimgrey;
+}
+
+.snake-board-cell.wall-cell.enemy-current-direction{
+    background-color:rgb(116, 95, 95);
+}
+
+.only-free-cell-selection  .snake-board-cell.wall-cell{
+    cursor: default;
+}
+
+.only-free-cell-selection  .snake-board-cell.snake-body, .only-free-cell-selection  .snake-board-cell.snake-head{
+    cursor: default;
+}
+
+.snake-board-cell.empty-cell.range-selected-add{
+    background-color: royalblue;
+}
+
+.snake-board-cell.wall-cell.range-selected-add{
+    background-color: #606060;
+}
+
+
+
+.snake-board-cell.wall-cell.range-selected-remove{
+    background-color: lightpink;
+}
+.snake-board-cell.empty-cell.range-selected-remove{
+    background-color: rgb(252, 223, 227);
+}
+
+.snake-board-cell.snake-head{
+    background-color: #055c09;
+    cursor: default;
+}
+
+
+/*************Enemy zone***********************/
+
+
+
+
+
+.reduced-selection.normal-enemy-edition .snake-board-cell.available-enemy-direction{
+    background-color: #ebc6fa;
+    cursor: pointer;
+}
+
+.reduced-selection.normal-enemy-edition .snake-board-cell.available-enemy-direction.preview-direction{
+    background-color: #db99f5;
+}
+
+.reduced-selection.normal-enemy-edition .snake-board-cell.selected-enemy-direction{
+    background-color: #d67dfa;
+}
+
+.normal-enemy-edition .snake-board-cell.enemy-preview{
+    background-color: #e85ffa;
+}
+
+.snake-board-cell.enemy-normal{
+    cursor: default;
+    background-color:  #c02efa;
+}
+
+.snake-board-cell.enemy-normal.enemy-current-direction{
+    background-color:  #d12efa;
+}
+
+.reduced-selection.erratic-enemy-edition .snake-board-cell.available-enemy-direction{
+    background-color: #f7dc46;
+    cursor: pointer;
+}
+
+.reduced-selection.erratic-enemy-edition .snake-board-cell.available-enemy-direction.preview-direction{
+    background-color: #fac42e;
+}
+
+.reduced-selection.erratic-enemy-edition .snake-board-cell.selected-enemy-direction{
+    background-color: #fa912e;
+}
+
+.erratic-enemy-edition .snake-board-cell.enemy-preview{
+    background-color: #fc6855;
+}
+
+.snake-board-cell.enemy-erratic{
+    cursor: default;
+    background-color: #fa2e2e;
+}
+
+.snake-board-cell.enemy-erratic.enemy-current-direction{
+    background-color: #fa4d2e;
+}
+
+
+
+/*****************End enemy zone**************/
+
+
+/*****************Begin fruit zone******************/
+.empty-cell.qr1{
+    background-color: #f7eacd;
+}
+
+
+.empty-cell.qr2{
+    background-color: #f5ddb9;
+}
+
+.empty-cell.qr3{
+    background-color: #f3d4a5;
+}
+
+.empty-cell.qr4{
+    background-color: #f0cd9a;
+}
+
+.empty-cell.qr5{
+    background-color: #f0c990;
+}
+
+.snake-board-cell.qr1, .snake-board-cell.qr2, .snake-board-cell.qr3, .snake-board-cell.qr4, .snake-board-cell.qr5{
+    border-color: #552400;
+}
+
+.only-free-cell-selection .snake-board-cell.preview-fruit-point{
+    background-color: #e45c02;
+}
+
+.empty-cell.qp1{
+    background-color: #fcf086;
+}
+
+.empty-cell.qp2{
+    background-color: #f8e95f;
+}
+
+.empty-cell.qp3{
+    background-color: #f5e341;
+}
+
+.empty-cell.qp4{
+    background-color: #f7e22d;
+}
+
+/*.qr1{
+    border-color: #2e1300;
+}
+
+.qr2{
+    border-color: #3f1b01;
+}
+
+.qr3{
+    border-color: #572400;
+}
+
+.qr4{
+    border-color: #6b2e02;
+}*/
+
+
+
+/*ranges*/
+.snake-board-cell.preview-fruit-range{
+    background-color: #fcc778;
+    border-color: #ff6803;
+}
+
+.snake-board-cell.preview-fruit-range.qp1,
+.snake-board-cell.preview-fruit-range.qp2,
+.snake-board-cell.preview-fruit-range.qp3,
+.snake-board-cell.preview-fruit-range.qp4 {
+    background-color: #f7b656;
+
+}
+
+.snake-board-cell.preview-fruit-range.snake-body{
+    background-color: #92af13; 
+}
+
+
+
+.snake-board-cell.preview-fruit-range.snake-head{
+    background-color: #3e5c05;
+}
+
+.snake-board-cell.preview-fruit-range.wall-cell{
+    background-color:rgb(105, 99, 84);
+}
+
+.snake-board-cell.preview-fruit-range.enemy-normal{
+    cursor: default;
+    background-color:  #e22efa;
+}
+
+.snake-board-cell.preview-fruit-range.enemy-erratic{
+    cursor: default;
+    background-color: #fa4d2e;
+}
+
+/**********************************************/
+
+
+.alert.slim{
+    padding: 6px;
+    padding-left: 1.25rem;
+    margin-bottom: auto;
+}
+

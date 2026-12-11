@@ -1,0 +1,62 @@
+<div class="form-group" [hidden] = !editList>
+  <div class="card">
+    <div class="card-header">
+        <h2>Adventures List</h2>
+    </div>
+    <div class="card-body campaign-list" #scrollMe >
+      <ul class="list-group">
+          <app-campaign-list-element 
+              *ngFor="let campaign of campaigns" 
+              [campaign] = "campaign"
+              [isDeleting] = "isDeleting"
+              [isCreating] = "!enableAdd"
+              [isSelected] = "selectedCampaign !== null && campaign.id === selectedCampaign.id"
+              (deleteCampaignEvent) = deleteCampaign($event)
+              (editCampaignEvent) = editCampaignParameters($event)
+              (selectCampaignEvent) = selectCampaign($event)
+              (cancelCreateCampaignEvent) = cancelCreateCampaign($event)
+              (aceptCreateCampaignEvent) = aceptCreateCampaign($event)
+          ></app-campaign-list-element>
+      </ul>
+    </div>
+    <div class="card-footer">
+      <ng-template [ngIf]="enableAdd">
+          <button class="btn btn-primary" (click)=createCampaign()>Create Adventure</button>
+      </ng-template>
+    </div>
+  </div>
+</div>
+<ng-template [ngIf]="selectedCampaign !== null && enableAdd" >
+  <div class="card">
+    <div class="card-header">
+      <h2>{{selectedCampaign.name}}</h2>
+    </div>
+    <div class="card-body">
+      <app-campaign-preview 
+            [campaign] = "selectedCampaign"
+            (editCampaignEvent) = editCampaign($event)
+        ></app-campaign-preview>
+    </div>
+ </div> 
+</ng-template>
+
+
+<div bsModal #childModal="bs-modal" class="modal fade" tabindex="-1"
+     role="dialog" aria-labelledby="dialog-child-name"
+     (onHide)="unselectDeleteCampaignModal()">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 id="dialog-child-name" class="modal-title pull-left">Delete {{ selectedCampaignName }}</h4>
+        <button type="button" class="close pull-right" aria-label="Close" (click)="hideChildModal()">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body text-center">
+        <p>Do you want to confirm?</p>
+        <button type="button" class="btn btn-outline-danger" (click)="declineDeleteCampaign()" >No</button>
+        <button type="button" class="btn btn-outline-primary" (click)="confirmDeleteCampaign()" >Yes</button>
+      </div>
+    </div>
+  </div>
+</div>

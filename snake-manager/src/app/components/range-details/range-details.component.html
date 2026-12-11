@@ -1,0 +1,73 @@
+<div class="row">
+    <div class="col-sm-1">
+        <app-drop-down-button
+            [key]="key" 
+            [optionList] = "buttonOptionList"
+            [initialOption] = "selectedOption"
+            (eventSelectButton)="changeSelectedOption($event)"
+        ></app-drop-down-button>
+    </div>
+    <div class="col-sm-2">
+        {{valueName}}
+    </div>
+
+    <ng-container [ngSwitch]="selectedOption">
+        <ng-container *ngSwitchCase="enumSelectButton.Fixed" [formGroup]="conditionalInput">
+              
+            
+                <div class="col-sm-2" >
+                    <input  class="form-control" type="number"   step="1" formControlName="inputFixed"  [min]=min [max]=max >
+                </div>
+                <div class="col-sm-5">
+                    <app-number-validation-messages
+                            [inputForm] =conditionalInput
+                            [inputs] ="fixedValueValidations"
+                    ></app-number-validation-messages>
+                </div>
+ 
+        </ng-container>
+       <ng-container  *ngSwitchCase="enumSelectButton.Range" [formGroup]="conditionalInput">
+        
+
+        
+                <div class="col-sm-2" >
+                    <label for="inputRangeMin_{{key}}">Min</label>
+                    <input id="inputRangeMin_{{key}}" formControlName="inputMin" class="form-control" type="number"   step="1"  [min]=min [max]=max/>
+                </div>
+                <div class="col-sm-2">
+                    <label for="inputRangeMax_{{key}}">Max</label>
+                    <input id="inputRangeMax_{{key}}" formControlName="inputMax" class="form-control" type="number"  step="1" [min]=min [max]=max />
+                </div>
+                <div class="col-sm-5">
+                    <app-number-validation-messages
+                        [inputForm] =conditionalInput
+                        [inputs] ="[minValueValidations, maxValueValidations]"
+                    ></app-number-validation-messages>
+                </div>
+
+
+        
+   
+       </ng-container>
+      
+        <div class="col-sm-8" *ngSwitchCase="enumSelectButton.None">
+            <p>The total amount of {{this.valueName}} will be 0</p>
+        </div>
+        <div class="col-sm-8" *ngSwitchCase="enumSelectButton.Free">
+            <p>The total amount of {{this.valueName}} will be determined by others parameters without restrictions</p>
+        </div>
+
+        <ng-container *ngSwitchCase="enumSelectButton.BoardSync">
+            <div class="col-sm-2">
+                <input id="inputDisplayEnemyListQuantity_{{key}}"  class="form-control" [value]=listQuantity disabled/>
+            </div>
+            <div class="col-sm-6">
+                <p>The total amount of {{this.valueName}} will be determined by the quantity defined in the board grid</p>
+            </div> 
+        </ng-container>
+        <div *ngSwitchDefault>
+            Other options
+        </div>
+        </ng-container>
+
+</div>

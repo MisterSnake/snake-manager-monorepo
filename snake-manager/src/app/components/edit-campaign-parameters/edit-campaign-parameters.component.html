@@ -1,0 +1,165 @@
+<h3>{{title}} Config</h3>
+<p>{{description}}</p>
+
+  
+    <form #campaignParametersForm="ngForm" > 
+     <div class="card card-body bg-light snake-panel">
+
+
+
+        <div class="row">
+            <div class="col-sm-3" >
+                <!--<label class="checkbox-inline"><input type="checkbox" [(ngModel)]=defineDifficulty name="defineDifficultyCheckbox" />Difficulty:</label>-->
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" class="custom-control-input" id="defineWinAtCheckbox_{{key}}" name="defineWinAtCheckbox" [(ngModel)]=defineWinAt >
+                    <label class="custom-control-label"   for="defineWinAtCheckbox_{{key}}">Maps to overcome:</label>
+                </div>
+            </div>
+            <ng-template [ngIf]=defineWinAt [ngIfElse]=use_default_win_at>
+              <!--  <div class="col-sm-1" >
+                    <input #difficultyInput="ngModel" name="difficultyInput" class="form-control" type="number" appMinValidator=$difficultyValidations.min appMaxValidator=$difficultyValidations.max  min="{{difficultyValidations.min}}" max="{{difficultyValidations.max}}" step="1" required [(ngModel)]=difficulty   [ngModelOptions]="{updateOn: 'blur'}" />
+                </div>
+                <div class="col-sm-1">
+
+                </div>
+                <div class="col-sm-7">
+                    <app-number-validation-messages
+                        [inputForm] =campaignParametersForm
+                        [inputs] = "difficultyValidations"
+                    ></app-number-validation-messages>
+                </div>-->
+                <div class="col-sm-1" >
+                    <label>{{winAt}}</label>
+                </div>
+                <div class="col-sm-4" >
+                    <input type="range"  class="custom-range" name="winAtInput" [(ngModel)]=winAt min="{{winAtValidations.min}}" max="{{winAtValidations.max}}">
+                </div>
+            </ng-template>
+            <ng-template #use_default_win_at>
+                <div class="col-sm-2" >
+                    <label>Not defined</label>
+                </div>
+            </ng-template>
+            <div class="col-sm-1" >
+            </div>
+
+        </div>
+
+
+
+
+
+
+        <div class="row">
+            <div class="col-sm-3" >
+                <!--<label class="checkbox-inline"><input type="checkbox" [(ngModel)]=defineDifficulty name="defineDifficultyCheckbox" />Difficulty:</label>-->
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" class="custom-control-input" id="defineDifficultyCheckbox_{{key}}" name="defineDifficultyCheckbox" [(ngModel)]=defineDifficulty >
+                    <label class="custom-control-label"   for="defineDifficultyCheckbox_{{key}}">Difficulty:</label>
+                </div>
+            </div>
+            <ng-template [ngIf]=defineDifficulty [ngIfElse]=use_default_difficulty>
+              <!--  <div class="col-sm-1" >
+                    <input #difficultyInput="ngModel" name="difficultyInput" class="form-control" type="number" appMinValidator=$difficultyValidations.min appMaxValidator=$difficultyValidations.max  min="{{difficultyValidations.min}}" max="{{difficultyValidations.max}}" step="1" required [(ngModel)]=difficulty   [ngModelOptions]="{updateOn: 'blur'}" />
+                </div>
+                <div class="col-sm-1">
+
+                </div>
+                <div class="col-sm-7">
+                    <app-number-validation-messages
+                        [inputForm] =campaignParametersForm
+                        [inputs] = "difficultyValidations"
+                    ></app-number-validation-messages>
+                </div>-->
+                <div class="col-sm-1" >
+                    <label>{{difficulty}}</label>
+                </div>
+                <div class="col-sm-4" >
+                    <input type="range"  class="custom-range" name="difficultyInput" [(ngModel)]=difficulty min="{{difficultyValidations.min}}" max="{{difficultyValidations.max}}">
+                </div>
+            </ng-template>
+            <ng-template #use_default_difficulty>
+                <div class="col-sm-2" >
+                    <label>Not defined</label>
+                </div>
+            </ng-template>
+            <div class="col-sm-1" >
+            </div>
+
+        </div>
+
+
+
+
+
+        <div class="form-group row">
+            <div class="col-sm-3" >
+                <!--<label class="checkbox-inline"><input type="checkbox" [(ngModel)]=defineSpeed name="defineSpeedCheckbox" />Global Speed:</label>-->
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" class="custom-control-input" id="defineSpeedCheckbox_{{key}}" name="defineSpeedCheckbox" [(ngModel)]=defineSpeed>
+                    <label class="custom-control-label"   for="defineSpeedCheckbox_{{key}}">Global Speed:</label>
+                </div>
+            </div>
+            <ng-template [ngIf]=defineSpeed [ngIfElse]=use_default_speed>
+                <div class="col-sm-1">
+                    <label>{{speed}}</label>
+                </div>
+                <div class="col-sm-4">
+                    <input type="range"  class="custom-range" name="speedInput" [(ngModel)]=speed min="{{speedValidations.min}}" max="{{speedValidations.max}}">
+                </div>
+                <!-- <div class="col-sm-2" >
+                    <input #speedInput="ngModel" name="speedInput" class="form-control" type="number" appMinValidator=$speedValidations.min appMaxValidator=$speedValidations.max  min="{{speedValidations.min}}" max="{{speedValidations.max}}" step="1" required [(ngModel)]=speed   [ngModelOptions]="{updateOn: 'blur'}" />
+                </div>
+                <div class="col-sm-7">
+                    <app-number-validation-messages
+                        [inputForm] =campaignParametersForm
+                        [inputs] = "speedValidations"
+                    ></app-number-validation-messages>
+                </div>-->
+           </ng-template>
+            <ng-template #use_default_speed>
+                <div class="col-sm-2" >
+                    <label>Not defined</label>
+                </div>
+            </ng-template>
+            <div class="col-sm-1" >
+            </div>
+        </div>
+
+        <div class="form-group row">
+            <div class="col-sm-3" >
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" class="custom-control-input" id="defineDimensionsCheckbox_{{key}}" name="defineDimensionsCheckbox" [(ngModel)]=defineDimensions>
+                    <label class="custom-control-label"   for="defineDimensionsCheckbox_{{key}}">Board Dimensions:</label>
+                </div>
+
+               <!-- <label class="checkbox-inline"><input type="checkbox" class="custom-control-input" [(ngModel)]=defineDimensions name="defineDimensionsCheckbox"/>Board Dimensions:</label>-->
+            </div>
+            <ng-template [ngIf]="defineDimensions" [ngIfElse]="use_default_dimensions">
+                <div class="col-sm-2" >
+                    <label for="inputDimensionX">X</label>
+                    <input id="inputDimensionX" name="inputDimensionX" class="form-control" type="number" appMinValidator="20" appMaxValidator="100" required min="20" max="100" step="1" [(ngModel)]=dimensionX />
+                </div>
+                <div class="col-sm-2">
+                    <label for="inputDimensionY">Y</label>
+                    <input id="inputDimensionY" name="inputDimensionY" class="form-control" type="number" appMinValidator="20" appMaxValidator="100" required min="20" max="100" step="1" [(ngModel)]=dimensionY />
+                </div>
+                <div class="col-sm-5">
+                    <app-number-validation-messages
+                        [inputForm] =campaignParametersForm.form
+                        [inputs] ="[dimensionXValidations, dimensionYValidations]"
+                    ></app-number-validation-messages>
+                </div>
+            </ng-template>
+            <ng-template #use_default_dimensions>
+                <div class="col-sm-2" >
+                    <label>Not defined</label>
+                </div>
+            </ng-template>
+        </div>
+    </div>
+  </form>
+
+            <button [style.visibility]=" parametersEdited && (campaignParametersForm.dirty || campaignParametersForm.touched) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
+            <button [style.visibility]=" parametersEdited && (campaignParametersForm.valid && (campaignParametersForm.dirty || campaignParametersForm.touched)) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>
+

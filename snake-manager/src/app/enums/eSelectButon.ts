@@ -1,0 +1,22 @@
+export enum eSelectButton{
+    Fixed = 1,
+    Range = 2,
+    None = 3,
+    Free = 4,
+    BoardSync = 20,
+    Yes = 5,
+    No = 6,
+    DefineOnlyDimensions = 7,
+    DefineBoardWalls = 8,
+    Walls = 9,
+    Snake = 10,
+    Enemies = 11,
+    Fruits = 12,
+    EnemyTypeNormal = 13,
+    EnemyTypeRandom = 14,
+    Right = 15,
+    Left = 16,
+    Up = 17,
+    Down = 18,
+    SelectEnemyDirection = 19
+}

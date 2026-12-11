@@ -1,0 +1,9 @@
+.list-group-item {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.list-group-item label{
+    margin: 0;
+    margin-top: 3px;
+}

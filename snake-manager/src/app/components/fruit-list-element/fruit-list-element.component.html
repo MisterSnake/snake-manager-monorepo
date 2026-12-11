@@ -1,0 +1,24 @@
+<section dndDropzone
+    dndEffectAllowed="copyMove"
+    (dndDrop)="onDrop($event)"
+    >
+    <div [dndDraggable]="draggable_data" 
+        [dndDisableIf]="!enableSort"
+    >    
+
+
+                <li (click)=selectFruit() class="list-group-item list-group-item-action selectable" [class.active]="isSelected">
+                    <div class="row">
+                        <div class="col-6">
+                            <label >{{fruit.getPrint()}}</label>
+                        </div>
+                        <div class="col-2 ml-auto">
+                            <button class="float-right btn btn-danger btn-sm" (click)=deleteFruit()><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </li>
+
+    </div>
+
+
+</section>

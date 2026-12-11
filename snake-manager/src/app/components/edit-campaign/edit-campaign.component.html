@@ -1,0 +1,57 @@
+<div class="card bg-secondary text-white">
+  <div class="card-body ">
+    <h1 *ngIf="campaign"> {{campaign.name}}</h1>
+  </div>
+</div>
+    
+  
+
+<accordion [isAnimated]="true">
+  <accordion-group heading="Description">
+    <h2>Description</h2>
+    <app-campaign-preview  *ngIf="campaign"
+      [campaign]="campaign"
+    >
+    </app-campaign-preview>
+  </accordion-group>
+
+  <!--<accordion-group  heading="Global parameters edition (under construction, will be available soon)">
+    <h2>Global parameters edition</h2>
+    <p>Global parameters apply for all the game maps. These parameters will be overwritten if there are more speficic definitions inside the maps</p>
+    <div class="tab">
+        <button *ngFor="let keyValue of tabsArray" class="tablinks" [class.active]="keyValue[1].active" (click)="setSelectedTab(keyValue[0])">{{keyValue[1].title}} Config</button>
+      </div>
+      <div *ngFor="let keyValue of tabsArray">
+        <div class="tabcontent" [class.disabled]="!keyValue[1].active">
+          <ng-template [ngIf]="keyValue[1].globalParameters !== null">
+              <app-edit-campaign-parameters
+                  [globalParameters] = "keyValue[1].globalParameters"
+                  [isGeneral] = "keyValue[1].isGeneral"
+                  [title] = "keyValue[1].title"
+                  [description] = "keyValue[1].description"
+                  [key] = "keyValue[0]"
+              ></app-edit-campaign-parameters>
+          </ng-template>
+        </div>
+      </div> 
+
+
+     
+    </accordion-group>-->
+    <accordion-group heading="Maps edition">
+      <h2>Maps edition</h2>
+      <app-map-editor *ngIf="campaign"
+        [globalCampaign] = "globalCampaign" 
+      ></app-map-editor>
+    </accordion-group>
+    <accordion-group heading="Json result">
+      <h2>Json Result</h2>
+      <app-json-viewer *ngIf="campaign"
+        [configuration] = "globalCampaign"
+        [events] = eventGenerateJson.asObservable()
+      ></app-json-viewer>
+    </accordion-group>
+  </accordion>
+
+
+

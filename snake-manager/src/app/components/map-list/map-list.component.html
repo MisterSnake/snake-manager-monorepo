@@ -1,0 +1,76 @@
+
+
+    <div class="card">
+      <div class="card-header">
+          <h3>Maps List</h3>
+      </div>
+      <div class="card-body">
+
+<div class="form-group" >
+        <ul class="list-group">
+            <app-map-list-element 
+                *ngFor="let mapParameters of maps; let i = index" 
+                [mapParameters] = "mapParameters"
+                [enableDelete] = "!isDeleting && !isCreating && !isSorting"
+                [isSelected] = "selectedMap !== null && mapParameters.id === selectedMap.id"
+                [isNew] = "selectedMap !== null && mapParameters.id === selectedMap.id && isCreating && !isDeleting"
+                [index] = i
+                [disableSort] = "disableSort"
+                (deleteMapEvent) = deleteMap($event)
+                (selectMapEvent) = selectMap($event)
+                (cancelCreateMapEvent) = cancelCreateMap()
+                (finishCreateMapEvent) = finishCreateMap()
+                 (reorderMap) = "changeMapOrder($event.fromId,$event.toId )"
+            ></app-map-list-element>
+        </ul>
+       
+      </div>
+      <div class="card-footer">
+        <ng-template [ngIf]="enableAdd">
+            <button class="btn btn-primary" (click)=createMap()>Create Map</button>
+        </ng-template>
+        <ng-template [ngIf]="isSorting">
+          <button class="btn btn-outline-danger" (click)=cancelSort()>Cancel Map Order</button>
+          <button class="btn btn-outline-primary" (click)=saveSort()>Save Map Order</button>
+      </ng-template>
+      </div>
+    </div>
+  </div>
+  <!--<ng-template [ngIf]="selectedCampaign !== null && enableAdd" >
+    <div class="card">
+      <div class="card-header">
+        <h2>{{selectedCampaign.name}}</h2>
+      </div>
+      <div class="card-body">
+        <app-campaign-preview 
+              [campaign] = "selectedCampaign"
+              (editCampaignEvent) = editCampaign($event)
+          ></app-campaign-preview>
+      </div>
+      <div class="card-footer">
+        <button class="btn btn-primary" (click)=editCampaignParameters()>Edit Campaign</button>
+      </div>
+   </div> 
+  </ng-template>-->
+  
+  
+  <div bsModal #childModalMap="bs-modal" class="modal fade" tabindex="-1"
+       role="dialog" aria-labelledby="dialog-child-name"
+       (onHide)="unselectDeleteMapModal()">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 id="dialog-child-name" class="modal-title pull-left">Delete {{ selectedMapName }}</h4>
+          <button type="button" class="close pull-right" aria-label="Close" (click)="declineDeleteMap()">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body text-center">
+          <p>Do you want to confirm?</p>
+          <button type="button" class="btn btn-outline-danger" (click)="declineDeleteMap()" >No</button>
+          <button type="button" class="btn btn-outline-primary" (click)="confirmDeleteMap()" >Yes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  

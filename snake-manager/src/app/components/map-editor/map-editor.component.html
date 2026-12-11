@@ -1,0 +1,38 @@
+
+  <div class="tab">
+      <ng-template [ngFor] let-i="index" let-keyValue [ngForOf]="tabsArray">
+        <ng-template [ngIf]="i===0 || selectedMap !== null">
+          <button  class="tablinks" [class.active]="keyValue[1].active" (click)="setSelectedTab(keyValue[0])">
+            {{keyValue[1].title}} 
+          </button>
+        </ng-template>
+      </ng-template>
+  </div>
+    <div *ngFor="let keyValue of tabsArray; let i = index" >
+      
+      <div class="tabcontent" [class.snake-panel]="i > 0"  [class.disabled]="!keyValue[1].active" >
+
+          <ng-template [ngIf]="i === 0" [ngIfElse]=mapEditionTabs>
+              <app-map-list
+                  [globalCampaign] = "globalCampaign"
+                  (eventSelectMap) = setSelectedMap($event)
+              ></app-map-list>
+          </ng-template>
+          
+
+          <ng-template #mapEditionTabs >
+            <ng-template [ngIf]="selectedMap !== null && keyValue[1].mapParameters !== null">
+              
+                <app-edit-map-parameters
+                    [mapParameters] = "keyValue[1].mapParameters"
+                    [selectedMapName]="selectedMap.mapName"
+                    [isGeneral] = "keyValue[1].isGeneral"
+                    [title] = "keyValue[1].title"
+                    [description] = "keyValue[1].description"
+                    [key] = "'map_'+keyValue[0]"
+                ></app-edit-map-parameters>
+            </ng-template>
+        </ng-template>
+
+      </div>
+    </div> 

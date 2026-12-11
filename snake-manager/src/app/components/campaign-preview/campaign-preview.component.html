@@ -1,0 +1,69 @@
+<div class="row">
+    <div class="col-sm-6">
+        <div class="row">
+            <div class="col-sm-4">
+                Created: 
+            </div>
+            <div class="col-sm-4">
+                <p class="text-dark">{{campaign.dateTime| date:'medium'}}</p>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-sm-4">
+                Type: 
+            </div>
+            <div class="col-sm-4">
+                <p class="text-dark">Generic</p>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-sm-4">
+                Number of maps: 
+            </div>
+            <div class="col-sm-4">
+                <p class="text-dark">0</p>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-sm-4">
+                 Name:
+            </div>
+            <div class="col-sm-7">    
+                 <input class="form-control" [(ngModel)]=campaignName />
+            </div> 
+        </div>
+    </div>
+    <div class="col-sm-6">
+        <div class="row">
+            <div class="col-sm-4">
+                Description:
+            </div>
+            <div class="col-sm-8">
+                <textarea class="form-control" rows="3" [(ngModel)] = campaignDescription></textarea>
+            </div>
+        </div>
+        <div div class="row">
+            <div class="custom-control custom-switch">
+                <input type="checkbox" class="custom-control-input" id="published" name="published" [(ngModel)]=publish >
+                <label class="custom-control-label"   for="published">Publish this Adventure</label>
+            </div>
+        </div> 
+    </div>
+    <div class="row">
+        <div class="col-sm-12">
+            <ng-template [ngIf]="changesMade">
+                <br/>
+                <button class="btn btn-outline-danger" (click)=cancelDescription()>Cancel</button>
+                <button class="btn btn-outline-primary" (click)=changeDescription()>Save Changes</button>
+            </ng-template>
+        </div>
+    </div>
+
+</div>
+
+
+
+
+
+
+

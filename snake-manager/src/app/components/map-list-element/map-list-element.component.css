@@ -1,0 +1,8 @@
+.selectable{
+    cursor: pointer;
+}
+
+.selectable label{
+    cursor: pointer;
+}
+

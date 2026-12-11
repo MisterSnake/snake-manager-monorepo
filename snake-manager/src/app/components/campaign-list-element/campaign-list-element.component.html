@@ -1,0 +1,34 @@
+
+    
+    <ng-template [ngIf]="campaign.isNew" [ngIfElse]="no_editable">
+        <li class="list-group-item list-group-item-primary">
+            <input class="form-control" type="text" name="campaign.name" [(ngModel)]=campaign.name />
+            <button class="btn btn-danger btn-xs col-md-2" (click)=cancelCreateCampaign()>Cancel</button>
+            <ng-template [ngIf]="campaign.name && campaign.name.trim() !==''" >
+                <button class="btn btn-success btn-xs col-md-2" (click)=aceptName()>Save</button>
+            </ng-template>
+        </li>
+    </ng-template>
+    <ng-template #no_editable> 
+        <ng-template [ngIf]="isDeleting || isCreating" [ngIfElse]="deletable">
+            <li class="list-group-item" [class.active]="isSelected">
+                <label>{{campaign.name}}</label>
+            </li>
+        </ng-template>
+        <ng-template #deletable>
+            <li (click)=selectCampaign() class="list-group-item list-group-item-action selectable" [class.active]="isSelected">
+                <div class="row">
+                    <div class="col-8">
+                        <label >{{campaign.name}}</label>
+                    </div>
+                    <div class="col-4 ml-auto">
+                        <button class="float-right btn btn-info btn-xs ml-2"  routerLink="/Adventures/Edit/{{campaign.dbId}}"><i class="fas fa-edit "></i></button>
+                        <button class="float-right btn btn-danger btn-xs" (click)=deleteCampaign()><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            </li>
+        </ng-template>
+    </ng-template>
+
+
+
