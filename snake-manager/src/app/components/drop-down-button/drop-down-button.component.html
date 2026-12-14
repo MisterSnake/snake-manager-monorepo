@@ -1,12 +1,8 @@
 <div class="dropdown "
-    [ngClass]="{
-        'dropend' : useLateralDropDown()
-    }"
+    [class.dropend]="useLateralDropDown()"
   >
   <button class="btn w-100 dropdown-toggle  {{selectedButtonStyle()}} {{buttonWidthStyle()}} "
-    [ngClass]="{
-        'btn-sm': useSmallButton()
-    }"
+    [class.btn-sm]="useSmallButton()"
     type="button" id="{{key()}}_dropDownButton'" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
     {{selectedButtontext()}}
   </button>

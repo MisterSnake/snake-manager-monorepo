@@ -18,7 +18,6 @@ import { EventBusService } from 'src/app/services/event-bus.service';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { FruitService } from 'src/app/services/fruit.service';
-import { NgClass } from '@angular/common';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
 import { FruitListComponent } from '../fruit-list/fruit-list.component';
 
@@ -29,7 +28,7 @@ import { FruitListComponent } from '../fruit-list/fruit-list.component';
   // this component keeps the Default strategy. Its inputs are signals, and the two event subscriptions
   // below call markForCheck() because they change state outside of template events.
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [NgClass, DropDownButtonComponent, FruitListComponent],
+  imports: [DropDownButtonComponent, FruitListComponent],
   selector: 'app-walls',
   templateUrl: './walls.component.html',
   styleUrls: ['./walls.component.css']
