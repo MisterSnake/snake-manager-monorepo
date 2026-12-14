@@ -11,13 +11,13 @@
 } @else {
   @if (isDeleting() || isCreating()) {
     <li class="list-group-item" [class.active]="isSelected()">
-      <label>{{adventure().name}}</label>
+      <span class="item-name d-inline-block">{{adventure().name}}</span>
     </li>
   } @else {
-    <li (click)=selectAdventure() class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
+    <li (click)=selectAdventure() role="button" tabindex="0" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
       <div class="row">
         <div class="col-8">
-          <label >{{adventure().name}}</label>
+          <span class="item-name d-inline-block">{{adventure().name}}</span>
         </div>
         <div class="col-4 ms-auto">
           <button class="float-end btn btn-info btn-xs ms-2"  routerLink="/Adventures/Edit/{{adventure().dbId}}"><i class="fas fa-edit "></i></button>

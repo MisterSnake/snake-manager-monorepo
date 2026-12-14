@@ -35,6 +35,15 @@ export class FruitListElementComponent {
     }
   }
 
+  // Keyboard access for the row: Enter or Space selects it, unless the key was pressed on a button inside it.
+  selectWithKey(event: Event){
+    if(event.target !== event.currentTarget){
+      return;
+    }
+    event.preventDefault();
+    this.selectFruit();
+  }
+
   selectFruit(){
     this.eventSelectFruit.emit(this.fruit());
   }

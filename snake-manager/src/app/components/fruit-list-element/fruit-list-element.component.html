@@ -7,10 +7,10 @@
     >    
 
 
-                <li (click)=selectFruit() class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
+                <li (click)=selectFruit() role="button" tabindex="0" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
                     <div class="row">
                         <div class="col-6">
-                            <label >{{fruit().getPrint()}}</label>
+                            <span class="item-name d-inline-block">{{fruit().getPrint()}}</span>
                         </div>
                         <div class="col-2 ms-auto">
                             <button class="float-end btn btn-danger btn-sm" (click)=deleteFruit()><i class="fas fa-trash"></i></button>

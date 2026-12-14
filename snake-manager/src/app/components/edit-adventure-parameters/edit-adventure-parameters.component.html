@@ -28,14 +28,14 @@
         ></app-number-validation-messages>
       </div>-->
       <div class="col-sm-1" >
-        <label>{{winAt()}}</label>
+        <span class="d-inline-block">{{winAt()}}</span>
       </div>
       <div class="col-sm-4" >
         <input type="range"  class="form-range" name="winAtInput" [ngModel]="winAt()" (ngModelChange)="edit(winAt, $event)" min="{{winAtValidations.min}}" max="{{winAtValidations.max}}">
       </div>
     } @else {
       <div class="col-sm-2" >
-        <label>Not defined</label>
+        <span class="d-inline-block">Not defined</span>
       </div>
     }
     <div class="col-sm-1" >
@@ -69,14 +69,14 @@
       ></app-number-validation-messages>
     </div>-->
     <div class="col-sm-1" >
-      <label>{{difficulty()}}</label>
+      <span class="d-inline-block">{{difficulty()}}</span>
     </div>
     <div class="col-sm-4" >
       <input type="range"  class="form-range" name="difficultyInput" [ngModel]="difficulty()" (ngModelChange)="edit(difficulty, $event)" min="{{difficultyValidations.min}}" max="{{difficultyValidations.max}}">
     </div>
   } @else {
     <div class="col-sm-2" >
-      <label>Not defined</label>
+      <span class="d-inline-block">Not defined</span>
     </div>
   }
   <div class="col-sm-1" >
@@ -98,7 +98,7 @@
   </div>
   @if (defineSpeed()) {
     <div class="col-sm-1">
-      <label>{{speed()}}</label>
+      <span class="d-inline-block">{{speed()}}</span>
     </div>
     <div class="col-sm-4">
       <input type="range"  class="form-range" name="speedInput" [ngModel]="speed()" (ngModelChange)="edit(speed, $event)" min="{{speedValidations.min}}" max="{{speedValidations.max}}">
@@ -114,7 +114,7 @@
   </div>-->
 } @else {
   <div class="col-sm-2" >
-    <label>Not defined</label>
+    <span class="d-inline-block">Not defined</span>
   </div>
 }
 <div class="col-sm-1" >
@@ -147,7 +147,7 @@
     </div>
   } @else {
     <div class="col-sm-2" >
-      <label>Not defined</label>
+      <span class="d-inline-block">Not defined</span>
     </div>
   }
 </div>

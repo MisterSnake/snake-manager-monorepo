@@ -2,7 +2,7 @@
     cursor: pointer;
 }
 
-.selectable label{
+.selectable .item-name{
     cursor: pointer;
 }
 

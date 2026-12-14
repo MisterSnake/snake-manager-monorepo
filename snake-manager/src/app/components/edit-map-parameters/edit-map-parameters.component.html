@@ -13,7 +13,7 @@
             </div>
             @if (defineSpeed) {
                 <div class="col-sm-1">
-                    <label>{{speed}}</label>
+                    <span class="d-inline-block">{{speed}}</span>
                 </div>
                 <div class="col-sm-4" formArrayName="conditionalSpeedInput">
                     @for (inputSpeed of conditionalSpeedInput.controls; track $index; let i = $index) {
@@ -22,7 +22,7 @@
                 </div>
             } @else {
                 <div class="col-sm-2" >
-                    <label>Not defined</label>
+                    <span class="d-inline-block">Not defined</span>
                 </div>
             }
             <div class="col-sm-1" >
@@ -39,7 +39,7 @@
                     </div>
                     @if (!defineFruitRequired) {
                         <div class="col-sm-4">
-                            <label>No defined</label>
+                            <span class="d-inline-block">No defined</span>
                         </div>
                     }
                 </div>
@@ -71,7 +71,7 @@
                     </div>
                     @if (!defineSimultaneusFruit) {
                         <div class="col-sm-4">
-                            <label>No defined</label>
+                            <span class="d-inline-block">No defined</span>
                         </div>
                     }
                 </div>

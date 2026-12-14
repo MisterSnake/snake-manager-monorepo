@@ -32,6 +32,15 @@ export class AdventureListElementComponent {
     this.deleteAdventureEvent.emit(this.adventure());
   }
 
+  // Keyboard access for the row: Enter or Space selects it, unless the key was pressed on a button inside it.
+  selectWithKey(event: Event){
+    if(event.target !== event.currentTarget){
+      return;
+    }
+    event.preventDefault();
+    this.selectAdventure();
+  }
+
   selectAdventure(){
     this.selectAdventureEvent.emit(this.adventure());
   }
