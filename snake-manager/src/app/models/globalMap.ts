@@ -32,21 +32,21 @@ export class GlobalMap implements ISnakeParams {
     }
 
     getSnakeParams() {
-        let returnValue: any= { name: this.mapName };
+        const returnValue: any= { name: this.mapName };
         if(this.parametersGeneral !== null){
-            let params = this.parametersGeneral.getSnakeParams();
+            const params = this.parametersGeneral.getSnakeParams();
             if(params !== null){
                 returnValue.general = params;
             }
         }
         if(this.parametersDesktop !== null){
-            let params = this.parametersDesktop.getSnakeParams();
+            const params = this.parametersDesktop.getSnakeParams();
             if(params !== null){
                 returnValue.desktop = params;
             }
         }
         if(this.parametersMobile !== null){
-            let params = this.parametersMobile.getSnakeParams();
+            const params = this.parametersMobile.getSnakeParams();
             if(params !== null){
                 returnValue.mobile = params;
             }

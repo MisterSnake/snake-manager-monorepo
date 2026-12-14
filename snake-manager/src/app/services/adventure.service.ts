@@ -33,7 +33,7 @@ export class AdventureService {
 
   public updateAdventure(dbId: string ,adventureName: string, adventureDescription : string = null, adventureParamaters: any = null, ready: boolean = null ){
  
-    let updateParameters: any = {};
+    const updateParameters: any = {};
     if(adventureName !==  null){
       updateParameters.name = adventureName;
     } 

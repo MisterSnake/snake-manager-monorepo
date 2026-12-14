@@ -15,10 +15,10 @@ export class FruitList implements ISnakeParams {
     }
 
     getSnakeParams(): number | object {
-        let returnArray: any[] = []
+        const returnArray: any[] = []
         if(this._fruitList !== null){
-            for(let fruitData of this._fruitList){
-                let paramData = fruitData.getSnakeParams()
+            for(const fruitData of this._fruitList){
+                const paramData = fruitData.getSnakeParams()
                 if(paramData !== null){
                     returnArray.push(paramData)
                 }
@@ -29,8 +29,8 @@ export class FruitList implements ISnakeParams {
     }
     chargeConfiguration(configurationObject: any): void {
         this._fruitList = []
-        for(var fruitConfig of configurationObject){
-            let fruitData = new FruitData()
+        for(const fruitConfig of configurationObject){
+            const fruitData = new FruitData()
             fruitData.chargeConfiguration(fruitConfig)
             this._fruitList.push(fruitData)
         }

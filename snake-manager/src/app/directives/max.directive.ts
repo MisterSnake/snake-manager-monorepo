@@ -11,7 +11,7 @@ export class MaxDirective implements Validator {
 
   constructor() { }
 
-  validate(control: AbstractControl):{[key: string]: any} {
+  validate(control: AbstractControl):Record<string, any> {
     return Validators.max(Number(this.max()))(control);
   }
 

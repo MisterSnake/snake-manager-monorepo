@@ -49,21 +49,21 @@ export class MapParameters implements ISnakeParams {
     }
 
     getSnakeParams() {
-        let param: any = {};
+        const param: any = {};
         let hasParameters = false;
         if(this.gameSpeed !== null){
             param.game_speed =this.gameSpeed;
             hasParameters = true;
         } 
         if(this.simultaneusFruit !== null){
-            let simultaneusFruit = this.simultaneusFruit.getSnakeParams();
+            const simultaneusFruit = this.simultaneusFruit.getSnakeParams();
             if(simultaneusFruit !== null){
                 param.simultaneus_fruits = simultaneusFruit;
                 hasParameters = true;
             }
         }
         if(this.fruitRequired !== null){
-            let fruitRequired = this.fruitRequired.getSnakeParams();
+            const fruitRequired = this.fruitRequired.getSnakeParams();
             if(fruitRequired !== null){
                 param.fruit_required = fruitRequired;
                 hasParameters = true;
@@ -71,7 +71,7 @@ export class MapParameters implements ISnakeParams {
         }
 
         if(this.walls !== null){
-            let boardResult :any = this.walls.getSnakeParams();
+            const boardResult :any = this.walls.getSnakeParams();
             if(boardResult.walls !== null){
                 param.walls = boardResult.walls;
                 hasParameters = true;
@@ -93,7 +93,7 @@ export class MapParameters implements ISnakeParams {
         }
 
         if(this.enemyDefinitions !== null){
-            let enemyDetails = this.enemyDefinitions.getSnakeParams();
+            const enemyDetails = this.enemyDefinitions.getSnakeParams();
             if(enemyDetails !== null){
                 param.enemy_details = enemyDetails;
                 hasParameters = true;

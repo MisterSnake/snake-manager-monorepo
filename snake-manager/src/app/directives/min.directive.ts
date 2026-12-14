@@ -12,7 +12,7 @@ export class MinDirective implements Validator {
 
   readonly min = input<number | string>(undefined);
 
-  validate(control: AbstractControl): { [key: string]: any } {
+  validate(control: AbstractControl): Record<string, any> {
 
     return Validators.min(Number(this.min()))(control);
 

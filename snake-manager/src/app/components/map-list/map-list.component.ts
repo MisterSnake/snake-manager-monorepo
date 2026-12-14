@@ -126,9 +126,9 @@ export class MapListComponent {
   changeMapOrder(fromId: number, toId: number){
     //this.selectedMap = null;
     const maps = this.maps();
-    let toIndex = maps.findIndex(x => x.id === toId)
-    let fromElement = maps.find(x => x.id === fromId)
-    let sorted = maps.filter(x => x.id !== fromElement.id);
+    const toIndex = maps.findIndex(x => x.id === toId)
+    const fromElement = maps.find(x => x.id === fromId)
+    const sorted = maps.filter(x => x.id !== fromElement.id);
     sorted.splice(toIndex, 0, fromElement);
     this.maps.set(sorted);
     this.isSorting.set(true);

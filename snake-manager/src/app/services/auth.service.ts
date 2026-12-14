@@ -15,7 +15,7 @@ export class AuthService {
   isAuthenticated$ = this.auth0.isAuthenticated$;
   user$ = this.auth0.user$;
 
-  login(redirectPath: string = '/') {
+  login(redirectPath = '/') {
     this.auth0.loginWithRedirect({
       appState: { target: redirectPath },
       // Go straight to Google; the username/password login is not offered.

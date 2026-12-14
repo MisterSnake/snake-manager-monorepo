@@ -57,9 +57,9 @@ export class FruitListComponent {
 
   changeFruitOrder(originFruitId: string, destinyFruitId: string){
     this.isSorting.set(true);
-    let toIndex = this.fruitList().findIndex(x => x.id === destinyFruitId);
-    let fromElement = this.fruitList().find(x => x.id === originFruitId);
-    let copyList = this.fruitList().filter(x => x.id !== originFruitId);
+    const toIndex = this.fruitList().findIndex(x => x.id === destinyFruitId);
+    const fromElement = this.fruitList().find(x => x.id === originFruitId);
+    const copyList = this.fruitList().filter(x => x.id !== originFruitId);
     copyList.splice(toIndex, 0, fromElement);
     const fruitList = this.fruitList();
     clearArray(fruitList);
@@ -88,7 +88,7 @@ export class FruitListComponent {
 
   confirmDeleteFruit(fruit: FruitData){
     this.childModal().hide();
-    let copyList = this.fruitList().filter(x => x !== fruit);
+    const copyList = this.fruitList().filter(x => x !== fruit);
     const fruitList = this.fruitList();
     clearArray(fruitList);
     fruitList.push(...copyList);

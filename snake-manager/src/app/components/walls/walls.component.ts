@@ -327,8 +327,8 @@ export class WallsComponent implements OnInit, OnDestroy {
   }
 
   changeRange(i: number,j: number,change:(cell:number) => number){
-    let dimI: {first: number, last: number} = {first:0, last:0}
-    let dimJ: {first: number, last: number} = {first:0, last:0}
+    const dimI: {first: number, last: number} = {first:0, last:0}
+    const dimJ: {first: number, last: number} = {first:0, last:0}
     if(this.firstCoordinate.i < i){
       dimI.first = this.firstCoordinate.i;
       dimI.last = i;
@@ -353,8 +353,8 @@ export class WallsComponent implements OnInit, OnDestroy {
   }
 
   changeEditionArrayRange(i: number,j: number,change:(cell:number) => number){
-    let dimI: {first: number, last: number} = {first:0, last:0}
-    let dimJ: {first: number, last: number} = {first:0, last:0}
+    const dimI: {first: number, last: number} = {first:0, last:0}
+    const dimJ: {first: number, last: number} = {first:0, last:0}
     if(this.firstCoordinate.i < i){
       dimI.first = this.firstCoordinate.i;
       dimI.last = i;
@@ -425,7 +425,7 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   changeGridSizeSnake(dimensionX: number, dimensionY: number){
     this.removeSnake()
-    let rescueSnake = !this.tempSnakeList.some(x => x.i >= dimensionY || x.j >= dimensionX )
+    const rescueSnake = !this.tempSnakeList.some(x => x.i >= dimensionY || x.j >= dimensionX )
     this.snakeList = rescueSnake ?  [...this.tempSnakeList] : []
     if(this.snakeList.length > 0  ){
       this.currentSnakePositioningStage = this.stageSnakePositioning.body
@@ -445,7 +445,7 @@ export class WallsComponent implements OnInit, OnDestroy {
     this.selectedEnemy = null
     this.currentStageEnemyPositioning = this.stageEnemyPositioning.placing
     this.enemyList = []
-    for (let enemy of this.tempEnemyList){
+    for (const enemy of this.tempEnemyList){
       if(enemy.coordinates.i < dimensionY && enemy.coordinates.j < dimensionX){
         this.enemyList.push(enemy)
       }
@@ -461,7 +461,7 @@ export class WallsComponent implements OnInit, OnDestroy {
       this.displayArray = this.wallsParameters().walls;
       this.tempArray = this.wallsParameters().walls;
       this.editionArray =  new Array(this.dimensions().dimensionY)
-      let editionFill = new Array(this.dimensions().dimensionX).fill(this.editionMatrixValues.noChanges);
+      const editionFill = new Array(this.dimensions().dimensionX).fill(this.editionMatrixValues.noChanges);
       this.initializeFruitGrid()
       for(let i = 0; i < this.editionArray.length; i++){
         this.editionArray[i] = [...editionFill]
@@ -517,7 +517,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   }
 
   chargeEnemies(){
-    for(let enemy of this.enemyList){
+    for(const enemy of this.enemyList){
       this.displayArray[enemy.coordinates.i][enemy.coordinates.j] = enemy.enemyType === eEnemyType.normal ? this.displayMatrixValues.enemyNormal : this.displayMatrixValues.enemyErratic
     }
      this.markPermanentEnemiesDirections()
@@ -574,7 +574,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   }
 
   removeSnake(){
-    for (let row of this.displayArray){
+    for (const row of this.displayArray){
       for(let i =0; i < row.length; i++){
         if (row[i] === this.displayMatrixValues.snakeHead || row[i] === this.displayMatrixValues.snakeBody){
           row[i] = this.displayMatrixValues.available;
@@ -592,7 +592,7 @@ export class WallsComponent implements OnInit, OnDestroy {
     this.resetEditionArray()
     //right
     for(let j=1; j <this.dimensions().dimensionX; j++){
-      let jIndex =  this.addJ(this.lastSnakeCoordinates.j , j) 
+      const jIndex =  this.addJ(this.lastSnakeCoordinates.j , j) 
       if(this.displayArray[this.lastSnakeCoordinates.i][jIndex] !== 0 || this.editionArray[this.lastSnakeCoordinates.i][jIndex] !== -1){
         break;
       }
@@ -600,7 +600,7 @@ export class WallsComponent implements OnInit, OnDestroy {
     } 
    //left
     for(let j=1; j <this.dimensions().dimensionX; j++){
-      let jIndex =  this.subJ(this.lastSnakeCoordinates.j, j)
+      const jIndex =  this.subJ(this.lastSnakeCoordinates.j, j)
       if(this.displayArray[this.lastSnakeCoordinates.i][jIndex] !== 0 ){
         break;
       }
@@ -609,7 +609,7 @@ export class WallsComponent implements OnInit, OnDestroy {
 
     //down
     for(let i=1; i <this.dimensions().dimensionY; i++){
-      let iIndex =  this.addI(this.lastSnakeCoordinates.i, i)
+      const iIndex =  this.addI(this.lastSnakeCoordinates.i, i)
       if(this.displayArray[iIndex][this.lastSnakeCoordinates.j] !== 0 ){
         break;
       }
@@ -617,7 +617,7 @@ export class WallsComponent implements OnInit, OnDestroy {
     } 
     //up
     for(let i=1; i <this.dimensions().dimensionY; i++){
-      let iIndex = this.subI(this.lastSnakeCoordinates.i, i) 
+      const iIndex = this.subI(this.lastSnakeCoordinates.i, i) 
       if(this.displayArray[iIndex][this.lastSnakeCoordinates.j] !== 0 ){
         break;
       }
@@ -626,8 +626,8 @@ export class WallsComponent implements OnInit, OnDestroy {
   }
 
   cleanEditionGridAfterLeave(){
-    let isPositioningEnemy = this.currentStageEnemyPositioning === this.stageEnemyPositioning.configuring || this.currentStageEnemyPositioning === this.stageEnemyPositioning.selected
-    for(let row of this.editionArray){
+    const isPositioningEnemy = this.currentStageEnemyPositioning === this.stageEnemyPositioning.configuring || this.currentStageEnemyPositioning === this.stageEnemyPositioning.selected
+    for(const row of this.editionArray){
       for(let i = 0; i < row.length; i++){
         if(row[i] === this.editionMatrixValues.changeToSnakeBody){
           row[i] = this.editionMatrixValues.availableSnakePosition
@@ -688,8 +688,8 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   searchSnakePositionHorizontally(i: number, finalJ: number, markFunction: (i:number,j:number) => void){
     for(let j = 1; j< this.dimensions().dimensionX; j++){
-      let plusJ =  this.addJ(this.lastSnakeCoordinates.j , j) 
-      let minusJ = this.subJ(this.lastSnakeCoordinates.j , j)
+      const plusJ =  this.addJ(this.lastSnakeCoordinates.j , j) 
+      const minusJ = this.subJ(this.lastSnakeCoordinates.j , j)
       if(this.displayArray[i][plusJ] !== this.displayMatrixValues.available || minusJ === finalJ){
         this.markSnakePositionToLeft(i,finalJ, markFunction)
         return;
@@ -703,8 +703,8 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   searchSnakePositionVertically(finalI : number, j: number, markFunction: (i:number,j:number) => void){
     for(let i = 1; i< this.dimensions().dimensionY; i++){
-      let plusI =  this.addI(this.lastSnakeCoordinates.i , i) 
-      let minusI = this.subI(this.lastSnakeCoordinates.i , i)
+      const plusI =  this.addI(this.lastSnakeCoordinates.i , i) 
+      const minusI = this.subI(this.lastSnakeCoordinates.i , i)
       if(this.displayArray[plusI][j] !== this.displayMatrixValues.available || finalI === minusI){
         this.markSnakePositionToUp(finalI,j, markFunction)
         return;
@@ -719,7 +719,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   markSnakePositionToRight(i: number, finalJ: number, markFunction: (i:number,j:number) => void){
     
     for(let j = 1; j < this.dimensions().dimensionX; j++){
-      let jIndex = this.addJ(this.lastSnakeCoordinates.j,j);
+      const jIndex = this.addJ(this.lastSnakeCoordinates.j,j);
       if(this.displayArray[i][jIndex] !== this.displayMatrixValues.available){
         return;
       }
@@ -735,7 +735,7 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   markSnakePositionToLeft(i: number, finalJ: number, markFunction: (i:number,j:number) => void){
     for(let j = 1; j < this.dimensions().dimensionX; j++){
-      let jIndex = this.subJ(this.lastSnakeCoordinates.j,j);
+      const jIndex = this.subJ(this.lastSnakeCoordinates.j,j);
       if(this.displayArray[i][jIndex] !== this.displayMatrixValues.available){
         return;
       }
@@ -748,7 +748,7 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   markSnakePositionToUp(finalI: number, j : number, markFunction: (i:number,j:number) => void){
     for(let i = 1; i < this.dimensions().dimensionY; i++){
-      let iIndex = this.subI(this.lastSnakeCoordinates.i,i);
+      const iIndex = this.subI(this.lastSnakeCoordinates.i,i);
       if(this.displayArray[iIndex][j] !== this.displayMatrixValues.available){
         return;
       }
@@ -762,7 +762,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   
   markSnakePositionToDown(finalI: number, j : number, markFunction: (i:number,j:number) => void){
     for(let i = 1; i < this.dimensions().dimensionY; i++){
-      let iIndex = this.addI(this.lastSnakeCoordinates.i,i);
+      const iIndex = this.addI(this.lastSnakeCoordinates.i,i);
       if(this.displayArray[iIndex][j] !== this.displayMatrixValues.available){
         return;
       }
@@ -885,7 +885,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   }
 
   startPlacingEnemy(i,j){
-    let crossCells = this.getCrossCells(i,j)
+    const crossCells = this.getCrossCells(i,j)
     this.editionArray[i][j] = this.editionMatrixValues.changeToEnemy
     this.editionArray[crossCells.iPlus][j] = this.editionMatrixValues.avalaibleEnemyDirection
     this.editionArray[crossCells.iMinus][j] = this.editionMatrixValues.avalaibleEnemyDirection
@@ -897,15 +897,15 @@ export class WallsComponent implements OnInit, OnDestroy {
   }
 
   setEnemyDirectionFromBoard(selectedI: number, selectedJ: number){
-    let crossCells = this.getCrossCells(this.tempEnemy.i,this.tempEnemy.j)
-    let direction = this.getEnemyDirectionFromBoard(selectedI, selectedJ, crossCells)
+    const crossCells = this.getCrossCells(this.tempEnemy.i,this.tempEnemy.j)
+    const direction = this.getEnemyDirectionFromBoard(selectedI, selectedJ, crossCells)
     this.setEnemyDirection(direction,selectedI,selectedJ,crossCells)
     this.setDirectionDropDown(direction)
   }
 
   changeDropDownEnemyDirection(selectedOption: eSelectButton){
-    let crossCells = this.getCrossCells(this.tempEnemy.i,this.tempEnemy.j)
-    let directionValues =  this.getEnemyDirectionFromDropDown(selectedOption,crossCells)
+    const crossCells = this.getCrossCells(this.tempEnemy.i,this.tempEnemy.j)
+    const directionValues =  this.getEnemyDirectionFromDropDown(selectedOption,crossCells)
     this.setEnemyDirection(directionValues.direction,directionValues.i,directionValues.j,crossCells)
   }
 
@@ -944,7 +944,7 @@ export class WallsComponent implements OnInit, OnDestroy {
     this.editionArray[this.tempEnemy.i][crossCells.jMinus] = this.editionMatrixValues.avalaibleEnemyDirection
     this.editionArray[selectedI][selectedJ] = this.editionMatrixValues.selectedEnemyDirection
     if(this.currentStageEnemyPositioning === this.stageEnemyPositioning.configuring){
-      let enemy = new EnemyData(this.tempEnemy.i, this.tempEnemy.j,direction, this._selecButtonService.getEnemyType(this.selectedEnemyType));
+      const enemy = new EnemyData(this.tempEnemy.i, this.tempEnemy.j,direction, this._selecButtonService.getEnemyType(this.selectedEnemyType));
       this.enemyList.push(enemy)
       this.selectedEnemy = enemy
       this.currentStageEnemyPositioning = this.stageEnemyPositioning.selected
@@ -969,7 +969,7 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   getEnemyDirectionFromDropDown(directionSelected: eSelectButton, crossCells:{iPlus: number,iMinus: number, jPlus: number,jMinus: number  }): {direction: eDirection, i:number, j:number}{
 
-    let returnValue = {
+    const returnValue = {
       direction: eDirection.down,
       i: this.tempEnemy.i,
       j: this.tempEnemy.j
@@ -1032,7 +1032,7 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   editEnemy(i, j){
     this.currentStageEnemyPositioning = this.stageEnemyPositioning.selected
-    let enemy = this.enemyList.find(x => x.coordinates.i === i && x.coordinates.j === j)
+    const enemy = this.enemyList.find(x => x.coordinates.i === i && x.coordinates.j === j)
     this.selectedEnemy = enemy
     this.markPermanentEnemyDirection(enemy, true)
     this.tempEnemy = new Coordinates(i,j)
@@ -1050,7 +1050,7 @@ export class WallsComponent implements OnInit, OnDestroy {
       this.displayArray[this.selectedEnemy.coordinates.i][this.selectedEnemy.coordinates.j] = this.displayMatrixValues.available
       this.enemyList.splice(index, 1);
       this.markPermanentEnemyDirection( this.selectedEnemy, true)
-      let enemyType = this.selectedEnemy.enemyType;
+      const enemyType = this.selectedEnemy.enemyType;
       this.selectedEnemy = null
       this.tempEnemy = null
       this.currentStageEnemyPositioning = this.stageEnemyPositioning.placing
@@ -1075,7 +1075,7 @@ export class WallsComponent implements OnInit, OnDestroy {
 
 
   removeEnemyDirections(){
-    for(let row of this.permanentDirectionMatrix){
+    for(const row of this.permanentDirectionMatrix){
       for(let j = 0; j < row.length; j++){
         row[j] = 0
       }
@@ -1085,21 +1085,21 @@ export class WallsComponent implements OnInit, OnDestroy {
   resetEnemyDirectionsMatrix(){
     this.permanentDirectionMatrix = new Array(this.dimensions().dimensionY)
     for(let i = 0; i < this.permanentDirectionMatrix.length; i++){
-      let newRow = new Array(this.dimensions().dimensionX)
+      const newRow = new Array(this.dimensions().dimensionX)
       this.permanentDirectionMatrix[i] = newRow.fill(0)
     }
   }
 
   markPermanentEnemiesDirections(){
     this.resetEnemyDirectionsMatrix()
-    for(let enemy of this.enemyList){
+    for(const enemy of this.enemyList){
       this.markPermanentEnemyDirection(enemy)
     }
   }
 
 
-  markPermanentEnemyDirection(enemy: EnemyData, remove: boolean = false){
-    let change = remove ? -1 : 1
+  markPermanentEnemyDirection(enemy: EnemyData, remove = false){
+    const change = remove ? -1 : 1
     switch(enemy.direction){
       case eDirection.down:
         this.permanentDirectionMatrix[this.addI(enemy.coordinates.i,1)][enemy.coordinates.j] += change
@@ -1154,7 +1154,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   changeGridSizeFruits(dimensionX:number, dimensionY: number){ 
     this.initializeFruitGrid()
     this.fruitList = []
-    for(let fruit of this.tempFruitList){
+    for(const fruit of this.tempFruitList){
       if(fruit.usePoint){
         if(fruit.iPoint <= this.dimensions().dimensionY && fruit.jPoint <= this.dimensions().dimensionX){
           this.fruitList.push(fruit)
@@ -1181,7 +1181,7 @@ export class WallsComponent implements OnInit, OnDestroy {
         if(fruit.toJ >= dimensionX){
           validToJ = dimensionX - 1
         }
-        let validatedFruit = new FruitData(fruit.fromI,fruit.fromJ,true,validToI,validToJ)
+        const validatedFruit = new FruitData(fruit.fromI,fruit.fromJ,true,validToI,validToJ)
         this.fruitList.push(validatedFruit)
       }
     }
@@ -1282,7 +1282,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   chargeFruits(){
     
     this.initializeFruitGrid()
-    for(let fruit of this.fruitList){
+    for(const fruit of this.fruitList){
       if(fruit.usePoint){
         this.permanentFruitPointsMatrix[fruit.iPoint][fruit.jPoint] += 1
       }else{
@@ -1293,10 +1293,10 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   markFruitsProbableRanges(fruit: FruitData){
     if(!fruit.freeRange){
-      let initialI = fruit.fromI ?? 0
-      let finalI = fruit.toI ?? this.dimensions().dimensionY - 1
-      let initialJ = fruit.fromJ ?? 0
-      let finalJ = fruit.toJ ?? this.dimensions().dimensionX - 1
+      const initialI = fruit.fromI ?? 0
+      const finalI = fruit.toI ?? this.dimensions().dimensionY - 1
+      const initialJ = fruit.fromJ ?? 0
+      const finalJ = fruit.toJ ?? this.dimensions().dimensionX - 1
       this.markFruitProbableRange(initialI,finalI,initialJ,finalJ)
     }
   }

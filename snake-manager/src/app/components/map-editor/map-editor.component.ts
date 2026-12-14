@@ -18,7 +18,7 @@ export class MapEditorComponent {
   readonly globalAdventure = input<GlobalAdventure>(undefined);
 
 
-  tabsInformation: Map<string,any> = new Map(
+  tabsInformation = new Map<string,any>(
     [
       ['list',     
       { 
@@ -63,7 +63,7 @@ export class MapEditorComponent {
   setSelectedTab(selectedTab: string){
 
     this.tabsInformation.forEach(x => x.active = false);
-    let selectedTabInfo = this.tabsInformation.get(selectedTab);
+    const selectedTabInfo = this.tabsInformation.get(selectedTab);
     selectedTabInfo.active = true;
     if(selectedTab !== "list" && selectedTabInfo.mapParameters == null){
       selectedTabInfo.mapParameters = new MapParameters();

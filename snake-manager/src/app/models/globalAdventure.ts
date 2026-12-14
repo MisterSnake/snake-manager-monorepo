@@ -32,9 +32,9 @@ export class GlobalAdventure implements ISnakeParams{
         if( Array.isArray(configurationObject.custom_maps)){
             this.mapList = [];
             let i = 1;
-            for(let mapConf of configurationObject.custom_maps){
+            for(const mapConf of configurationObject.custom_maps){
                 if( mapConf !==null){
-                    let mapVar = new GlobalMap(i++);
+                    const mapVar = new GlobalMap(i++);
                     mapVar.chargeConfiguration(mapConf);
                     this.mapList.push(mapVar);
                 }
@@ -46,27 +46,27 @@ export class GlobalAdventure implements ISnakeParams{
 
 
     getSnakeParams(): object {
-        let returnValue : any = {};
+        const returnValue : any = {};
         let hasGlobalValues = false;
         if(this.generalGlobalConfiguration !== null || this.desktopGlobalConfiguration !== null || this.mobileGlobalConfiguration !== null){
             returnValue.general_configurations = {};
         }
         if(this.generalGlobalConfiguration !== null){
-            let generalSettings = this.generalGlobalConfiguration.getSnakeParams();
+            const generalSettings = this.generalGlobalConfiguration.getSnakeParams();
             if(generalSettings != null){
                 returnValue.general_configurations.general = generalSettings;
                 hasGlobalValues = true;
             }
         }
         if(this.desktopGlobalConfiguration !== null){
-            let desktopSettings = this.desktopGlobalConfiguration.getSnakeParams();
+            const desktopSettings = this.desktopGlobalConfiguration.getSnakeParams();
             if(desktopSettings != null){
                 returnValue.general_configurations.desktop = desktopSettings;
                 hasGlobalValues = true;
             }
         }
         if(this.mobileGlobalConfiguration !== null){
-            let mobileSettings = this.mobileGlobalConfiguration.getSnakeParams();
+            const mobileSettings = this.mobileGlobalConfiguration.getSnakeParams();
             if(mobileSettings != null){
                 returnValue.general_configurations.mobile = mobileSettings;
                 hasGlobalValues = true;
@@ -76,8 +76,8 @@ export class GlobalAdventure implements ISnakeParams{
             delete returnValue.general_configurations;
         }
         if(this.mapList !== null){
-            let mapList = [];
-            for(let mapConf of this.mapList){
+            const mapList = [];
+            for(const mapConf of this.mapList){
                 mapList.push(mapConf.getSnakeParams());
             }
             if(mapList.length > 0){

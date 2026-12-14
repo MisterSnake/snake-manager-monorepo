@@ -11,8 +11,8 @@ export class EnemyCandidates implements ISnakeParams{
     }
 
     getSnakeParams(): number | object {
-        let returnList = [] 
-        for(let enemy of this.enemyList){
+        const returnList = [] 
+        for(const enemy of this.enemyList){
             returnList.push(
                 {
                     x: enemy.coordinates.j
@@ -28,8 +28,8 @@ export class EnemyCandidates implements ISnakeParams{
     chargeConfiguration(configurationObject: any): void {
         if(Array.isArray(configurationObject)){
             this.enemyList = []
-            for(let enemyConfig of configurationObject){
-                let enemy = new EnemyData();
+            for(const enemyConfig of configurationObject){
+                const enemy = new EnemyData();
                 enemy.chargeConfiguration(enemyConfig)
                 enemy.enemyType = this._enemyType
                 if(enemy.IsOk){

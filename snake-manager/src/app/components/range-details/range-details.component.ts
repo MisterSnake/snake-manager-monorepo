@@ -62,15 +62,15 @@ export class RangeDetailsComponent {
   }
    
   get minValue(): number | null{
-    let returnValue =  this.conditionalInput().controls['inputMin'].value;
+    const returnValue =  this.conditionalInput().controls['inputMin'].value;
     return returnValue !==null ? parseInt(returnValue) : null;
   }
   get maxValue(): number | null{
-    let returnValue =  this.conditionalInput().controls['inputMax'].value;;
+    const returnValue =  this.conditionalInput().controls['inputMax'].value;;
     return returnValue !==null ? parseInt(returnValue) : null;
   }
   get fixedValue(): number | null{
-    let returnValue =  this.conditionalInput().controls['inputFixed'].value;;
+    const returnValue =  this.conditionalInput().controls['inputFixed'].value;;
     return returnValue !==null ? parseInt(returnValue) : null;
   }
   readonly selectedOption = signal<eSelectButton>(undefined);
@@ -132,18 +132,18 @@ export class RangeDetailsComponent {
   }
 
   createFixedValueForm(){
-    let defaultValue = this.rangeQuantity().value1 !== null ? this.rangeQuantity().value1 : '';
-    let inputFixed = this._formBuilder.control(defaultValue,this.fixedValueValidations.getReactiveFormValidators());
+    const defaultValue = this.rangeQuantity().value1 !== null ? this.rangeQuantity().value1 : '';
+    const inputFixed = this._formBuilder.control(defaultValue,this.fixedValueValidations.getReactiveFormValidators());
     this.conditionalInput().addControl('inputFixed',inputFixed);
 
   }
 
   createRangeValueForm(){
-    let defaultMinValue = this.rangeQuantity().value1 !== null ? this.rangeQuantity().value1 : '';
-    let inputMin = this._formBuilder.control(defaultMinValue, this.minValueValidations.getReactiveFormValidators());
+    const defaultMinValue = this.rangeQuantity().value1 !== null ? this.rangeQuantity().value1 : '';
+    const inputMin = this._formBuilder.control(defaultMinValue, this.minValueValidations.getReactiveFormValidators());
     this.conditionalInput().addControl('inputMin',inputMin);
-    let defaultMaxValue = this.rangeQuantity().value2 !== null ? this.rangeQuantity().value2 : '';
-    let inputMax = this._formBuilder.control(defaultMaxValue,this.maxValueValidations.getReactiveFormValidators());
+    const defaultMaxValue = this.rangeQuantity().value2 !== null ? this.rangeQuantity().value2 : '';
+    const inputMax = this._formBuilder.control(defaultMaxValue,this.maxValueValidations.getReactiveFormValidators());
     this.conditionalInput().addControl('inputMax',inputMax);
   }
 

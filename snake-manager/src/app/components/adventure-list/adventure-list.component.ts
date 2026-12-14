@@ -66,7 +66,7 @@ export class AdventureListComponent implements AfterViewChecked  {
 
   private getAdventureData(data : any): Adventure[]{
     let id = 1;
-    let response = data.map((data) => new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
+    const response = data.map((data) => new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
     return response;
   }
 
@@ -91,7 +91,7 @@ export class AdventureListComponent implements AfterViewChecked  {
   }
 
   createAdventure(){
-    let adventure = new Adventure(this.maximumId,`new adventure ${this.maximumId}`, '{}', true);
+    const adventure = new Adventure(this.maximumId,`new adventure ${this.maximumId}`, '{}', true);
     this.adventures.update(list => [...list, adventure]);
     this.maximumId++;
     this.selectedAdventure.set(adventure);

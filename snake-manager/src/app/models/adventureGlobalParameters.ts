@@ -22,7 +22,7 @@ export class AdventureGlobalParameters implements ISnakeParams{
     }
 
     getSnakeParams() {
-        let returnValue: any = {}; 
+        const returnValue: any = {}; 
         let hasValues = false;
         if(!this.enabled){
             return null;
@@ -46,7 +46,7 @@ export class AdventureGlobalParameters implements ISnakeParams{
         return hasValues ? returnValue : null;
         
     }
-    enabled: boolean = true;
+    enabled = true;
     winAt?:number = null; 
     speed?: number = null;
     difficulty?: number = null;

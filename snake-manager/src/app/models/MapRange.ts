@@ -5,7 +5,7 @@ export class MapRange implements ISnakeParams, IPresentableObject{
     
     from: number =  null
     to: number = null
-    valid: boolean = false
+    valid = false
     
     constructor(from = null, to = null){
         this.from = from
@@ -21,7 +21,7 @@ export class MapRange implements ISnakeParams, IPresentableObject{
     }
 
     getSnakeParams(): number | object {
-        let returnObject: any = {}
+        const returnObject: any = {}
         if(this.from !== null ){
             returnObject.from = this.from
         }
