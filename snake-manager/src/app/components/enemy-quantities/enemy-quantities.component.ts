@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, effect, input, signal, untracked, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, computed, effect, input, signal, untracked, inject } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
@@ -6,7 +6,6 @@ import { MapParameters } from 'src/app/models/mapParameters';
 import { Quantity } from 'src/app/models/quantity';
 import { Observable, Subject } from 'rxjs';
 import { EventBusService } from 'src/app/services/event-bus.service';
-import { SubSink } from 'subsink';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -31,8 +30,6 @@ export class EnemyQuantitiesComponent {
    readonly enemyQuantities = input.required<EnemyDefinitions>();
 
    readonly syncQuantities = signal(false);
-   erraticEnemySusink = new SubSink();
-   normalEnemySusink = new SubSink();
 
    readonly events = input<Observable<boolean>>(undefined); 
    readonly eventSyncObservable = input<Observable<boolean>>(undefined);
@@ -80,8 +77,12 @@ export class EnemyQuantitiesComponent {
    readonly defaultSelection = computed(() => this.syncQuantities() ? eSelectButton.BoardSync: eSelectButton.Free);
 
   constructor() {
-    this.normalEnemySusink.sink = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x)=> this.normalEnemyListQuantity.set(x));
-    this.erraticEnemySusink.sink= this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x)=> this.erraticEnemyListQuantity.set(x));
+    const normalSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x)=> this.normalEnemyListQuantity.set(x));
+    const erraticSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x)=> this.erraticEnemyListQuantity.set(x));
+    inject(DestroyRef).onDestroy(() => {
+      normalSubscription.unsubscribe();
+      erraticSubscription.unsubscribe();
+    });
 
     // Reload the controls whenever different enemy definitions are received.
     effect(() => {

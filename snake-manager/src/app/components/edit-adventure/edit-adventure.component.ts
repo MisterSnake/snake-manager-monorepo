@@ -1,9 +1,9 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, signal, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, signal, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Adventure } from '../../models/adventure';
 import { GlobalAdventure } from 'src/app/models/globalAdventure';
 import { AdventureGlobalParameters } from 'src/app/models/adventureGlobalParameters';
 import { EventBusService } from 'src/app/services/event-bus.service';
-import { SubSink } from 'subsink';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 import { AdventureService } from 'src/app/services/adventure.service';
 import { Subject, BehaviorSubject} from 'rxjs';
@@ -28,7 +28,8 @@ import { MapEditorComponent } from '../map-editor/map-editor.component';
 
 
 
-export class EditAdventureComponent implements OnInit, OnDestroy {
+export class EditAdventureComponent implements OnInit {
+ private _destroyRef = inject(DestroyRef);
  private _eventBus = inject(EventBusService);
  private _adventureService = inject(AdventureService);
  private _activatedRoute = inject(ActivatedRoute);
@@ -42,7 +43,6 @@ export class EditAdventureComponent implements OnInit, OnDestroy {
   readonly eventGenerateJson$ = this.eventGenerateJson.asObservable();
  // eventUpdateComplete: Subject<boolean> = new Subject<boolean>();
 
-  susink = new SubSink();
   
    tabsInformation = new Map<string,any>(
   [
@@ -90,16 +90,14 @@ export class EditAdventureComponent implements OnInit, OnDestroy {
     return global;
   }
 
-  ngOnDestroy(): void {
-    this.susink.unsubscribe();
-  }
-
   ngOnInit(): void {
     // Registered once for the lifetime of the component, not once per route emission
-    this.susink.sink = this._eventBus.on(eEmitEvent.updateJson, () => this.generateAndSaveJson());
+    const updateJsonSubscription = this._eventBus.on(eEmitEvent.updateJson, () => this.generateAndSaveJson());
+    this._destroyRef.onDestroy(() => updateJsonSubscription.unsubscribe());
 
     // switchMap drops an in-flight request when the id changes, so a slow response can't overwrite a newer one
-    this.susink.sink = this._activatedRoute.paramMap.pipe(
+    this._activatedRoute.paramMap.pipe(
+      takeUntilDestroyed(this._destroyRef),
       switchMap((paramMap: any) => this._adventureService.getAdventure(paramMap.get('id')))
     ).subscribe({
       next: (data: any) => {
