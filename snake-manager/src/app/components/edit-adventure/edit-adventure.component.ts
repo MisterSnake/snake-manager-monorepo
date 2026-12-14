@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, signal, inject } from '@angular/core';
 import { Adventure } from '../../models/adventure';
 import { GlobalAdventure } from 'src/app/models/globalAdventure';
 import { AdventureGlobalParameters } from 'src/app/models/adventureGlobalParameters';
@@ -29,6 +29,11 @@ import { MapEditorComponent } from '../map-editor/map-editor.component';
 
 
 export class EditAdventureComponent implements OnInit, OnDestroy {
+ private _eventBus = inject(EventBusService);
+ private _adventureService = inject(AdventureService);
+ private _activatedRoute = inject(ActivatedRoute);
+ private _toastr = inject(ToastrService);
+
 
  readonly adventure = signal<Adventure>(null);
 
@@ -83,14 +88,6 @@ export class EditAdventureComponent implements OnInit, OnDestroy {
     global.chargeConfiguration(adventure.details);
     global.generalGlobalConfiguration = this.tabsInformation.get('general').globalParameters;
     return global;
-  }
-
-  constructor(private _eventBus: EventBusService,
-    private _adventureService: AdventureService,
-    private _activatedRoute: ActivatedRoute,
-    private _toastr: ToastrService
-    ) {
-
   }
 
   ngOnDestroy(): void {

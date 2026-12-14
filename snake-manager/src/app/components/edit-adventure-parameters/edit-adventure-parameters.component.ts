@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, WritableSignal, input, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, WritableSignal, input, signal, inject } from '@angular/core';
 import { AdventureGlobalParameters } from '../../models/adventureGlobalParameters'
 import { Dimensions } from './../../models/dimesions';
 import { NumericValidationParameters} from './../../models/numericValidationParameters'
@@ -19,6 +19,8 @@ import { MinDirective } from '../../directives/min.directive';
   styleUrls: ['./edit-adventure-parameters.component.css']
 })
 export class EditAdventureParametersComponent {
+  private _eventBus = inject(EventBusService);
+
 
   readonly globalParameters = input<AdventureGlobalParameters>(undefined);
   readonly isGeneral = input<boolean>(undefined);
@@ -48,8 +50,6 @@ export class EditAdventureParametersComponent {
     field.set(value);
     this.parametersEdited.set(true);
   }
-
-  constructor( private _eventBus : EventBusService) { }
 
   saveChanges(){
     this.parametersEdited.set(false);

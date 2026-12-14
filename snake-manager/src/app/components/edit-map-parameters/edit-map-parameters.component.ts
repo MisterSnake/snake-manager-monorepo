@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, effect, input, untracked } from '@angular/core';
+import { Component, ChangeDetectionStrategy, effect, input, untracked, inject } from '@angular/core';
 import { UntypedFormGroup, UntypedFormControl, UntypedFormBuilder, UntypedFormArray, Validators } from '@angular/forms'
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
@@ -25,6 +25,9 @@ import { RangeDetailsComponent } from '../range-details/range-details.component'
   styleUrls: ['./edit-map-parameters.component.css']
 })
 export class EditMapParametersComponent {
+  private _formBuilder = inject(UntypedFormBuilder);
+  private _eventBus = inject(EventBusService);
+
 
   readonly mapParameters = input.required<MapParameters>();
   readonly selectedMapName = input<string>(undefined);
@@ -162,7 +165,7 @@ activateSpeed(value = null){
 
   activateDefineFruitRequired(){}
 
-  constructor(private _formBuilder: UntypedFormBuilder, private _eventBus : EventBusService) {
+  constructor() {
     // Reload the form whenever a different set of parameters is received.
     effect(() => {
       this.mapParameters();

@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, effect, input, output, signal, untracked } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, effect, input, output, signal, untracked, inject } from '@angular/core';
 import { UntypedFormGroup, UntypedFormBuilder, UntypedFormControl } from '@angular/forms';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { MapParameters } from 'src/app/models/mapParameters';
@@ -21,6 +21,8 @@ import { WallsComponent } from '../walls/walls.component';
   styleUrls: ['./board.component.css']
 })
 export class BoardComponent {
+  private _builder = inject(UntypedFormBuilder);
+
 
   readonly key = input<string>(undefined);
   readonly inputGroup = input<UntypedFormGroup>(undefined);
@@ -113,7 +115,7 @@ export class BoardComponent {
     this.defineBoardParameters.set(value);
   }
 
-  constructor(private _builder: UntypedFormBuilder) {
+  constructor() {
     // Reload the form whenever a different set of parameters is received (this also runs before the first render).
     effect(() => {
       this.parameters();

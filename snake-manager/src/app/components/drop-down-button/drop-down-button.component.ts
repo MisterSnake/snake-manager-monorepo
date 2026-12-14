@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, input, linkedSignal, output } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, linkedSignal, output, inject } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { OptionButtonService } from 'src/app/services/option-button.service';
 import { eSize } from 'src/app/enums/eSize';
@@ -13,6 +13,8 @@ import { NgClass } from '@angular/common';
   styleUrls: ['./drop-down-button.component.css']
 })
 export class DropDownButtonComponent {
+  private _buttonService = inject(OptionButtonService);
+
 
   readonly eventSelectButton = output<eSelectButton>();
   readonly key = input<string>(undefined);
@@ -33,8 +35,6 @@ export class DropDownButtonComponent {
   readonly selectedButtontext = computed(() => this.getButtonName(this.selectedButton()));
 
   enumSelectButton = eSelectButton;
-
-  constructor(private _buttonService: OptionButtonService ) { }
 
   getButtonName(option: eSelectButton): string{
     return this._buttonService.getButtonText(option);

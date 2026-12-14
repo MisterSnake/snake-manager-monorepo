@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, linkedSignal, output, signal, inject } from '@angular/core';
 import { Adventure} from '../../models/adventure'
 import { AdventureService } from 'src/app/services/adventure.service';
 import { DatePipe } from '@angular/common';
@@ -14,6 +14,9 @@ import { ToastrService } from 'ngx-toastr';
   styleUrls: ['./adventure-preview.component.css']
 })
 export class AdventurePreviewComponent {
+  private _adventureService = inject(AdventureService);
+  private _toastr = inject(ToastrService);
+
 
   readonly adventure = input.required<Adventure>();
   readonly editAdventureEvent = output<Adventure>();
@@ -23,8 +26,6 @@ export class AdventurePreviewComponent {
   readonly adventureDescription = linkedSignal(() => this.adventure().description);
   readonly publish = linkedSignal(() => this.adventure().ready);
   readonly changesMade = linkedSignal(() => { this.adventure(); return false; });
-
-  constructor(private _adventureService: AdventureService, private _toastr: ToastrService) { }
 
   setName(value: string){
     this.adventureName.set(value);

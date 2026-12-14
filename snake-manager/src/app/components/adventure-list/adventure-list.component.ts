@@ -1,4 +1,4 @@
-import { Component, ElementRef, AfterViewChecked, ChangeDetectionStrategy, computed, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, AfterViewChecked, ChangeDetectionStrategy, computed, signal, viewChild, inject } from '@angular/core';
 import { AdventureService } from '../../services/adventure.service';
 import { Adventure } from '../../models/adventure';
 import { EditAdventureComponent} from '../edit-adventure/edit-adventure.component';
@@ -19,6 +19,9 @@ import { ToastrService } from 'ngx-toastr';
   styleUrls: ['./adventure-list.component.css']
 })
 export class AdventureListComponent implements AfterViewChecked  {
+  private adventureService = inject(AdventureService);
+  private _toastr = inject(ToastrService);
+
 
   private readonly myScrollContainer = viewChild<ElementRef>('scrollMe');
   readonly childModal = viewChild<ModalDirective>('childModal');
@@ -36,7 +39,7 @@ export class AdventureListComponent implements AfterViewChecked  {
     return this.adventures().every(x => !x.isNew);
   }
 
-  constructor( private adventureService: AdventureService, private _toastr: ToastrService) {
+  constructor() {
     this.loadAdventures();
   }
 

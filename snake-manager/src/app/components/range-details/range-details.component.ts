@@ -18,6 +18,8 @@ import { NumberValidationMessagesComponent } from '../number-validation-messages
   styleUrls: ['./range-details.component.css']
 })
 export class RangeDetailsComponent {
+  private _formBuilder = inject(UntypedFormBuilder);
+
 
  
 
@@ -77,7 +79,7 @@ export class RangeDetailsComponent {
   }
   readonly selectedOption = signal<eSelectButton>(undefined);
 
-  constructor(private _formBuilder: UntypedFormBuilder) {
+  constructor() {
     // The order matters: the option list is applied before the quantity is loaded, as when the inputs were setters.
     effect(() => {
       const value = this.buttonOptionList();

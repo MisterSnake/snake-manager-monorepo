@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input, output, signal, viewChild } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output, signal, viewChild, inject } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
@@ -20,6 +20,8 @@ import { FruitListElementComponent } from '../fruit-list-element/fruit-list-elem
   styleUrls: ['./fruit-list.component.css']
 })
 export class FruitListComponent {
+  private fruitService = inject(FruitService);
+
 
   public eventDeleteFruit: Subject<{fruitId: number}> = new Subject<{fruitId: number}>();
   public eventCreteFruit: Subject<FruitData> = new Subject<FruitData>();
@@ -35,9 +37,6 @@ export class FruitListComponent {
  
 
   readonly childModal = viewChild<ModalDirective>('childModalFruit');
-
-  constructor(private fruitService: FruitService) {
-   }
 
   updateFruit(fruit: FruitData)
   {

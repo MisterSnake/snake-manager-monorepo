@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, OnDestroy, ChangeDetectionStrategy, effect, input, untracked } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, OnDestroy, ChangeDetectionStrategy, effect, input, untracked, inject } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { WallParameters } from 'src/app/models/wallsParameters';
 import { Coordinates } from 'src/app/models/coordinates';
@@ -34,7 +34,13 @@ import { FruitListComponent } from '../fruit-list/fruit-list.component';
   templateUrl: './walls.component.html',
   styleUrls: ['./walls.component.css']
 })
-export class WallsComponent implements OnInit, OnDestroy { 
+export class WallsComponent implements OnInit, OnDestroy {
+  private _selecButtonService = inject(OptionButtonService);
+  private _toastr = inject(ToastrService);
+  private _eventBus = inject(EventBusService);
+  private _fruitService = inject(FruitService);
+  private _changeDetector = inject(ChangeDetectorRef);
+ 
 
   readonly key = input<string>(undefined);
   readonly dimensions = input<{
@@ -128,12 +134,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   tempSnakeList: Coordinates[] = null
   
 
-  constructor(private _selecButtonService: OptionButtonService,
-              private _toastr: ToastrService,
-              private _eventBus : EventBusService,
-              private _fruitService: FruitService,
-              private _changeDetector: ChangeDetectorRef
-               ) { 
+  constructor() { 
     // Reload the grid whenever different walls parameters are received (this also runs before the first render).
     effect(() => {
       this.wallsParameters();

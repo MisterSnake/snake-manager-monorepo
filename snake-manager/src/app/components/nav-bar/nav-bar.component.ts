@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { AuthService} from '../../services/auth.service'
 import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -11,8 +11,7 @@ import { RouterLink } from '@angular/router';
   styleUrls: ['./nav-bar.component.css']
 })
 export class NavBarComponent {
-
-  constructor(public auth: AuthService) { }
+  auth = inject(AuthService);
 
 
 }

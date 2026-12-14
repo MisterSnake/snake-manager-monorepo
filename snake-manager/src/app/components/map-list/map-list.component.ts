@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, linkedSignal, output, signal, viewChild, inject } from '@angular/core';
 import { GlobalAdventure } from '../../models/globalAdventure';
 import { GlobalMap } from 'src/app/models/globalMap';
 import { ModalDirective } from 'ngx-bootstrap/modal';
@@ -17,6 +17,8 @@ import { MapListElementComponent } from '../map-list-element/map-list-element.co
   styleUrls: ['./map-list.component.css']
 })
 export class MapListComponent {
+  private _eventBus = inject(EventBusService);
+
 
   readonly globalAdventure = input.required<GlobalAdventure>();
 
@@ -43,8 +45,6 @@ export class MapListComponent {
   readonly selectedMapName = computed(() => this.selectedMap()?.mapName ?? '');
 
   readonly childModal = viewChild<ModalDirective>('childModalMap');
-
-  constructor( private _eventBus : EventBusService) { }
 
   selectMap(map: GlobalMap){
     this.selectedMap.set(map);

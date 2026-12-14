@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, effect, input, signal, untracked } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, effect, input, signal, untracked, inject } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
@@ -19,7 +19,10 @@ import { RangeDetailsComponent } from '../range-details/range-details.component'
   templateUrl: './enemy-quantities.component.html',
   styleUrls: ['./enemy-quantities.component.css']
 })
-export class EnemyQuantitiesComponent { 
+export class EnemyQuantitiesComponent {
+   private _formBulder = inject(UntypedFormBuilder);
+   private _EventBus = inject(EventBusService);
+ 
 
 
    readonly key = input<string>(undefined);
@@ -76,7 +79,7 @@ export class EnemyQuantitiesComponent {
 
    readonly defaultSelection = computed(() => this.syncQuantities() ? eSelectButton.BoardSync: eSelectButton.Free);
 
-  constructor(private _formBulder: UntypedFormBuilder, private _EventBus: EventBusService) {
+  constructor() {
     this.normalEnemySusink.sink = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x)=> this.normalEnemyListQuantity.set(x));
     this.erraticEnemySusink.sink= this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x)=> this.erraticEnemyListQuantity.set(x));
 

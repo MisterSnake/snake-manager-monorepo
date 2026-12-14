@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, effect, input, signal, untracked } from '@angular/core';
+import { Component, ChangeDetectionStrategy, effect, input, signal, untracked, inject } from '@angular/core';
 import { OnDieParameters } from 'src/app/models/onDieParameters';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { UntypedFormGroup, UntypedFormBuilder, AbstractControl } from '@angular/forms';
@@ -16,6 +16,8 @@ import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.co
   styleUrls: ['./on-die-parameters.component.css']
 })
 export class OnDieParametersComponent {
+  private _formBuilder = inject(UntypedFormBuilder);
+
 
   readonly key = input<string>(undefined);
   readonly inputsOnDie = input<UntypedFormGroup>(undefined);
@@ -74,7 +76,7 @@ export class OnDieParametersComponent {
      this.defineResetRequiredItemQuantities.set(value);
   }
 
-  constructor(private _formBuilder: UntypedFormBuilder) {
+  constructor() {
     // Reload the form whenever a different set of parameters is received.
     effect(() => {
       this.mapParameters();
