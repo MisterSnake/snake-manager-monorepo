@@ -2,13 +2,13 @@ import { Component, ChangeDetectionStrategy, input, signal } from '@angular/core
 import { GlobalMap } from 'src/app/models/globalMap';
 import { GlobalAdventure } from 'src/app/models/globalAdventure';
 import { MapParameters } from 'src/app/models/mapParameters';
-import { NgIf, NgFor } from '@angular/common';
+
 import { EditMapParametersComponent } from '../edit-map-parameters/edit-map-parameters.component';
 import { MapListComponent } from '../map-list/map-list.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, NgFor, EditMapParametersComponent, MapListComponent],
+  imports: [EditMapParametersComponent, MapListComponent],
   selector: 'app-map-editor',
   templateUrl: './map-editor.component.html',
   styleUrls: ['./map-editor.component.css']

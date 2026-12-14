@@ -1,34 +1,32 @@
 
-    
-    <ng-template [ngIf]="adventure().isNew" [ngIfElse]="no_editable">
-        <li class="list-group-item list-group-item-primary">
-            <input class="form-control" type="text" name="adventure.name" [(ngModel)]=adventure().name />
-            <button class="btn btn-danger btn-xs col-md-2" (click)=cancelCreateAdventure()>Cancel</button>
-            <ng-template [ngIf]="adventure().name && adventure().name.trim() !==''" >
-                <button class="btn btn-success btn-xs col-md-2" (click)=aceptName()>Save</button>
-            </ng-template>
-        </li>
-    </ng-template>
-    <ng-template #no_editable> 
-        <ng-template [ngIf]="isDeleting() || isCreating()" [ngIfElse]="deletable">
-            <li class="list-group-item" [class.active]="isSelected()">
-                <label>{{adventure().name}}</label>
-            </li>
-        </ng-template>
-        <ng-template #deletable>
-            <li (click)=selectAdventure() class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
-                <div class="row">
-                    <div class="col-8">
-                        <label >{{adventure().name}}</label>
-                    </div>
-                    <div class="col-4 ms-auto">
-                        <button class="float-end btn btn-info btn-xs ms-2"  routerLink="/Adventures/Edit/{{adventure().dbId}}"><i class="fas fa-edit "></i></button>
-                        <button class="float-end btn btn-danger btn-xs" (click)=deleteAdventure()><i class="fas fa-trash"></i></button>
-                    </div>
-                </div>
-            </li>
-        </ng-template>
-    </ng-template>
+
+@if (adventure().isNew) {
+  <li class="list-group-item list-group-item-primary">
+    <input class="form-control" type="text" name="adventure.name" [(ngModel)]=adventure().name />
+    <button class="btn btn-danger btn-xs col-md-2" (click)=cancelCreateAdventure()>Cancel</button>
+    @if (adventure().name && adventure().name.trim() !=='') {
+      <button class="btn btn-success btn-xs col-md-2" (click)=aceptName()>Save</button>
+    }
+  </li>
+} @else {
+  @if (isDeleting() || isCreating()) {
+    <li class="list-group-item" [class.active]="isSelected()">
+      <label>{{adventure().name}}</label>
+    </li>
+  } @else {
+    <li (click)=selectAdventure() class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
+      <div class="row">
+        <div class="col-8">
+          <label >{{adventure().name}}</label>
+        </div>
+        <div class="col-4 ms-auto">
+          <button class="float-end btn btn-info btn-xs ms-2"  routerLink="/Adventures/Edit/{{adventure().dbId}}"><i class="fas fa-edit "></i></button>
+          <button class="float-end btn btn-danger btn-xs" (click)=deleteAdventure()><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+    </li>
+  }
+}
 
 
 

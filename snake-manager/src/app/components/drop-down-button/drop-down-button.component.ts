@@ -2,12 +2,12 @@ import { Component, ChangeDetectionStrategy, computed, input, linkedSignal, outp
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { OptionButtonService } from 'src/app/services/option-button.service';
 import { eSize } from 'src/app/enums/eSize';
-import { NgFor, NgClass } from '@angular/common';
+import { NgClass } from '@angular/common';
 
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgFor, NgClass],
+  imports: [NgClass],
   selector: 'app-drop-down-button',
   templateUrl: './drop-down-button.component.html',
   styleUrls: ['./drop-down-button.component.css']

@@ -8,13 +8,13 @@ import { Observable, Subject } from 'rxjs';
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { SubSink } from 'subsink';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
-import { NgIf } from '@angular/common';
+
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RangeDetailsComponent } from '../range-details/range-details.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, FormsModule, ReactiveFormsModule, RangeDetailsComponent],
+  imports: [FormsModule, ReactiveFormsModule, RangeDetailsComponent],
   selector: 'app-enemy-quantities',
   templateUrl: './enemy-quantities.component.html',
   styleUrls: ['./enemy-quantities.component.css']

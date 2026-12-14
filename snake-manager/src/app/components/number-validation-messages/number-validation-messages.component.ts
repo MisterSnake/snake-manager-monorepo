@@ -1,11 +1,11 @@
 import { Component, ChangeDetectionStrategy, computed, effect, input, signal } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms'
 import { NumericValidationParameters} from './../../models/numericValidationParameters'
-import { NgIf, NgFor } from '@angular/common';
+
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, NgFor],
+  imports: [],
   selector: 'app-number-validation-messages',
   templateUrl: './number-validation-messages.component.html',
   styleUrls: ['./number-validation-messages.component.css']

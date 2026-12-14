@@ -1,12 +1,12 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { Adventure } from 'src/app/models/adventure';
-import { NgIf } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink],
   selector: 'app-adventure-list-element',
   templateUrl: './adventure-list-element.component.html',
   styleUrls: ['./adventure-list-element.component.css']

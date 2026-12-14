@@ -4,7 +4,7 @@ import { Adventure } from '../../models/adventure';
 import { EditAdventureComponent} from '../edit-adventure/edit-adventure.component';
 import { AdventureListElementComponent} from '../adventure-list-element/adventure-list-element.component';
 import { ModalDirective } from 'ngx-bootstrap/modal';
-import { NgIf, NgFor } from '@angular/common';
+
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { AdventurePreviewComponent } from '../adventure-preview/adventure-preview.component';
 import { ToastrService } from 'ngx-toastr';
@@ -13,7 +13,7 @@ import { ToastrService } from 'ngx-toastr';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, NgFor, ModalModule, AdventureListElementComponent, AdventurePreviewComponent],
+  imports: [ModalModule, AdventureListElementComponent, AdventurePreviewComponent],
   selector: 'app-adventure-list',
   templateUrl: './adventure-list.component.html',
   styleUrls: ['./adventure-list.component.css']

@@ -4,13 +4,13 @@ import { MapParameters } from 'src/app/models/mapParameters';
 import { UntypedFormGroup, UntypedFormBuilder, AbstractControl } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
-import { NgIf } from '@angular/common';
+
 import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, ReactiveFormsModule, DropDownButtonComponent],
+  imports: [ReactiveFormsModule, DropDownButtonComponent],
   selector: 'app-on-die-parameters',
   templateUrl: './on-die-parameters.component.html',
   styleUrls: ['./on-die-parameters.component.css']

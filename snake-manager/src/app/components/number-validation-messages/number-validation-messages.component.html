@@ -1,16 +1,24 @@
-    <ng-template  [ngFor] let-message [ngForOf]="messages()" >
-        <div class="alert alert-danger"> 
-            <div *ngIf="message.errors.required">
-                {{message.input.name}} is required.
-            </div>
-            <div *ngIf="message.errors.min">
-                {{message.input.name}} must be at least {{message.input.min}}.
-            </div>
-            <div *ngIf="message.errors.max">
-                {{message.input.name}} must be at most {{message.input.max}}.
-            </div>
-            <div *ngIf="message.errors.notInteger">
-                {{message.input.name}} must be an integer number.
-            </div>
+@for (message of messages(); track $index) {
+    <div class="alert alert-danger">
+      @if (message.errors.required) {
+        <div>
+          {{message.input.name}} is required.
         </div>
-    </ng-template> 
+      }
+      @if (message.errors.min) {
+        <div>
+          {{message.input.name}} must be at least {{message.input.min}}.
+        </div>
+      }
+      @if (message.errors.max) {
+        <div>
+          {{message.input.name}} must be at most {{message.input.max}}.
+        </div>
+      }
+      @if (message.errors.notInteger) {
+        <div>
+          {{message.input.name}} must be an integer number.
+        </div>
+      }
+    </div>
+}

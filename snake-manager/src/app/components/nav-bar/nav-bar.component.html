@@ -15,14 +15,18 @@
 
     <ul class="nav navbar-nav ms-auto">
       <!--<li class="nav-item">
-        <a class="nav-link" href="#"><span class="fas fa-user"></span> Sign Up</a>
-      </li>-->
-      <li class="nav-item">   
-        <a class="nav-link" (click)="auth.logout()" *ngIf="auth.isAuthenticated$ | async"><span class="fas fa-sign-in-alt"></span> Log out</a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" (click)="auth.login()" *ngIf="(auth.isAuthenticated$ | async) === false"><span class="fas fa-sign-in-alt"></span> Log in with Google</a>
-      </li>
-    </ul>
-  </div>
+      <a class="nav-link" href="#"><span class="fas fa-user"></span> Sign Up</a>
+    </li>-->
+    <li class="nav-item">
+      @if (auth.isAuthenticated$ | async) {
+        <a class="nav-link" (click)="auth.logout()"><span class="fas fa-sign-in-alt"></span> Log out</a>
+      }
+    </li>
+    <li class="nav-item">
+      @if ((auth.isAuthenticated$ | async) === false) {
+        <a class="nav-link" (click)="auth.login()"><span class="fas fa-sign-in-alt"></span> Log in with Google</a>
+      }
+    </li>
+  </ul>
+</div>
 </nav>

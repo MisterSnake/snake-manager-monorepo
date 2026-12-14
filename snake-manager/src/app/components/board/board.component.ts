@@ -7,7 +7,7 @@ import { Observable, Subject } from 'rxjs';
 import { WallParameters } from 'src/app/models/wallsParameters';
 import { Dimensions } from 'src/app/models/dimesions';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
-import { NgIf } from '@angular/common';
+
 import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
@@ -15,7 +15,7 @@ import { WallsComponent } from '../walls/walls.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, WallsComponent],
+  imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, WallsComponent],
   selector: 'app-board',
   templateUrl: './board.component.html',
   styleUrls: ['./board.component.css']

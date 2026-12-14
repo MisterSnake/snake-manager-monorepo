@@ -1,14 +1,14 @@
 import { Component, ChangeDetectionStrategy, input, linkedSignal, output, signal } from '@angular/core';
 import { Adventure} from '../../models/adventure'
 import { AdventureService } from 'src/app/services/adventure.service';
-import { NgIf, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule],
   selector: 'app-adventure-preview',
   templateUrl: './adventure-preview.component.html',
   styleUrls: ['./adventure-preview.component.css']

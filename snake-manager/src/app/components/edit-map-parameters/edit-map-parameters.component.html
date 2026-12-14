@@ -11,21 +11,20 @@
                     <label class="form-check-label"   for="defineSpeedCheckbox_{{key()}}">Global Speed:</label>
                 </div>
             </div>
-            <ng-template [ngIf]=defineSpeed [ngIfElse]=use_default_speed>
+            @if (defineSpeed) {
                 <div class="col-sm-1">
                     <label>{{speed}}</label>
                 </div>
                 <div class="col-sm-4" formArrayName="conditionalSpeedInput">
-                    <ng-container *ngFor="let inputSpeed of conditionalSpeedInput.controls; let i = index">
+                    @for (inputSpeed of conditionalSpeedInput.controls; track $index; let i = $index) {
                         <input type="range"  class="form-range" [formControlName]="i"  min="{{speedValidations.min}}" max="{{speedValidations.max}}">
-                    </ng-container>
+                    }
                 </div>
-           </ng-template>
-            <ng-template #use_default_speed>
+            } @else {
                 <div class="col-sm-2" >
                     <label>Not defined</label>
                 </div>
-            </ng-template>
+            }
             <div class="col-sm-1" >
             </div>
         </div>
@@ -38,23 +37,27 @@
                             <label class="form-check-label"   for="defineFruitRequiredCheckbox_{{key()}}">Fruit Required:</label>
                         </div>
                     </div>
-                    <div *ngIf=!defineFruitRequired class="col-sm-4">
-                        <label>No defined</label>
-                    </div>
+                    @if (!defineFruitRequired) {
+                        <div class="col-sm-4">
+                            <label>No defined</label>
+                        </div>
+                    }
                 </div>
             </div>
-            <div *ngIf="defineFruitRequired" class="card-body">
-                <app-range-details
-                        [conditionalInput] = fruitRequiredFormGroup 
-                        [events] = eventSave$
-                        [buttonOptionList] = fruitRequiredButtonOptionList
-                        [defaultSelection] = fruitRequiredDefaultOption
-                        [key]="key()+'_fruitRequired'"
-                        [valueName]="'Fruit Required'"
-                        [rangeQuantity] = fruitRequired
-                    >
-                </app-range-details>
-            </div>
+            @if (defineFruitRequired) {
+                <div class="card-body">
+                    <app-range-details
+                            [conditionalInput] = fruitRequiredFormGroup 
+                            [events] = eventSave$
+                            [buttonOptionList] = fruitRequiredButtonOptionList
+                            [defaultSelection] = fruitRequiredDefaultOption
+                            [key]="key()+'_fruitRequired'"
+                            [valueName]="'Fruit Required'"
+                            [rangeQuantity] = fruitRequired
+                        >
+                    </app-range-details>
+                </div>
+            }
         </div>
 
         <div class="card">
@@ -66,24 +69,28 @@
                             <label class="form-check-label"   for="defineSimultaneusFruitCheckbox_{{key()}}">Simultaneus Fruit:</label>
                         </div>
                     </div>
-                    <div *ngIf=!defineSimultaneusFruit class="col-sm-4">
-                        <label>No defined</label>
-                    </div>
+                    @if (!defineSimultaneusFruit) {
+                        <div class="col-sm-4">
+                            <label>No defined</label>
+                        </div>
+                    }
                 </div>
             </div>
-            <div *ngIf="defineSimultaneusFruit" class="card-body">
-                <app-range-details
-                        [conditionalInput] = simultaneusFruitFormGroup 
-                        [events] = eventSave$
-                        [buttonOptionList] = simultaneusFruitButtonOptionList
-                        [defaultSelection] = simultaneusFruitDefaultOption
-                        [key]="key()+'_simultaneusFruit'"
-                        [valueName]="'Simultaneus Fruit'"
-                        [rangeQuantity] = simultaneusFruit
+            @if (defineSimultaneusFruit) {
+                <div class="card-body">
+                    <app-range-details
+                            [conditionalInput] = simultaneusFruitFormGroup 
+                            [events] = eventSave$
+                            [buttonOptionList] = simultaneusFruitButtonOptionList
+                            [defaultSelection] = simultaneusFruitDefaultOption
+                            [key]="key()+'_simultaneusFruit'"
+                            [valueName]="'Simultaneus Fruit'"
+                            [rangeQuantity] = simultaneusFruit
                 
-                    >
-                </app-range-details>
-            </div>
+                        >
+                    </app-range-details>
+                </div>
+            }
         </div>
         <app-enemy-quantities
             [key] = "key()+'_q'" 

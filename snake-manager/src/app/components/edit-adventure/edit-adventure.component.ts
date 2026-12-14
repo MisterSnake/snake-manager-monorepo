@@ -11,7 +11,7 @@ import { EmitEvent } from 'src/app/models/EmitEvent';
 import { ActivatedRoute} from '@angular/router';
 import { switchMap } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
-import { NgIf } from '@angular/common';
+
 import { AccordionModule } from 'ngx-bootstrap/accordion';
 import { AdventurePreviewComponent } from '../adventure-preview/adventure-preview.component';
 import { JsonViewerComponent } from '../json-viewer/json-viewer.component';
@@ -20,7 +20,7 @@ import { MapEditorComponent } from '../map-editor/map-editor.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, AccordionModule, AdventurePreviewComponent, JsonViewerComponent, MapEditorComponent],
+  imports: [AccordionModule, AdventurePreviewComponent, JsonViewerComponent, MapEditorComponent],
   selector: 'app-edit-adventure',
   templateUrl: './edit-adventure.component.html',
   styleUrls: ['./edit-adventure.component.css']

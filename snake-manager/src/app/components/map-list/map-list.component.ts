@@ -5,13 +5,13 @@ import { ModalDirective } from 'ngx-bootstrap/modal';
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
-import { NgIf, NgFor } from '@angular/common';
+
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { MapListElementComponent } from '../map-list-element/map-list-element.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, NgFor, ModalModule, MapListElementComponent],
+  imports: [ModalModule, MapListElementComponent],
   selector: 'app-map-list',
   templateUrl: './map-list.component.html',
   styleUrls: ['./map-list.component.css']

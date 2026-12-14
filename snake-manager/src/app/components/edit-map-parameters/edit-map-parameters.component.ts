@@ -11,7 +11,6 @@ import { Subject } from 'rxjs';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 import { Quantity } from 'src/app/models/quantity';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
-import { NgIf, NgFor } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BoardComponent } from '../board/board.component';
 import { EnemyQuantitiesComponent } from '../enemy-quantities/enemy-quantities.component';
@@ -20,7 +19,7 @@ import { RangeDetailsComponent } from '../range-details/range-details.component'
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIf, NgFor, ReactiveFormsModule, BoardComponent, EnemyQuantitiesComponent, OnDieParametersComponent, RangeDetailsComponent],
+  imports: [ReactiveFormsModule, BoardComponent, EnemyQuantitiesComponent, OnDieParametersComponent, RangeDetailsComponent],
   selector: 'app-edit-map-parameters',
   templateUrl: './edit-map-parameters.component.html',
   styleUrls: ['./edit-map-parameters.component.css']

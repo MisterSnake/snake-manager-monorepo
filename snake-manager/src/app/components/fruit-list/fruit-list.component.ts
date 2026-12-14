@@ -5,7 +5,7 @@ import { Subject } from 'rxjs';
 import { FruitData } from 'src/app/models/FruitData';
 import { FruitService } from 'src/app/services/fruit.service';
 import { clearArray } from 'src/app/utils';
-import { NgFor, JsonPipe } from '@angular/common';
+import { JsonPipe } from '@angular/common';
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { FruitListElementComponent } from '../fruit-list-element/fruit-list-element.component';
 
@@ -14,7 +14,7 @@ import { FruitListElementComponent } from '../fruit-list-element/fruit-list-elem
   // Default on purpose: `fruitList` is the model's own array, edited in place by this component and by its
   // parent (walls), and the array reference never changes, so OnPush could not see those edits.
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [NgFor, JsonPipe, ModalModule, FruitListElementComponent],
+  imports: [JsonPipe, ModalModule, FruitListElementComponent],
   selector: 'app-fruit-list',
   templateUrl: './fruit-list.component.html',
   styleUrls: ['./fruit-list.component.css']
