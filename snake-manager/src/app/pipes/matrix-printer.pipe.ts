@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-@Pipe({name: 'matrixPrinter', standalone: false})
+@Pipe({name: 'matrixPrinter'})
 export class MatrixPrinter implements PipeTransform {
   transform(value: string): string {   
     if (value){

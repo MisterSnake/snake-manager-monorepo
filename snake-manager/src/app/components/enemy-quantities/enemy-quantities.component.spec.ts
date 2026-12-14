@@ -13,8 +13,7 @@ describe('EnemyQuantitiesComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ EnemyQuantitiesComponent ],
-      imports: testImports,
+      imports: [EnemyQuantitiesComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

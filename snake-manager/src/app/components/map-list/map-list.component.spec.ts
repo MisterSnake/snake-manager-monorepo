@@ -10,8 +10,7 @@ describe('MapListComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ MapListComponent ],
-      imports: testImports,
+      imports: [MapListComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

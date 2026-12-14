@@ -5,9 +5,12 @@ import {SubSink} from 'subsink'
 import { eEmitEvent } from './../../enums/eEmitEvent';
 import { CampaignService } from 'src/app/services/campaign.service';
 import { Subscription, Observable } from 'rxjs';
+import { JsonPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatrixPrinter } from '../../pipes/matrix-printer.pipe';
 
 @Component({
-  standalone: false,
+  imports: [JsonPipe, FormsModule, MatrixPrinter],
   selector: 'app-json-viewer',
   templateUrl: './json-viewer.component.html',
   styleUrls: ['./json-viewer.component.css']

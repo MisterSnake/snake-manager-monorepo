@@ -73,8 +73,19 @@ export class FruitData implements ISnakeParams, IPresentableObject{
 
 
 
+    clone(): FruitData {
+        // keeps the same id so list tracking stays stable between editor and model
+        return Object.assign(new FruitData(), {
+            id: this.id,
+            iPoint: this.iPoint,
+            jPoint: this.jPoint,
+            iRange: this.iRange === null ? null : Object.assign(new MapRange(), this.iRange),
+            jRange: this.jRange === null ? null : Object.assign(new MapRange(), this.jRange)
+        })
+    }
+
     getSnakeParams(): number | object {
-        let y: any 
+        let y: any
         let x: any
         let returnValue : any = {}
         if(this.iRange !== null ){

@@ -1,9 +1,11 @@
 import { Component, OnInit, Input, Output, EventEmitter } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Campaign } from 'src/app/models/campaign';
+import { NgIf } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 @Component({
-  standalone: false,
+  imports: [NgIf, FormsModule, RouterLink],
   selector: 'app-campaign-list-element',
   templateUrl: './campaign-list-element.component.html',
   styleUrls: ['./campaign-list-element.component.css']

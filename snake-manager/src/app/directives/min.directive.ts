@@ -4,7 +4,6 @@ import { NG_VALIDATORS, Validator, AbstractControl, Validators } from '@angular/
 
 
 @Directive({
-  standalone: false,
   selector: '[appMinValidator]',
   providers: [{ provide: NG_VALIDATORS, useExisting: MinDirective, multi: true }]
 })

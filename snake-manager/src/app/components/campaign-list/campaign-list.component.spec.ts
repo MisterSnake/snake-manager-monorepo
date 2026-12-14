@@ -9,8 +9,7 @@ describe('CampaignListComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ CampaignListComponent ],
-      imports: testImports,
+      imports: [CampaignListComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

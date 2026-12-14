@@ -10,8 +10,7 @@ describe('NumberValidtionMessagesComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ NumberValidationMessagesComponent ],
-      imports: testImports,
+      imports: [NumberValidationMessagesComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

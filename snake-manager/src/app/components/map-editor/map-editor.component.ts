@@ -2,9 +2,12 @@ import { Component, OnInit, Input } from '@angular/core';
 import { GlobalMap } from 'src/app/models/globalMap';
 import { GlobalCampaign } from 'src/app/models/globalCampaign';
 import { MapParameters } from 'src/app/models/mapParameters';
+import { NgIf, NgFor } from '@angular/common';
+import { EditMapParametersComponent } from '../edit-map-parameters/edit-map-parameters.component';
+import { MapListComponent } from '../map-list/map-list.component';
 
 @Component({
-  standalone: false,
+  imports: [NgIf, NgFor, EditMapParametersComponent, MapListComponent],
   selector: 'app-map-editor',
   templateUrl: './map-editor.component.html',
   styleUrls: ['./map-editor.component.css']

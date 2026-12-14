@@ -1,10 +1,13 @@
 import { Component, OnInit, Input, EventEmitter, Output } from '@angular/core';
 import { Campaign} from '../../models/campaign'
 import { CampaignService } from 'src/app/services/campaign.service';
+import { NgIf, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ToastrService } from 'ngx-toastr';
 
 
 @Component({
-  standalone: false,
+  imports: [NgIf, DatePipe, FormsModule],
   selector: 'app-campaign-preview',
   templateUrl: './campaign-preview.component.html',
   styleUrls: ['./campaign-preview.component.css']
@@ -68,17 +71,26 @@ export class CampaignPreviewComponent implements OnInit {
     return this._changesMade;
   } 
 
-  constructor(private _campaignService: CampaignService) { }
+  constructor(private _campaignService: CampaignService, private _toastr: ToastrService) { }
 
   ngOnInit(): void {
     
   }
 
   changeDescription(){
-    this.campaign.description = this.campaignDescription; 
-    this.campaign.name = this.campaignName; 
-    this.campaign.ready = this.publish;
-    this._campaignService.updateCampaign(this.campaign.dbId,this.campaign.name,this.campaign.description,null, this.publish).subscribe((x) => this._changesMade = false);
+    // Apply to the campaign only once the server accepted it, so a failed save doesn't leave the UI showing unsaved values as saved
+    const name = this.campaignName;
+    const description = this.campaignDescription;
+    const ready = this.publish;
+    this._campaignService.updateCampaign(this.campaign.dbId, name, description, null, ready).subscribe({
+      next: () => {
+        this.campaign.name = name;
+        this.campaign.description = description;
+        this.campaign.ready = ready;
+        this._changesMade = false;
+      },
+      error: () => this._toastr.error('Your changes could not be saved. Please try again.', 'Save failed')
+    });
   }
 
   cancelDescription(){

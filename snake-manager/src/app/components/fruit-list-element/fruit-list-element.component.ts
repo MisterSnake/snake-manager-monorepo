@@ -1,9 +1,10 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FruitData } from 'src/app/models/FruitData';
+import { DndModule } from 'ngx-drag-drop';
 
 
 @Component({
-  standalone: false,
+  imports: [DndModule],
   selector: 'app-fruit-list-element',
   templateUrl: './fruit-list-element.component.html',
   styleUrls: ['./fruit-list-element.component.css']

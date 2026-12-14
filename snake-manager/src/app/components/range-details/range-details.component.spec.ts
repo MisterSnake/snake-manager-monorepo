@@ -12,8 +12,7 @@ describe('RangeDetailsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ RangeDetailsComponent ],
-      imports: testImports,
+      imports: [RangeDetailsComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

@@ -1,9 +1,10 @@
 import { Component, OnInit, Input } from '@angular/core';
 import {NgForm, UntypedFormGroup} from '@angular/forms'
 import { NumericValidationParameters} from './../../models/numericValidationParameters'
+import { NgIf, NgFor } from '@angular/common';
 
 @Component({
-  standalone: false,
+  imports: [NgIf, NgFor],
   selector: 'app-number-validation-messages',
   templateUrl: './number-validation-messages.component.html',
   styleUrls: ['./number-validation-messages.component.css']

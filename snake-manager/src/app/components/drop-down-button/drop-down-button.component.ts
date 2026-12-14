@@ -2,10 +2,11 @@ import { Component, OnInit, EventEmitter, Output, Input } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { OptionButtonService } from 'src/app/services/option-button.service';
 import { eSize } from 'src/app/enums/eSize';
+import { NgFor, NgClass } from '@angular/common';
 
 
 @Component({
-  standalone: false,
+  imports: [NgFor, NgClass],
   selector: 'app-drop-down-button',
   templateUrl: './drop-down-button.component.html',
   styleUrls: ['./drop-down-button.component.css']

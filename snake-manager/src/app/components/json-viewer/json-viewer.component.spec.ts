@@ -12,8 +12,7 @@ describe('JsonViewerComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ JsonViewerComponent, MatrixPrinter ],
-      imports: testImports,
+      imports: [JsonViewerComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

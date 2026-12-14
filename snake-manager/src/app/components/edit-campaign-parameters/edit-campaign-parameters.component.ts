@@ -5,9 +5,14 @@ import { NumericValidationParameters} from './../../models/numericValidationPara
 import { EventBusService } from './../../services/event-bus.service';
 import { eEmitEvent } from './../../enums/eEmitEvent';
 import { EmitEvent } from './../../models/EmitEvent';
+import { NgIf } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
+import { MaxDirective } from '../../directives/max.directive';
+import { MinDirective } from '../../directives/min.directive';
 
 @Component({
-  standalone: false,
+  imports: [NgIf, FormsModule, NumberValidationMessagesComponent, MaxDirective, MinDirective],
   selector: 'app-edit-campaign-parameters',
   templateUrl: './edit-campaign-parameters.component.html',
   styleUrls: ['./edit-campaign-parameters.component.css']

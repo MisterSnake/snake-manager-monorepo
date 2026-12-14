@@ -31,7 +31,7 @@ export class CampaignService {
     );
   }
 
-  public updateCampaign(dbId: string ,campaignName: string, campaignDescription : string = null, campaignParamaters: any = null, ready: boolean = null, mapQuantities = null ){
+  public updateCampaign(dbId: string ,campaignName: string, campaignDescription : string = null, campaignParamaters: any = null, ready: boolean = null ){
  
     let updateParameters: any = {};
     if(campaignName !==  null){
@@ -46,9 +46,6 @@ export class CampaignService {
     if(ready !==  null){
       updateParameters.ready = ready;
     } 
-    if(mapQuantities != null){
-      updateParameters.mapQuantities = mapQuantities;
-    }
 
     return this._http.patch(`${environment.baseUrl}/campaigns/${dbId}`, updateParameters);
   }

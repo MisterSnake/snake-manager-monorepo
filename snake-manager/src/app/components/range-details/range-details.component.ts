@@ -4,10 +4,14 @@ import { Quantity } from 'src/app/models/quantity';
 import {  UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
 import { Observable, Subscription } from 'rxjs';
+import { NgSwitch, NgSwitchCase, NgSwitchDefault } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
+import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
+import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
 
 
 @Component({
-  standalone: false,
+  imports: [NgSwitch, NgSwitchCase, NgSwitchDefault, ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent],
   selector: 'app-range-details',
   templateUrl: './range-details.component.html',
   styleUrls: ['./range-details.component.css']

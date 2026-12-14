@@ -18,10 +18,13 @@ import { EventBusService } from 'src/app/services/event-bus.service';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { FruitService } from 'src/app/services/fruit.service';
+import { NgIf, NgFor, NgClass, NgSwitch, NgSwitchCase } from '@angular/common';
+import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
+import { FruitListComponent } from '../fruit-list/fruit-list.component';
 
 
 @Component({
-  standalone: false,
+  imports: [NgIf, NgFor, NgClass, NgSwitch, NgSwitchCase, DropDownButtonComponent, FruitListComponent],
   selector: 'app-walls',
   templateUrl: './walls.component.html',
   styleUrls: ['./walls.component.css']
@@ -452,7 +455,7 @@ export class WallsComponent implements OnInit, OnDestroy {
         this.editionArray[i] = [...editionFill]
       }
       if(this.wallsParameters.hasSnakeDefined){
-        this.snakeList = this.wallsParameters.snake
+        this.snakeList = this.wallsParameters.snake.map(c => new Coordinates(c.i, c.j))
         this.tempSnakeList = [...this.snakeList]
         this.currentSnakePositioningStage = this.stageSnakePositioning.body
         this.lastSnakeCoordinates = new Coordinates(this.snakeList[this.snakeList.length-1].i, this.snakeList[this.snakeList.length-1].j)
@@ -461,10 +464,12 @@ export class WallsComponent implements OnInit, OnDestroy {
         this.lastSnakeCoordinates = null
       }
       if(this.enemyDefinitionsParameters.defineEnemyCandidates){
-        this.enemyList = []
-        this.enemyList = this.enemyList.concat(this.enemyDefinitionsParameters.normalEnemyList.enemyList)
-        this.enemyList = this.enemyList.concat(this.enemyDefinitionsParameters.erraticEnemyList.enemyList)
-        this.tempEnemyList = [...this.enemyList]
+        // clone: the editor must never mutate the model's EnemyData before Save
+        this.enemyList = [
+          ...(this.enemyDefinitionsParameters.normalEnemyList?.enemyList ?? []).map(e => e.clone()),
+          ...(this.enemyDefinitionsParameters.erraticEnemyList?.enemyList ?? []).map(e => e.clone())
+        ]
+        this.tempEnemyList = this.enemyList.map(e => e.clone())
         this.tempEnemy = null
         this.selectedEnemy = null
         this.chargeEnemies()
@@ -473,7 +478,7 @@ export class WallsComponent implements OnInit, OnDestroy {
       }
       if(this.wallsParameters.hasFruitListDefined){
         //this.initializeFruitGrid();
-        this.fruitList = this.wallsParameters.fruitList
+        this.fruitList = this.wallsParameters.fruitList.map(f => f.clone())
         this.tempFruitList = [...this.fruitList]
         this.chargeFruits()
       }else{
@@ -508,12 +513,12 @@ export class WallsComponent implements OnInit, OnDestroy {
   saveForm(save: boolean){
     if(save){
       this.wallsParameters.walls = this.displayArray;
-      this.wallsParameters.snake = this.snakeList;
-      this.wallsParameters.fruitList = this.fruitList
+      this.wallsParameters.snake = this.snakeList.map(c => new Coordinates(c.i, c.j))
+      this.wallsParameters.fruitList = this.fruitList.map(f => f.clone())
       this.enemyDefinitionsParameters.normalEnemyList = new EnemyCandidates(eEnemyType.normal)
       this.enemyDefinitionsParameters.erraticEnemyList = new EnemyCandidates(eEnemyType.erratic)
-      this.enemyDefinitionsParameters.normalEnemyList.enemyList = this.enemyList.filter(x => x.enemyType === eEnemyType.normal)
-      this.enemyDefinitionsParameters.erraticEnemyList.enemyList = this.enemyList.filter(x => x.enemyType === eEnemyType.erratic)
+      this.enemyDefinitionsParameters.normalEnemyList.enemyList = this.enemyList.filter(x => x.enemyType === eEnemyType.normal).map(e => e.clone())
+      this.enemyDefinitionsParameters.erraticEnemyList.enemyList = this.enemyList.filter(x => x.enemyType === eEnemyType.erratic).map(e => e.clone())
     }else{
       this.chargeParameters();
     }

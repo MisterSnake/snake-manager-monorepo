@@ -12,8 +12,7 @@ describe('OnDieParametersComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ OnDieParametersComponent ],
-      imports: testImports,
+      imports: [OnDieParametersComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

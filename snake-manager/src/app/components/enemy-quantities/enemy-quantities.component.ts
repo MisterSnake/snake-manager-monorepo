@@ -9,9 +9,12 @@ import { WallsComponent } from '../walls/walls.component';
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { SubSink } from 'subsink';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
+import { NgIf } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RangeDetailsComponent } from '../range-details/range-details.component';
 
 @Component({
-  standalone: false,
+  imports: [NgIf, FormsModule, ReactiveFormsModule, RangeDetailsComponent],
   selector: 'app-enemy-quantities',
   templateUrl: './enemy-quantities.component.html',
   styleUrls: ['./enemy-quantities.component.css']

@@ -5,10 +5,13 @@ import { Subject } from 'rxjs';
 import { FruitData } from 'src/app/models/FruitData';
 import { FruitService } from 'src/app/services/fruit.service';
 import { clearArray } from 'src/app/utils';
+import { NgFor, JsonPipe } from '@angular/common';
+import { ModalModule } from 'ngx-bootstrap/modal';
+import { FruitListElementComponent } from '../fruit-list-element/fruit-list-element.component';
 
 
 @Component({
-  standalone: false,
+  imports: [NgFor, JsonPipe, ModalModule, FruitListElementComponent],
   selector: 'app-fruit-list',
   templateUrl: './fruit-list.component.html',
   styleUrls: ['./fruit-list.component.css']

@@ -10,8 +10,7 @@ describe('FruitListElementComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ FruitListElementComponent ],
-      imports: testImports,
+      imports: [FruitListElementComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

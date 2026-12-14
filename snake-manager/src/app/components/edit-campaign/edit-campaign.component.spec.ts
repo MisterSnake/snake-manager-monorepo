@@ -9,8 +9,7 @@ describe('EditCampaignComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ EditCampaignComponent ],
-      imports: testImports,
+      imports: [EditCampaignComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

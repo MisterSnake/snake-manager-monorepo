@@ -4,11 +4,15 @@ import { Campaign } from '../../models/campaign';
 import { EditCampaignComponent} from '../edit-campaign/edit-campaign.component';
 import { CampaignListElementComponent} from '../campaign-list-element/campaign-list-element.component';
 import { ModalDirective } from 'ngx-bootstrap/modal';
+import { NgIf, NgFor } from '@angular/common';
+import { ModalModule } from 'ngx-bootstrap/modal';
+import { CampaignPreviewComponent } from '../campaign-preview/campaign-preview.component';
+import { ToastrService } from 'ngx-toastr';
 
 
 
 @Component({
-  standalone: false,
+  imports: [NgIf, NgFor, ModalModule, CampaignListElementComponent, CampaignPreviewComponent],
   selector: 'app-campaign-list',
   templateUrl: './campaign-list.component.html',
   styleUrls: ['./campaign-list.component.css']
@@ -35,7 +39,7 @@ export class CampaignListComponent implements OnInit, AfterViewChecked  {
     return this.campaigns.every(x => !x.isNew);
   }
 
-  constructor( private campaignService: CampaignService) {
+  constructor( private campaignService: CampaignService, private _toastr: ToastrService) {
    
   }
   ngAfterViewChecked(): void {
@@ -47,16 +51,16 @@ export class CampaignListComponent implements OnInit, AfterViewChecked  {
 
   ngOnInit(): void {
   
-    this.campaignService.getCapaigns().subscribe((x) => 
-      {
+    this.maximumId = 1;
+    this.campaignService.getCapaigns().subscribe({
+      next: (x) => {
         this.campaigns = this.getCampaignData(x);
         if(this.campaigns.length > 0){
           this.maximumId = this.campaigns.reduce((max, current )=> current.id > max.id ? current: max).id +1;
-        }else{
-          this.maximumId = 1;
         }
-      }
-      );  
+      },
+      error: () => this._toastr.error('The campaign list could not be loaded.', 'Error')
+    });
   }
 
   private getCampaignData(data : any): Campaign[]{
@@ -89,9 +93,16 @@ export class CampaignListComponent implements OnInit, AfterViewChecked  {
   }
 
   aceptCreateCampaign(campaign: Campaign){
-    this.campaignService.createCampaign(campaign.name).subscribe((response:any) => {
-      campaign.dbId = response._id;
-      campaign.dateTime = response.date;
+    this.campaignService.createCampaign(campaign.name).subscribe({
+      next: (response:any) => {
+        campaign.dbId = response._id;
+        campaign.dateTime = response.date;
+      },
+      error: () => {
+        // the element already left "creating" mode; put it back so the user can retry or cancel
+        campaign.isNew = true;
+        this._toastr.error('The campaign could not be created. Please try again.', 'Create failed');
+      }
     })
   }
 
@@ -111,11 +122,18 @@ export class CampaignListComponent implements OnInit, AfterViewChecked  {
 
   confirmDeleteCampaign(): void {
     this.childModal.hide();
-    this.campaignService.deleteCampaign(this.selectedCampaign.dbId).subscribe((response) => {
-      this.campaigns = this.campaigns.filter(c => c.id !== this.selectedCampaign.id);
-      this.selectedCampaign = null;
-      this.isDeleting = false;
-    } );
+    this.campaignService.deleteCampaign(this.selectedCampaign.dbId).subscribe({
+      next: () => {
+        this.campaigns = this.campaigns.filter(c => c.id !== this.selectedCampaign.id);
+        this.selectedCampaign = null;
+        this.isDeleting = false;
+      },
+      error: () => {
+        // keep the campaign in the list: it still exists on the server
+        this.isDeleting = false;
+        this._toastr.error('The campaign could not be deleted. Please try again.', 'Delete failed');
+      }
+    });
   }
 
   unselectDeleteCampaignModal(): void{
@@ -132,8 +150,11 @@ export class CampaignListComponent implements OnInit, AfterViewChecked  {
 
   editCampaignParameters(selectedCampaign : Campaign){
     this.selectedCampaign = selectedCampaign;
-    this.campaignService.getCampaign(selectedCampaign.dbId).subscribe( (data: any) => {
-      this.selectedCampaign = new Campaign(selectedCampaign.id,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date);
+    this.campaignService.getCampaign(selectedCampaign.dbId).subscribe({
+      next: (data: any) => {
+        this.selectedCampaign = new Campaign(selectedCampaign.id,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date);
+      },
+      error: () => this._toastr.error('The campaign details could not be loaded.', 'Error')
     });
 
   }
