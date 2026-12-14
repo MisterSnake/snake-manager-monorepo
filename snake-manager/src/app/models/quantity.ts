@@ -4,7 +4,7 @@ export class Quantity implements ISnakeParams{
     
     value1 : number = null;
     value2 : number = null;
-    boardSync: boolean = false;
+    boardSync = false;
 
     constructor(){}
     chargeConfiguration(configurationObject: any): void {
@@ -35,7 +35,7 @@ export class Quantity implements ISnakeParams{
         if(typeof this.value1 === 'number' &&  !isNaN(this.value1) && this.value1 === this.value2 && !this.boardSync){
             return this.value1;
         }
-        let returnValue:any = {};
+        const returnValue:any = {};
         if( typeof this.value1 === 'number' &&  !isNaN(this.value1)){
             returnValue.min = this.value1;
         }

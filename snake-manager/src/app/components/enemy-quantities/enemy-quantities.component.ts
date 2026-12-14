@@ -1,87 +1,59 @@
-import { Component, OnInit, Input, OnDestroy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, computed, effect, input, signal, untracked, inject } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { Quantity } from 'src/app/models/quantity';
-import { Observable, Subscription, Subject } from 'rxjs';
-import { WallsComponent } from '../walls/walls.component';
+import { Observable, Subject } from 'rxjs';
 import { EventBusService } from 'src/app/services/event-bus.service';
-import { SubSink } from 'subsink';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RangeDetailsComponent } from '../range-details/range-details.component';
+
 @Component({
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, ReactiveFormsModule, RangeDetailsComponent],
   selector: 'app-enemy-quantities',
   templateUrl: './enemy-quantities.component.html',
   styleUrls: ['./enemy-quantities.component.css']
 })
-export class EnemyQuantitiesComponent implements OnInit, OnDestroy { 
+export class EnemyQuantitiesComponent {
+   private _formBulder = inject(UntypedFormBuilder);
+   private _EventBus = inject(EventBusService);
+ 
 
 
-   @Input() key: string;
-   @Input() enemyQuantitiesInput: UntypedFormGroup;
-   @Input() mapParameters: MapParameters;
-   _enemyQuantities: EnemyDefinitions = null;
-   @Input() set enemyQuantities(value: EnemyDefinitions){
-    this._enemyQuantities = value;
-    this.chargeControl();
-   }
+   readonly key = input<string>(undefined);
+   readonly enemyQuantitiesInput = input<UntypedFormGroup>(undefined);
+   readonly mapParameters = input<MapParameters>(undefined);
+   readonly enemyQuantities = input.required<EnemyDefinitions>();
 
-   syncQuantities: boolean = false;
-   erraticEnemySusink = new SubSink();
-   normalEnemySusink = new SubSink();
+   readonly syncQuantities = signal(false);
 
-   get enemyQuantities(): EnemyDefinitions{
-     return this._enemyQuantities;
-   }
-
-   @Input() events: Observable<boolean>; 
-   @Input() eventSyncObservable : Observable<boolean>;
-
-
-   private _eventSaveSubscription : Subscription;
-   private _eventSyncSubscription : Subscription; 
+   readonly events = input<Observable<boolean>>(undefined); 
+   readonly eventSyncObservable = input<Observable<boolean>>(undefined);
 
    eventSave : Subject<boolean> = new Subject<boolean>();
+   // Stable reference for the template: asObservable() would create a new one on every check.
+   readonly eventSave$ = this.eventSave.asObservable();
 
-   private _defineEnemyQuantities: boolean;
-   get defineEnemyQuantities(): boolean{
-     return this._defineEnemyQuantities;
-   }
+   readonly defineEnemyQuantities = signal<boolean>(undefined);
 
-   set defineEnemyQuantities(value:boolean){
-    this.enemyQuantitiesInput.markAsTouched();
-    this._defineEnemyQuantities = value;
-   }
-
-   private _enemyNormalRange : Quantity = null;
-   get enemyNormalRange(): Quantity{
-     if(this._enemyNormalRange === null){
-      this._enemyNormalRange = new Quantity();
-     }
-     return this._enemyNormalRange;
-   }
-   set enemyNormalRange(value: Quantity){
-     this._enemyNormalRange = value;
+   // Called when the user toggles the checkbox.
+   setDefineEnemyQuantities(value: boolean){
+    this.enemyQuantitiesInput().markAsTouched();
+    this.defineEnemyQuantities.set(value);
    }
 
-   private _enemyErraticRange : Quantity = null;
-   get enemyErraticRange(): Quantity{
-    if(this._enemyErraticRange === null){
-      this._enemyErraticRange = new Quantity();
-     }
-     return this._enemyErraticRange;
-   }
-   set enemyErraticRange(value: Quantity){
-    this._enemyErraticRange = value;
-  }
+   readonly enemyNormalRange = signal<Quantity>(new Quantity());
+   readonly enemyErraticRange = signal<Quantity>(new Quantity());
 
   private _enemyNormalRangeFormGroup : UntypedFormGroup = null;
    get enemyNormalRangeGroup(): UntypedFormGroup{
      if(this._enemyNormalRangeFormGroup === null){
       this._enemyNormalRangeFormGroup = this._formBulder.group({});
-      this.enemyQuantitiesInput.addControl('normalGroup',this._enemyNormalRangeFormGroup);
+      this.enemyQuantitiesInput().addControl('normalGroup',this._enemyNormalRangeFormGroup);
      }
      return this._enemyNormalRangeFormGroup;
    }
@@ -90,45 +62,52 @@ export class EnemyQuantitiesComponent implements OnInit, OnDestroy {
    get enemyErraticRangeGroup(): UntypedFormGroup{
      if(this._enemyErraticRangeFormGroup === null){
       this._enemyErraticRangeFormGroup = this._formBulder.group({});
-      this.enemyQuantitiesInput.addControl('erraticGroup',this._enemyErraticRangeFormGroup);
+      this.enemyQuantitiesInput().addControl('erraticGroup',this._enemyErraticRangeFormGroup);
      }
      return this._enemyErraticRangeFormGroup;
    }
 
-   normalEnemyListQuantity  = 0;
-   erraticEnemyListQuantity = 0;
+   readonly normalEnemyListQuantity  = signal(0);
+   readonly erraticEnemyListQuantity = signal(0);
 
    buttonOpionListWithSync = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free, eSelectButton.None, eSelectButton.BoardSync]
    buttonOpionListWithoutSync = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free, eSelectButton.None]
-   buttonOptionList = this.buttonOpionListWithoutSync
+   readonly buttonOptionList = signal(this.buttonOpionListWithoutSync);
 
-   get defaultSelection() { 
-     return this.syncQuantities ? eSelectButton.BoardSync: eSelectButton.Free;
+   readonly defaultSelection = computed(() => this.syncQuantities() ? eSelectButton.BoardSync: eSelectButton.Free);
+
+  constructor() {
+    const normalSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x)=> this.normalEnemyListQuantity.set(x));
+    const erraticSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x)=> this.erraticEnemyListQuantity.set(x));
+    inject(DestroyRef).onDestroy(() => {
+      normalSubscription.unsubscribe();
+      erraticSubscription.unsubscribe();
+    });
+
+    // Reload the controls whenever different enemy definitions are received.
+    effect(() => {
+      this.enemyQuantities();
+      untracked(() => this.chargeControl());
+    });
+    // Follow the save/cancel and sync events of the current inputs; unsubscribe when they change or on destroy.
+    effect(onCleanup => {
+      const subscription = this.events().subscribe((value) => untracked(() => this.saveForm(value)));
+      onCleanup(() => subscription.unsubscribe());
+    });
+    effect(onCleanup => {
+      const subscription = this.eventSyncObservable().subscribe((value) => untracked(() => this.setSync(value)));
+      onCleanup(() => subscription.unsubscribe());
+    });
    }
-
-  constructor(private _formBulder: UntypedFormBuilder, private _EventBus: EventBusService) {
-    this.normalEnemySusink.sink = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x)=> {this.normalEnemyListQuantity = x; console.log(`normal:${x}`)});
-    this.erraticEnemySusink.sink= this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x)=> {this.erraticEnemyListQuantity = x; console.log(`erratic:${x}`)});
-   }
-
-
-  ngOnInit(): void {
-    this._eventSaveSubscription =  this.events.subscribe((value) => this.saveForm(value));
-    this._eventSyncSubscription = this.eventSyncObservable.subscribe((value) => this.setSync(value));
-  }
-
-  ngOnDestroy(): void {
-    this._eventSaveSubscription.unsubscribe();
-    this._eventSyncSubscription.unsubscribe();
-  }
 
   saveForm(value: boolean){
     
     this.eventSave.next(value);
     if(value){
-      this.enemyQuantities.normalEnemy = this.enemyNormalRange;
-      this.enemyQuantities.erraticEnemy = this.enemyErraticRange;
-      this.enemyQuantities.defineEnemyQuantities = this.defineEnemyQuantities;
+      const enemyQuantities = this.enemyQuantities();
+      enemyQuantities.normalEnemy = this.enemyNormalRange();
+      enemyQuantities.erraticEnemy = this.enemyErraticRange();
+      enemyQuantities.defineEnemyQuantities = this.defineEnemyQuantities();
     }else{
       //this.defineEnemyQuantities = this.enemyQuantities.defineEnemyQuantities;
       this.chargeControl();
@@ -136,37 +115,42 @@ export class EnemyQuantitiesComponent implements OnInit, OnDestroy {
   }
 
   chargeControl(){
-    this.enemyNormalRange = null;
-    this.enemyErraticRange = null;
-    this._defineEnemyQuantities = this.enemyQuantities.defineEnemyQuantities;
+    const enemyQuantities = this.enemyQuantities();
+    let normalRange = new Quantity();
+    let erraticRange = new Quantity();
+    this.defineEnemyQuantities.set(enemyQuantities.defineEnemyQuantities);
 
-    if(this._defineEnemyQuantities){
-      if(this.enemyQuantities.normalEnemy  !== null){
-        this.enemyNormalRange = this.enemyQuantities.normalEnemy;
+    if(enemyQuantities.defineEnemyQuantities){
+      if(enemyQuantities.normalEnemy  !== null){
+        normalRange = enemyQuantities.normalEnemy;
       }
-      if(this.enemyQuantities.erraticEnemy !== null){
-        this.enemyErraticRange = this.enemyQuantities.erraticEnemy;
+      if(enemyQuantities.erraticEnemy !== null){
+        erraticRange = enemyQuantities.erraticEnemy;
       }
     }
-    if(this.mapParameters.enemyDefinitions !== null && this.mapParameters.enemyDefinitions.defineEnemyCandidates){
-      this.normalEnemyListQuantity  = this.mapParameters.enemyDefinitions.normalEnemyCandidatesQuantities;
-      this.erraticEnemyListQuantity = this.mapParameters.enemyDefinitions.erraticEnemyCandidatesQuantities;
-      this.buttonOptionList = this.buttonOpionListWithSync;
+    this.enemyNormalRange.set(normalRange);
+    this.enemyErraticRange.set(erraticRange);
+    const mapParameters = this.mapParameters();
+    if(mapParameters.enemyDefinitions !== null && mapParameters.enemyDefinitions.defineEnemyCandidates){
+      this.normalEnemyListQuantity.set(mapParameters.enemyDefinitions.normalEnemyCandidatesQuantities);
+      this.erraticEnemyListQuantity.set(mapParameters.enemyDefinitions.erraticEnemyCandidatesQuantities);
+      this.buttonOptionList.set(this.buttonOpionListWithSync);
     }else{
-      this.normalEnemyListQuantity  = 0;
-      this.erraticEnemyListQuantity = 0;
-      this.buttonOptionList = this.buttonOpionListWithoutSync;
+      this.normalEnemyListQuantity.set(0);
+      this.erraticEnemyListQuantity.set(0);
+      this.buttonOptionList.set(this.buttonOpionListWithoutSync);
     }
   }
 
   setSync(sync: boolean){
     if(sync){
-      this.enemyQuantities.defineEnemyQuantities = sync;
-      this._defineEnemyQuantities = this.enemyQuantities.defineEnemyQuantities;
+      const enemyQuantities = this.enemyQuantities();
+      enemyQuantities.defineEnemyQuantities = sync;
+      this.defineEnemyQuantities.set(enemyQuantities.defineEnemyQuantities);
     }
-    this.enemyNormalRange.boardSync  =  sync;
-    this.enemyErraticRange.boardSync = sync;
-    this.buttonOptionList = sync ? this.buttonOpionListWithSync : this.buttonOpionListWithoutSync;
+    this.enemyNormalRange().boardSync  =  sync;
+    this.enemyErraticRange().boardSync = sync;
+    this.buttonOptionList.set(sync ? this.buttonOpionListWithSync : this.buttonOpionListWithoutSync);
   
   }
 }

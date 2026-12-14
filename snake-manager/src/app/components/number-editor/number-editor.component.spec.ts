@@ -9,8 +9,7 @@ describe('NumberEditorComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ NumberEditorComponent ],
-      imports: testImports,
+      imports: [NumberEditorComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

@@ -17,6 +17,10 @@ export class EnemyData implements ISnakeParams{
         this.coordinates = new Coordinates(i,j)
         this.enemyType = enemyType
     }
+    clone(): EnemyData {
+        return new EnemyData(this.coordinates.i, this.coordinates.j, this.direction, this.enemyType)
+    }
+
     getSnakeParams(): number | object {
         return {
             x: this.coordinates.j,

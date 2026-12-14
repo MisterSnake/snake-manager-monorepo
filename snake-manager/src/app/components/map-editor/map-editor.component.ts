@@ -1,20 +1,24 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, signal } from '@angular/core';
 import { GlobalMap } from 'src/app/models/globalMap';
-import { GlobalCampaign } from 'src/app/models/globalCampaign';
+import { GlobalAdventure } from 'src/app/models/globalAdventure';
 import { MapParameters } from 'src/app/models/mapParameters';
 
+import { EditMapParametersComponent } from '../edit-map-parameters/edit-map-parameters.component';
+import { MapListComponent } from '../map-list/map-list.component';
+
 @Component({
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [EditMapParametersComponent, MapListComponent],
   selector: 'app-map-editor',
   templateUrl: './map-editor.component.html',
   styleUrls: ['./map-editor.component.css']
 })
-export class MapEditorComponent implements OnInit {
+export class MapEditorComponent {
 
-  @Input() globalCampaign: GlobalCampaign;
+  readonly globalAdventure = input<GlobalAdventure>(undefined);
 
 
-  tabsInformation: Map<string,any> = new Map(
+  tabsInformation = new Map<string,any>(
     [
       ['list',     
       { 
@@ -47,36 +51,38 @@ export class MapEditorComponent implements OnInit {
       }]
     ]);
   
-    selectedMap: GlobalMap = null; 
-  
-    tabsArray : [string, any][]= Array.from(this.tabsInformation.entries());
+    readonly selectedMap = signal<GlobalMap>(null);
 
-  constructor() { }
+    // The tab objects are mutated in place; a new array is published after each change so the view refreshes.
+    readonly tabsArray = signal<[string, any][]>(Array.from(this.tabsInformation.entries()));
 
-  ngOnInit(): void {
+  private refreshTabs(){
+    this.tabsArray.update(tabs => [...tabs]);
   }
 
   setSelectedTab(selectedTab: string){
 
     this.tabsInformation.forEach(x => x.active = false);
-    let selectedTabInfo = this.tabsInformation.get(selectedTab);
+    const selectedTabInfo = this.tabsInformation.get(selectedTab);
     selectedTabInfo.active = true;
     if(selectedTab !== "list" && selectedTabInfo.mapParameters == null){
       selectedTabInfo.mapParameters = new MapParameters();
     }
     
-    this.selectedMap.parametersGeneral = this.tabsInformation.get('general').mapParameters;
-    this.selectedMap.parametersDesktop = this.tabsInformation.get('desktop').mapParameters;
-    this.selectedMap.parametersMobile = this.tabsInformation.get('mobile').mapParameters;
-
+    const map = this.selectedMap();
+    map.parametersGeneral = this.tabsInformation.get('general').mapParameters;
+    map.parametersDesktop = this.tabsInformation.get('desktop').mapParameters;
+    map.parametersMobile = this.tabsInformation.get('mobile').mapParameters;
+    this.refreshTabs();
   }
 
   setSelectedMap(selected : GlobalMap){
-    this.selectedMap = selected;
+    this.selectedMap.set(selected);
     if(selected !== null){
-      this.tabsInformation.get('general').mapParameters = this.selectedMap.parametersGeneral;
-      this.tabsInformation.get('desktop').mapParameters =  this.selectedMap.parametersDesktop;
-      this.tabsInformation.get('mobile').mapParameters = this.selectedMap.parametersMobile;
+      this.tabsInformation.get('general').mapParameters = selected.parametersGeneral;
+      this.tabsInformation.get('desktop').mapParameters =  selected.parametersDesktop;
+      this.tabsInformation.get('mobile').mapParameters = selected.parametersMobile;
+      this.refreshTabs();
     }
   }
 

@@ -49,12 +49,12 @@ export class FruitData implements ISnakeParams, IPresentableObject{
     }
 
 
-    constructor(i: number = null, j: number = null, useRanges: boolean = false, toI : number = null, toJ: number = null){
+    constructor(i: number = null, j: number = null, useRanges = false, toI : number = null, toJ: number = null){
         this.id = Guid.create().toString();
-        let useIRange = useRanges && i !== toI 
-        let useJRange = useRanges && j !== toJ
+        const useIRange = useRanges && i !== toI 
+        const useJRange = useRanges && j !== toJ
         if(useIRange){
-            let iRange = new MapRange(i,toI)
+            const iRange = new MapRange(i,toI)
             if(iRange.valid){
                 this.iRange = iRange
             }
@@ -62,7 +62,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
             this.iPoint = i
         }
         if(useJRange){
-            let jRange = new MapRange(j,toJ)
+            const jRange = new MapRange(j,toJ)
             if(jRange.valid){
                 this.jRange = jRange
             }
@@ -73,10 +73,21 @@ export class FruitData implements ISnakeParams, IPresentableObject{
 
 
 
+    clone(): FruitData {
+        // keeps the same id so list tracking stays stable between editor and model
+        return Object.assign(new FruitData(), {
+            id: this.id,
+            iPoint: this.iPoint,
+            jPoint: this.jPoint,
+            iRange: this.iRange === null ? null : Object.assign(new MapRange(), this.iRange),
+            jRange: this.jRange === null ? null : Object.assign(new MapRange(), this.jRange)
+        })
+    }
+
     getSnakeParams(): number | object {
-        let y: any 
+        let y: any
         let x: any
-        let returnValue : any = {}
+        const returnValue : any = {}
         if(this.iRange !== null ){
             returnValue.y =  this.iRange.getSnakeParams()
            
@@ -127,7 +138,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         if(typeof configurationObject.x === 'number'){
             this.jPoint = configurationObject.x
         }else if(typeof configurationObject.x === 'object'){
-            let jRange = new MapRange() 
+            const jRange = new MapRange() 
             jRange.chargeConfiguration(configurationObject.x)
             if(jRange.valid){
                 this.jRange = jRange
@@ -136,7 +147,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         if(typeof configurationObject.y === 'number'){
             this.iPoint = configurationObject.y
         }else if(typeof configurationObject.y === 'object'){
-            let iRange = new MapRange() 
+            const iRange = new MapRange() 
             iRange.chargeConfiguration(configurationObject.y)
             if(iRange.valid){
                 this.iRange = iRange

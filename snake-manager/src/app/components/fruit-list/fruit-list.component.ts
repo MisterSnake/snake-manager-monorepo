@@ -1,40 +1,42 @@
-import { Component, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output, signal, viewChild, inject } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { FruitData } from 'src/app/models/FruitData';
 import { FruitService } from 'src/app/services/fruit.service';
 import { clearArray } from 'src/app/utils';
+import { JsonPipe } from '@angular/common';
+import { ModalModule } from 'ngx-bootstrap/modal';
+import { FruitListElementComponent } from '../fruit-list-element/fruit-list-element.component';
 
 
 @Component({
-  standalone: false,
+  // Default on purpose: `fruitList` is the model's own array, edited in place by this component and by its
+  // parent (walls), and the array reference never changes, so OnPush could not see those edits.
+  changeDetection: ChangeDetectionStrategy.Default,
+  imports: [JsonPipe, ModalModule, FruitListElementComponent],
   selector: 'app-fruit-list',
   templateUrl: './fruit-list.component.html',
   styleUrls: ['./fruit-list.component.css']
 })
-export class FruitListComponent implements OnInit {
+export class FruitListComponent {
+  private fruitService = inject(FruitService);
+
 
   public eventDeleteFruit: Subject<{fruitId: number}> = new Subject<{fruitId: number}>();
   public eventCreteFruit: Subject<FruitData> = new Subject<FruitData>();
 
-  @Output()  eventUpdate: EventEmitter<FruitData> = new EventEmitter();
-  @Output() eventSelect: EventEmitter<FruitData> = new EventEmitter();
-   @Input() fruitList: FruitData[];
-   @Input() inputGroup: UntypedFormGroup
+  readonly eventUpdate = output<FruitData>();
+  readonly eventSelect = output<FruitData>();
+   readonly fruitList = input<FruitData[]>(undefined);
+   readonly inputGroup = input<UntypedFormGroup>(undefined);
 
-  selectedFruit: FruitData = null;
-  isSorting: boolean = false;
-  isDeleting: boolean = false;
+  readonly selectedFruit = signal<FruitData>(null);
+  readonly isSorting = signal(false);
+  readonly isDeleting = signal(false);
  
 
-  @ViewChild('childModalFruit') childModal: ModalDirective;
-
-  constructor(private fruitService: FruitService) {
-   }
-
-  ngOnInit(): void {
-  }
+  readonly childModal = viewChild<ModalDirective>('childModalFruit');
 
   updateFruit(fruit: FruitData)
   {
@@ -42,26 +44,27 @@ export class FruitListComponent implements OnInit {
   }
 
   selectFruit(fruit: FruitData){
-    this.selectedFruit = fruit;
+    this.selectedFruit.set(fruit);
     this.eventSelect.emit(fruit);
   }
 
   deleteFruit(fruit: FruitData){
-    this.isDeleting = true;
-    this.childModal.show();
-    this.selectedFruit = fruit;
+    this.isDeleting.set(true);
+    this.childModal().show();
+    this.selectedFruit.set(fruit);
 
   }
 
   changeFruitOrder(originFruitId: string, destinyFruitId: string){
-    this.isSorting = true;
-    let toIndex = this.fruitList.findIndex(x => x.id === destinyFruitId);
-    let fromElement = this.fruitList.find(x => x.id === originFruitId);
-    let copyList = this.fruitList.filter(x => x.id !== originFruitId);
+    this.isSorting.set(true);
+    const toIndex = this.fruitList().findIndex(x => x.id === destinyFruitId);
+    const fromElement = this.fruitList().find(x => x.id === originFruitId);
+    const copyList = this.fruitList().filter(x => x.id !== originFruitId);
     copyList.splice(toIndex, 0, fromElement);
-    clearArray(this.fruitList);
-    this.fruitList.push(...copyList);
-    this.inputGroup.markAsTouched();
+    const fruitList = this.fruitList();
+    clearArray(fruitList);
+    fruitList.push(...copyList);
+    this.inputGroup().markAsTouched();
   }
 
   cancelSort(){
@@ -73,24 +76,25 @@ export class FruitListComponent implements OnInit {
   }
 
   unselectDeleteFruitModal(){
-    if(this.isDeleting){
-      this.isDeleting = false;
+    if(this.isDeleting()){
+      this.isDeleting.set(false);
     }
   }
 
   declineDeleteFruit(){
-    this.childModal.hide();
-    this.isDeleting = false;
+    this.childModal().hide();
+    this.isDeleting.set(false);
   }
 
   confirmDeleteFruit(fruit: FruitData){
-    this.childModal.hide();
-    let copyList = this.fruitList.filter(x => x !== fruit);
-    clearArray(this.fruitList);
-    this.fruitList.push(...copyList);
+    this.childModal().hide();
+    const copyList = this.fruitList().filter(x => x !== fruit);
+    const fruitList = this.fruitList();
+    clearArray(fruitList);
+    fruitList.push(...copyList);
     this.eventUpdate.emit(fruit);
-    this.isDeleting = false;
-    this.inputGroup.markAsTouched();
+    this.isDeleting.set(false);
+    this.inputGroup().markAsTouched();
   }
 
 

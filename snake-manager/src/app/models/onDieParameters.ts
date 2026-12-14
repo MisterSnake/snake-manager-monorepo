@@ -17,7 +17,7 @@ export class OnDieParameters implements ISnakeParams{
     }
     
     getSnakeParams(): object {
-        let params: any = {};
+        const params: any = {};
         let hasParameters = false;
         if(this.resetRequiredItemsQuantity !== null){
             params.reset_required_items_quantity = this.resetRequiredItemsQuantity;

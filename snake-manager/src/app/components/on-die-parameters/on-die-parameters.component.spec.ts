@@ -12,8 +12,7 @@ describe('OnDieParametersComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ OnDieParametersComponent ],
-      imports: testImports,
+      imports: [OnDieParametersComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -23,10 +22,10 @@ describe('OnDieParametersComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(OnDieParametersComponent);
     component = fixture.componentInstance;
-    component.key = 'test';
-    component.inputsOnDie = new UntypedFormGroup({});
-    component.events = of(false);
-    component.mapParameters = new MapParameters();
+    fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('inputsOnDie', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('events', of(false));
+    fixture.componentRef.setInput('mapParameters', new MapParameters());
     fixture.detectChanges();
   });
 

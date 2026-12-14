@@ -4,7 +4,6 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { AccordionModule } from 'ngx-bootstrap/accordion';
 import { BsDropdownModule } from 'ngx-bootstrap/dropdown';
 import { ModalModule } from 'ngx-bootstrap/modal';
@@ -29,7 +28,6 @@ export const testProviders = [
   provideHttpClient(),
   provideHttpClientTesting(),
   provideRouter([]),
-  provideAnimationsAsync('noop'),
   {
     provide: AuthService,
     useValue: { isAuthenticated$: of(false), user$: of(null), login() {}, logout() {} },

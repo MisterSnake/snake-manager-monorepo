@@ -1,43 +1,30 @@
-import { Component, OnInit, Input, OnDestroy } from '@angular/core';
-import {GlobalCampaign} from './../../models/globalCampaign'
-import { EventBusService } from './../../services/event-bus.service';
-import {SubSink} from 'subsink'
-import { eEmitEvent } from './../../enums/eEmitEvent';
-import { CampaignService } from 'src/app/services/campaign.service';
-import { Subscription, Observable } from 'rxjs';
+import { Component, ChangeDetectionStrategy, effect, input, signal } from '@angular/core';
+import {GlobalAdventure} from './../../models/globalAdventure'
+import { Observable } from 'rxjs';
+import { JsonPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatrixPrinter } from '../../pipes/matrix-printer.pipe';
 
 @Component({
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [JsonPipe, FormsModule, MatrixPrinter],
   selector: 'app-json-viewer',
   templateUrl: './json-viewer.component.html',
   styleUrls: ['./json-viewer.component.css']
 })
-export class JsonViewerComponent implements OnInit , OnDestroy{
+export class JsonViewerComponent {
  
-   @Input() configuration : GlobalCampaign;
-   @Input() events: Observable<object>;
+   readonly configuration = input<GlobalAdventure>(undefined);
+   readonly events = input<Observable<object>>(undefined);
 
-   susink = new SubSink();
+   readonly jsonText = signal<object>({});
 
-   private _eventSubscription: Subscription; 
-
-   jsonText = {}; 
-
-  constructor(private _EventBus: EventBusService, private _campaignService: CampaignService) { }
-  ngOnDestroy(): void {
-    //this.susink.unsubscribe();
-    this._eventSubscription.unsubscribe();
+  constructor() {
+    // Follows the events stream of the current input and unsubscribes when it changes or the component is destroyed.
+    effect(onCleanup => {
+      const subscription = this.events().subscribe(x => this.jsonText.set(x));
+      onCleanup(() => subscription.unsubscribe());
+    });
   }
-
-  ngOnInit(): void {
-    this._eventSubscription = this.events.subscribe((x) => 
-    {
-      this.jsonText = x
-    }
-    );
-   // this.susink.sink= this._EventBus.on(eEmitEvent.updateJson, (x)=> this.generateJsonText());
-  }
-
-
 
 }

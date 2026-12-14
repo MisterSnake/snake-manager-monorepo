@@ -1,61 +1,74 @@
-import { Component, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
 import { GlobalMap } from 'src/app/models/globalMap';
 import { DndDropEvent } from 'ngx-drag-drop';
 
+import { FormsModule } from '@angular/forms';
+import { DndModule } from 'ngx-drag-drop';
+
 @Component({
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, DndModule],
   selector: 'app-map-list-element',
   templateUrl: './map-list-element.component.html',
   styleUrls: ['./map-list-element.component.css']
 })
-export class MapListElementComponent implements OnInit {
+export class MapListElementComponent {
 
-  @Input() mapParameters: GlobalMap = null;
-  @Input() isNew: boolean;
-  @Input() isSelected: boolean;
-  @Input() index: number;
-  @Input() disableSort: boolean;
-  @Input() enableDelete: boolean;
+  readonly mapParameters = input<GlobalMap>(null);
+  readonly isNew = input<boolean>(undefined);
+  readonly isSelected = input<boolean>(undefined);
+  readonly index = input<number>(undefined);
+  readonly disableSort = input<boolean>(undefined);
+  readonly enableDelete = input<boolean>(undefined);
 
-  draggable_data = {
-      originId: 0,
-      originIndex: 0
-  };
+  readonly draggable_data = computed(() => ({
+      originIndex: this.index(),
+      originId: this.mapParameters().id
+  }));
  
-  @Output() selectMapEvent: EventEmitter<GlobalMap> = new EventEmitter();
-  @Output() deleteMapEvent : EventEmitter<GlobalMap> = new EventEmitter();
-  @Output() cancelCreateMapEvent: EventEmitter<GlobalMap> = new EventEmitter();
-  @Output() finishCreateMapEvent: EventEmitter<GlobalMap> = new EventEmitter();
-  @Output() reorderMap: EventEmitter<{fromId :number, toId: number}> = new EventEmitter<{fromId:number, toId: number}>();
+  readonly selectMapEvent = output<GlobalMap>();
+  readonly deleteMapEvent = output<GlobalMap>();
+  readonly cancelCreateMapEvent = output<GlobalMap>();
+  readonly finishCreateMapEvent = output<GlobalMap>();
+  readonly reorderMap = output<{
+    fromId: number;
+    toId: number;
+}>();
 
 
   constructor() { 
     
   }
 
-  ngOnInit(): void {
-    this.draggable_data = {originIndex : this.index, originId: this.mapParameters.id};
+  cancelCreateMap(){
+    this.cancelCreateMapEvent.emit(this.mapParameters());
   }
 
-  cancelCreateMap(){
-    this.cancelCreateMapEvent.emit(this.mapParameters);
+  // Keyboard access for the row: Enter or Space selects it, unless the key was pressed on a button inside it.
+  selectWithKey(event: Event){
+    if(event.target !== event.currentTarget){
+      return;
+    }
+    event.preventDefault();
+    this.selectMap();
   }
 
   selectMap(){
-    this.selectMapEvent.emit(this.mapParameters);
+    this.selectMapEvent.emit(this.mapParameters());
   }
 
   deleteMap(){
-    this.deleteMapEvent.emit(this.mapParameters);
+    this.deleteMapEvent.emit(this.mapParameters());
   }
 
   finishCreateMap(){
-    this.finishCreateMapEvent.emit(this.mapParameters);
+    this.finishCreateMapEvent.emit(this.mapParameters());
   }
 
   onDrop(evt){
-    if(evt.data.originId !== this.mapParameters.id){
-      this.reorderMap.next({fromId: evt.data.originId, toId: this.mapParameters.id });
+    const mapParameters = this.mapParameters();
+    if(evt.data.originId !== mapParameters.id){
+      this.reorderMap.emit({fromId: evt.data.originId, toId: mapParameters.id });
     }
   }
 }

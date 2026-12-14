@@ -10,8 +10,7 @@ describe('EditMapParametersComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ EditMapParametersComponent ],
-      imports: testImports,
+      imports: [EditMapParametersComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -21,8 +20,8 @@ describe('EditMapParametersComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(EditMapParametersComponent);
     component = fixture.componentInstance;
-    component.key = 'test';
-    component.mapParameters = new MapParameters();
+    fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('mapParameters', new MapParameters());
     fixture.detectChanges();
   });
 

@@ -2,40 +2,40 @@
 
 <div class="card">
   <div class="card-header">
-      Fruit List
+    Fruit List
   </div>
   <div class="card-body fruit-container">
     <div class="mb-3" >
       <ul class="list-group">
-        <app-fruit-list-element 
-            *ngFor="let fruit of fruitList; let i = index" 
+        @for (fruit of fruitList(); track fruit; let i = $index) {
+          <app-fruit-list-element
             [fruit] = "fruit"
-            [isSelected] = "selectedFruit !== null && fruit === selectedFruit"
-            [enableSort] = "!isDeleting"
+            [isSelected] = "selectedFruit() !== null && fruit === selectedFruit()"
+            [enableSort] = "!isDeleting()"
             (eventDeleteFruit) = deleteFruit($event)
             (eventSelectFruit) = selectFruit($event)
             (eventReorderFruit) = "changeFruitOrder($event.origin,$event.destiny )"
-        ></app-fruit-list-element>
+          ></app-fruit-list-element>
+        }
       </ul>
     </div>
   </div>
 </div>
 
 <div bsModal #childModalFruit="bs-modal" class="modal fade" tabindex="-1"
-      role="dialog" aria-labelledby="dialog-child-name"
-      (onHide)="unselectDeleteFruitModal()">
+  role="dialog" aria-labelledby="dialog-child-name"
+  (onHide)="unselectDeleteFruitModal()">
   <div class="modal-dialog modal-sm">
     <div class="modal-content">
       <div class="modal-header">
-        <h4 id="dialog-child-name" class="modal-title float-start">Delete {{ selectedFruit?.getSnakeParams() | json }}</h4>
+        <h4 id="dialog-child-name" class="modal-title float-start">Delete {{ selectedFruit()?.getSnakeParams() | json }}</h4>
         <button type="button" class="btn-close float-end" aria-label="Close" (click)="declineDeleteFruit()"></button>
       </div>
       <div class="modal-body text-center">
         <p>Do you want to confirm?</p>
         <button type="button" class="btn btn-outline-danger" (click)="declineDeleteFruit()" >No</button>
-        <button type="button" class="btn btn-outline-primary" (click)="confirmDeleteFruit(selectedFruit)" >Yes</button>
+        <button type="button" class="btn btn-outline-primary" (click)="confirmDeleteFruit(selectedFruit())" >Yes</button>
       </div>
     </div>
   </div>
 </div>
-    

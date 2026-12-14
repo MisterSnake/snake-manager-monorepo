@@ -12,8 +12,7 @@ describe('BoardComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ BoardComponent ],
-      imports: testImports,
+      imports: [BoardComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -23,10 +22,10 @@ describe('BoardComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(BoardComponent);
     component = fixture.componentInstance;
-    component.key = 'test';
-    component.inputGroup = new UntypedFormGroup({});
-    component.events = of(false);
-    component.parameters = new MapParameters();
+    fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('inputGroup', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('events', of(false));
+    fixture.componentRef.setInput('parameters', new MapParameters());
     fixture.detectChanges();
   });
 

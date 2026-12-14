@@ -3,7 +3,7 @@
     padding-bottom: 0;
 }
 
-.list-group-item label{
+.list-group-item .item-name{
     margin: 0;
     margin-top: 3px;
 }

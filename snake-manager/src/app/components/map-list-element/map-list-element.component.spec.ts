@@ -10,8 +10,7 @@ describe('MapListElementComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ MapListElementComponent ],
-      imports: testImports,
+      imports: [MapListElementComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -21,7 +20,7 @@ describe('MapListElementComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(MapListElementComponent);
     component = fixture.componentInstance;
-    component.mapParameters = new GlobalMap(1);
+    fixture.componentRef.setInput('mapParameters', new GlobalMap(1));
     fixture.detectChanges();
   });
 

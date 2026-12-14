@@ -1,44 +1,46 @@
-import { Component, OnInit, Input } from '@angular/core';
-import {NgForm, UntypedFormGroup} from '@angular/forms'
+import { Component, ChangeDetectionStrategy, computed, effect, input, signal } from '@angular/core';
+import { UntypedFormGroup } from '@angular/forms'
 import { NumericValidationParameters} from './../../models/numericValidationParameters'
 
+
 @Component({
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [],
   selector: 'app-number-validation-messages',
   templateUrl: './number-validation-messages.component.html',
   styleUrls: ['./number-validation-messages.component.css']
 })
-export class NumberValidationMessagesComponent implements OnInit {
+export class NumberValidationMessagesComponent {
 
-  _inputForm: UntypedFormGroup;
-  @Input() set inputForm(value: UntypedFormGroup ){
-    this._inputForm = value;
+  readonly inputForm = input<UntypedFormGroup>();
+  readonly inputs = input<NumericValidationParameters | NumericValidationParameters[]>();
+
+  // Bumped whenever the form's value, status, touched or dirty state changes, or its controls are replaced.
+  private readonly formChanges = signal(0);
+
+  constructor() {
+    effect(onCleanup => {
+      const subscription = this.inputForm().events.subscribe(() => this.formChanges.update(n => n + 1));
+      onCleanup(() => subscription.unsubscribe());
+    });
   }
 
-  get inputForm(): UntypedFormGroup{
-    return this._inputForm;
-  }
-
-  
-  _inputs: NumericValidationParameters[]
-  @Input() set inputs(value: NumericValidationParameters | NumericValidationParameters[]) {
-    if (Array.isArray(value)){
-      this._inputs = value;
-    }else{
-      var inputs = [];
-      inputs.push(value);
-      this._inputs = inputs;
-    } 
-  }
+  // The messages to show now: one entry per input whose control has errors.
+  readonly messages = computed(() => {
+    this.formChanges();
+    const form = this.inputForm();
+    const value = this.inputs();
+    const inputs = Array.isArray(value) ? value : [value];
+    if(!(form.invalid && (form.dirty || form.touched))){
+      return [];
+    }
+    return inputs
+      .map(input => ({ input, errors: input.controlSelector(form)?.errors }))
+      .filter(message => message.errors);
+  });
 
   getKeys(object){
    return  Object.keys(object)
-  }
-
-  constructor() { }
-
-  ngOnInit(): void {
-
   }
 
 }

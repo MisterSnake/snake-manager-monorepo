@@ -9,8 +9,7 @@ describe('HomeComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ HomeComponent ],
-      imports: testImports,
+      imports: [HomeComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

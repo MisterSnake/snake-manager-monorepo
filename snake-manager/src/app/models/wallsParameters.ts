@@ -33,7 +33,7 @@ export class WallParameters implements ISnakeParams{
 
     private _walls: number[][] = null;
     get walls(): number[][]{
-        let copy = new Array(this._walls.length);
+        const copy = new Array(this._walls.length);
         for(let i = 0; i < this._walls.length; i++){
             copy[i] = [...this._walls[i]]
         }
@@ -80,16 +80,16 @@ export class WallParameters implements ISnakeParams{
 
     }
     getSnakeParams(): number | object {
-        let returnObject: {walls: any, snake: any, fruit_list} = {walls : null,snake: null, fruit_list: null}
+        const returnObject: {walls: any, snake: any, fruit_list} = {walls : null,snake: null, fruit_list: null}
         returnObject.walls = this.walls;
         if(this._snakeObject !== null){
-            let returnSnake = this._snakeObject.getSnakeParams()
+            const returnSnake = this._snakeObject.getSnakeParams()
             if(returnSnake !== null){
                 returnObject.snake = returnSnake
             }
         }
         if(this._fruitListObject !== null){
-            let returnFruit = this._fruitListObject.getSnakeParams()
+            const returnFruit = this._fruitListObject.getSnakeParams()
             if(returnFruit !== null){
                 returnObject.fruit_list = returnFruit
             }

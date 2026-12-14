@@ -13,8 +13,7 @@ describe('WallsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ WallsComponent ],
-      imports: testImports,
+      imports: [WallsComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -24,13 +23,13 @@ describe('WallsComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(WallsComponent);
     component = fixture.componentInstance;
-    component.key = 'test';
-    component.inputGroup = new UntypedFormGroup({});
-    component.eventSave = of(false);
-    component.eventResize = NEVER;
-    component.dimensions = { dimensionX: 20, dimensionY: 20 };
-    component.enemyDefinitionsParameters = new EnemyDefinitions();
-    component.wallsParameters = new WallParameters();
+    fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('inputGroup', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('eventSave', of(false));
+    fixture.componentRef.setInput('eventResize', NEVER);
+    fixture.componentRef.setInput('dimensions', { dimensionX: 20, dimensionY: 20 });
+    fixture.componentRef.setInput('enemyDefinitionsParameters', new EnemyDefinitions());
+    fixture.componentRef.setInput('wallsParameters', new WallParameters());
     fixture.detectChanges();
   });
 

@@ -12,8 +12,7 @@ describe('RangeDetailsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ RangeDetailsComponent ],
-      imports: testImports,
+      imports: [RangeDetailsComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -23,11 +22,11 @@ describe('RangeDetailsComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(RangeDetailsComponent);
     component = fixture.componentInstance;
-    component.key = 'test';
-    component.events = of(false);
-    component.conditionalInput = new UntypedFormGroup({});
-    component.buttonOptionList = [];
-    component.rangeQuantity = new Quantity();
+    fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('events', of(false));
+    fixture.componentRef.setInput('conditionalInput', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('buttonOptionList', []);
+    fixture.componentRef.setInput('rangeQuantity', new Quantity());
     fixture.detectChanges();
   });
 

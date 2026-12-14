@@ -41,15 +41,15 @@ export class SnakeDefinitionParameters implements ISnakeParams{
         if(!this.hasSnakeDefined){
             return null;
         }
-        let snakeHead = this._snake[0]
+        const snakeHead = this._snake[0]
         let previousI = snakeHead.i
         let previousJ = snakeHead.j
         let iChanged = false
         let jChanged =  false
-        let changes :any[] = []
+        const changes :any[] = []
         let lastChange = 0;
-        let iFrequency = Math.round(this.dimensionY / 2) -1;
-        let jFrequency = Math.round(this.dimensionX / 2) -1;
+        const iFrequency = Math.round(this.dimensionY / 2) -1;
+        const jFrequency = Math.round(this.dimensionX / 2) -1;
         for(let i=1; i < this._snake.length; i++){
             if(previousI !== this._snake[i].i){
                 if(jChanged ){
@@ -164,8 +164,8 @@ chargeConfiguration(configurationObject: any): void {
 
   searchSnakePositionHorizontally(lastJ: number,i: number, finalJ: number){
     for(let j = 1; j< this.dimensionX; j++){
-      let plusJ =  this.addJ(lastJ , j) 
-      let minusJ = this.subJ(lastJ , j)
+      const plusJ =  this.addJ(lastJ , j) 
+      const minusJ = this.subJ(lastJ , j)
       if(this.walls[i][plusJ] !== 0 || minusJ === finalJ){
         this.markSnakePositionToLeft(lastJ,i,finalJ)
         return;
@@ -179,8 +179,8 @@ chargeConfiguration(configurationObject: any): void {
 
   searchSnakePositionVertically(lastI: number, finalI : number, j: number){
     for(let i = 1; i< this.dimensionY; i++){
-      let plusI =  this.addI(lastI , i) 
-      let minusI = this.subI(lastI , i)
+      const plusI =  this.addI(lastI , i) 
+      const minusI = this.subI(lastI , i)
       if(this.walls[plusI][j] !== 0 || finalI === minusI){
         this.markSnakePositionToUp(lastI,finalI,j)
         return;
@@ -195,7 +195,7 @@ chargeConfiguration(configurationObject: any): void {
   markSnakePositionToRight(lastJ:number, i: number, finalJ: number){
     
     for(let j = 1; j < this.dimensionX; j++){
-      let jIndex = this.addJ(lastJ,j);
+      const jIndex = this.addJ(lastJ,j);
       if(this.walls[i][jIndex] !== 0){
         return;
       }
@@ -211,7 +211,7 @@ chargeConfiguration(configurationObject: any): void {
 
   markSnakePositionToLeft(lastJ:number,i: number, finalJ: number){
     for(let j = 1; j < this.dimensionX; j++){
-      let jIndex = this.subJ(lastJ,j);
+      const jIndex = this.subJ(lastJ,j);
       if(this.walls[i][jIndex] !== 0){
         return;
       }
@@ -224,7 +224,7 @@ chargeConfiguration(configurationObject: any): void {
 
   markSnakePositionToUp(lastI: number, finalI: number, j : number){
     for(let i = 1; i < this.dimensionY; i++){
-      let iIndex = this.subI(lastI,i);
+      const iIndex = this.subI(lastI,i);
       if(this.walls[iIndex][j] !== 0){
         return;
       }
@@ -238,7 +238,7 @@ chargeConfiguration(configurationObject: any): void {
   
   markSnakePositionToDown(lastI: number,finalI: number, j : number){
     for(let i = 1; i < this.dimensionY; i++){
-      let iIndex = this.addI(lastI,i);
+      const iIndex = this.addI(lastI,i);
       if(this.walls[iIndex][j] !== 0){
         return;
       }

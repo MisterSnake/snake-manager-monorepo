@@ -1,47 +1,56 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
 import { FruitData } from 'src/app/models/FruitData';
+import { DndModule } from 'ngx-drag-drop';
 
 
 @Component({
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DndModule],
   selector: 'app-fruit-list-element',
   templateUrl: './fruit-list-element.component.html',
   styleUrls: ['./fruit-list-element.component.css']
 })
-export class FruitListElementComponent implements OnInit {
+export class FruitListElementComponent {
 
-  @Input() fruit : FruitData;
-  @Input() isSelected: boolean;
-  @Input() enableSort: boolean;
-  @Output() eventReorderFruit: EventEmitter<{origin:string, destiny: string}> = new EventEmitter();
-  @Output() eventSelectFruit: EventEmitter<FruitData> = new EventEmitter();
-  @Output() eventDeleteFruit: EventEmitter<FruitData> = new EventEmitter();
+  readonly fruit = input<FruitData>(undefined);
+  readonly isSelected = input<boolean>(undefined);
+  readonly enableSort = input<boolean>(undefined);
+  readonly eventReorderFruit = output<{
+    origin: string;
+    destiny: string;
+}>();
+  readonly eventSelectFruit = output<FruitData>();
+  readonly eventDeleteFruit = output<FruitData>();
 
-  draggable_data : {
-    originFruitId : string
-  };
+  readonly draggable_data = computed(() => ({ originFruitId: this.fruit().id }));
 
 
 
   constructor() { }
 
-  ngOnInit(): void {
-    this.draggable_data = { originFruitId: this.fruit.id };
-  }
-
   onDrop(evt){
-    if(evt.data.originFruitId !== this.fruit.id){
-      this.eventReorderFruit.next({origin: evt.data.originFruitId, destiny: this.fruit.id });
+    const fruit = this.fruit();
+    if(evt.data.originFruitId !== fruit.id){
+      this.eventReorderFruit.emit({origin: evt.data.originFruitId, destiny: fruit.id });
     }
   }
 
+  // Keyboard access for the row: Enter or Space selects it, unless the key was pressed on a button inside it.
+  selectWithKey(event: Event){
+    if(event.target !== event.currentTarget){
+      return;
+    }
+    event.preventDefault();
+    this.selectFruit();
+  }
+
   selectFruit(){
-    this.eventSelectFruit.emit(this.fruit);
+    this.eventSelectFruit.emit(this.fruit());
   }
 
   deleteFruit(){
 
-    this.eventDeleteFruit.emit(this.fruit);
+    this.eventDeleteFruit.emit(this.fruit());
   }
 
   getPrint(fruit: FruitData){

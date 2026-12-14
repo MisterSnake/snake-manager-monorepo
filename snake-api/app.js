@@ -16,9 +16,22 @@ db.on('error', (error) => console.error(error));
 db.once('open', () => console.log('Connnected to database'));
 app.use(express.json())
 
-const campaignRouter = require('./routes/campaigns')
+const adventureRouter = require('./routes/adventures')
 
-app.use('/campaigns', campaignRouter);
+app.use('/adventures', adventureRouter);
+
+// Central error handler: JSON responses, no internal details for 5xx.
+app.use((err, req, res, next) => {
+    if (res.headersSent) {
+        return next(err);
+    }
+    const status = err.status ?? err.statusCode ?? 500;
+    if (status >= 500) {
+        console.error(err);
+        return res.status(500).json({ message: 'Internal server error' });
+    }
+    res.status(status).json({ message: err.message });
+});
 
 const port = process.env.PORT || 3000;
 app.listen(port, (err) => {

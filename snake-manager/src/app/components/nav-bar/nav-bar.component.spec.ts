@@ -9,8 +9,7 @@ describe('NavBarComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ NavBarComponent ],
-      imports: testImports,
+      imports: [NavBarComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

@@ -13,8 +13,7 @@ describe('EnemyQuantitiesComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ EnemyQuantitiesComponent ],
-      imports: testImports,
+      imports: [EnemyQuantitiesComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -24,12 +23,12 @@ describe('EnemyQuantitiesComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(EnemyQuantitiesComponent);
     component = fixture.componentInstance;
-    component.key = 'test';
-    component.enemyQuantitiesInput = new UntypedFormGroup({});
-    component.events = of(false);
-    component.eventSyncObservable = of(false);
-    component.mapParameters = new MapParameters();
-    component.enemyQuantities = new EnemyDefinitions();
+    fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('enemyQuantitiesInput', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('events', of(false));
+    fixture.componentRef.setInput('eventSyncObservable', of(false));
+    fixture.componentRef.setInput('mapParameters', new MapParameters());
+    fixture.componentRef.setInput('enemyQuantities', new EnemyDefinitions());
     fixture.detectChanges();
   });
 

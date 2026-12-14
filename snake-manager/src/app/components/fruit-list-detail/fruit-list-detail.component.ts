@@ -1,16 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-fruit-list-detail',
   templateUrl: './fruit-list-detail.component.html',
   styleUrls: ['./fruit-list-detail.component.css']
 })
-export class FruitListDetailComponent implements OnInit {
-
-  constructor() { }
-
-  ngOnInit(): void {
-  }
+export class FruitListDetailComponent {
 
 }

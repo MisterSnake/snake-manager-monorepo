@@ -1,57 +1,57 @@
-import { Component, OnInit, Input, OnDestroy, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, effect, input, output, signal, untracked, inject } from '@angular/core';
 import { UntypedFormGroup, UntypedFormBuilder, UntypedFormControl } from '@angular/forms';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
-import { Observable, Subscription, Subject } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { WallParameters } from 'src/app/models/wallsParameters';
 import { Dimensions } from 'src/app/models/dimesions';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 
+import { ReactiveFormsModule } from '@angular/forms';
+import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
+import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
+import { WallsComponent } from '../walls/walls.component';
+
 @Component({
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, WallsComponent],
   selector: 'app-board',
   templateUrl: './board.component.html',
   styleUrls: ['./board.component.css']
 })
-export class BoardComponent implements OnInit, OnDestroy {
+export class BoardComponent {
+  private _builder = inject(UntypedFormBuilder);
 
-  @Input() key: string;
-  @Input() inputGroup: UntypedFormGroup;
-  _parameters : MapParameters = null
-  @Input() set parameters(value: MapParameters){
-    this._parameters = value;
-    this.chargeParameters();
-  }
-  get parameters() : MapParameters{
-    return this._parameters;
-  }
 
-  @Input() events: Observable<boolean>
-  @Output() eventActivate : EventEmitter<boolean> = new EventEmitter<boolean>();
-  public  dimensionsForWalls : { dimensionX: number, dimensionY: number};
+  readonly key = input<string>(undefined);
+  readonly inputGroup = input<UntypedFormGroup>(undefined);
+  readonly parameters = input.required<MapParameters>();
+
+  readonly events = input<Observable<boolean>>(undefined);
+  readonly eventActivate = output<boolean>();
+  readonly dimensionsForWalls = signal<{ dimensionX: number, dimensionY: number}>(null);
 
   eventSave = new Subject<boolean>();
   eventResize = new Subject<Dimensions>();
-
-  _eventSubscription = new Subscription() 
+  // Stable references for the template: asObservable() would create new ones on every check.
+  readonly eventSave$ = this.eventSave.asObservable();
+  readonly eventResize$ = this.eventResize.asObservable();
 
   defaulOption = eSelectButton.DefineBoardWalls;
   optionListBoard = [eSelectButton.DefineBoardWalls, eSelectButton.DefineOnlyDimensions]
-  selectedOptionBoard : eSelectButton
+  readonly selectedOptionBoard = signal<eSelectButton>(undefined);
 
   dimensionYValidations = new NumericValidationParameters('Dimension Y','inputDimensionY',1,15,100,true,true);
   dimensionXValidations = new NumericValidationParameters('Dimension X','inputDimensionX',1,20,100,true,true);
 
-  get defineBoard(){
-    return this.selectedOptionBoard === eSelectButton.DefineBoardWalls;
-  }
+  readonly defineBoard = computed(() => this.selectedOptionBoard() === eSelectButton.DefineBoardWalls);
 
   _defineBoardParametersCheckBox = null;
   get defineBoardParametersCheckBox(): UntypedFormControl{ 
     if(this._defineBoardParametersCheckBox === null){
       this._defineBoardParametersCheckBox = this._builder.control(false);
-      this.inputGroup.addControl('defineBoardParametersCheckBox', this._defineBoardParametersCheckBox);
+      this.inputGroup().addControl('defineBoardParametersCheckBox', this._defineBoardParametersCheckBox);
     }
     return this._defineBoardParametersCheckBox;
   }
@@ -64,19 +64,20 @@ export class BoardComponent implements OnInit, OnDestroy {
     return this._dimensions;
   }
 
-  wallsParameters : WallParameters = null;
+  readonly wallsParameters = signal<WallParameters>(null);
   get enemyDefinitions(): EnemyDefinitions{
-    if(this._parameters.enemyDefinitions === null){
-      this._parameters.enemyDefinitions = new EnemyDefinitions();
+    const parameters = this.parameters();
+    if(parameters.enemyDefinitions === null){
+      parameters.enemyDefinitions = new EnemyDefinitions();
     }
-    return this._parameters.enemyDefinitions;
+    return parameters.enemyDefinitions;
   }
 
   _dimensionXInput = null;
   get dimensionXInput(): UntypedFormControl{ 
     if(this._dimensionXInput === null){
       this._dimensionXInput = this._builder.control(35,this.dimensionXValidations.getReactiveFormValidators());
-      this.inputGroup.addControl('inputDimensionX', this._dimensionXInput);
+      this.inputGroup().addControl('inputDimensionX', this._dimensionXInput);
     }
     return this._dimensionXInput;
   }
@@ -85,7 +86,7 @@ export class BoardComponent implements OnInit, OnDestroy {
   get dimensionYInput(): UntypedFormControl{ 
     if(this._dimensionYInput === null){
       this._dimensionYInput = this._builder.control(20,this.dimensionYValidations.getReactiveFormValidators());
-      this.inputGroup.addControl('inputDimensionY', this._dimensionYInput);
+      this.inputGroup().addControl('inputDimensionY', this._dimensionYInput);
     }
     return this._dimensionYInput;
   }
@@ -106,63 +107,68 @@ export class BoardComponent implements OnInit, OnDestroy {
     this.dimensionYInput.setValue(value);
   }
 
-  get defineBoardParameters(): boolean{
-    return  this.defineBoardParametersCheckBox.value;
-  }
-  
-  set defineBoardParameters(value: boolean){
+  // Mirrors the checkbox control so the template can react to it, including changes made from code.
+  readonly defineBoardParameters = signal(false);
 
+  private setDefineBoardParameters(value: boolean){
     this.defineBoardParametersCheckBox.setValue(value);
-    
+    this.defineBoardParameters.set(value);
   }
 
-  constructor(private _builder: UntypedFormBuilder) { }
-
-  ngOnDestroy(): void {
-    this._eventSubscription.unsubscribe();
-  }
-
-  ngOnInit(): void {
-    this.dimensionsForWalls = { dimensionX: this.dimensionX, dimensionY: this.dimensionY};
-    this._eventSubscription = this.events.subscribe((save) => this.saveForm(save));
+  constructor() {
+    // Reload the form whenever a different set of parameters is received (this also runs before the first render).
+    effect(() => {
+      this.parameters();
+      untracked(() => {
+        this.chargeParameters();
+        this.dimensionsForWalls.set({ dimensionX: this.dimensionX, dimensionY: this.dimensionY});
+      });
+    });
+    // Follows the save/cancel events of the current input and unsubscribes when it changes or on destroy.
+    effect(onCleanup => {
+      const subscription = this.events().subscribe((save) => untracked(() => this.saveForm(save)));
+      onCleanup(() => subscription.unsubscribe());
+    });
   }
 
   changeSelectedOptionBoard(option: eSelectButton){
-    this.selectedOptionBoard = option;
-    if(this.selectedOptionBoard === eSelectButton.DefineBoardWalls){
-      this.wallsParameters = new WallParameters();
+    this.selectedOptionBoard.set(option);
+    if(option === eSelectButton.DefineBoardWalls){
+      this.wallsParameters.set(new WallParameters());
       //this.wallsParameters.setDimensions(this.dimensionX, this.dimensionY)
     }
-    this.inputGroup.markAsTouched()
+    this.inputGroup().markAsTouched()
   }
 
   changeDefineBoard(values){
     if(!values.currentTarget.checked){
-      this.inputGroup.removeControl('inputDimensionX')
-      this.inputGroup.removeControl('inputDimensionY')
+      this.inputGroup().removeControl('inputDimensionX')
+      this.inputGroup().removeControl('inputDimensionY')
     }
-    this.inputGroup.markAsTouched()
+    this.defineBoardParameters.set(values.currentTarget.checked);
+    this.inputGroup().markAsTouched()
     this.eventActivate.emit(values.currentTarget.checked);
   }
 
   chargeParameters(){
-    if(this.parameters.walls !== null){
-      this.selectedOptionBoard = eSelectButton.DefineBoardWalls;
-      this.defineBoardParameters = true;
-      this.dimensionY = this.parameters.walls.dimensionY;
-      this.dimensionX = this.parameters.walls.dimensionX;
-      this.dimensionsForWalls = { dimensionX: this.dimensionX, dimensionY: this.dimensionY};
-      this.wallsParameters = this.parameters.walls;
-    }else if(this.parameters.dimensions !== null){
-      this.selectedOptionBoard = eSelectButton.DefineOnlyDimensions;
-      this.defineBoardParameters = true;
-      this.dimensionY = this.parameters.dimensions.y;
-      this.dimensionX = this.parameters.dimensions.x;
+    const parameters = this.parameters();
+    if(parameters.walls !== null){
+      this.selectedOptionBoard.set(eSelectButton.DefineBoardWalls);
+      this.setDefineBoardParameters(true);
+      this.dimensionY = parameters.walls.dimensionY;
+      this.dimensionX = parameters.walls.dimensionX;
+      this.dimensionsForWalls.set({ dimensionX: this.dimensionX, dimensionY: this.dimensionY});
+      this.wallsParameters.set(parameters.walls);
+    }else if(parameters.dimensions !== null){
+      this.selectedOptionBoard.set(eSelectButton.DefineOnlyDimensions);
+      this.setDefineBoardParameters(true);
+      this.dimensionY = parameters.dimensions.y;
+      this.dimensionX = parameters.dimensions.x;
     
     }else{
-      this.defineBoardParameters = false;
-      this.selectedOptionBoard = eSelectButton.DefineBoardWalls;
-      this.wallsParameters = new WallParameters();
+      this.setDefineBoardParameters(false);
+      this.selectedOptionBoard.set(eSelectButton.DefineBoardWalls);
+      this.wallsParameters.set(new WallParameters());
     //  this.wallsParameters.setDimensions(this.dimensionX, this.dimensionY)
     }
 
@@ -172,7 +178,7 @@ export class BoardComponent implements OnInit, OnDestroy {
     this.dimensions.x =  this.dimensionX;
     this.dimensions.y =  this.dimensionY;
    // this.wallsParameters.setDimensions(this.dimensionX, this.dimensionY)
-    if(this.defineBoard && !this.inputGroup.invalid){
+    if(this.defineBoard() && !this.inputGroup().invalid){
       this.eventResize.next(this.dimensions);
     }
   }
@@ -180,15 +186,16 @@ export class BoardComponent implements OnInit, OnDestroy {
   saveForm(save: boolean){
     
     if(save){
+      const parameters = this.parameters();
       this.eventSave.next(true);
-      this.parameters.dimensions = null;
-      this.parameters.walls = null;
-      if(this.defineBoardParameters){
-        if(this.selectedOptionBoard === eSelectButton.DefineBoardWalls){
-          this.parameters.walls = this.wallsParameters;
-          this.parameters.walls.setDimensions(this.dimensionX, this.dimensionY);
-        }else if (this.selectedOptionBoard === eSelectButton.DefineOnlyDimensions && this.dimensionX !== null && this.dimensionY !== null){
-          this.parameters.dimensions =  this.dimensions;
+      parameters.dimensions = null;
+      parameters.walls = null;
+      if(this.defineBoardParameters()){
+        if(this.selectedOptionBoard() === eSelectButton.DefineBoardWalls){
+          parameters.walls = this.wallsParameters();
+          parameters.walls.setDimensions(this.dimensionX, this.dimensionY);
+        }else if (this.selectedOptionBoard() === eSelectButton.DefineOnlyDimensions && this.dimensionX !== null && this.dimensionY !== null){
+          parameters.dimensions =  this.dimensions;
         }
       }
     }else{
@@ -197,4 +204,3 @@ export class BoardComponent implements OnInit, OnDestroy {
     }
   }
 }
-

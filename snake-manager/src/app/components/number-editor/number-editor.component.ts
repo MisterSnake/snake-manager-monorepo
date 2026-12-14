@@ -1,16 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-number-editor',
   templateUrl: './number-editor.component.html',
   styleUrls: ['./number-editor.component.css']
 })
-export class NumberEditorComponent implements OnInit {
+export class NumberEditorComponent {
 
-  constructor() { }
-
-  ngOnInit(): void {
-  }
 
 }

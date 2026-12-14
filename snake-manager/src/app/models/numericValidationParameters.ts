@@ -10,8 +10,8 @@ export class NumericValidationParameters{
          private _step: number,
          private _min?: number,
          private _max?: number,
-         private _onlyInteger: boolean = true,
-         private _required : boolean = true,
+         private _onlyInteger = true,
+         private _required  = true,
          private _path : string[] = null 
          
          ) {
@@ -51,7 +51,7 @@ export class NumericValidationParameters{
     public controlSelector(baseControl): any{
 
         let control= baseControl;
-        for(let propertyName of  this._path){
+        for(const propertyName of  this._path){
             if(control['controls'][propertyName]){
                 control = control['controls'][propertyName];
             }else{
@@ -63,7 +63,7 @@ export class NumericValidationParameters{
 
 
     public getReactiveFormValidators(): AbstractControlOptions{
-        let validatorList :((control: AbstractControl) => ValidationErrors)[]= [];
+        const validatorList :((control: AbstractControl) => ValidationErrors)[]= [];
         if(this._required){
             validatorList.push(Validators.required);
         }

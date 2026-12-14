@@ -9,8 +9,7 @@ describe('DropDownButtonComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ DropDownButtonComponent ],
-      imports: testImports,
+      imports: [DropDownButtonComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })

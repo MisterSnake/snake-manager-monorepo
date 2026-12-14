@@ -1,27 +1,25 @@
-# SnakeManager
+# snake-manager
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 9.1.0.
+Angular 22 editor where users build and configure adventures (maps, walls, enemies, fruits, snake parameters) for the Snake game. Requires Node >= 22.
 
-## Development server
+## Setup and run
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+```
+npm install
+npm start          # http://localhost:4200
+```
 
-## Code scaffolding
+The editor needs the API running (`../snake-api`, http://localhost:3000 in dev) and signs users in with Google through Auth0. See the root `README.md` for the one-time Auth0 setup and for running everything together.
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+Environment settings (API `baseUrl`, Auth0 domain, client id and audience) are in `src/environments/environment.ts` (dev) and `environment.prod.ts` (production build).
 
-## Build
+## Other commands
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory. Use the `--prod` flag for a production build.
+```
+npm run build      # production build into dist/ (swaps in environment.prod.ts)
+npm run lint       # ESLint
+npm test           # Vitest
+npx ng test --include src/app/components/walls/walls.component.spec.ts   # one spec
+```
 
-## Running unit tests
-
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
-
-## Running end-to-end tests
-
-Run `ng e2e` to execute the end-to-end tests via [Protractor](http://www.protractortest.org/).
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI README](https://github.com/angular/angular-cli/blob/master/README.md).
+`CLAUDE.md` at the repo root describes the architecture.

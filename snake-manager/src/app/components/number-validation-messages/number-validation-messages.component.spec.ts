@@ -10,8 +10,7 @@ describe('NumberValidtionMessagesComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ NumberValidationMessagesComponent ],
-      imports: testImports,
+      imports: [NumberValidationMessagesComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -21,8 +20,8 @@ describe('NumberValidtionMessagesComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(NumberValidationMessagesComponent);
     component = fixture.componentInstance;
-    component.inputForm = new UntypedFormGroup({});
-    component.inputs = [];
+    fixture.componentRef.setInput('inputForm', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('inputs', []);
     fixture.detectChanges();
   });
 

@@ -10,8 +10,7 @@ describe('FruitListElementComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ FruitListElementComponent ],
-      imports: testImports,
+      imports: [FruitListElementComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -21,7 +20,7 @@ describe('FruitListElementComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(FruitListElementComponent);
     component = fixture.componentInstance;
-    component.fruit = new FruitData();
+    fixture.componentRef.setInput('fruit', new FruitData());
     fixture.detectChanges();
   });
 

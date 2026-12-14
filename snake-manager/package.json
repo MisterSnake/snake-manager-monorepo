@@ -14,7 +14,6 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "dependencies": {
-    "@angular/animations": "^22.3.0",
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
@@ -29,9 +28,7 @@
     "ngx-drag-drop": "^22.1.0",
     "ngx-toastr": "^20.0.5",
     "rxjs": "~7.8.2",
-    "subsink": "^1.0.2",
-    "tslib": "^2.3.0",
-    "zone.js": "~0.16.0"
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@angular/build": "^22.3.1",

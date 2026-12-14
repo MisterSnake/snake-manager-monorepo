@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Two independent npm projects with no shared root `package.json`. Run commands from inside each folder.
 
-- `snake-api/`: Express + Mongoose REST API that stores snake-game "campaigns" in MongoDB.
-- `snake-manager/`: Angular 22 SPA, the editor where users build and configure campaigns (maps, walls, enemies, fruits, snake parameters) that the snake game consumes.
+- `snake-api/`: Express + Mongoose REST API that stores snake-game "adventures" in MongoDB.
+- `snake-manager/`: Angular 22 SPA, the editor where users build and configure adventures (maps, walls, enemies, fruits, snake parameters) that the snake game consumes.
 
 ## Commands
 
@@ -44,22 +44,24 @@ It needs a `snake-api/.env` file (gitignored) containing:
 ## Architecture
 
 ### Auth flow (Auth0, spans both projects)
-- Frontend: uses the official `@auth0/auth0-angular` SDK, configured with `AuthModule.forRoot` in `AppModule`. `services/auth.service.ts` is a thin facade (`login`, `logout`, `isAuthenticated$`, `user$`). The SDK's `authGuardFn` protects the `Adventures` routes. The SDK's `AuthHttpInterceptor` attaches `Authorization: Bearer <token>` to requests under `environment.baseUrl` when the user is logged in (`allowAnonymous: true`, so logged-out calls still go through).
-- Backend: in `routes/campaigns.js`, the `checkJwt` middleware (express-jwt + JWKS) guards POST, PATCH and DELETE, and the owner check is `campaign.userId === req.auth.sub` (express-jwt 8 puts the decoded token on `req.auth`). `GET /campaigns?own=true` does not verify the token. It only decodes it with `jwt-decode` to filter by `sub`. Without `own=true` it returns only campaigns where `ready: true`. `GET /campaigns/:id` is unauthenticated.
+- Frontend: uses the official `@auth0/auth0-angular` SDK, configured with `provideAuth0` in `app.config.ts`. `services/auth.service.ts` is a thin facade (`login`, which goes straight to Google, plus `logout`, `isAuthenticated$`, `user$`). The SDK's `authGuardFn` protects the `Adventures` routes. The SDK's functional `authHttpInterceptorFn` (registered with `withInterceptors`) attaches `Authorization: Bearer <token>` to requests under `environment.baseUrl` when the user is logged in (`allowAnonymous: true`, so logged-out calls still go through).
+- Backend: in `routes/adventures.js`, every route sits behind `requireUser` (`checkJwt`, express-jwt + JWKS, then `checkClient`). There are no anonymous reads. `checkClient` optionally restricts the token's `azp` to `OAUTH_ALLOWED_CLIENTS` (comma-separated Auth0 client ids; unset means any client of the tenant). The decoded token is on `req.auth`, and the owner check is `adventure.userId === req.auth.sub`. `GET /adventures/mine` is the editor's list (published and drafts, plain array). `GET /adventures` lists `ready: true` adventures, paginated and filtered (`page`, `limit` max 100, `q`, `from`, `to`, `sort`, `order`), responding with `{ items, page, limit, total, totalPages }`. `GET /adventures/:id` returns drafts and `userId` only to the owner. `app.js` has a central JSON error handler. The Mongo collection is `adventures` (renamed from `campaigns`; run `node scripts/rename-campaigns-collection.js` once per environment before deploying). Users sign in with Google through Auth0 (`connection: 'google-oauth2'`), so `sub` is `google-oauth2|...`; `scripts/reassign-adventure-owner.js <old-sub> <new-sub> [--dry-run]` moves adventures from an old `auth0|...` owner.
+- The game selector (`snake-game/Hipersnake 19`) is a separate Auth0 SPA that signs in with Google and sends its token on `GET /adventures` and `GET /adventures/:id`. Its Auth0 config is in `HSStartSelector.js`.
 - Auth0 domain, client id, audience and the API `baseUrl` live in `snake-manager/src/environments/environment*.ts`. Dev points to `http://localhost:3000`.
 
-### Campaign data model
-- The Mongo document (`snake-api/models/campaign.js`) has metadata (`name`, `description`, `date`, `ready`, `userId`) plus a schemaless `configuration` object. All game configuration goes into `configuration`.
-- PATCH only applies `name`, `description`, `configuration` and `ready`. Any other field is silently dropped, including `mapQuantities`, which `CampaignService.updateCampaign` sends.
+### Adventure data model
+- The Mongo document (`snake-api/models/adventure.js`) has metadata (`name`, `description`, `date`, `ready`, `userId`) plus a schemaless `configuration` object. All game configuration goes into `configuration`.
+- PATCH only applies `name`, `description`, `configuration` and `ready`. Any other field is silently dropped.
 
 ### Frontend configuration models (`snake-manager/src/app/models/`)
 The editor turns the `configuration` JSON into a tree of model classes that implement `ISnakeParams` (`interfaces/snakeParams.ts`):
 - `chargeConfiguration(obj)` loads the class from the game's JSON format (snake_case keys such as `general_configurations`, `custom_maps`).
 - `getSnakeParams()` writes it back to that JSON. It leaves out unset or null sections, so the saved JSON stays minimal.
 
-The root is `GlobalCampaign`. It holds the `general`/`desktop`/`mobile` `CampaignGlobalParameters` and a list of `GlobalMap`, and each map nests map, walls, enemy, fruit and on-die parameter models. Configuration cascades: general → device-specific → per-map overrides. To add a new game parameter, extend the relevant model's `chargeConfiguration`/`getSnakeParams` pair and its editor component.
+The root is `GlobalAdventure`. It holds the `general`/`desktop`/`mobile` `AdventureGlobalParameters` and a list of `GlobalMap`, and each map nests map, walls, enemy, fruit and on-die parameter models. Configuration cascades: general → device-specific → per-map overrides. To add a new game parameter, extend the relevant model's `chargeConfiguration`/`getSnakeParams` pair and its editor component.
 
 ### Component communication
-- `services/event-bus.service.ts` is an app-wide pub/sub keyed by the `eEmitEvent` enum. Nested editor components (`edit-campaign-parameters`, `edit-map-parameters`, and others) emit `updateJson`. `EditCampaignComponent` listens for it, rebuilds the JSON through `GlobalCampaign.getSnakeParams()`, PATCHes it to the API, and then emits `saveComplete`. Subscriptions are managed with `SubSink`.
+- `services/event-bus.service.ts` is an app-wide pub/sub keyed by the `eEmitEvent` enum. Nested editor components (`edit-adventure-parameters`, `edit-map-parameters`, and others) emit `updateJson`. `EditAdventureComponent` listens for it, rebuilds the JSON through `GlobalAdventure.getSnakeParams()`, PATCHes it to the API, and then emits `saveComplete`. Subscriptions are managed with `SubSink`.
+- Change detection: the app is zoneless (`provideZonelessChangeDetection()` in `app.config.ts`, no `zone.js`). A view refreshes only from a signal it reads, a template event, an input change, `markForCheck()`, or the `async` pipe, so state changed from an HTTP callback, a subject or a timer must go through a signal (or call `markForCheck()`). Components use `OnPush`, and signals (`input()`, `output()`, `viewChild()`, `signal()`, `linkedSignal()`, `computed()`) for their state. When a component edits a model object in place (the model classes are mutable), publish a new array/value afterwards (for example `list.update(l => [...l])`) or the view will not refresh. `WallsComponent` and `FruitListComponent` deliberately stay on `ChangeDetectionStrategy.Default` because they edit shared arrays in place (see the comments on their `@Component`); under zoneless that only works while every change comes from a template event or an explicit `markForCheck()` (`WallsComponent` calls it in its event subscriptions). Pass observables to child inputs as stable fields (`subject.asObservable()` in a template creates a new one on every check).
 - `services/option-button.service.ts` maps the `eSelectButton` enum to Bootstrap button classes and labels used by `drop-down-button`.
-- Every component is declared in the single `AppModule` (there are no feature modules). Components are declared with `standalone: false`. UI uses Bootstrap 5 (`setTheme('bs5')` in `AppComponent`), ngx-bootstrap (accordion, dropdown, modal), ngx-toastr and ngx-drag-drop.
+- The app is fully standalone: `main.ts` calls `bootstrapApplication(AppComponent, appConfig)`, providers live in `app/app.config.ts`, routes in `app/app.routes.ts`, and every component, directive and pipe lists its own `imports`. There are no NgModules. UI uses Bootstrap 5 (`setTheme('bs5')` in `AppComponent`), ngx-bootstrap (accordion, dropdown, modal), ngx-toastr and ngx-drag-drop.

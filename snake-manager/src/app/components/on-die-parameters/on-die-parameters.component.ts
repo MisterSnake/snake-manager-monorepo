@@ -1,66 +1,64 @@
-import { Component, OnInit, Input, OnDestroy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, effect, input, signal, untracked, inject } from '@angular/core';
 import { OnDieParameters } from 'src/app/models/onDieParameters';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { UntypedFormGroup, UntypedFormBuilder, AbstractControl } from '@angular/forms';
-import { Observable, Subscription } from 'rxjs';
+import { Observable } from 'rxjs';
 import { eSelectButton } from 'src/app/enums/eSelectButon';
 
+import { ReactiveFormsModule } from '@angular/forms';
+import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
+
 @Component({
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, DropDownButtonComponent],
   selector: 'app-on-die-parameters',
   templateUrl: './on-die-parameters.component.html',
   styleUrls: ['./on-die-parameters.component.css']
 })
-export class OnDieParametersComponent implements OnInit, OnDestroy {
+export class OnDieParametersComponent {
+  private _formBuilder = inject(UntypedFormBuilder);
 
-  @Input() key: string;
-  @Input() inputsOnDie: UntypedFormGroup;
-  _mapParameters : MapParameters;
-  @Input() set mapParameters(value: MapParameters){
-    this._mapParameters = value;
-    this.chargeParameters();
-  }
-  get mapParameters(): MapParameters{
-    return this._mapParameters;
-  }
-  @Input() events: Observable<boolean>;
+
+  readonly key = input<string>(undefined);
+  readonly inputsOnDie = input<UntypedFormGroup>(undefined);
+  readonly mapParameters = input.required<MapParameters>();
+  readonly events = input<Observable<boolean>>(undefined);
 
   buttonsOptionlist = [eSelectButton.No, eSelectButton.Yes]
   buttonsInitialOption = eSelectButton.No;
-  selectedOptionQuantities: eSelectButton;
-  selectedOptionList: eSelectButton;
-
-  private _eventsSubscription = new Subscription(); 
+  readonly selectedOptionQuantities = signal<eSelectButton>(undefined);
+  readonly selectedOptionList = signal<eSelectButton>(undefined);
 
    _onDieParameters: OnDieParameters = null;
    get onDieParameters(): OnDieParameters{
      if(this._onDieParameters === null){
        this._onDieParameters = new OnDieParameters();
-       this.mapParameters.onDieParameters = this._onDieParameters;
+       this.mapParameters().onDieParameters = this._onDieParameters;
      }
      return this._onDieParameters;
    }
 
    set onDieParameters(value:OnDieParameters ){
       this._onDieParameters = value;
-      this.mapParameters.onDieParameters = this._onDieParameters;
+      this.mapParameters().onDieParameters = this._onDieParameters;
   }
 
   private _defineResetRequiredItemListCheckbox : AbstractControl = null;
   get defineResetRequiredItemListCheckbox(): AbstractControl{
     if(this._defineResetRequiredItemListCheckbox === null){
      this._defineResetRequiredItemListCheckbox = this._formBuilder.control(false);
-     this.inputsOnDie.addControl('defineResetRequiredItemListCheckbox',this._defineResetRequiredItemListCheckbox);
+     this.inputsOnDie().addControl('defineResetRequiredItemListCheckbox',this._defineResetRequiredItemListCheckbox);
     }
     return this._defineResetRequiredItemListCheckbox;
   }
 
-  get defineResetRequiredItemList(): boolean{
-    return this.defineResetRequiredItemListCheckbox.value;
-  }
+  // Mirrors of the checkbox controls, so the template reacts to them also when they change from code.
+  readonly defineResetRequiredItemList = signal(false);
+  readonly defineResetRequiredItemQuantities = signal(false);
 
-  set defineResetRequiredItemList(value: boolean){
+  private setDefineResetRequiredItemList(value: boolean){
      this.defineResetRequiredItemListCheckbox.setValue(value);
+     this.defineResetRequiredItemList.set(value);
   }
 
 
@@ -68,75 +66,78 @@ export class OnDieParametersComponent implements OnInit, OnDestroy {
   get defineResetRequiredItemQuantitiesCheckbox(): AbstractControl{
     if(this._defineResetRequiredItemQuantitiesCheckbox === null){
      this._defineResetRequiredItemQuantitiesCheckbox = this._formBuilder.control(false);
-     this.inputsOnDie.addControl('defineResetRequiredItemQuantitiesCheckbox',this._defineResetRequiredItemQuantitiesCheckbox);
+     this.inputsOnDie().addControl('defineResetRequiredItemQuantitiesCheckbox',this._defineResetRequiredItemQuantitiesCheckbox);
     }
     return this._defineResetRequiredItemQuantitiesCheckbox;
   }
 
-  get defineResetRequiredItemQuantities(): boolean{
-    return this.defineResetRequiredItemQuantitiesCheckbox.value;
-  }
-
-  set defineResetRequiredItemQuantities(value: boolean){
+  private setDefineResetRequiredItemQuantities(value: boolean){
      this.defineResetRequiredItemQuantitiesCheckbox.setValue(value);
+     this.defineResetRequiredItemQuantities.set(value);
   }
 
-  constructor(private _formBuilder: UntypedFormBuilder) { }
-  ngOnDestroy(): void {
-    this._eventsSubscription.unsubscribe();
+  constructor() {
+    // Reload the form whenever a different set of parameters is received.
+    effect(() => {
+      this.mapParameters();
+      untracked(() => this.chargeParameters());
+    });
+    // Follows the save/cancel events of the current input and unsubscribes when it changes or on destroy.
+    effect(onCleanup => {
+      const subscription = this.events().subscribe((save) => untracked(() => this.saveForm(save)));
+      onCleanup(() => subscription.unsubscribe());
+    });
   }
 
-  ngOnInit(): void {
-    this._eventsSubscription = this.events.subscribe((save) => this.saveForm(save));
-  }
   changeOptionList(option: eSelectButton){
-    this.selectedOptionList = option;
-    this.inputsOnDie.markAsTouched();
+    this.selectedOptionList.set(option);
+    this.inputsOnDie().markAsTouched();
   }
 
   changeOptionQuantities(option: eSelectButton){
-    this.selectedOptionQuantities =  option;
-    this.inputsOnDie.markAsTouched();
+    this.selectedOptionQuantities.set(option);
+    this.inputsOnDie().markAsTouched();
   }
 
 
 
   chargeParameters(){
-    if(this.mapParameters.onDieParameters !== null){
-      if(this.mapParameters.onDieParameters.resetItemList !== null){
-        this.defineResetRequiredItemList = true;
-        this.selectedOptionList = this.mapParameters.onDieParameters.resetItemList ? eSelectButton.Yes: eSelectButton.No;
+    const onDie = this.mapParameters().onDieParameters;
+    if(onDie !== null){
+      if(onDie.resetItemList !== null){
+        this.setDefineResetRequiredItemList(true);
+        this.selectedOptionList.set(onDie.resetItemList ? eSelectButton.Yes: eSelectButton.No);
       }else{
-        this.defineResetRequiredItemList = false;
-        this.selectedOptionList = this.buttonsInitialOption;
+        this.setDefineResetRequiredItemList(false);
+        this.selectedOptionList.set(this.buttonsInitialOption);
       }
 
-      if(this.mapParameters.onDieParameters.resetRequiredItemsQuantity !== null){
-        this.defineResetRequiredItemQuantities = true;
-        this.selectedOptionQuantities = this.mapParameters.onDieParameters.resetRequiredItemsQuantity ? eSelectButton.Yes: eSelectButton.No;
+      if(onDie.resetRequiredItemsQuantity !== null){
+        this.setDefineResetRequiredItemQuantities(true);
+        this.selectedOptionQuantities.set(onDie.resetRequiredItemsQuantity ? eSelectButton.Yes: eSelectButton.No);
       }else{
-        this.defineResetRequiredItemQuantities = false;
-        this.selectedOptionQuantities = this.buttonsInitialOption;
+        this.setDefineResetRequiredItemQuantities(false);
+        this.selectedOptionQuantities.set(this.buttonsInitialOption);
       }
     }else{
-      this.defineResetRequiredItemList = false;
-      this.defineResetRequiredItemQuantities = false;
-      this.selectedOptionList = this.buttonsInitialOption;
-      this.selectedOptionQuantities = this.buttonsInitialOption;
+      this.setDefineResetRequiredItemList(false);
+      this.setDefineResetRequiredItemQuantities(false);
+      this.selectedOptionList.set(this.buttonsInitialOption);
+      this.selectedOptionQuantities.set(this.buttonsInitialOption);
     }
   }
 
 saveForm(save){
   if(save){
-    if(!this.defineResetRequiredItemQuantities && !this.defineResetRequiredItemList){
+    if(!this.defineResetRequiredItemQuantities() && !this.defineResetRequiredItemList()){
       this.onDieParameters = null;
       return;
     }
-    if(this.defineResetRequiredItemQuantities){
-      this.onDieParameters.resetRequiredItemsQuantity = this.selectedOptionQuantities === eSelectButton.Yes;
+    if(this.defineResetRequiredItemQuantities()){
+      this.onDieParameters.resetRequiredItemsQuantity = this.selectedOptionQuantities() === eSelectButton.Yes;
     }
-    if(this.defineResetRequiredItemList){
-      this.onDieParameters.resetItemList = this.selectedOptionList === eSelectButton.Yes;
+    if(this.defineResetRequiredItemList()){
+      this.onDieParameters.resetItemList = this.selectedOptionList() === eSelectButton.Yes;
     }
   }else{
     this.chargeParameters();
