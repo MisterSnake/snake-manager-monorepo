@@ -37,10 +37,6 @@ export class RangeDetailsComponent {
   readonly enableEdit = input<boolean | null>(true);
   readonly listQuantity = input<number>(0);
 
- // @Input() defaultMin: number | null;
- // @Input() defaultMax: number | null;
- // @Input() defaultFixed: number | null;
-
   enumSelectButton = eSelectButton;
 
   private _minValueValidations :NumericValidationParameters = null;
