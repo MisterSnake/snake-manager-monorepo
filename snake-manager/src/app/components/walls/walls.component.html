@@ -6,7 +6,7 @@
             <div class="row">
                 <div class="col-sm-2 pb-2">
                     <app-drop-down-button
-                        [key]="key+'_element'" 
+                        [key]="key()+'_element'" 
                         [optionList] = editionOptions
                         [initialOption] = selectedEditionOption
                         [useSmallButton] = false
@@ -95,7 +95,7 @@
                         <div class="col-sm-6" >
                             <div class="btn-group flex-wrap pb-2" role="group" >
                                 <app-drop-down-button
-                                    [key]="key+'_enemyType'" 
+                                    [key]="key()+'_enemyType'" 
                                     [optionList] = availableEnemyTypes
                                     [initialOption] = selectedEnemyType
                                     [useSmallButton] = false
@@ -104,7 +104,7 @@
                                     (eventSelectButton) = changeSelectedEnemyType($event)
                                 ></app-drop-down-button>
                                 <app-drop-down-button
-                                    [key]="key+'_enemyDirection'" 
+                                    [key]="key()+'_enemyDirection'" 
                                     [optionList] = availableEnemyDirections
                                     [initialOption] = selectedEnemyDirection
                                     [useSmallButton] = false
@@ -205,7 +205,7 @@
             
             <app-fruit-list 
              [fruitList]=fruitList
-             [inputGroup] = inputGroup
+             [inputGroup] = inputGroup()
              (eventUpdate)=updateFromList($event) 
             ></app-fruit-list>
         </div>

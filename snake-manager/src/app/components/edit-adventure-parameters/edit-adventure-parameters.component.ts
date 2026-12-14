@@ -1,5 +1,5 @@
-import { Component, OnInit, Input } from '@angular/core';
-import { CampaignGlobalParameters } from '../../models/campaignGlobalParameters'
+import { Component, ChangeDetectionStrategy, WritableSignal, input, signal } from '@angular/core';
+import { AdventureGlobalParameters } from '../../models/adventureGlobalParameters'
 import { Dimensions } from './../../models/dimesions';
 import { NumericValidationParameters} from './../../models/numericValidationParameters'
 import { EventBusService } from './../../services/event-bus.service';
@@ -12,18 +12,19 @@ import { MaxDirective } from '../../directives/max.directive';
 import { MinDirective } from '../../directives/min.directive';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIf, FormsModule, NumberValidationMessagesComponent, MaxDirective, MinDirective],
-  selector: 'app-edit-campaign-parameters',
-  templateUrl: './edit-campaign-parameters.component.html',
-  styleUrls: ['./edit-campaign-parameters.component.css']
+  selector: 'app-edit-adventure-parameters',
+  templateUrl: './edit-adventure-parameters.component.html',
+  styleUrls: ['./edit-adventure-parameters.component.css']
 })
-export class EditCampaignParametersComponent implements OnInit {
+export class EditAdventureParametersComponent {
 
-  @Input() globalParameters: CampaignGlobalParameters;
-  @Input() isGeneral: boolean;
-  @Input() title: string;
-  @Input() description: string;
-  @Input() key: string;
+  readonly globalParameters = input<AdventureGlobalParameters>(undefined);
+  readonly isGeneral = input<boolean>(undefined);
+  readonly title = input<string>(undefined);
+  readonly description = input<string>(undefined);
+  readonly key = input<string>(undefined);
 
   winAtValidations = new NumericValidationParameters('WinAt','winAtInput',1,1,100);
   difficultyValidations = new NumericValidationParameters('Difficulty','difficultyInput',1,1,3);
@@ -31,127 +32,62 @@ export class EditCampaignParametersComponent implements OnInit {
   dimensionYValidations = new NumericValidationParameters('Dimension Y','inputDimensionY',1,15,100);
   dimensionXValidations = new NumericValidationParameters('Dimension X','inputDimensionX',1,15,100);
 
-  _defineWinAt: boolean = false;
-  _defineDifficulty: boolean = false;
-  _defineSpeed: boolean = false;
-  _defineDimensions: boolean = false;
-  _difficulty : number= 1;
-  _speed : number= 20;
-  _dimensionX: number = 20;
-  _dimensionY: number = 20;
-  _winAt: number = 20;
-  parametersEdited: boolean = false;
-  
+  readonly defineWinAt = signal(false);
+  readonly defineDifficulty = signal(false);
+  readonly defineSpeed = signal(false);
+  readonly defineDimensions = signal(false);
+  readonly difficulty = signal(1);
+  readonly speed = signal(20);
+  readonly dimensionX = signal(20);
+  readonly dimensionY = signal(20);
+  readonly winAt = signal(20);
+  readonly parametersEdited = signal(false);
 
-  get defineWinAt(){
-    return this._defineWinAt;
+  // Every edit made from the form goes through here so the Save/Cancel buttons know there is something to save.
+  edit<T>(field: WritableSignal<T>, value: T){
+    field.set(value);
+    this.parametersEdited.set(true);
   }
-  get defineDifficulty(){
-    return this._defineDifficulty;
-  }
-  get defineSpeed(){
-    return this._defineSpeed;
-  }
-  get defineDimensions(){
-    return this._defineDimensions;
-  }
-  get winAt(){
-    return this._winAt;
-  }
-  get difficulty(){
-    return this._difficulty;
-  }
-  get speed(){
-    return this._speed;
-  }
-  get dimensionX(){
-    return this._dimensionX;
-  }
-  get dimensionY(){
-    return this._dimensionY;
-  }
-
-
-  set defineWinAt(value: boolean){
-    this._defineWinAt = value;
-    this.parametersEdited = true;
- }
-  set defineDifficulty(value: boolean){
-    this._defineDifficulty = value;
-    this.parametersEdited = true;
- }
-  set defineSpeed(value){
-     this._defineSpeed = value;
-     this.parametersEdited = true;
-  }
-  set defineDimensions(value){
-     this._defineDimensions = value;
-     this.parametersEdited = true;
-  }
-  set winAt(value){
-    this._winAt = value;
-    this.parametersEdited = true;
-}
-  set difficulty(value){
-      this._difficulty = value;
-      this.parametersEdited = true;
-  }
-  set speed(value){
-      this._speed = value;
-      this.parametersEdited = true;
-  }
-  set dimensionX(value){
-      this._dimensionX = value;
-      this.parametersEdited = true;
-  }
-  set dimensionY(value){
-      this._dimensionY = value;
-      this.parametersEdited = true;
-  }
-
 
   constructor( private _eventBus : EventBusService) { }
 
-  ngOnInit(): void {
-
-
-  }
-
   saveChanges(){
-    this.parametersEdited = false;
-    this.globalParameters.winAt = this.defineWinAt ? this.winAt: null;
-    this.globalParameters.difficulty = this.defineDifficulty ? this.difficulty: null;
-    this.globalParameters.speed = this.defineSpeed ? this.speed: null;
-    this.globalParameters.dimensions = this.defineDimensions ? new Dimensions(this.dimensionX,this.dimensionY) : null;
+    this.parametersEdited.set(false);
+    const globalParameters = this.globalParameters();
+    globalParameters.winAt = this.defineWinAt() ? this.winAt(): null;
+    globalParameters.difficulty = this.defineDifficulty() ? this.difficulty(): null;
+    globalParameters.speed = this.defineSpeed() ? this.speed(): null;
+    globalParameters.dimensions = this.defineDimensions() ? new Dimensions(this.dimensionX(),this.dimensionY()) : null;
     this._eventBus.emit( new EmitEvent(eEmitEvent.updateJson, null));
   }
 
   cancelChanges(){
-    this.parametersEdited = false;
-    if(this.globalParameters.winAt == null){
-      this._defineWinAt= false; 
+    this.parametersEdited.set(false);
+    const globalParameters = this.globalParameters();
+    if(globalParameters.winAt == null){
+      this.defineWinAt.set(false);
     }else{
-      this._defineWinAt = true;
-      this._winAt = this.globalParameters.winAt;
+      this.defineWinAt.set(true);
+      this.winAt.set(globalParameters.winAt);
     }
-    if(this.globalParameters.difficulty == null){
-      this._defineDifficulty = false; 
+    if(globalParameters.difficulty == null){
+      this.defineDifficulty.set(false);
     }else{
-      this._defineDifficulty = true;
-      this._difficulty = this.globalParameters.difficulty;
+      this.defineDifficulty.set(true);
+      this.difficulty.set(globalParameters.difficulty);
     }
-    if(this.globalParameters.speed == null){
-      this._defineSpeed = false; 
+    if(globalParameters.speed == null){
+      this.defineSpeed.set(false);
     }else{
-      this._defineSpeed = true;
-      this._speed = this.globalParameters.speed;
+      this.defineSpeed.set(true);
+      this.speed.set(globalParameters.speed);
     }
-    if(this.globalParameters.dimensions == null){
-      this._defineDimensions = false; 
+    if(globalParameters.dimensions == null){
+      this.defineDimensions.set(false);
     }else{
-      this._defineDimensions = true;
-      this._dimensionX= this.globalParameters.dimensions.x;
-      this._dimensionX= this.globalParameters.dimensions.y;
+      this.defineDimensions.set(true);
+      this.dimensionX.set(globalParameters.dimensions.x);
+      this.dimensionY.set(globalParameters.dimensions.y);
     }
   }
 

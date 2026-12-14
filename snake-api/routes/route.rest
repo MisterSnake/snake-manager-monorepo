@@ -1,31 +1,57 @@
-GET http://localhost:3000/campaigns?own=false
+@token = PASTE_A_VALID_AUTH0_ACCESS_TOKEN_HERE
+
+### Published adventures, paginated and filtered. Requires a valid token (401 otherwise)
+GET http://localhost:3000/adventures?page=1&limit=20&q=snake&sort=date&order=desc&from=2020-01-01
+Authorization: Bearer {{token}}
 ###
 
-GET http://localhost:3000/campaigns?own=true
-Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InBSdDJ5NUdWbHlfSFo4YlFZZWRqSyJ9.eyJpc3MiOiJodHRwczovL2Rldi1hN3FyZnZmNS5hdS5hdXRoMC5jb20vIiwic3ViIjoiYXV0aDB8NWYyZDM5ODhiNWE1ZDQwMDM3YjFiYWJmIiwiYXVkIjpbImh0dHBzOi8vc25ha2UtZGV2ZWxvcG1lbnQtYXBpLWVuZHBvaW50IiwiaHR0cHM6Ly9kZXYtYTdxcmZ2ZjUuYXUuYXV0aDAuY29tL3VzZXJpbmZvIl0sImlhdCI6MTU5Njg2NjI5MSwiZXhwIjoxNTk2OTUyNjkxLCJhenAiOiJQZnQ3UHRaSEhramlheVpFMlcxbXcxM2pjdnJPZlBuOSIsInNjb3BlIjoib3BlbmlkIHByb2ZpbGUgZW1haWwifQ.XNl54rTMgOQ_1tcFDc_5psOVl15Ih_yukr8Y9-7wnsZAL7aJuOQvW84j2PJwZb1eLPZFVnAe_j5MRy0y4kL3Kl5Jrkgq52KG-7U1KHHBaC5AqXD7FaVpWnL3gAnlzLwj4G7hmtfYJPKsx3omSerxu_miYtywe4_DmBE2J3jrR__ELVlYDHxt26miVOZY36hKIcf4-Ctphhtr0rV1ioDtUfFgOI3ulTCXX70N1flloiWZBKMEBrvYRBJpsqsix-nd7j_q3MAFXHEB0KtmISpphMsbsQsNSk262uKTZj5P6enO2BEbGxA6SxBisogKjKi3dM-8X5hX5r4WyDGbmFCtsA
+### Must be 401 (no token)
+GET http://localhost:3000/adventures
 ###
 
-GET http://localhost:3000/campaigns/5eaab3f705e674386470dfe0
+### Own adventures (published and drafts). Requires a valid token: 401 otherwise
+GET http://localhost:3000/adventures/mine
+Authorization: Bearer {{token}}
+###
 
+### Must be 401 (malformed token)
+GET http://localhost:3000/adventures/mine
+Authorization: Bearer abc
+###
+
+### Must be 401 (no token)
+GET http://localhost:3000/adventures/mine
+###
+
+### Must be 400
+GET http://localhost:3000/adventures?limit=1000
+Authorization: Bearer {{token}}
+###
+
+GET http://localhost:3000/adventures/5eaab3f705e674386470dfe0
+Authorization: Bearer {{token}}
 
 ###
 
-POST http://localhost:3000/campaigns
+POST http://localhost:3000/adventures
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-    "name": "New Test Campaign"
+    "name": "New Test Adventure"
 }
 
 ###
-DELETE http://localhost:3000/campaigns/5eaab3f705e674386470dfe0
+DELETE http://localhost:3000/adventures/5eaab3f705e674386470dfe0
+Authorization: Bearer {{token}}
 
 ###
-PATCH http://localhost:3000/campaigns/5eaab40105e674386470dfe1
+PATCH http://localhost:3000/adventures/5eaab40105e674386470dfe1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-    "name": "Updated Campaign",
+    "name": "Updated Adventure",
     "description": "Updated from API",
     "configuration" : { "hola" : "mundo"},
     "ready": true

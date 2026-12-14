@@ -1,15 +1,15 @@
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { EditCampaignParametersComponent } from './edit-campaign-parameters.component';
+import { EditAdventureParametersComponent } from './edit-adventure-parameters.component';
 
-describe('EditCampaignParametersComponent', () => {
-  let component: EditCampaignParametersComponent;
-  let fixture: ComponentFixture<EditCampaignParametersComponent>;
+describe('EditAdventureParametersComponent', () => {
+  let component: EditAdventureParametersComponent;
+  let fixture: ComponentFixture<EditAdventureParametersComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [EditCampaignParametersComponent, ...testImports],
+      imports: [EditAdventureParametersComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -17,7 +17,7 @@ describe('EditCampaignParametersComponent', () => {
   });
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(EditCampaignParametersComponent);
+    fixture = TestBed.createComponent(EditAdventureParametersComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

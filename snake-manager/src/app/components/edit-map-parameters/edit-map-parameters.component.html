@@ -1,5 +1,5 @@
-<h3>{{title}}: {{selectedMapName}} </h3>
-<p>{{description}}</p>
+<h3>{{title()}}: {{selectedMapName()}} </h3>
+<p>{{description()}}</p>
 
   
     <form [formGroup]="mapParameterForm" > 
@@ -7,8 +7,8 @@
         <div class="mb-3 row">
             <div class="col-sm-3" >
                 <div class="form-check form-switch">
-                    <input type="checkbox" (change)="activateSpeed()" class="form-check-input" id="defineSpeedCheckbox_{{key}}" formControlName="defineSpeedCheckbox" >
-                    <label class="form-check-label"   for="defineSpeedCheckbox_{{key}}">Global Speed:</label>
+                    <input type="checkbox" (change)="activateSpeed()" class="form-check-input" id="defineSpeedCheckbox_{{key()}}" formControlName="defineSpeedCheckbox" >
+                    <label class="form-check-label"   for="defineSpeedCheckbox_{{key()}}">Global Speed:</label>
                 </div>
             </div>
             <ng-template [ngIf]=defineSpeed [ngIfElse]=use_default_speed>
@@ -34,8 +34,8 @@
                 <div class="row">
                     <div class="col-sm-3">
                         <div class="form-check form-switch">
-                            <input type="checkbox"  class="form-check-input" id="defineFruitRequiredCheckbox_{{key}}" formControlName="defineFruitRequiredCheckbox" >
-                            <label class="form-check-label"   for="defineFruitRequiredCheckbox_{{key}}">Fruit Required:</label>
+                            <input type="checkbox"  class="form-check-input" id="defineFruitRequiredCheckbox_{{key()}}" formControlName="defineFruitRequiredCheckbox" >
+                            <label class="form-check-label"   for="defineFruitRequiredCheckbox_{{key()}}">Fruit Required:</label>
                         </div>
                     </div>
                     <div *ngIf=!defineFruitRequired class="col-sm-4">
@@ -46,10 +46,10 @@
             <div *ngIf="defineFruitRequired" class="card-body">
                 <app-range-details
                         [conditionalInput] = fruitRequiredFormGroup 
-                        [events] = eventSave.asObservable()
+                        [events] = eventSave$
                         [buttonOptionList] = fruitRequiredButtonOptionList
                         [defaultSelection] = fruitRequiredDefaultOption
-                        [key]="key+'_fruitRequired'"
+                        [key]="key()+'_fruitRequired'"
                         [valueName]="'Fruit Required'"
                         [rangeQuantity] = fruitRequired
                     >
@@ -62,8 +62,8 @@
                 <div class="row"> 
                     <div class="col-sm-3">
                         <div class="form-check form-switch">
-                            <input type="checkbox"  class="form-check-input" id="defineSimultaneusFruitCheckbox_{{key}}" formControlName="defineSimultaneusFruitCheckbox" >
-                            <label class="form-check-label"   for="defineSimultaneusFruitCheckbox_{{key}}">Simultaneus Fruit:</label>
+                            <input type="checkbox"  class="form-check-input" id="defineSimultaneusFruitCheckbox_{{key()}}" formControlName="defineSimultaneusFruitCheckbox" >
+                            <label class="form-check-label"   for="defineSimultaneusFruitCheckbox_{{key()}}">Simultaneus Fruit:</label>
                         </div>
                     </div>
                     <div *ngIf=!defineSimultaneusFruit class="col-sm-4">
@@ -74,10 +74,10 @@
             <div *ngIf="defineSimultaneusFruit" class="card-body">
                 <app-range-details
                         [conditionalInput] = simultaneusFruitFormGroup 
-                        [events] = eventSave.asObservable()
+                        [events] = eventSave$
                         [buttonOptionList] = simultaneusFruitButtonOptionList
                         [defaultSelection] = simultaneusFruitDefaultOption
-                        [key]="key+'_simultaneusFruit'"
+                        [key]="key()+'_simultaneusFruit'"
                         [valueName]="'Simultaneus Fruit'"
                         [rangeQuantity] = simultaneusFruit
                 
@@ -86,27 +86,27 @@
             </div>
         </div>
         <app-enemy-quantities
-            [key] = "key+'_q'" 
-            [events] = "eventSave.asObservable()"
+            [key] = "key()+'_q'" 
+            [events] = "eventSave$"
             [enemyQuantitiesInput] = "conditionalInputEnemyQuantities"
-            [mapParameters] = "mapParameters"
+            [mapParameters] = "mapParameters()"
             [enemyQuantities] = "enemyDefinitions"
-            [eventSyncObservable] = "eventSync.asObservable()"
+            [eventSyncObservable] = "eventSync$"
         >
         </app-enemy-quantities>
         <app-on-die-parameters
-            [key] = "key+'_onDie'" 
-            [events] = "eventSave.asObservable()"
+            [key] = "key()+'_onDie'" 
+            [events] = "eventSave$"
             [inputsOnDie] ="inputsOnDie" 
-            [mapParameters] = "mapParameters"
+            [mapParameters] = "mapParameters()"
         >
 
         </app-on-die-parameters>
         <app-board
-            [key] = "key+'_board'" 
+            [key] = "key()+'_board'" 
             [inputGroup] = inputsBoard
-            [parameters] =  mapParameters
-            [events] = "eventSave.asObservable()"
+            [parameters] =  mapParameters()
+            [events] = "eventSave$"
             (eventActivate)="syncEnemyQuantities($event)"
         >
         </app-board>

@@ -2,22 +2,22 @@
     <div class="card-header">
         When player lost a live
     </div>
-    <div class="card-body" [formGroup]="inputsOnDie">
+    <div class="card-body" [formGroup]="inputsOnDie()">
 
         
         <div class="row" >
             <div class="col-sm-3" >
                 <div class="form-check form-switch">
-                    <input type="checkbox"  class="form-check-input" id="defineResetRequiredItemListCheckbox_{{key}}" formControlName="defineResetRequiredItemListCheckbox" >
-                    <label class="form-check-label"   for="defineResetRequiredItemListCheckbox_{{key}}">Reset Required Item List:</label>
+                    <input type="checkbox"  class="form-check-input" id="defineResetRequiredItemListCheckbox_{{key()}}" formControlName="defineResetRequiredItemListCheckbox" (change)="defineResetRequiredItemList.set($any($event.target).checked)" >
+                    <label class="form-check-label"   for="defineResetRequiredItemListCheckbox_{{key()}}">Reset Required Item List:</label>
                 </div>
             </div>
             <div class="col-sm-2">
-                <ng-template [ngIf]="defineResetRequiredItemList" [ngIfElse]="not_defined_reset_required_item_list">
+                <ng-template [ngIf]="defineResetRequiredItemList()" [ngIfElse]="not_defined_reset_required_item_list">
                    <app-drop-down-button
-                        [key]="key+'_list'"
+                        [key]="key()+'_list'"
                         [optionList] = buttonsOptionlist
-                        [initialOption] = selectedOptionList
+                        [initialOption] = "selectedOptionList()"
                         (eventSelectButton) = changeOptionList($event)
                    >
                    </app-drop-down-button>
@@ -32,16 +32,16 @@
         <div class="row">
             <div class="col-sm-3" >
                 <div class="form-check form-switch">
-                    <input type="checkbox"  class="form-check-input" id="defineResetRequiredItemQuantitiesCheckbox_{{key}}" formControlName="defineResetRequiredItemQuantitiesCheckbox" >
-                    <label class="form-check-label"   for="defineResetRequiredItemQuantitiesCheckbox_{{key}}">Reset Required Item Quantities:</label>
+                    <input type="checkbox"  class="form-check-input" id="defineResetRequiredItemQuantitiesCheckbox_{{key()}}" formControlName="defineResetRequiredItemQuantitiesCheckbox" (change)="defineResetRequiredItemQuantities.set($any($event.target).checked)" >
+                    <label class="form-check-label"   for="defineResetRequiredItemQuantitiesCheckbox_{{key()}}">Reset Required Item Quantities:</label>
                 </div>
             </div>
             <div class="col-sm-2">
-                <ng-template [ngIf]="defineResetRequiredItemQuantities" [ngIfElse]="not_defined_reset_required_item_quantities">
+                <ng-template [ngIf]="defineResetRequiredItemQuantities()" [ngIfElse]="not_defined_reset_required_item_quantities">
                     <app-drop-down-button
-                        [key]="key+'_quantities'"
+                        [key]="key()+'_quantities'"
                         [optionList] = buttonsOptionlist
-                        [initialOption] = selectedOptionQuantities
+                        [initialOption] = "selectedOptionQuantities()"
                         (eventSelectButton) = changeOptionQuantities($event)
                 >
                </app-drop-down-button>

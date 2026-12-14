@@ -1,7 +1,7 @@
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { GlobalCampaign } from '../../models/globalCampaign';
+import { GlobalAdventure } from '../../models/globalAdventure';
 import { MapEditorComponent } from './map-editor.component';
 
 describe('MapEditorComponent', () => {
@@ -20,7 +20,7 @@ describe('MapEditorComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(MapEditorComponent);
     component = fixture.componentInstance;
-    component.globalCampaign = new GlobalCampaign();
+    fixture.componentRef.setInput('globalAdventure', new GlobalAdventure());
     fixture.detectChanges();
   });
 

@@ -1,54 +1,53 @@
-import { Component, OnInit, Input, Output, EventEmitter } from '@angular/core';
-import { Campaign } from 'src/app/models/campaign';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
+import { Adventure } from 'src/app/models/adventure';
 import { NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIf, FormsModule, RouterLink],
-  selector: 'app-campaign-list-element',
-  templateUrl: './campaign-list-element.component.html',
-  styleUrls: ['./campaign-list-element.component.css']
+  selector: 'app-adventure-list-element',
+  templateUrl: './adventure-list-element.component.html',
+  styleUrls: ['./adventure-list-element.component.css']
 })
-export class CampaignListElementComponent implements OnInit {
+export class AdventureListElementComponent {
 
-  @Input() campaign: Campaign;
-  @Input() isDeleting: boolean;
-  @Input() isCreating: boolean;
-  @Input() isSelected: boolean;
-  @Output() deleteCampaignEvent: EventEmitter<Campaign> = new EventEmitter();
-  @Output() selectCampaignEvent: EventEmitter<Campaign> = new EventEmitter();
-  @Output() cancelCreateCampaignEvent: EventEmitter<Campaign> = new EventEmitter();
-  @Output() aceptCreateCampaignEvent: EventEmitter<Campaign> = new EventEmitter();
-  @Output() editCampaignEvent: EventEmitter<Campaign> = new EventEmitter();
+  readonly adventure = input<Adventure>(undefined);
+  readonly isDeleting = input<boolean>(undefined);
+  readonly isCreating = input<boolean>(undefined);
+  readonly isSelected = input<boolean>(undefined);
+  readonly deleteAdventureEvent = output<Adventure>();
+  readonly selectAdventureEvent = output<Adventure>();
+  readonly cancelCreateAdventureEvent = output<Adventure>();
+  readonly aceptCreateAdventureEvent = output<Adventure>();
+  readonly editAdventureEvent = output<Adventure>();
 
   constructor() { 
     
   }
 
-  ngOnInit(): void {
-   
+
+  deleteAdventure(){
+    this.deleteAdventureEvent.emit(this.adventure());
   }
 
-  deleteCampaign(){
-    this.deleteCampaignEvent.emit(this.campaign);
+  selectAdventure(){
+    this.selectAdventureEvent.emit(this.adventure());
   }
 
-  selectCampaign(){
-    this.selectCampaignEvent.emit(this.campaign);
+  editAdventure(){
+    this.editAdventureEvent.emit(this.adventure());
   }
 
-  editCampaign(){
-    this.editCampaignEvent.emit(this.campaign);
-  }
-
-  cancelCreateCampaign(){
-    this.cancelCreateCampaignEvent.emit();
+  cancelCreateAdventure(){
+    this.cancelCreateAdventureEvent.emit(this.adventure());
   }
 
   aceptName(){
-    this.campaign.isNew = false;
-    this.aceptCreateCampaignEvent.emit(this.campaign);
+    const adventure = this.adventure();
+    adventure.isNew = false;
+    this.aceptCreateAdventureEvent.emit(adventure);
   }
 
 

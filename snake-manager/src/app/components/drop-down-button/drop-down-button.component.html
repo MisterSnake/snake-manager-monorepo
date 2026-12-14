@@ -1,17 +1,17 @@
 <div class="dropdown "
     [ngClass]="{
-        'dropend' : useLateralDropDown
+        'dropend' : useLateralDropDown()
     }"
 >
-    <button class="btn w-100 dropdown-toggle  {{selectedButtonStyle}} {{buttonWidthStyle}} "
+    <button class="btn w-100 dropdown-toggle  {{selectedButtonStyle()}} {{buttonWidthStyle()}} "
     [ngClass]="{
-        'btn-sm': useSmallButton
+        'btn-sm': useSmallButton()
     }"
-    type="button" id="{{key}}_dropDownButton'" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-      {{selectedButtontext}}
+    type="button" id="{{key()}}_dropDownButton'" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+      {{selectedButtontext()}}
     </button>
-    <div class="dropdown-menu" [attr.aria-labelledby]="key+'_dropDownButton'">
-        <ng-container *ngFor ="let option of optionList">
+    <div class="dropdown-menu" [attr.aria-labelledby]="key()+'_dropDownButton'">
+        <ng-container *ngFor ="let option of optionList()">
             <button  class="dropdown-item" type="button" (click)="selectOption(option)">
                 {{getButtonName(option)}} 
             </button>

@@ -7,47 +7,47 @@ import { Observable } from 'rxjs';
 @Injectable({
   providedIn: 'root' 
 })
-export class CampaignService {
+export class AdventureService {
 
   constructor(private _http: HttpClient) { }
 
-  public  getCapaigns() {
-   return this._http.get(`${environment.baseUrl}/campaigns?own=true`);
+  public  getMyAdventures() {
+   return this._http.get(`${environment.baseUrl}/adventures/mine`);
   }
 
-  public  getCampaign(dbId: string) {
-    return this._http.get(`${environment.baseUrl}/campaigns/${dbId}`);
+  public  getAdventure(dbId: string) {
+    return this._http.get(`${environment.baseUrl}/adventures/${dbId}`);
   }
 
-  public deleteCampaign(dbId){
-    return this._http.delete(`${environment.baseUrl}/campaigns/${dbId}`);
+  public deleteAdventure(dbId){
+    return this._http.delete(`${environment.baseUrl}/adventures/${dbId}`);
   }
 
-  public createCampaign(campaignName: string){
-    return this._http.post(`${environment.baseUrl}/campaigns`,
+  public createAdventure(adventureName: string){
+    return this._http.post(`${environment.baseUrl}/adventures`,
     {
-      "name": campaignName
+      "name": adventureName
     }
     );
   }
 
-  public updateCampaign(dbId: string ,campaignName: string, campaignDescription : string = null, campaignParamaters: any = null, ready: boolean = null ){
+  public updateAdventure(dbId: string ,adventureName: string, adventureDescription : string = null, adventureParamaters: any = null, ready: boolean = null ){
  
     let updateParameters: any = {};
-    if(campaignName !==  null){
-      updateParameters.name = campaignName;
+    if(adventureName !==  null){
+      updateParameters.name = adventureName;
     } 
-    if(campaignDescription !==  null){
-      updateParameters.description = campaignDescription;
+    if(adventureDescription !==  null){
+      updateParameters.description = adventureDescription;
     } 
-    if(campaignParamaters !==  null){
-      updateParameters.configuration = campaignParamaters;
+    if(adventureParamaters !==  null){
+      updateParameters.configuration = adventureParamaters;
     } 
     if(ready !==  null){
       updateParameters.ready = ready;
     } 
 
-    return this._http.patch(`${environment.baseUrl}/campaigns/${dbId}`, updateParameters);
+    return this._http.patch(`${environment.baseUrl}/adventures/${dbId}`, updateParameters);
   }
 
 

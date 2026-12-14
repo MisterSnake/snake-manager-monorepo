@@ -1,107 +1,69 @@
-import { Component, OnInit, Input, EventEmitter, Output } from '@angular/core';
-import { Campaign} from '../../models/campaign'
-import { CampaignService } from 'src/app/services/campaign.service';
+import { Component, ChangeDetectionStrategy, input, linkedSignal, output, signal } from '@angular/core';
+import { Adventure} from '../../models/adventure'
+import { AdventureService } from 'src/app/services/adventure.service';
 import { NgIf, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIf, DatePipe, FormsModule],
-  selector: 'app-campaign-preview',
-  templateUrl: './campaign-preview.component.html',
-  styleUrls: ['./campaign-preview.component.css']
+  selector: 'app-adventure-preview',
+  templateUrl: './adventure-preview.component.html',
+  styleUrls: ['./adventure-preview.component.css']
 })
+export class AdventurePreviewComponent {
 
+  readonly adventure = input.required<Adventure>();
+  readonly editAdventureEvent = output<Adventure>();
 
+  // The form fields restart from the adventure whenever a different one is selected.
+  readonly adventureName = linkedSignal(() => this.adventure().name);
+  readonly adventureDescription = linkedSignal(() => this.adventure().description);
+  readonly publish = linkedSignal(() => this.adventure().ready);
+  readonly changesMade = linkedSignal(() => { this.adventure(); return false; });
 
-export class CampaignPreviewComponent implements OnInit {
+  constructor(private _adventureService: AdventureService, private _toastr: ToastrService) { }
 
-  private _campaign: Campaign;
-  editingCampaign: boolean = false;
-
-  @Input() set campaign(value){
-    this._campaign = value;
-    this._campaignDescription = this.campaign.description;
-    this._campaignName = this.campaign.name;
-    this._changesMade = false;
-    this._publish = this.campaign.ready;
-    this.editingCampaign =false;
+  setName(value: string){
+    this.adventureName.set(value);
+    this.changesMade.set(true);
   }
 
-  @Output() editCampaignEvent: EventEmitter<Campaign> = new EventEmitter();
-
-  get campaign(){
-    return this._campaign;
+  setDescription(value: string){
+    this.adventureDescription.set(value);
+    this.changesMade.set(true);
   }
 
-   _campaignName: string;
-   get campaignName(){
-     return this._campaignName;
-   }
-
-   set campaignName(value: string){
-      this._campaignName = value;
-      this._changesMade = true;
-   } 
-
-
-  _campaignDescription:string;
-  get campaignDescription(){
-    return this._campaignDescription;
-  }
-
-  set campaignDescription(value){
-    this._campaignDescription = value;
-    this._changesMade = true;
-  }
-
-  _publish: boolean;
-  get publish(){
-    return this._publish;
-  }
-  set publish(value: boolean){
-    this._publish = value;
-    this._changesMade = true;
-  }
-
-
-  private _changesMade : boolean = false;
-  get changesMade(){
-    return this._changesMade;
-  } 
-
-  constructor(private _campaignService: CampaignService, private _toastr: ToastrService) { }
-
-  ngOnInit(): void {
-    
+  setPublish(value: boolean){
+    this.publish.set(value);
+    this.changesMade.set(true);
   }
 
   changeDescription(){
-    // Apply to the campaign only once the server accepted it, so a failed save doesn't leave the UI showing unsaved values as saved
-    const name = this.campaignName;
-    const description = this.campaignDescription;
-    const ready = this.publish;
-    this._campaignService.updateCampaign(this.campaign.dbId, name, description, null, ready).subscribe({
+    // Apply to the adventure only once the server accepted it, so a failed save doesn't leave the UI showing unsaved values as saved
+    const adventure = this.adventure();
+    const name = this.adventureName();
+    const description = this.adventureDescription();
+    const ready = this.publish();
+    this._adventureService.updateAdventure(adventure.dbId, name, description, null, ready).subscribe({
       next: () => {
-        this.campaign.name = name;
-        this.campaign.description = description;
-        this.campaign.ready = ready;
-        this._changesMade = false;
+        adventure.name = name;
+        adventure.description = description;
+        adventure.ready = ready;
+        this.changesMade.set(false);
       },
       error: () => this._toastr.error('Your changes could not be saved. Please try again.', 'Save failed')
     });
   }
 
   cancelDescription(){
-    this._campaignDescription = this.campaign.description;
-    this._campaignName = this.campaign.name;
-    this._changesMade = false;
-    this._publish = this.campaign.ready;
+    const adventure = this.adventure();
+    this.adventureName.set(adventure.name);
+    this.adventureDescription.set(adventure.description);
+    this.publish.set(adventure.ready);
+    this.changesMade.set(false);
   }
-
-
-
-
 
 }

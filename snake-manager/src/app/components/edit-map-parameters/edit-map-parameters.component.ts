@@ -1,4 +1,4 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, effect, input, untracked } from '@angular/core';
 import { UntypedFormGroup, UntypedFormControl, UntypedFormBuilder, UntypedFormArray, Validators } from '@angular/forms'
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
@@ -19,29 +19,26 @@ import { OnDieParametersComponent } from '../on-die-parameters/on-die-parameters
 import { RangeDetailsComponent } from '../range-details/range-details.component';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIf, NgFor, ReactiveFormsModule, BoardComponent, EnemyQuantitiesComponent, OnDieParametersComponent, RangeDetailsComponent],
   selector: 'app-edit-map-parameters',
   templateUrl: './edit-map-parameters.component.html',
   styleUrls: ['./edit-map-parameters.component.css']
 })
-export class EditMapParametersComponent implements OnInit {
+export class EditMapParametersComponent {
 
-  _mapParameters: MapParameters;
-  @Input() set mapParameters(value: MapParameters){
-    this._mapParameters = value;
-    this.chargeParameters();
-  }
-  get mapParameters(): MapParameters{
-    return this._mapParameters;
-  }
-  @Input() selectedMapName: string;
-  @Input() isGeneral: boolean;
-  @Input() title: string;
-  @Input() description: string;
-  @Input() key: string;
+  readonly mapParameters = input.required<MapParameters>();
+  readonly selectedMapName = input<string>(undefined);
+  readonly isGeneral = input<boolean>(undefined);
+  readonly title = input<string>(undefined);
+  readonly description = input<string>(undefined);
+  readonly key = input<string>(undefined);
 
   eventSave: Subject<boolean> = new Subject<boolean>(); 
   eventSync: Subject<boolean> = new Subject<boolean>();
+  // Stable references for the template: asObservable() would create new ones on every check.
+  readonly eventSave$ = this.eventSave.asObservable();
+  readonly eventSync$ = this.eventSync.asObservable();
 
   enemyRequiredButtonOptionList = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free, eSelectButton.None]
   enemyRequiredDefaultOption = eSelectButton.Free;
@@ -84,24 +81,24 @@ export class EditMapParametersComponent implements OnInit {
   }
 
   get enemyDefinitions(): EnemyDefinitions{
-    if(this.mapParameters.enemyDefinitions === null){
-      this.mapParameters.enemyDefinitions = new EnemyDefinitions();
+    if(this.mapParameters().enemyDefinitions === null){
+      this.mapParameters().enemyDefinitions = new EnemyDefinitions();
     }
-    return this.mapParameters.enemyDefinitions;
+    return this.mapParameters().enemyDefinitions;
   }
 
   get fruitRequired(): Quantity{
-    if(this.mapParameters.fruitRequired === null){
-      this.mapParameters.fruitRequired = new Quantity();
+    if(this.mapParameters().fruitRequired === null){
+      this.mapParameters().fruitRequired = new Quantity();
     }
-    return this.mapParameters.fruitRequired;
+    return this.mapParameters().fruitRequired;
   }
 
   get simultaneusFruit(): Quantity{
-    if(this.mapParameters.simultaneusFruit === null){
-      this.mapParameters.simultaneusFruit = new Quantity();
+    if(this.mapParameters().simultaneusFruit === null){
+      this.mapParameters().simultaneusFruit = new Quantity();
     }
-    return this.mapParameters.simultaneusFruit;
+    return this.mapParameters().simultaneusFruit;
   }
 
   speedValidations = new NumericValidationParameters('Speed','speedInput',1,1,30);
@@ -166,26 +163,28 @@ activateSpeed(value = null){
 
   activateDefineFruitRequired(){}
 
-  constructor(private _formBuilder: UntypedFormBuilder, private _eventBus : EventBusService) { }
-
-
-  ngOnInit(): void {
+  constructor(private _formBuilder: UntypedFormBuilder, private _eventBus : EventBusService) {
+    // Reload the form whenever a different set of parameters is received.
+    effect(() => {
+      this.mapParameters();
+      untracked(() => this.chargeParameters());
+    });
   }
 
   chargeParameters(){
-    if(this.mapParameters.gameSpeed !== null){
+    if(this.mapParameters().gameSpeed !== null){
       this.defineSpeed = true;
-      this.activateSpeed(this.mapParameters.gameSpeed);
+      this.activateSpeed(this.mapParameters().gameSpeed);
     }else{
       this.defineSpeed = false;
       this.conditionalSpeedInput.clear();
     }
-    if(this.mapParameters.fruitRequired !== null){
+    if(this.mapParameters().fruitRequired !== null){
       this.defineFruitRequired = true;
     }else{
       this.defineFruitRequired = false;
     }
-    if(this.mapParameters.simultaneusFruit !== null){
+    if(this.mapParameters().simultaneusFruit !== null){
       this.defineSimultaneusFruit = true;
     }else{
       this.defineSimultaneusFruit = false;
@@ -201,15 +200,15 @@ activateSpeed(value = null){
   saveChanges(){
     this.eventSave.next(true);
     if(this.defineSpeed){
-      this.mapParameters.gameSpeed = this.speed;
+      this.mapParameters().gameSpeed = this.speed;
     }else{
-      this.mapParameters.gameSpeed = null;
+      this.mapParameters().gameSpeed = null;
     }
     if(!this.defineFruitRequired){
-      this.mapParameters.fruitRequired = null
+      this.mapParameters().fruitRequired = null
     }
     if(!this.defineSimultaneusFruit){
-      this.mapParameters.simultaneusFruit = null
+      this.mapParameters().simultaneusFruit = null
     }
     this.mapParameterForm.reset(this.mapParameterForm.value);
     this._eventBus.emit( new EmitEvent(eEmitEvent.updateJson, null));

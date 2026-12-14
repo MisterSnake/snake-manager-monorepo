@@ -5,7 +5,7 @@
                 Created: 
             </div>
             <div class="col-sm-4">
-                <p class="text-dark">{{campaign.dateTime| date:'medium'}}</p>
+                <p class="text-dark">{{adventure().dateTime| date:'medium'}}</p>
             </div>
         </div>
         <div class="row">
@@ -29,7 +29,7 @@
                  Name:
             </div>
             <div class="col-sm-7">    
-                 <input class="form-control" [(ngModel)]=campaignName />
+                 <input class="form-control" [ngModel]="adventureName()" (ngModelChange)="setName($event)" />
             </div> 
         </div>
     </div>
@@ -39,19 +39,19 @@
                 Description:
             </div>
             <div class="col-sm-8">
-                <textarea class="form-control" rows="3" [(ngModel)] = campaignDescription></textarea>
+                <textarea class="form-control" rows="3" [ngModel]="adventureDescription()" (ngModelChange)="setDescription($event)"></textarea>
             </div>
         </div>
         <div div class="row">
             <div class="form-check form-switch">
-                <input type="checkbox" class="form-check-input" id="published" name="published" [(ngModel)]=publish >
+                <input type="checkbox" class="form-check-input" id="published" name="published" [ngModel]="publish()" (ngModelChange)="setPublish($event)">
                 <label class="form-check-label"   for="published">Publish this Adventure</label>
             </div>
         </div> 
     </div>
     <div class="row">
         <div class="col-sm-12">
-            <ng-template [ngIf]="changesMade">
+            <ng-template [ngIf]="changesMade()">
                 <br/>
                 <button class="btn btn-outline-danger" (click)=cancelDescription()>Cancel</button>
                 <button class="btn btn-outline-primary" (click)=changeDescription()>Save Changes</button>

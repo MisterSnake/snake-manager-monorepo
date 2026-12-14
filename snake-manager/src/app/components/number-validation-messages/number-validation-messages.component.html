@@ -1,21 +1,16 @@
-
-    <ng-template  [ngIf]="inputForm.invalid && (inputForm.dirty || inputForm.touched)">
-        <ng-template  [ngFor] let-inputValue [ngForOf]="_inputs" >
-           
-            <div *ngIf="inputValue.controlSelector(inputForm)?.errors"
-                class="alert alert-danger"> 
-                <div *ngIf="inputValue.controlSelector(inputForm)?.errors?.required">
-                    {{inputValue.name}} is required.
-                </div>
-                <div *ngIf="inputValue.controlSelector(inputForm)?.errors?.min">
-                    {{inputValue.name}} must be at least {{inputValue.min}}.
-                </div>
-                <div *ngIf="inputValue.controlSelector(inputForm)?.errors?.max">
-                    {{inputValue.name}} must be at most {{inputValue.max}}.
-                </div>
-                <div *ngIf="inputValue.controlSelector(inputForm)?.errors?.notInteger">
-                    {{inputValue.name}} must be an integer number.
-                </div>
+    <ng-template  [ngFor] let-message [ngForOf]="messages()" >
+        <div class="alert alert-danger"> 
+            <div *ngIf="message.errors.required">
+                {{message.input.name}} is required.
             </div>
-        </ng-template> 
-    </ng-template>
+            <div *ngIf="message.errors.min">
+                {{message.input.name}} must be at least {{message.input.min}}.
+            </div>
+            <div *ngIf="message.errors.max">
+                {{message.input.name}} must be at most {{message.input.max}}.
+            </div>
+            <div *ngIf="message.errors.notInteger">
+                {{message.input.name}} must be an integer number.
+            </div>
+        </div>
+    </ng-template> 

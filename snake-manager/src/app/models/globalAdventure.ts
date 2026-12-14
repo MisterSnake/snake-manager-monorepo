@@ -1,15 +1,15 @@
-import { CampaignGlobalParameters } from './campaignGlobalParameters'
-import { Campaign } from './campaign'
+import { AdventureGlobalParameters } from './adventureGlobalParameters'
+import { Adventure } from './adventure'
 import { GlobalMap } from './globalMap';
 import {ISnakeParams} from './../interfaces/snakeParams'
 
 
-export class GlobalCampaign implements ISnakeParams{ 
+export class GlobalAdventure implements ISnakeParams{ 
 
 
-    public generalGlobalConfiguration: CampaignGlobalParameters = null;
-    public mobileGlobalConfiguration: CampaignGlobalParameters = null;
-    public desktopGlobalConfiguration: CampaignGlobalParameters = null;
+    public generalGlobalConfiguration: AdventureGlobalParameters = null;
+    public mobileGlobalConfiguration: AdventureGlobalParameters = null;
+    public desktopGlobalConfiguration: AdventureGlobalParameters = null;
     public mapList: GlobalMap[] = null;
 
     constructor(){}
@@ -17,15 +17,15 @@ export class GlobalCampaign implements ISnakeParams{
     chargeConfiguration(configurationObject: any): void {
         if(typeof configurationObject.general_configurations !== 'undefined' && configurationObject.general_configurations !== null){
             if(typeof configurationObject.general_configurations.general !== 'undefined' && configurationObject.general_configurations.general !== null){
-                this.generalGlobalConfiguration = new CampaignGlobalParameters();
+                this.generalGlobalConfiguration = new AdventureGlobalParameters();
                 this.generalGlobalConfiguration.chargeConfiguration(configurationObject.general_configurations.general);
             }
             if(typeof configurationObject.general_configurations.desktop !== 'undefined' && configurationObject.general_configurations.desktop !== null){
-                this.desktopGlobalConfiguration = new CampaignGlobalParameters();
+                this.desktopGlobalConfiguration = new AdventureGlobalParameters();
                 this.desktopGlobalConfiguration.chargeConfiguration(configurationObject.general_configurations.desktop);
             }
             if(typeof configurationObject.general_configurations.mobile !== 'undefined' && configurationObject.general_configurations.mobile !== null){
-                this.mobileGlobalConfiguration = new CampaignGlobalParameters();
+                this.mobileGlobalConfiguration = new AdventureGlobalParameters();
                 this.mobileGlobalConfiguration.chargeConfiguration(configurationObject.general_configurations.mobile);
             }
         }

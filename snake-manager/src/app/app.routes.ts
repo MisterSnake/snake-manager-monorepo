@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuardFn } from '@auth0/auth0-angular';
-import { EditCampaignComponent } from './components/edit-campaign/edit-campaign.component';
+import { EditAdventureComponent } from './components/edit-adventure/edit-adventure.component';
 import { HomeComponent } from './components/home/home.component';
-import { CampaignListComponent } from './components/campaign-list/campaign-list.component';
+import { AdventureListComponent } from './components/adventure-list/adventure-list.component';
 
 export const routes: Routes = [
   {path: "Home", component: HomeComponent},
-  {path: "Adventures", component: CampaignListComponent, canActivate: [authGuardFn]},
-  {path: "Adventures/Edit/:id", component: EditCampaignComponent, canActivate: [authGuardFn]},
+  {path: "Adventures", component: AdventureListComponent, canActivate: [authGuardFn]},
+  {path: "Adventures/Edit/:id", component: EditAdventureComponent, canActivate: [authGuardFn]},
   {path: "", pathMatch: "full", redirectTo: "Home"},
 ];

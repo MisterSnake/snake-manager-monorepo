@@ -1,41 +1,41 @@
-<div class="mb-3" [hidden] = !editList>
+<div class="mb-3" [hidden]="!editList()">
   <div class="card">
     <div class="card-header">
         <h2>Adventures List</h2>
     </div>
-    <div class="card-body campaign-list" #scrollMe >
+    <div class="card-body adventure-list" #scrollMe >
       <ul class="list-group">
-          <app-campaign-list-element 
-              *ngFor="let campaign of campaigns" 
-              [campaign] = "campaign"
-              [isDeleting] = "isDeleting"
-              [isCreating] = "!enableAdd"
-              [isSelected] = "selectedCampaign !== null && campaign.id === selectedCampaign.id"
-              (deleteCampaignEvent) = deleteCampaign($event)
-              (editCampaignEvent) = editCampaignParameters($event)
-              (selectCampaignEvent) = selectCampaign($event)
-              (cancelCreateCampaignEvent) = cancelCreateCampaign($event)
-              (aceptCreateCampaignEvent) = aceptCreateCampaign($event)
-          ></app-campaign-list-element>
+          <app-adventure-list-element 
+              *ngFor="let adventure of adventures()" 
+              [adventure] = "adventure"
+              [isDeleting] = "isDeleting()"
+              [isCreating] = "!enableAdd()"
+              [isSelected] = "selectedAdventure() !== null && adventure.id === selectedAdventure().id"
+              (deleteAdventureEvent) = deleteAdventure($event)
+              (editAdventureEvent) = editAdventureParameters($event)
+              (selectAdventureEvent) = selectAdventure($event)
+              (cancelCreateAdventureEvent) = cancelCreateAdventure($event)
+              (aceptCreateAdventureEvent) = aceptCreateAdventure($event)
+          ></app-adventure-list-element>
       </ul>
     </div>
     <div class="card-footer">
-      <ng-template [ngIf]="enableAdd">
-          <button class="btn btn-primary" (click)=createCampaign()>Create Adventure</button>
+      <ng-template [ngIf]="enableAdd()">
+          <button class="btn btn-primary" (click)=createAdventure()>Create Adventure</button>
       </ng-template>
     </div>
   </div>
 </div>
-<ng-template [ngIf]="selectedCampaign !== null && enableAdd" >
+<ng-template [ngIf]="selectedAdventure() !== null && enableAdd()" >
   <div class="card">
     <div class="card-header">
-      <h2>{{selectedCampaign.name}}</h2>
+      <h2>{{selectedAdventure().name}}</h2>
     </div>
     <div class="card-body">
-      <app-campaign-preview 
-            [campaign] = "selectedCampaign"
-            (editCampaignEvent) = editCampaign($event)
-        ></app-campaign-preview>
+      <app-adventure-preview 
+            [adventure] = "selectedAdventure()"
+            (editAdventureEvent) = editAdventure($event)
+        ></app-adventure-preview>
     </div>
  </div> 
 </ng-template>
@@ -43,17 +43,17 @@
 
 <div bsModal #childModal="bs-modal" class="modal fade" tabindex="-1"
      role="dialog" aria-labelledby="dialog-child-name"
-     (onHide)="unselectDeleteCampaignModal()">
+     (onHide)="unselectDeleteAdventureModal()">
   <div class="modal-dialog modal-sm">
     <div class="modal-content">
       <div class="modal-header">
-        <h4 id="dialog-child-name" class="modal-title float-start">Delete {{ selectedCampaignName }}</h4>
+        <h4 id="dialog-child-name" class="modal-title float-start">Delete {{ selectedAdventureName() }}</h4>
         <button type="button" class="btn-close float-end" aria-label="Close" (click)="hideChildModal()"></button>
       </div>
       <div class="modal-body text-center">
         <p>Do you want to confirm?</p>
-        <button type="button" class="btn btn-outline-danger" (click)="declineDeleteCampaign()" >No</button>
-        <button type="button" class="btn btn-outline-primary" (click)="confirmDeleteCampaign()" >Yes</button>
+        <button type="button" class="btn btn-outline-danger" (click)="declineDeleteAdventure()" >No</button>
+        <button type="button" class="btn btn-outline-primary" (click)="confirmDeleteAdventure()" >Yes</button>
       </div>
     </div>
   </div>

@@ -34,6 +34,9 @@ module.exports = defineConfig([
       // The app deliberately keeps a single NgModule and constructor injection.
       "@angular-eslint/prefer-standalone": "off",
       "@angular-eslint/prefer-inject": "off",
+      // Components mutate their fields directly (written for the pre-22 Default strategy), so they opt out
+      // of the Angular 22 OnPush default. Migrating them to OnPush/signals is known debt.
+      "@angular-eslint/prefer-on-push-component-change-detection": "warn",
       // Pre-existing code debt from the Angular 9 codebase: reported, not blocking.
       "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-inferrable-types": "warn",

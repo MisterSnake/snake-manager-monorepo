@@ -20,7 +20,7 @@ describe('FruitListElementComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(FruitListElementComponent);
     component = fixture.componentInstance;
-    component.fruit = new FruitData();
+    fixture.componentRef.setInput('fruit', new FruitData());
     fixture.detectChanges();
   });
 

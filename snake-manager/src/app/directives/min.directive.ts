@@ -1,4 +1,4 @@
-import { Directive, Input, forwardRef } from '@angular/core'
+import { Directive, forwardRef, input } from '@angular/core'
 import { NG_VALIDATORS, Validator, AbstractControl, Validators } from '@angular/forms'
 
 
@@ -10,11 +10,11 @@ import { NG_VALIDATORS, Validator, AbstractControl, Validators } from '@angular/
 
 export class MinDirective implements Validator {
 
-  @Input() min: number | string;
+  readonly min = input<number | string>(undefined);
 
   validate(control: AbstractControl): { [key: string]: any } {
 
-    return Validators.min(Number(this.min))(control);
+    return Validators.min(Number(this.min()))(control);
 
 
 

@@ -20,8 +20,8 @@ describe('EditMapParametersComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(EditMapParametersComponent);
     component = fixture.componentInstance;
-    component.key = 'test';
-    component.mapParameters = new MapParameters();
+    fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('mapParameters', new MapParameters());
     fixture.detectChanges();
   });
 

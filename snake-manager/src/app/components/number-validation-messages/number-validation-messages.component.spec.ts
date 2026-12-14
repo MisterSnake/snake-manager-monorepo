@@ -20,8 +20,8 @@ describe('NumberValidtionMessagesComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(NumberValidationMessagesComponent);
     component = fixture.componentInstance;
-    component.inputForm = new UntypedFormGroup({});
-    component.inputs = [];
+    fixture.componentRef.setInput('inputForm', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('inputs', []);
     fixture.detectChanges();
   });
 

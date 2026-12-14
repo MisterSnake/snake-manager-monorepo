@@ -2,15 +2,15 @@
     dndEffectAllowed="copyMove"
     (dndDrop)="onDrop($event)"
     >
-    <div [dndDraggable]="draggable_data" 
-        [dndDisableIf]="!enableSort"
+    <div [dndDraggable]="draggable_data()" 
+        [dndDisableIf]="!enableSort()"
     >    
 
 
-                <li (click)=selectFruit() class="list-group-item list-group-item-action selectable" [class.active]="isSelected">
+                <li (click)=selectFruit() class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
                     <div class="row">
                         <div class="col-6">
-                            <label >{{fruit.getPrint()}}</label>
+                            <label >{{fruit().getPrint()}}</label>
                         </div>
                         <div class="col-2 ms-auto">
                             <button class="float-end btn btn-danger btn-sm" (click)=deleteFruit()><i class="fas fa-trash"></i></button>

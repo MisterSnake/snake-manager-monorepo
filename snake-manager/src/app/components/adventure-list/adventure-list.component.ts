@@ -1,47 +1,45 @@
-import { Component, OnInit, ViewChild, Output, EventEmitter, ElementRef, AfterViewChecked } from '@angular/core';
-import { CampaignService } from '../../services/campaign.service';
-import { Campaign } from '../../models/campaign';
-import { EditCampaignComponent} from '../edit-campaign/edit-campaign.component';
-import { CampaignListElementComponent} from '../campaign-list-element/campaign-list-element.component';
+import { Component, ElementRef, AfterViewChecked, ChangeDetectionStrategy, computed, signal, viewChild } from '@angular/core';
+import { AdventureService } from '../../services/adventure.service';
+import { Adventure } from '../../models/adventure';
+import { EditAdventureComponent} from '../edit-adventure/edit-adventure.component';
+import { AdventureListElementComponent} from '../adventure-list-element/adventure-list-element.component';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import { NgIf, NgFor } from '@angular/common';
 import { ModalModule } from 'ngx-bootstrap/modal';
-import { CampaignPreviewComponent } from '../campaign-preview/campaign-preview.component';
+import { AdventurePreviewComponent } from '../adventure-preview/adventure-preview.component';
 import { ToastrService } from 'ngx-toastr';
 
 
 
 @Component({
-  imports: [NgIf, NgFor, ModalModule, CampaignListElementComponent, CampaignPreviewComponent],
-  selector: 'app-campaign-list',
-  templateUrl: './campaign-list.component.html',
-  styleUrls: ['./campaign-list.component.css']
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIf, NgFor, ModalModule, AdventureListElementComponent, AdventurePreviewComponent],
+  selector: 'app-adventure-list',
+  templateUrl: './adventure-list.component.html',
+  styleUrls: ['./adventure-list.component.css']
 })
-export class CampaignListComponent implements OnInit, AfterViewChecked  {
+export class AdventureListComponent implements AfterViewChecked  {
 
-  @ViewChild('scrollMe') private myScrollContainer: ElementRef;
-  @ViewChild('childModal') childModal: ModalDirective;
-  campaigns: Campaign[] = [];
-  maximumId: number;
-  editList : boolean = true;
-  isDeleting : boolean = false;
-  mustScrollToBottom: boolean = false;
-  selectedCampaign: Campaign = null;
+  private readonly myScrollContainer = viewChild<ElementRef>('scrollMe');
+  readonly childModal = viewChild<ModalDirective>('childModal');
+  readonly adventures = signal<Adventure[]>([]);
+  readonly selectedAdventure = signal<Adventure>(null);
+  readonly editList = signal(true);
+  readonly isDeleting = signal(false);
+  maximumId = 1;
+  mustScrollToBottom = false;
 
-  get selectedCampaignName(){
-    if(this.selectedCampaign !== null){
-      return this.selectedCampaign.name;
-    }
-    return '';
-  }  
+  readonly selectedAdventureName = computed(() => this.selectedAdventure()?.name ?? '');
 
-  get enableAdd(): boolean{
-    return this.campaigns.every(x => !x.isNew);
+  // Plain method, not computed(): list elements flip `isNew` in place, so it must be re-read on every check.
+  enableAdd(): boolean{
+    return this.adventures().every(x => !x.isNew);
   }
 
-  constructor( private campaignService: CampaignService, private _toastr: ToastrService) {
-   
+  constructor( private adventureService: AdventureService, private _toastr: ToastrService) {
+    this.loadAdventures();
   }
+
   ngAfterViewChecked(): void {
     if(this.mustScrollToBottom){
       this.scrollToBottom();
@@ -49,119 +47,128 @@ export class CampaignListComponent implements OnInit, AfterViewChecked  {
     }
   }
 
-  ngOnInit(): void {
-  
+  private loadAdventures(): void {
     this.maximumId = 1;
-    this.campaignService.getCapaigns().subscribe({
+    this.adventureService.getMyAdventures().subscribe({
       next: (x) => {
-        this.campaigns = this.getCampaignData(x);
-        if(this.campaigns.length > 0){
-          this.maximumId = this.campaigns.reduce((max, current )=> current.id > max.id ? current: max).id +1;
+        const adventures = this.getAdventureData(x);
+        this.adventures.set(adventures);
+        if(adventures.length > 0){
+          this.maximumId = adventures.reduce((max, current )=> current.id > max.id ? current: max).id +1;
         }
       },
-      error: () => this._toastr.error('The campaign list could not be loaded.', 'Error')
+      error: () => this._toastr.error('The adventure list could not be loaded.', 'Error')
     });
   }
 
-  private getCampaignData(data : any): Campaign[]{
+  private getAdventureData(data : any): Adventure[]{
     let id = 1;
-    let response = data.map((data) => new Campaign(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
+    let response = data.map((data) => new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
     return response;
   }
 
-  deleteCampaign(campaign : Campaign){
-    this.isDeleting = true;
-    this.selectedCampaign = campaign;
-    this.childModal.show();
+  // Adventures are mutated in place by their editors; publish a new array so the list re-renders.
+  private refreshList(): void {
+    this.adventures.update(list => [...list]);
   }
 
-  cancelCreateCampaign(campaign: Campaign){
-    this.campaigns = this.campaigns.filter(c => c.id !== this.selectedCampaign.id);
-    this.selectedCampaign = null;
+  deleteAdventure(adventure : Adventure){
+    this.isDeleting.set(true);
+    this.selectedAdventure.set(adventure);
+    this.childModal().show();
   }
 
-  selectCampaign(campaign: Campaign){
-    this.selectedCampaign = campaign;
+  cancelCreateAdventure(adventure: Adventure){
+    this.adventures.update(list => list.filter(c => c.id !== adventure.id));
+    this.selectedAdventure.set(null);
   }
 
-  createCampaign(){
-    let campaign = new Campaign(this.maximumId,`new adventure ${this.maximumId}`, '{}', true);
-    this.campaigns.push(campaign);
+  selectAdventure(adventure: Adventure){
+    this.selectedAdventure.set(adventure);
+  }
+
+  createAdventure(){
+    let adventure = new Adventure(this.maximumId,`new adventure ${this.maximumId}`, '{}', true);
+    this.adventures.update(list => [...list, adventure]);
     this.maximumId++;
-    this.selectedCampaign = campaign;
+    this.selectedAdventure.set(adventure);
     this.mustScrollToBottom = true;
   }
 
-  aceptCreateCampaign(campaign: Campaign){
-    this.campaignService.createCampaign(campaign.name).subscribe({
+  aceptCreateAdventure(adventure: Adventure){
+    this.refreshList();
+    this.adventureService.createAdventure(adventure.name).subscribe({
       next: (response:any) => {
-        campaign.dbId = response._id;
-        campaign.dateTime = response.date;
+        adventure.dbId = response._id;
+        adventure.dateTime = response.date;
+        this.refreshList();
       },
       error: () => {
         // the element already left "creating" mode; put it back so the user can retry or cancel
-        campaign.isNew = true;
-        this._toastr.error('The campaign could not be created. Please try again.', 'Create failed');
+        adventure.isNew = true;
+        this.refreshList();
+        this._toastr.error('The adventure could not be created. Please try again.', 'Create failed');
       }
     })
   }
 
-  editCampaign(campaign){
-    this.selectedCampaign =  campaign;
-    this.editList = false;
+  editAdventure(adventure){
+    this.selectedAdventure.set(adventure);
+    this.editList.set(false);
   }
 
 
   showChildModal(): void {
-    this.childModal.show();
+    this.childModal().show();
   }
  
   hideChildModal(): void {
-    this.childModal.hide();
+    this.childModal().hide();
   }
 
-  confirmDeleteCampaign(): void {
-    this.childModal.hide();
-    this.campaignService.deleteCampaign(this.selectedCampaign.dbId).subscribe({
+  confirmDeleteAdventure(): void {
+    this.childModal().hide();
+    const selected = this.selectedAdventure();
+    this.adventureService.deleteAdventure(selected.dbId).subscribe({
       next: () => {
-        this.campaigns = this.campaigns.filter(c => c.id !== this.selectedCampaign.id);
-        this.selectedCampaign = null;
-        this.isDeleting = false;
+        this.adventures.update(list => list.filter(c => c.id !== selected.id));
+        this.selectedAdventure.set(null);
+        this.isDeleting.set(false);
       },
       error: () => {
-        // keep the campaign in the list: it still exists on the server
-        this.isDeleting = false;
-        this._toastr.error('The campaign could not be deleted. Please try again.', 'Delete failed');
+        // keep the adventure in the list: it still exists on the server
+        this.isDeleting.set(false);
+        this._toastr.error('The adventure could not be deleted. Please try again.', 'Delete failed');
       }
     });
   }
 
-  unselectDeleteCampaignModal(): void{
-    if(this.isDeleting){
-      this.isDeleting = false;
+  unselectDeleteAdventureModal(): void{
+    if(this.isDeleting()){
+      this.isDeleting.set(false);
     }
   }
  
-  declineDeleteCampaign(): void { 
+  declineDeleteAdventure(): void { 
 
-    this.childModal.hide();
-    this.isDeleting = false;
+    this.childModal().hide();
+    this.isDeleting.set(false);
   }
 
-  editCampaignParameters(selectedCampaign : Campaign){
-    this.selectedCampaign = selectedCampaign;
-    this.campaignService.getCampaign(selectedCampaign.dbId).subscribe({
+  editAdventureParameters(selectedAdventure : Adventure){
+    this.selectedAdventure.set(selectedAdventure);
+    this.adventureService.getAdventure(selectedAdventure.dbId).subscribe({
       next: (data: any) => {
-        this.selectedCampaign = new Campaign(selectedCampaign.id,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date);
+        this.selectedAdventure.set(new Adventure(selectedAdventure.id,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date));
       },
-      error: () => this._toastr.error('The campaign details could not be loaded.', 'Error')
+      error: () => this._toastr.error('The adventure details could not be loaded.', 'Error')
     });
 
   }
 
   scrollToBottom(): void {
     try {
-        this.myScrollContainer.nativeElement.scrollTop = this.myScrollContainer.nativeElement.scrollHeight;
+        this.myScrollContainer().nativeElement.scrollTop = this.myScrollContainer().nativeElement.scrollHeight;
     } catch(err) { }                 
   }
 

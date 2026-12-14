@@ -1,41 +1,41 @@
-<div class="card" [formGroup]=inputGroup>
+<div class="card" [formGroup]=inputGroup()>
     <div class="card-header text-white bg-success">
         <div class="row"> 
             <div class="col-sm-3">
                 <div class="form-check form-switch">
-                    <input type="checkbox"  class="form-check-input" id="defineBoardParametersCheckBox_{{key}}" formControlName="defineBoardParametersCheckBox" (change)=changeDefineBoard($event) >
-                    <label class="form-check-label"   for="defineBoardParametersCheckBox_{{key}}">Board definition:</label>
+                    <input type="checkbox"  class="form-check-input" id="defineBoardParametersCheckBox_{{key()}}" formControlName="defineBoardParametersCheckBox" (change)=changeDefineBoard($event) >
+                    <label class="form-check-label"   for="defineBoardParametersCheckBox_{{key()}}">Board definition:</label>
                 </div>
             </div>
-            <div *ngIf=!defineBoardParameters class="col-sm-4">
+            <div *ngIf="!defineBoardParameters()" class="col-sm-4">
                 <label>No defined</label>
             </div>
         </div>
     </div>
-    <div class="card-body" *ngIf=defineBoardParameters>
+    <div class="card-body" *ngIf="defineBoardParameters()">
         <div class="row" >
             <div class="col-sm-2 d-flex align-items-end">
                 <div class="w-100">
 
                         <app-drop-down-button
-                            [key]="key" 
+                            [key]="key()" 
                             [optionList] = "optionListBoard"
-                            [initialOption] = "selectedOptionBoard"
+                            [initialOption] = "selectedOptionBoard()"
                             (eventSelectButton)="changeSelectedOptionBoard($event)"
                         ></app-drop-down-button>
                 </div>
             </div>
             <div class="col-sm-2" >
-                <label for="inputDimensionX_{{key}}">X</label>
-                <input id="inputDimensionX_{{key}}" [formControl]="dimensionXInput" class="form-control" type="number"   step="1" (blur)=generateDimensions() />
+                <label for="inputDimensionX_{{key()}}">X</label>
+                <input id="inputDimensionX_{{key()}}" [formControl]="dimensionXInput" class="form-control" type="number"   step="1" (blur)=generateDimensions() />
             </div>
             <div class="col-sm-2">
-                <label for="inputDimensionY_{{key}}">Y</label>
-                <input id="inputDimensionY_{{key}}" [formControl]="dimensionYInput" class="form-control" type="number"  step="1"  (blur)=generateDimensions()/>
+                <label for="inputDimensionY_{{key()}}">Y</label>
+                <input id="inputDimensionY_{{key()}}" [formControl]="dimensionYInput" class="form-control" type="number"  step="1"  (blur)=generateDimensions()/>
             </div>
             <div class="col-sm-5">
                 <app-number-validation-messages
-                    [inputForm] =inputGroup
+                    [inputForm] =inputGroup()
                     [inputs] ="[dimensionXValidations, dimensionYValidations]"
                 ></app-number-validation-messages>
             </div>
@@ -43,14 +43,14 @@
         <br/>
         <div class="row">
             <div class="col-sm-12">
-                <app-walls *ngIf=defineBoard
-                    [key]="key+'_walls'" 
+                <app-walls *ngIf="defineBoard()"
+                    [key]="key()+'_walls'" 
                     [enemyDefinitionsParameters] = enemyDefinitions
-                    [dimensions] = dimensionsForWalls
-                    [wallsParameters] = wallsParameters
-                    [inputGroup] = inputGroup
-                    [eventSave] = eventSave.asObservable()
-                    [eventResize] = eventResize.asObservable()
+                    [dimensions] = dimensionsForWalls()
+                    [wallsParameters] = wallsParameters()
+                    [inputGroup] = inputGroup()
+                    [eventSave] = eventSave$
+                    [eventResize] = eventResize$
                 >
                 </app-walls>
             </div>

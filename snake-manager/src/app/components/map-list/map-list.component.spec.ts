@@ -1,4 +1,4 @@
-import { GlobalCampaign } from '../../models/globalCampaign';
+import { GlobalAdventure } from '../../models/globalAdventure';
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -20,7 +20,7 @@ describe('MapListComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(MapListComponent);
     component = fixture.componentInstance;
-    component.globalCampaign = new GlobalCampaign();
+    fixture.componentRef.setInput('globalAdventure', new GlobalAdventure());
     fixture.detectChanges();
   });
 

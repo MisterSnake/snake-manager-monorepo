@@ -1,7 +1,7 @@
 import { Dimensions } from './dimesions'
 import {ISnakeParams} from './../interfaces/snakeParams'
 
-export class CampaignGlobalParameters implements ISnakeParams{ 
+export class AdventureGlobalParameters implements ISnakeParams{ 
 
     chargeConfiguration(configurationObject: any): void {
         if(typeof  configurationObject.finish_game_when !== 'undefined' &&  configurationObject.finish_game_when !== null){

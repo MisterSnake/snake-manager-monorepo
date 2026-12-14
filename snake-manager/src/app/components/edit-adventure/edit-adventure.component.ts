@@ -1,11 +1,11 @@
-import { Component, OnInit, Input, OnDestroy } from '@angular/core';
-import { Campaign } from '../../models/campaign';
-import { GlobalCampaign } from 'src/app/models/globalCampaign';
-import { CampaignGlobalParameters } from 'src/app/models/campaignGlobalParameters';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Adventure } from '../../models/adventure';
+import { GlobalAdventure } from 'src/app/models/globalAdventure';
+import { AdventureGlobalParameters } from 'src/app/models/adventureGlobalParameters';
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { SubSink } from 'subsink';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
-import { CampaignService } from 'src/app/services/campaign.service';
+import { AdventureService } from 'src/app/services/adventure.service';
 import { Subject, BehaviorSubject} from 'rxjs';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { ActivatedRoute} from '@angular/router';
@@ -13,25 +13,28 @@ import { switchMap } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { NgIf } from '@angular/common';
 import { AccordionModule } from 'ngx-bootstrap/accordion';
-import { CampaignPreviewComponent } from '../campaign-preview/campaign-preview.component';
+import { AdventurePreviewComponent } from '../adventure-preview/adventure-preview.component';
 import { JsonViewerComponent } from '../json-viewer/json-viewer.component';
 import { MapEditorComponent } from '../map-editor/map-editor.component';
 
 
 @Component({
-  imports: [NgIf, AccordionModule, CampaignPreviewComponent, JsonViewerComponent, MapEditorComponent],
-  selector: 'app-edit-campaign',
-  templateUrl: './edit-campaign.component.html',
-  styleUrls: ['./edit-campaign.component.css']
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgIf, AccordionModule, AdventurePreviewComponent, JsonViewerComponent, MapEditorComponent],
+  selector: 'app-edit-adventure',
+  templateUrl: './edit-adventure.component.html',
+  styleUrls: ['./edit-adventure.component.css']
 })
 
 
 
-export class EditCampaignComponent implements OnInit, OnDestroy {
+export class EditAdventureComponent implements OnInit, OnDestroy {
 
- campaign: Campaign;
+ readonly adventure = signal<Adventure>(null);
 
   eventGenerateJson : BehaviorSubject<object> = new BehaviorSubject<object>({}); 
+  // Stable reference for the template: asObservable() would create a new one on every check.
+  readonly eventGenerateJson$ = this.eventGenerateJson.asObservable();
  // eventUpdateComplete: Subject<boolean> = new Subject<boolean>();
 
   susink = new SubSink();
@@ -41,7 +44,7 @@ export class EditCampaignComponent implements OnInit, OnDestroy {
     ['general', 
     { 
       active : true, 
-      globalParameters : new CampaignGlobalParameters(), 
+      globalParameters : new AdventureGlobalParameters(), 
       isGeneral: true, 
       title:'General Device',
       description:`General device configuration applies for all devices. 
@@ -72,19 +75,18 @@ export class EditCampaignComponent implements OnInit, OnDestroy {
 
   tabsArray : [string, any][]= Array.from(this.tabsInformation.entries());
 
-  _globalCampaign : GlobalCampaign = null;
+  // Built once per loaded adventure (see ngOnInit), never lazily from a getter.
+  readonly globalAdventure = signal<GlobalAdventure>(null);
 
-  get globalCampaign(){
-    if(this._globalCampaign ===  null){
-      this._globalCampaign = new GlobalCampaign();
-      this._globalCampaign.chargeConfiguration(this.campaign.details);
-      this._globalCampaign.generalGlobalConfiguration = this.tabsInformation.get('general').globalParameters;
-    }
-    return this._globalCampaign;
+  private buildGlobalAdventure(adventure: Adventure): GlobalAdventure {
+    const global = new GlobalAdventure();
+    global.chargeConfiguration(adventure.details);
+    global.generalGlobalConfiguration = this.tabsInformation.get('general').globalParameters;
+    return global;
   }
 
   constructor(private _eventBus: EventBusService,
-    private _campaignService: CampaignService,
+    private _adventureService: AdventureService,
     private _activatedRoute: ActivatedRoute,
     private _toastr: ToastrService
     ) {
@@ -101,15 +103,17 @@ export class EditCampaignComponent implements OnInit, OnDestroy {
 
     // switchMap drops an in-flight request when the id changes, so a slow response can't overwrite a newer one
     this.susink.sink = this._activatedRoute.paramMap.pipe(
-      switchMap((paramMap: any) => this._campaignService.getCampaign(paramMap.get('id')))
+      switchMap((paramMap: any) => this._adventureService.getAdventure(paramMap.get('id')))
     ).subscribe({
       next: (data: any) => {
-        this.campaign = new Campaign(0, data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date)
-        this._globalCampaign = null;   // force the getter to rebuild from the newly loaded campaign
+        const adventure = new Adventure(0, data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date);
         this.resetTabs();
-        this.eventGenerateJson.next(this.globalCampaign.getSnakeParams());
+        const global = this.buildGlobalAdventure(adventure);
+        this.adventure.set(adventure);
+        this.globalAdventure.set(global);
+        this.eventGenerateJson.next(global.getSnakeParams());
       },
-      error: () => this._toastr.error('The campaign could not be loaded.', 'Error')
+      error: () => this._toastr.error('The adventure could not be loaded.', 'Error')
     });
   }
 
@@ -117,17 +121,19 @@ export class EditCampaignComponent implements OnInit, OnDestroy {
   private resetTabs(){
     this.tabsInformation.forEach((tab, key) => {
       tab.active = key === 'general';
-      tab.globalParameters = key === 'general' ? new CampaignGlobalParameters() : null;
+      tab.globalParameters = key === 'general' ? new AdventureGlobalParameters() : null;
     });
   }
 
   generateAndSaveJson(){
-    if(!this.campaign){
+    const adventure = this.adventure();
+    const global = this.globalAdventure();
+    if(!adventure || !global){
       return;
     }
-    var params = this.globalCampaign.getSnakeParams();
+    var params = global.getSnakeParams();
     this.eventGenerateJson.next(params);
-    this._campaignService.updateCampaign(this.campaign.dbId,null,null,params).subscribe({
+    this._adventureService.updateAdventure(adventure.dbId,null,null,params).subscribe({
       next: () => {
         this._eventBus.emit( new EmitEvent(eEmitEvent.saveComplete, true));
       },
@@ -144,12 +150,13 @@ export class EditCampaignComponent implements OnInit, OnDestroy {
     let selectedTabInfo = this.tabsInformation.get(selectedTab);
     selectedTabInfo.active = true;
     if(selectedTabInfo.globalParameters == null){
-      selectedTabInfo.globalParameters = new CampaignGlobalParameters();
+      selectedTabInfo.globalParameters = new AdventureGlobalParameters();
     }
     
-    this.globalCampaign.generalGlobalConfiguration = this.tabsInformation.get('general').globalParameters;
-    this.globalCampaign.desktopGlobalConfiguration = this.tabsInformation.get('desktop').globalParameters;
-    this.globalCampaign.mobileGlobalConfiguration = this.tabsInformation.get('mobile').globalParameters;
+    const global = this.globalAdventure();
+    global.generalGlobalConfiguration = this.tabsInformation.get('general').globalParameters;
+    global.desktopGlobalConfiguration = this.tabsInformation.get('desktop').globalParameters;
+    global.mobileGlobalConfiguration = this.tabsInformation.get('mobile').globalParameters;
 
   }
 

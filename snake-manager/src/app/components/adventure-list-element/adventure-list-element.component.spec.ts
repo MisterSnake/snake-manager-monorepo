@@ -1,16 +1,16 @@
-import { Campaign } from '../../models/campaign';
+import { Adventure } from '../../models/adventure';
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { CampaignListElementComponent } from './campaign-list-element.component';
+import { AdventureListElementComponent } from './adventure-list-element.component';
 
-describe('CampaignListElementComponent', () => {
-  let component: CampaignListElementComponent;
-  let fixture: ComponentFixture<CampaignListElementComponent>;
+describe('AdventureListElementComponent', () => {
+  let component: AdventureListElementComponent;
+  let fixture: ComponentFixture<AdventureListElementComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CampaignListElementComponent, ...testImports],
+      imports: [AdventureListElementComponent, ...testImports],
       providers: testProviders,
       schemas: testSchemas
     })
@@ -18,9 +18,9 @@ describe('CampaignListElementComponent', () => {
   });
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(CampaignListElementComponent);
+    fixture = TestBed.createComponent(AdventureListElementComponent);
     component = fixture.componentInstance;
-    component.campaign = new Campaign(1, 'Test campaign', null);
+    fixture.componentRef.setInput('adventure', new Adventure(1, 'Test adventure', null));
     fixture.detectChanges();
   });
 

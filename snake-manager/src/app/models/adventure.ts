@@ -1,4 +1,4 @@
-export class Campaign{
+export class Adventure{
 
     get id(){
         return this._id;

@@ -1,5 +1,5 @@
-import { Component, OnInit, Input, Output, EventEmitter, ViewChild } from '@angular/core';
-import { GlobalCampaign } from '../../models/globalCampaign';
+import { Component, ChangeDetectionStrategy, computed, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { GlobalAdventure } from '../../models/globalAdventure';
 import { GlobalMap } from 'src/app/models/globalMap';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import { EventBusService } from 'src/app/services/event-bus.service';
@@ -10,150 +10,141 @@ import { ModalModule } from 'ngx-bootstrap/modal';
 import { MapListElementComponent } from '../map-list-element/map-list-element.component';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIf, NgFor, ModalModule, MapListElementComponent],
   selector: 'app-map-list',
   templateUrl: './map-list.component.html',
   styleUrls: ['./map-list.component.css']
 })
-export class MapListComponent implements OnInit {
+export class MapListComponent {
 
+  readonly globalAdventure = input.required<GlobalAdventure>();
 
-  @Output() eventFinishCreateMap : EventEmitter<boolean> = new EventEmitter();
-  @Output() eventSelectMap : EventEmitter<GlobalMap> = new EventEmitter();
+  readonly eventFinishCreateMap = output<boolean>();
+  readonly eventSelectMap = output<GlobalMap>();
 
-  mapIndex: number = 0; 
-  private _globalCampaign: GlobalCampaign = null;
-  @Input() set globalCampaign(value: GlobalCampaign){
-    this._globalCampaign =  value;
-    if(this._globalCampaign.mapList === null ){
-      this._globalCampaign.mapList = [];
+  // Both restart from the adventure whenever a different one is received.
+  private readonly mapIndex = linkedSignal(() => {
+    const global = this.globalAdventure();
+    if(global.mapList === null ){
+      global.mapList = [];
     }
-    this.mapIndex =  this._globalCampaign.mapList.map(x => x.id).reduce((currentMax,currentValue) => currentValue > currentMax? currentValue: currentMax,0) + 1;
-  }
-  get globalCampaign(): GlobalCampaign{
-    return this._globalCampaign;
-  }
+    return global.mapList.map(x => x.id).reduce((currentMax,currentValue) => currentValue > currentMax? currentValue: currentMax,0) + 1;
+  });
+  readonly maps = linkedSignal<GlobalMap[]>(() => [...(this.globalAdventure().mapList ?? [])]);
 
-  private _sortedMaps = null;
-  get maps(): GlobalMap[]{
-    if(this._sortedMaps === null){
-      this._sortedMaps = [...this._globalCampaign.mapList];
-    }
-    return this._sortedMaps;
-  }
-  set maps(value: GlobalMap[]){
-    this._sortedMaps = value;
-  }
+  readonly selectedMap = signal<GlobalMap>(null);
+  readonly isDeleting = signal(false);
+  readonly isCreating = signal(false);
+  readonly enableAdd = signal(true);
+  readonly isSorting = signal(false);
+  readonly disableSort = signal(false);
 
-  selectedMap: GlobalMap = null;
-  isDeleting: boolean = false;
-  isCreating: boolean = false;
-  enableAdd: boolean = true;
-  isSorting: boolean = false;
-  disableSort: boolean = false;
+  readonly selectedMapName = computed(() => this.selectedMap()?.mapName ?? '');
 
-  get selectedMapName(): string {
-    return this.selectedMap !== null ? this.selectedMap.mapName : '';
-  }
-
-  @ViewChild('childModalMap') childModal: ModalDirective;
+  readonly childModal = viewChild<ModalDirective>('childModalMap');
 
   constructor( private _eventBus : EventBusService) { }
 
-  ngOnInit(): void {
-  }
-
   selectMap(map: GlobalMap){
-    this.selectedMap = map;
+    this.selectedMap.set(map);
     this.eventSelectMap.emit(map);
   }
 
   createMap(){
-    this.enableAdd = false;
-    this.isCreating = true;
-    this.disableSort = true;
-    let newMap = new GlobalMap(this.mapIndex++);
-    this.selectedMap = newMap;
-    this.globalCampaign.mapList.push(this.selectedMap);
-    this.maps = [...this.globalCampaign.mapList];
+    this.enableAdd.set(false);
+    this.isCreating.set(true);
+    this.disableSort.set(true);
+    const id = this.mapIndex();
+    this.mapIndex.set(id + 1);
+    const newMap = new GlobalMap(id);
+    this.selectedMap.set(newMap);
+    const global = this.globalAdventure();
+    global.mapList.push(newMap);
+    this.maps.set([...global.mapList]);
     this.eventSelectMap.emit(null);
     
   }
 
   finishCreateMap(){
-    this.enableAdd = true;
-    this.disableSort = false;
-    this.isCreating = false;
-    this.eventSelectMap.emit(this.selectedMap);
+    this.enableAdd.set(true);
+    this.disableSort.set(false);
+    this.isCreating.set(false);
+    this.eventSelectMap.emit(this.selectedMap());
     this._eventBus.emit( new EmitEvent(eEmitEvent.updateJson, null));
   }
 
   cancelCreateMap(){
-    this.globalCampaign.mapList = this.globalCampaign.mapList.filter( x => this.selectedMap.id !== x.id);
-    this.maps = [...this.globalCampaign.mapList];
-    this.enableAdd = true;
-    this.disableSort = false;
-    this.isCreating = false;
-    this.selectedMap = null;
+    const selectedId = this.selectedMap().id;
+    const global = this.globalAdventure();
+    global.mapList = global.mapList.filter( x => selectedId !== x.id);
+    this.maps.set([...global.mapList]);
+    this.enableAdd.set(true);
+    this.disableSort.set(false);
+    this.isCreating.set(false);
+    this.selectedMap.set(null);
   }
 
   deleteMap(map: GlobalMap){
-    this.isDeleting = true;
-    this.enableAdd = false;
-    this.disableSort = true;
-    this.childModal.show();
-    this.selectedMap = map;
+    this.isDeleting.set(true);
+    this.enableAdd.set(false);
+    this.disableSort.set(true);
+    this.childModal().show();
+    this.selectedMap.set(map);
   }
 
   confirmDeleteMap(){
-    this.globalCampaign.mapList = this.globalCampaign.mapList.filter( x => this.selectedMap.id !== x.id);
-    this.maps = [...this.globalCampaign.mapList];
-    this.selectedMap = null;
+    const selectedId = this.selectedMap().id;
+    const global = this.globalAdventure();
+    global.mapList = global.mapList.filter( x => selectedId !== x.id);
+    this.maps.set([...global.mapList]);
+    this.selectedMap.set(null);
     this.eventSelectMap.emit(null);
-    this.enableAdd = true;
-    this.isDeleting = false;
-    this.disableSort = false;
-    this.childModal.hide();
+    this.enableAdd.set(true);
+    this.isDeleting.set(false);
+    this.disableSort.set(false);
+    this.childModal().hide();
     this._eventBus.emit( new EmitEvent(eEmitEvent.updateJson, null));
   }
 
 
   declineDeleteMap(){
-    this.childModal.hide();
-    this.isDeleting = false;
-    this.disableSort = false;
+    this.childModal().hide();
+    this.isDeleting.set(false);
+    this.disableSort.set(false);
   }
 
 
   unselectDeleteMapModal(){
-    if(this.isDeleting){
-      this.isDeleting = false;
+    if(this.isDeleting()){
+      this.isDeleting.set(false);
     }
-    this.disableSort = false;
-    this.enableAdd = true;
+    this.disableSort.set(false);
+    this.enableAdd.set(true);
   }
 
   changeMapOrder(fromId: number, toId: number){
     //this.selectedMap = null;
-    let toIndex = this.maps.findIndex(x => x.id === toId)
-    let fromElement = this.maps.find(x => x.id === fromId)
-    let sorted = this.maps.filter(x => x.id !== fromElement.id);
+    const maps = this.maps();
+    let toIndex = maps.findIndex(x => x.id === toId)
+    let fromElement = maps.find(x => x.id === fromId)
+    let sorted = maps.filter(x => x.id !== fromElement.id);
     sorted.splice(toIndex, 0, fromElement);
-    this.maps = sorted;
-    this.isSorting = true;
-    this.enableAdd = false;
+    this.maps.set(sorted);
+    this.isSorting.set(true);
+    this.enableAdd.set(false);
   }
 
   saveSort(){
-    this.globalCampaign.mapList = [...this.maps];
+    this.globalAdventure().mapList = [...this.maps()];
     this._eventBus.emit( new EmitEvent(eEmitEvent.updateJson, null));
-    this.isSorting = false;
-    this.enableAdd = true;
+    this.isSorting.set(false);
+    this.enableAdd.set(true);
   }
 
   cancelSort(){
-    this.maps = [...this.globalCampaign.mapList];
-    this.isSorting = false;
-    this.enableAdd = true;
+    this.maps.set([...this.globalAdventure().mapList]);
+    this.isSorting.set(false);
+    this.enableAdd.set(true);
   }
 }

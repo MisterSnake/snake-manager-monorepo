@@ -1,6 +1,6 @@
 const mongoose = require('mongoose')
 
-const campaignSchema = new mongoose.Schema({
+const adventureSchema = new mongoose.Schema({
     name: {
         type: String,
         required: true
@@ -28,4 +28,9 @@ const campaignSchema = new mongoose.Schema({
     }
 })
 
-module.exports = mongoose.model('Campaign', campaignSchema, 'campaigns')
+// Public listing: published adventures, newest first.
+adventureSchema.index({ ready: 1, date: -1 })
+// Owner listing.
+adventureSchema.index({ userId: 1, date: -1 })
+
+module.exports = mongoose.model('Adventure', adventureSchema, 'adventures')

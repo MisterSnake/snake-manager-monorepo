@@ -1,5 +1,5 @@
 import { NEVER } from 'rxjs';
-import { GlobalCampaign } from '../../models/globalCampaign';
+import { GlobalAdventure } from '../../models/globalAdventure';
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -22,8 +22,8 @@ describe('JsonViewerComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(JsonViewerComponent);
     component = fixture.componentInstance;
-    component.configuration = new GlobalCampaign();
-    component.events = NEVER;
+    fixture.componentRef.setInput('configuration', new GlobalAdventure());
+    fixture.componentRef.setInput('events', NEVER);
     fixture.detectChanges();
   });
 
