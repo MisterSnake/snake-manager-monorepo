@@ -1,11 +1,11 @@
 import { Component, ChangeDetectionStrategy, computed, effect, input, output, signal, untracked, inject } from '@angular/core';
 import { UntypedFormGroup, UntypedFormBuilder, UntypedFormControl } from '@angular/forms';
-import { eSelectButton } from 'src/app/enums/eSelectButon';
+import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
 import { Observable, Subject } from 'rxjs';
 import { WallParameters } from 'src/app/models/wallsParameters';
-import { Dimensions } from 'src/app/models/dimesions';
+import { Dimensions } from 'src/app/models/dimensions';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 
 import { ReactiveFormsModule } from '@angular/forms';

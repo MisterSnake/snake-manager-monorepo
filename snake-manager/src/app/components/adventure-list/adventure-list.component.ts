@@ -98,7 +98,7 @@ export class AdventureListComponent implements AfterViewChecked  {
     this.mustScrollToBottom = true;
   }
 
-  aceptCreateAdventure(adventure: Adventure){
+  acceptCreateAdventure(adventure: Adventure){
     this.refreshList();
     this.adventureService.createAdventure(adventure.name).subscribe({
       next: (response:any) => {

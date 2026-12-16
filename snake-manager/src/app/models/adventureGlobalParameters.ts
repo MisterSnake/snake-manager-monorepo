@@ -1,4 +1,4 @@
-import { Dimensions } from './dimesions'
+import { Dimensions } from './dimensions'
 import {ISnakeParams} from './../interfaces/snakeParams'
 
 export class AdventureGlobalParameters implements ISnakeParams{ 

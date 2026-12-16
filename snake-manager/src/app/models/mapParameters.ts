@@ -1,6 +1,6 @@
 import {ISnakeParams} from './../interfaces/snakeParams'
 import { OnDieParameters } from './onDieParameters';
-import { Dimensions } from './dimesions';
+import { Dimensions } from './dimensions';
 import { EnemyDefinitions } from './enemyDefinitions';
 import { Quantity } from './quantity';
 import { WallParameters } from './wallsParameters';
@@ -10,7 +10,7 @@ export class MapParameters implements ISnakeParams {
 
     enabled: boolean;
     gameSpeed?: number = null;
-    simultaneusFruit?: Quantity= null; 
+    simultaneousFruit?: Quantity= null; 
     fruitRequired?: Quantity= null;
     onDieParameters?: OnDieParameters= null;  
     dimensions?: Dimensions = null; 
@@ -21,9 +21,9 @@ export class MapParameters implements ISnakeParams {
         if(typeof configurationObject.game_speed === 'number' ){
             this.gameSpeed = configurationObject.game_speed;
         }
-        if(typeof configurationObject.simultaneus_fruits !== 'undefined' && configurationObject.simultaneus_fruits !== null){
-            this.simultaneusFruit = new Quantity();
-            this.simultaneusFruit.chargeConfiguration(configurationObject.simultaneus_fruits);
+        if(typeof configurationObject.simultaneous_fruits !== 'undefined' && configurationObject.simultaneous_fruits !== null){
+            this.simultaneousFruit = new Quantity();
+            this.simultaneousFruit.chargeConfiguration(configurationObject.simultaneous_fruits);
         }
         if(typeof configurationObject.on_die !== 'undefined' && configurationObject.on_die !== null){
             this.onDieParameters = new OnDieParameters();
@@ -55,10 +55,10 @@ export class MapParameters implements ISnakeParams {
             param.game_speed =this.gameSpeed;
             hasParameters = true;
         } 
-        if(this.simultaneusFruit !== null){
-            const simultaneusFruit = this.simultaneusFruit.getSnakeParams();
-            if(simultaneusFruit !== null){
-                param.simultaneus_fruits = simultaneusFruit;
+        if(this.simultaneousFruit !== null){
+            const simultaneousFruit = this.simultaneousFruit.getSnakeParams();
+            if(simultaneousFruit !== null){
+                param.simultaneous_fruits = simultaneousFruit;
                 hasParameters = true;
             }
         }

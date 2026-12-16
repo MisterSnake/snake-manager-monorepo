@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, effect, input, untracked, inject } 
 import { UntypedFormGroup, UntypedFormControl, UntypedFormBuilder, UntypedFormArray, Validators } from '@angular/forms'
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
-import { Dimensions } from 'src/app/models/dimesions';
+import { Dimensions } from 'src/app/models/dimensions';
 import { GlobalMap } from 'src/app/models/globalMap';
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { EmitEvent } from 'src/app/models/EmitEvent';
@@ -10,7 +10,7 @@ import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 import { Subject } from 'rxjs';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 import { Quantity } from 'src/app/models/quantity';
-import { eSelectButton } from 'src/app/enums/eSelectButon';
+import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BoardComponent } from '../board/board.component';
 import { EnemyQuantitiesComponent } from '../enemy-quantities/enemy-quantities.component';
@@ -44,8 +44,8 @@ export class EditMapParametersComponent {
 
   enemyRequiredButtonOptionList = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free, eSelectButton.None]
   enemyRequiredDefaultOption = eSelectButton.Free;
-  simultaneusFruitButtonOptionList = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free]
-  simultaneusFruitDefaultOption = eSelectButton.Free;
+  simultaneousFruitButtonOptionList = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free]
+  simultaneousFruitDefaultOption = eSelectButton.Free;
   fruitRequiredButtonOptionList = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free]
   fruitRequiredDefaultOption = eSelectButton.Free;
 
@@ -96,11 +96,11 @@ export class EditMapParametersComponent {
     return this.mapParameters().fruitRequired;
   }
 
-  get simultaneusFruit(): Quantity{
-    if(this.mapParameters().simultaneusFruit === null){
-      this.mapParameters().simultaneusFruit = new Quantity();
+  get simultaneousFruit(): Quantity{
+    if(this.mapParameters().simultaneousFruit === null){
+      this.mapParameters().simultaneousFruit = new Quantity();
     }
-    return this.mapParameters().simultaneusFruit;
+    return this.mapParameters().simultaneousFruit;
   }
 
   speedValidations = new NumericValidationParameters('Speed','speedInput',1,1,30);
@@ -144,13 +144,13 @@ export class EditMapParametersComponent {
   }
 
   
-  private _simultaneusFruitFormGroup : UntypedFormGroup = null;
-  get simultaneusFruitFormGroup(): UntypedFormGroup{
-    if(this._simultaneusFruitFormGroup === null){
-     this._simultaneusFruitFormGroup = this._formBuilder.group({});
-     this.mapParameterForm.addControl('simultaneusFruitGroup',this._simultaneusFruitFormGroup);
+  private _simultaneousFruitFormGroup : UntypedFormGroup = null;
+  get simultaneousFruitFormGroup(): UntypedFormGroup{
+    if(this._simultaneousFruitFormGroup === null){
+     this._simultaneousFruitFormGroup = this._formBuilder.group({});
+     this.mapParameterForm.addControl('simultaneousFruitGroup',this._simultaneousFruitFormGroup);
     }
-    return this._simultaneusFruitFormGroup;
+    return this._simultaneousFruitFormGroup;
   }
 
 activateSpeed(value = null){
@@ -186,7 +186,7 @@ activateSpeed(value = null){
     }else{
       this.defineFruitRequired = false;
     }
-    if(this.mapParameters().simultaneusFruit !== null){
+    if(this.mapParameters().simultaneousFruit !== null){
       this.defineSimultaneusFruit = true;
     }else{
       this.defineSimultaneusFruit = false;
@@ -210,7 +210,7 @@ activateSpeed(value = null){
       this.mapParameters().fruitRequired = null
     }
     if(!this.defineSimultaneusFruit){
-      this.mapParameters().simultaneusFruit = null
+      this.mapParameters().simultaneousFruit = null
     }
     this.mapParameterForm.reset(this.mapParameterForm.value);
     this._eventBus.emit( new EmitEvent(eEmitEvent.updateJson, null));

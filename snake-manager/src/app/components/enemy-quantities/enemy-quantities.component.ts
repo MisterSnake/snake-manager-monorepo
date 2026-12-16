@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, DestroyRef, computed, effect, input, signal, untracked, inject } from '@angular/core';
-import { eSelectButton } from 'src/app/enums/eSelectButon';
+import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 import { MapParameters } from 'src/app/models/mapParameters';

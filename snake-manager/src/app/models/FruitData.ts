@@ -84,6 +84,38 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         })
     }
 
+    /**
+     * The fruit fitted to a grid of the given size, or null when it no longer fits. Each axis is handled on its own:
+     * a point outside the grid drops the fruit, a range is clamped to the last cell (and dropped if it starts
+     * outside), and a free axis stays free. Keeps the same id.
+     */
+    croppedTo(dimensionX: number, dimensionY: number): FruitData | null {
+        const i = FruitData.cropAxis(this.iPoint, this.iRange, dimensionY)
+        const j = FruitData.cropAxis(this.jPoint, this.jRange, dimensionX)
+        if(i === null || j === null){
+            return null
+        }
+        return Object.assign(this.clone(), { iPoint: i.point, iRange: i.range, jPoint: j.point, jRange: j.range })
+    }
+
+    private static cropAxis(point: number, range: MapRange, size: number): { point: number, range: MapRange } | null {
+        if(point !== null){
+            return point < size ? { point, range: null } : null
+        }
+        if(range === null){
+            return { point: null, range: null }
+        }
+        if(range.from !== null && range.from >= size){
+            return null
+        }
+        // a wrapped range (from > to) always has to < from < size, so only a forward range gets clamped
+        const to = range.to !== null && range.to >= size ? size - 1 : range.to
+        if(range.from !== null && range.from === to){
+            return { point: to, range: null }
+        }
+        return { point: null, range: new MapRange(range.from, to) }
+    }
+
     getSnakeParams(): number | object {
         let y: any
         let x: any

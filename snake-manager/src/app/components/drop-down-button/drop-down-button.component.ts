@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, computed, input, linkedSignal, output, inject } from '@angular/core';
-import { eSelectButton } from 'src/app/enums/eSelectButon';
+import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { OptionButtonService } from 'src/app/services/option-button.service';
 import { eSize } from 'src/app/enums/eSize';
 

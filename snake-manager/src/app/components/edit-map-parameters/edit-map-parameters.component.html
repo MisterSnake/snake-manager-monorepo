@@ -79,13 +79,13 @@
             @if (defineSimultaneusFruit) {
                 <div class="card-body">
                     <app-range-details
-                            [conditionalInput] = simultaneusFruitFormGroup 
+                            [conditionalInput] = simultaneousFruitFormGroup 
                             [events] = eventSave$
-                            [buttonOptionList] = simultaneusFruitButtonOptionList
-                            [defaultSelection] = simultaneusFruitDefaultOption
-                            [key]="key()+'_simultaneusFruit'"
+                            [buttonOptionList] = simultaneousFruitButtonOptionList
+                            [defaultSelection] = simultaneousFruitDefaultOption
+                            [key]="key()+'_simultaneousFruit'"
                             [valueName]="'Simultaneus Fruit'"
-                            [rangeQuantity] = simultaneusFruit
+                            [rangeQuantity] = simultaneousFruit
                 
                         >
                     </app-range-details>
