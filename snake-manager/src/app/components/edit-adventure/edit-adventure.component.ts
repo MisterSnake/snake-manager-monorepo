@@ -86,7 +86,13 @@ export class EditAdventureComponent implements OnInit {
   private buildGlobalAdventure(adventure: Adventure): GlobalAdventure {
     const global = new GlobalAdventure();
     global.chargeConfiguration(adventure.details);
-    global.generalGlobalConfiguration = this.tabsInformation.get('general').globalParameters;
+    // The tabs edit the loaded model's own objects. Assigning the tabs onto the model instead
+    // would replace the loaded config with empty objects and drop it on the next save.
+    // The general tab always needs an object; an empty one serializes to nothing.
+    global.generalGlobalConfiguration ??= new AdventureGlobalParameters();
+    this.tabsInformation.get('general').globalParameters = global.generalGlobalConfiguration;
+    this.tabsInformation.get('desktop').globalParameters = global.desktopGlobalConfiguration;
+    this.tabsInformation.get('mobile').globalParameters = global.mobileGlobalConfiguration;
     return global;
   }
 

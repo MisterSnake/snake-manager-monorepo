@@ -1,7 +1,11 @@
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
 
 import { EditAdventureComponent } from './edit-adventure.component';
+import { AdventureService } from 'src/app/services/adventure.service';
 
 describe('EditAdventureComponent', () => {
   let component: EditAdventureComponent;
@@ -24,5 +28,51 @@ describe('EditAdventureComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+});
+
+describe('EditAdventureComponent load and save', () => {
+  function setup(configuration: object) {
+    const updateAdventure = vi.fn().mockReturnValue(of({}));
+    const adventureService = {
+      getAdventure: vi.fn().mockReturnValue(of({ _id: 'abc', name: 'A', description: '', configuration })),
+      updateAdventure,
+    };
+    TestBed.configureTestingModule({
+      imports: [EditAdventureComponent, ...testImports],
+      providers: [
+        ...testProviders,
+        { provide: AdventureService, useValue: adventureService },
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'abc' })) } },
+      ],
+      schemas: testSchemas
+    });
+    const fixture = TestBed.createComponent(EditAdventureComponent);
+    fixture.detectChanges();
+    return { component: fixture.componentInstance, updateAdventure };
+  }
+
+  // Review item 14: loading used to replace the general config with the empty general tab
+  it('keeps general_configurations when saving', () => {
+    const general_configurations = {
+      general: { game_speed: 5, difficulty: 2, finish_game_when: { quantity_maps: 3 } },
+      desktop: { game_speed: 7 },
+    };
+    const { component, updateAdventure } = setup({ general_configurations, custom_maps: [] });
+
+    component.generateAndSaveJson();
+
+    expect(updateAdventure).toHaveBeenCalledTimes(1);
+    const savedParams = updateAdventure.mock.calls[0][3];
+    expect(savedParams.general_configurations).toEqual(general_configurations);
+  });
+
+  it('does not add general_configurations when the adventure has none', () => {
+    const { component, updateAdventure } = setup({ custom_maps: [] });
+
+    component.generateAndSaveJson();
+
+    const savedParams = updateAdventure.mock.calls[0][3];
+    expect(savedParams).not.toHaveProperty('general_configurations');
   });
 });

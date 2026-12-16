@@ -11,6 +11,7 @@ Written for a fresh Claude Code session. Read this first, then continue with the
 - **Items 1 and 2 are resolved** by the endpoint split: `GET /adventures/mine` requires a verified token (401 otherwise), `GET /adventures` is public, paginated and `ready`-only, and a central error handler returns JSON. See `CLAUDE.md`.
 - **Signals/OnPush migration (2026-12-14):** 22 of 24 components use signals with `OnPush`. `WallsComponent` and `FruitListComponent` keep `Default` change detection (inputs are signals). Unit tests still only check creation, plus two new ones for the adventure list. Nothing was verified in a browser.
 - **Zoneless (2026-12-14):** `zone.js` was removed and `provideZonelessChangeDetection()` added. `WallsComponent` and `FruitListComponent` are the risk: they rely on template events or `markForCheck()` to refresh. Also unchecked: ngx-toastr 20 (peers Angular 21), ngx-bootstrap modal/accordion/dropdown without zones.
+- **Re-check (2026-12-16):** items 1-3 (see the notes above), 12 and 14 (see Resolved) are resolved. Item 18 is partly done: `inject()`, `@if`/`@for`, `takeUntilDestroyed` and class bindings are in. Still open there: `UntypedForm*`, `strict: false`, the ESLint `warn` rules and the typo'd names.
 - Line numbers below were taken before the edits, so they may have shifted in the files that were changed.
 
 ---
@@ -48,6 +49,14 @@ Written for a fresh Claude Code session. Read this first, then continue with the
 - **Skipped on purpose:** plan step 4 (move or remove the early `removeSnake()` call in `chargeParameters`). It is harmless.
 - **Missing:** the regression test from the plan (set an enemy direction, `saveForm(false)`, assert the model is unchanged; also the case of a `null` erratic list with a non-null normal list).
 
+### 12. `cancelCreateAdventure` ignored its argument: fixed
+- It now filters by the adventure it is passed.
+
+### 14. Saving dropped `general_configurations.general`: fixed (2026-12-16)
+- Confirmed as a data-loss bug. `buildGlobalAdventure` replaced the loaded general config with the general tab's new, empty `AdventureGlobalParameters`. An empty object serializes to nothing, so every save (for example a map edit) PATCHed the adventure without it.
+- Fix: the tabs are now seeded from the loaded model (general, desktop and mobile), instead of the model being overwritten by empty tabs. This also prevents `setSelectedTab` from wiping the desktop and mobile config once the tabs UI comes back.
+- Regression specs in `edit-adventure.component.spec.ts`: the first fails without the fix; the second checks that an adventure without general config still saves without that key.
+
 ---
 
 ## Pending
@@ -55,12 +64,9 @@ Written for a fresh Claude Code session. Read this first, then continue with the
 Ranked roughly by value.
 
 ### Security and backend (`snake-api/routes/campaigns.js`)
-1. **`GET /campaigns?own=true` trusts an unverified token** (`jwtDecode` only decodes). Anyone can forge a JWT with another user's `sub` and list that user's campaigns, including unpublished ones. Fix: make the JWT check optional rather than skipping it, and read `req.auth.sub`.
-2. **A malformed `Authorization` header returns 500** and leaks the error text. With `own=true` and no header, it silently falls back to the public list.
-3. **`GET /campaigns/:id` has no auth and no `ready` check.** Drafts are readable by anyone with the id, and the response exposes `userId` (the Auth0 `sub`). Fix: hide drafts and `userId` unless the caller is the owner.
 4. **An invalid ObjectId returns 500** (Mongoose `CastError`). Return 400 or 404 (`mongoose.isValidObjectId`).
 5. **`configuration` is schemaless and unvalidated.** Type-check `name` and `ready`, and cap the `configuration` size.
-6. **Operational issues:** open `cors()`, no helmet, no rate limiting, token and document logging via `util.inspect` (lines ~45, 71, 90-91, 106-107), no central error handler, `'Forbiden'` typo.
+6. **Operational issues:** open `cors()`, no helmet, no rate limiting, token and document logging via `util.inspect` (now `routes/adventures.js` ~:172-208), `'Forbiden'` typo. (The central error handler is done.)
 
 ### Frontend bugs
 9. **Fruit handling on resize** (`walls.component.ts` `changeGridSizeFruits` and `cropRangeCoordinates`). This is a **revised analysis**, not what the first review said:
@@ -70,9 +76,7 @@ Ranked roughly by value.
    - Fruits that are free on I but have a `jRange` are pushed uncropped. By my reading, `markFruitProbableRangeRow` can then loop forever, because `currentJ` wraps by modulo and never equals an out-of-range `finalJ`. **This is unreproduced.** Test it by shrinking the width below that range's end.
    - Proposed fix: one function that handles each axis independently (point outside the new size drops the fruit; a range is clamped to `dim-1`, or the fruit is dropped if the range starts outside; free is left alone), plus a regression test for each case.
 11. `changeGridSizeSnake` dereferences `tempSnakeList` without a guard (`walls.component.ts` ~:416). It can be `undefined` on a first resize path.
-12. `campaign-list.cancelCreateCampaign(campaign)` ignores its argument and filters by `this.selectedCampaign.id`, which can be `null` or a different row.
 13. `map-list.changeMapOrder` computes `toIndex` before removing the dragged item, so dragging downward lands one slot off. The cached `_sortedMaps` is also not reset when the `globalCampaign` input changes.
-14. The `globalCampaign` getter in `EditCampaignComponent` has side effects: it lazily builds the model and overwrites `generalGlobalConfiguration` with the tab's empty `CampaignGlobalParameters`. Verify whether this discards the loaded general config. It was not investigated further. The 8a change moved the reset around it but did not change the getter.
 15. `ValidatorsService.isInteger` is weak (`parseFloat == parseInt` accepts strings such as `"1e"` or `"3 "`), and it is typed with `UntypedFormControl`.
 20. The mobile tab description in `edit-campaign.component.ts` says "Desktop configuration only will be applied...". It is a copy-paste error.
 
@@ -91,10 +95,9 @@ Ranked roughly by value.
 ---
 
 ## Suggested order for the next session
-1. **Phase 1, correctness and security:** API items 1-6, then frontend items 9, 11, 12, 13 and 20.
+1. **Phase 1, correctness and security:** API items 4-6, then frontend items 9, 11, 13 and 20.
 2. **Add the missing tests:** the item 10 regression test, plus tests for items 9 and 13 as they are fixed.
-3. **Investigate item 14** before changing anything.
-4. **Phase 2, maintainability:** items 16-19, with CI changes last.
+3. **Phase 2, maintainability:** items 16-19, with CI changes last.
 
 ## Verification checklist for whoever picks this up
 - **API:** use `snake-api/routes/route.rest`. A forged-token `own=true` should return 401, a bad id 400, and a non-owner `GET /:id` on a draft 404.
