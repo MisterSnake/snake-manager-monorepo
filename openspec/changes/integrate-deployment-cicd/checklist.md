@@ -11,7 +11,7 @@ Orden de ejecución de punta a punta. Cada línea apunta a la tarea detallada.
 ## Etapa A: el juego pasa a ES modules sin perder rendimiento (G)
 - [x] A1. Línea base de rendimiento sobre el código actual: hook `?perf=1`, piloto determinista, medición A/B intercalada validada y `perf/baseline.json`, en el commit con tag `perf-baseline` (G, grupo 1). `vitest bench` queda para G 4.4
 - [x] A2. Codemod ESM + correcciones manuales; el juego carga sin errores (G, grupo 2). Las páginas cargan un solo `<script type="module">`; medición A/B informativa en `perf/README.md` del juego
-- [ ] A3. Vite multi-page + librería del motor; build de producción (G, grupo 3)
+- [x] A3. Vite multi-page + librería del motor; build de producción (G, grupo 3). La entrada del motor por ahora solo exporta `VERSION_API`; la API llega en A7
 - [ ] A4. Tests migrados a Vitest en verde; ESLint limpio (G, grupo 4)
 - [ ] A5. Comparación de rendimiento contra la línea base: criterios cumplidos (G, grupo 5)
 - [ ] A6. `config.json` en tiempo de ejecución, clientId compartido, `?mode=random`, juego protegido sin sesión (G, grupo 6)
