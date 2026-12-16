@@ -9,7 +9,7 @@ Orden de ejecución de punta a punta. Cada línea apunta a la tarea detallada.
 **Cómo retomar en una sesión nueva:** leer este archivo, buscar la primera casilla sin marcar, abrir el `tasks.md` del repo indicado y continuar con `/opsx apply <change>` en ese repo. Marcar aquí y en `tasks.md` al terminar cada paso.
 
 ## Etapa A: el juego pasa a ES modules sin perder rendimiento (G)
-- [ ] A1. Línea base de rendimiento sobre el código actual: hook `?perf=1`, `perf/medir.mjs`, `vitest bench` y `perf/baseline.json` (G, grupo 1)
+- [x] A1. Línea base de rendimiento sobre el código actual: hook `?perf=1`, piloto determinista, medición A/B intercalada validada y `perf/baseline.json`, en el commit con tag `perf-baseline` (G, grupo 1). `vitest bench` queda para G 4.4
 - [ ] A2. Codemod ESM + correcciones manuales; el juego carga sin errores (G, grupo 2)
 - [ ] A3. Vite multi-page + librería del motor; build de producción (G, grupo 3)
 - [ ] A4. Tests migrados a Vitest en verde; ESLint limpio (G, grupo 4)
