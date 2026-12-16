@@ -92,8 +92,5 @@ export class EditAdventureParametersComponent {
     }
   }
 
-  displayErrorObject(object: any): string {
-    return Object.keys(object).reduce((acum,current) => acum+' , '+current);
-  }
 
 }

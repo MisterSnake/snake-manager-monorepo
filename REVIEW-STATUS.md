@@ -94,6 +94,18 @@ Written for a fresh Claude Code session. Read this first, then continue with the
 ### 17. Leftover `console.log`: frontend part done (2026-12-16)
 - The two calls in `walls.component.ts` went with the refactor. The API's logging is still item 6.
 
+### 21. `strictNullChecks` and `strict: true`: done (2026-12-16)
+`tsconfig.json` has `"strict": true` (with Angular `strictTemplates`), and `no-explicit-any` is an `error`, with 0 lint warnings. The work took six commits and used no blanket `!`:
+- **Models:** values that are really optional are `T | null`, and nulls that never happened were removed. `Coordinates` and `EnemyData` fields are required. `EnemyData.fromConfiguration` returns `EnemyData | null` and replaces the buggy `IsOk`. The `Quantity` NaN check now tests `value2` instead of `value1`.
+- **Components:** every input a parent always binds is now `input.required`, the modals use `viewChild.required`, lazy getters use `??=`, and the templates narrow with `@if (x; as v)` or `?.`. The board tools return early when they have no pending or selected state.
+- **JSON boundary:** `chargeConfiguration(configurationObject: unknown)` reads through `isRecord`, `asRecord`, `num`, `str` and `bool` in `src/app/utils.ts`. The `getSnakeParams()` builders use `JsonObject`. Only the keys the editor knows are typed, so the adventure JSON stays open-ended for Hipersnake. HTTP responses are typed as `AdventureDto`. The event bus has one payload type per event (`EmitEventPayloads`).
+- **Guarded by** `models/globalAdventure.spec.ts`, a load-then-save snapshot recorded before the change.
+- **Small behavior changes, all on malformed JSON:**
+  - A `null` where an object was expected now reads as an empty object instead of throwing on load. Examples: the whole configuration, a `fruit_list` entry, a snake `tail` segment, or a quantity's `_editor`.
+  - An empty `walls` array no longer throws.
+  - A non-number wall cell reads as 0, and the grid is copied instead of shared with the loaded JSON.
+  - An `/edit` route without an id makes no request, where it used to request `/adventures/null`.
+
 ### 20. Mobile tab description: fixed (2026-12-16)
 - The mobile tab in `edit-adventure.component.ts` now says "Mobile configuration…" instead of "Desktop configuration…". The text only shows once the commented-out global-parameters tabs are turned back on.
 
@@ -109,7 +121,7 @@ Ranked roughly by value.
 6. **Operational issues:** open `cors()`, no helmet, no rate limiting, token and document logging via `util.inspect` (now `routes/adventures.js` ~:172-208), `'Forbiden'` typo. (The central error handler is done.)
 
 ### Code quality and maintenance
-18. Legacy Angular patterns. **Done** on 2026-12-16, except null checks (item 21):
+18. Legacy Angular patterns. **Done** on 2026-12-16 (null checks: item 21, resolved):
     - ✅ `NgIf`/`NgFor`/`NgSwitch` replaced by `@if`/`@for`: no `*ngIf`, `*ngFor`, `ngSwitch`, `ngClass` or `ngStyle` left.
     - ✅ Constructor injection replaced by `inject()`. The only constructors with parameters left are in plain model classes (`Coordinates`, `GlobalMap` and others), which are not DI.
     - ✅ Typed forms (2026-12-16): no `UntypedForm*` left. The "parent passes an empty group, child adds its controls" pattern is kept. Each child exports the shape of the controls it adds, with optional keys (`RangeControls`, `EnemyQuantitiesControls`, `OnDieControls`, `BoardControls`), and `edit-map-parameters` composes them in `MapParameterControls`, so `addControl`/`removeControl` names are checked at compile time. `walls`, `fruit-list` and `number-validation-messages` only need `AbstractControl`. The builder is `NonNullableFormBuilder`. `range-details` now starts empty inputs at `null` instead of `''` and no longer `parseInt`s (the inputs are `type="number"`). The `| null` in the types only starts to be enforced with `strict: true`.
@@ -117,7 +129,6 @@ Ranked roughly by value.
     - ✅ ESLint (2026-12-16): only `no-explicit-any` is still `warn` (56, mostly the JSON boundary, see item 21); every other rule is back to the recommended `error`, including `prefer-inject` and `prefer-standalone`. Lint gives 0 errors. Unused imports, empty constructors and dead methods (`fruit-list.cancelSort`/`saveSort`, `edit-map-parameters.activateDefineFruitRequired`, `fruit.service.setFruitList`, `fruit-list-element.getPrint`) were removed. `WallsComponent`, `BoardGridComponent` and `FruitListComponent` keep `ChangeDetectionStrategy.Default` on purpose with an inline `eslint-disable-next-line` and reason.
     - ✅ Typo'd names fixed on 2026-12-16: `simultaneousFruit*`, `availableEnemyDirection`, `synchronizeEnemyCount`, `acceptCreateAdventure*`, `acceptName`, and the files `enums/eSelectButton.ts` and `models/dimensions.ts` (renamed with `git mv`). The JSON key `simultaneus_fruits` was then renamed to `simultaneous_fruits` in both the editor and the game (`snake-game`, changelog 19J), **with no backward compatibility**: adventures stored with the old key lose that setting (the game uses its default, and the editor drops it on save) unless they are migrated. The game's `gruntdist/` and `build/` bundles still need to be regenerated before deploying.
 19. Tests are placeholders: the specs only check that each component is created, the API has no tests, and CI (`azure-pipelines.yml`) does not run the frontend tests or lint.
-21. **`strictNullChecks`** (and `strictPropertyInitialization`), the last step to `strict: true`: about 310 errors, measured on 2026-12-16, mostly model fields declared `= null` with non-null types and the lazy getters in components (`walls`, `range-details`, `board`, `edit-map-parameters`, `FruitData`, `EnemyData`, `mapParameters`). Do it together with moving the JSON boundary (`chargeConfiguration(configurationObject: any)`) to `unknown` with narrowing. The adventure JSON is meant to stay open-ended: Hipersnake supports more than the editor models, so do not try to type its full schema.
 22. **The editor drops configuration keys it does not model.** `getSnakeParams()` only writes the keys the editor knows, so a Hipersnake-only setting added to an adventure's JSON outside the Manager is lost the next time that adventure is saved in the Manager. A possible fix: keep the unknown keys read in `chargeConfiguration` at each level and merge them back in `getSnakeParams`.
 
 ---

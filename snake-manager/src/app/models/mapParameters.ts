@@ -1,4 +1,5 @@
 import {ISnakeParams} from './../interfaces/snakeParams'
+import { JsonObject, asRecord, isSet, num } from '../utils'
 import { OnDieParameters } from './onDieParameters';
 import { Dimensions } from './dimensions';
 import { EnemyDefinitions } from './enemyDefinitions';
@@ -16,39 +17,40 @@ export class MapParameters implements ISnakeParams {
     enemyDefinitions: EnemyDefinitions | null = null; 
     walls: WallParameters | null = null;
 
-    chargeConfiguration(configurationObject: any): void {  
-        if(typeof configurationObject.game_speed === 'number' ){
-            this.gameSpeed = configurationObject.game_speed;
+    chargeConfiguration(configurationObject: unknown): void {  
+        const c = asRecord(configurationObject);
+        const gameSpeed = num(c.game_speed);
+        if(gameSpeed !== null){
+            this.gameSpeed = gameSpeed;
         }
-        if(typeof configurationObject.simultaneous_fruits !== 'undefined' && configurationObject.simultaneous_fruits !== null){
+        if(isSet(c.simultaneous_fruits)){
             this.simultaneousFruit = new Quantity();
-            this.simultaneousFruit.chargeConfiguration(configurationObject.simultaneous_fruits);
+            this.simultaneousFruit.chargeConfiguration(c.simultaneous_fruits);
         }
-        if(typeof configurationObject.on_die !== 'undefined' && configurationObject.on_die !== null){
+        if(isSet(c.on_die)){
             this.onDieParameters = new OnDieParameters();
-            this.onDieParameters.chargeConfiguration(configurationObject.on_die);
+            this.onDieParameters.chargeConfiguration(c.on_die);
         }
-        if(typeof configurationObject.walls !== 'undefined' && configurationObject.walls !== null){
+        if(isSet(c.walls)){
+            // the walls, the snake and the fruit list are all keys of the map itself
             this.walls = new WallParameters();
-            this.walls.chargeConfiguration(configurationObject);
-        }else if(typeof configurationObject.dimensions !== 'undefined' && configurationObject.dimensions !== null){
+            this.walls.chargeConfiguration(c);
+        }else if(isSet(c.dimensions)){
             this.dimensions = new Dimensions();
-            this.dimensions.chargeConfiguration(configurationObject.dimensions);
+            this.dimensions.chargeConfiguration(c.dimensions);
         }
-        if(typeof configurationObject.fruit_required !== 'undefined' && configurationObject.fruit_required !== null){
+        if(isSet(c.fruit_required)){
             this.fruitRequired = new Quantity();
-            this.fruitRequired.chargeConfiguration(configurationObject.fruit_required);
+            this.fruitRequired.chargeConfiguration(c.fruit_required);
         }
-        if(typeof configurationObject.enemy_details !== 'undefined' && configurationObject.enemy_details !== null){
+        if(isSet(c.enemy_details)){
             this.enemyDefinitions = new EnemyDefinitions();
-            this.enemyDefinitions.chargeConfiguration(configurationObject.enemy_details);
-
+            this.enemyDefinitions.chargeConfiguration(c.enemy_details);
         }
-
     }
 
-    getSnakeParams(): object | null {
-        const param: any = {};
+    getSnakeParams(): JsonObject | null {
+        const param: JsonObject = {};
         let hasParameters = false;
         if(this.gameSpeed !== null){
             param.game_speed =this.gameSpeed;

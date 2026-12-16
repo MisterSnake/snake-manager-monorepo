@@ -1,6 +1,7 @@
 import { Component, ElementRef, AfterViewChecked, ChangeDetectionStrategy, computed, signal, viewChild, inject } from '@angular/core';
 import { AdventureService } from '../../services/adventure.service';
 import { Adventure } from '../../models/adventure';
+import { AdventureDto } from '../../models/adventureDto';
 import { AdventureListElementComponent} from '../adventure-list-element/adventure-list-element.component';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 
@@ -63,9 +64,9 @@ export class AdventureListComponent implements AfterViewChecked  {
     });
   }
 
-  private getAdventureData(data : any): Adventure[]{
+  private getAdventureData(data : AdventureDto[]): Adventure[]{
     let id = 1;
-    const response = data.map((data: any) => new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
+    const response = data.map(data => new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
     return response;
   }
 
@@ -100,7 +101,7 @@ export class AdventureListComponent implements AfterViewChecked  {
   acceptCreateAdventure(adventure: Adventure){
     this.refreshList();
     this.adventureService.createAdventure(adventure.name).subscribe({
-      next: (response:any) => {
+      next: response => {
         adventure.dbId = response._id;
         adventure.dateTime = response.date;
         this.refreshList();
@@ -168,7 +169,7 @@ export class AdventureListComponent implements AfterViewChecked  {
       return;
     }
     this.adventureService.getAdventure(selectedAdventure.dbId).subscribe({
-      next: (data: any) => {
+      next: data => {
         this.selectedAdventure.set(new Adventure(selectedAdventure.id,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date));
       },
       error: () => this._toastr.error('The adventure details could not be loaded.', 'Error')

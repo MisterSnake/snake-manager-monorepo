@@ -2,6 +2,7 @@ import { Guid } from 'guid-typescript';
 import { IPresentableObject } from '../interfaces/presentableObject';
 import { ISnakeParams } from '../interfaces/snakeParams';
 import { MapRange } from './MapRange';
+import { JsonObject, asRecord, num } from '../utils';
 
 export class FruitData implements ISnakeParams, IPresentableObject{
 
@@ -121,8 +122,8 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         return { point: null, range: new MapRange(range.from, to) }
     }
 
-    getSnakeParams(): object {
-        const returnValue : any = {}
+    getSnakeParams(): JsonObject {
+        const returnValue : JsonObject = {}
         if(this.iRange !== null ){
             returnValue.y =  this.iRange.getSnakeParams()
            
@@ -165,30 +166,27 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         return `x: ${xText}  y: ${yText}`;
     }
 
-    chargeConfiguration(configurationObject: any): void {
+    /** Each axis is a point (a number), a range (`{from, to}`), or free (missing). */
+    chargeConfiguration(configurationObject: unknown): void {
+        const c = asRecord(configurationObject)
         this.iRange = null
         this.jRange = null
-        this.iPoint = null
-        this.jPoint = null
-        if(typeof configurationObject.x === 'number'){
-            this.jPoint = configurationObject.x
-        }else if(typeof configurationObject.x === 'object'){
+        this.jPoint = num(c.x)
+        if(this.jPoint === null && typeof c.x === 'object'){
             const jRange = new MapRange() 
-            jRange.chargeConfiguration(configurationObject.x)
+            jRange.chargeConfiguration(c.x)
             if(jRange.valid){
                 this.jRange = jRange
             }
         }
-        if(typeof configurationObject.y === 'number'){
-            this.iPoint = configurationObject.y
-        }else if(typeof configurationObject.y === 'object'){
+        this.iPoint = num(c.y)
+        if(this.iPoint === null && typeof c.y === 'object'){
             const iRange = new MapRange() 
-            iRange.chargeConfiguration(configurationObject.y)
+            iRange.chargeConfiguration(c.y)
             if(iRange.valid){
                 this.iRange = iRange
             }
         }
-
     }
 
 }

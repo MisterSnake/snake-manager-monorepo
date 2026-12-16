@@ -3,6 +3,7 @@ import { Coordinates } from 'src/app/models/coordinates';
 import { SnakeDefinitionParameters } from './snakeDefinitionParameters';
 import { FruitList } from './FruitList';  
 import { FruitData } from './FruitData';
+import { asRecord } from '../utils';
 
 
 export class WallParameters implements ISnakeParams{
@@ -95,23 +96,29 @@ export class WallParameters implements ISnakeParams{
     }
 
 
-    chargeConfiguration(configurationObject: any): void {
-        if(typeof configurationObject.walls !== 'undefined' && Array.isArray(configurationObject.walls)){
-            this.walls = configurationObject.walls;
-            this._dimensionX = configurationObject.walls[0].length;
-            this._dimensionY = configurationObject.walls.length;
+    /** Reads the map's `walls` grid, `snake` and `fruit_list` keys. */
+    chargeConfiguration(configurationObject: unknown): void {
+        const c = asRecord(configurationObject);
+        if(Array.isArray(c.walls)){
+            const grid = WallParameters.toGrid(c.walls);
+            this.walls = grid;
+            this._dimensionX = grid.length > 0 ? grid[0].length : 0;
+            this._dimensionY = grid.length;
         }
         //insert here validation of enemies
-        if(typeof configurationObject.snake !== 'undefined'){
+        if(typeof c.snake !== 'undefined'){
            this._snakeObject = new SnakeDefinitionParameters(this.walls,this.dimensionX,this.dimensionY)
-           this._snakeObject.chargeConfiguration(configurationObject)
+           this._snakeObject.chargeConfiguration(c)
         }
-        if(Array.isArray(configurationObject.fruit_list)){
+        if(Array.isArray(c.fruit_list)){
             this._fruitListObject = new FruitList()
-            this._fruitListObject.chargeConfiguration(configurationObject.fruit_list)
+            this._fruitListObject.chargeConfiguration(c.fruit_list)
         }
+    }
 
-
+    /** The JSON grid as numbers: a cell that is not a number reads as 0 (free), a row that is not an array as empty. */
+    private static toGrid(rows: unknown[]): number[][] {
+        return rows.map(row => Array.isArray(row) ? row.map(cell => typeof cell === 'number' ? cell : 0) : [])
     }
 
     setDimensions(dimensionX: number | null,dimensionY: number | null){

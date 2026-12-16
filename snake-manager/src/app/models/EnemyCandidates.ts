@@ -25,7 +25,7 @@ export class EnemyCandidates implements ISnakeParams{
         return returnList;
     }
      
-    chargeConfiguration(configurationObject: any): void {
+    chargeConfiguration(configurationObject: unknown): void {
         if(Array.isArray(configurationObject)){
             this.enemyList = []
             for(const enemyConfig of configurationObject){

@@ -2,6 +2,7 @@ import { ISnakeParams } from '../interfaces/snakeParams';
 import { Quantity } from './quantity';
 import { eEnemyType } from '../enums/eEnemyType';
 import { EnemyCandidates } from './EnemyCandidates';
+import { JsonObject, asRecord, isSet } from '../utils';
 
 export class EnemyDefinitions implements ISnakeParams {
 
@@ -23,40 +24,39 @@ export class EnemyDefinitions implements ISnakeParams {
     normalEnemyList : EnemyCandidates | null = null
     erraticEnemyList : EnemyCandidates | null = null
 
-    chargeConfiguration(configurationObject: any): void {
+    chargeConfiguration(configurationObject: unknown): void {
+        const c = asRecord(configurationObject);
         this.defineEnemyQuantities = false;
         this.normalEnemy =  null; 
         this.erraticEnemy= null;
 
-        if(typeof configurationObject.quantities !== 'undefined' &&  configurationObject.quantities !== null){
+        if(isSet(c.quantities)){
             this.defineEnemyQuantities = true;
-            if(typeof configurationObject.quantities.normal !== 'undefined' && configurationObject.quantities.normal !== null ){
+            const quantities = asRecord(c.quantities);
+            if(isSet(quantities.normal)){
                 this.normalEnemy = new Quantity();
-                this.normalEnemy.chargeConfiguration(configurationObject.quantities.normal);
+                this.normalEnemy.chargeConfiguration(quantities.normal);
             }
-            if(typeof configurationObject.quantities.erratic !== 'undefined' && configurationObject.quantities.erratic !== null){
+            if(isSet(quantities.erratic)){
                 this.erraticEnemy = new Quantity();
-                this.erraticEnemy.chargeConfiguration(configurationObject.quantities.erratic);
+                this.erraticEnemy.chargeConfiguration(quantities.erratic);
             } 
         }
-        if(typeof configurationObject.enemy_definitions !== 'undefined' &&  configurationObject.enemy_definitions !== null){
-
-
-            if(Array.isArray(configurationObject.enemy_definitions.normal)){
-                this.normalEnemyList = new EnemyCandidates(eEnemyType.normal)
-                this.normalEnemyList.chargeConfiguration(configurationObject.enemy_definitions.normal)
-            }
-            if(Array.isArray(configurationObject.enemy_definitions.erratic)){
-                this.erraticEnemyList = new EnemyCandidates(eEnemyType.erratic)
-                this.erraticEnemyList.chargeConfiguration(configurationObject.enemy_definitions.erratic)
-            }
+        const definitions = asRecord(c.enemy_definitions);
+        if(Array.isArray(definitions.normal)){
+            this.normalEnemyList = new EnemyCandidates(eEnemyType.normal)
+            this.normalEnemyList.chargeConfiguration(definitions.normal)
+        }
+        if(Array.isArray(definitions.erratic)){
+            this.erraticEnemyList = new EnemyCandidates(eEnemyType.erratic)
+            this.erraticEnemyList.chargeConfiguration(definitions.erratic)
         }
     }
 
     getSnakeParams(): object | null {
-        const returnJson : any= {};
-        const quantityReturnJson : any = {};
-        const enemyDefinitionsJson : any = {};
+        const returnJson : JsonObject = {};
+        const quantityReturnJson : JsonObject = {};
+        const enemyDefinitionsJson : JsonObject = {};
         
       
         if(this.normalEnemy  !== null){

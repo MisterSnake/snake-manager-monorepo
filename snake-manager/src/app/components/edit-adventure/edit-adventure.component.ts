@@ -6,7 +6,7 @@ import { AdventureGlobalParameters } from 'src/app/models/adventureGlobalParamet
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 import { AdventureService } from 'src/app/services/adventure.service';
-import { BehaviorSubject} from 'rxjs';
+import { BehaviorSubject, EMPTY } from 'rxjs';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { ActivatedRoute} from '@angular/router';
 import { switchMap } from 'rxjs/operators';
@@ -17,6 +17,16 @@ import { AdventurePreviewComponent } from '../adventure-preview/adventure-previe
 import { JsonViewerComponent } from '../json-viewer/json-viewer.component';
 import { MapEditorComponent } from '../map-editor/map-editor.component';
 
+
+type AdventureTabKey = 'general' | 'desktop' | 'mobile';
+
+interface AdventureTab {
+  active: boolean;
+  globalParameters: AdventureGlobalParameters | null;
+  isGeneral: boolean;
+  title: string;
+  description: string;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,7 +54,7 @@ export class EditAdventureComponent implements OnInit {
  // eventUpdateComplete: Subject<boolean> = new Subject<boolean>();
 
   
-   tabsInformation = new Map<string,any>(
+   tabsInformation = new Map<AdventureTabKey, AdventureTab>(
   [
     ['general', 
     { 
@@ -78,7 +88,16 @@ export class EditAdventureComponent implements OnInit {
   ]);
 
 
-  tabsArray : [string, any][]= Array.from(this.tabsInformation.entries());
+  tabsArray : [AdventureTabKey, AdventureTab][]= Array.from(this.tabsInformation.entries());
+
+  /** Every key is set when the map is built. */
+  private tab(key: AdventureTabKey): AdventureTab {
+    const tab = this.tabsInformation.get(key);
+    if(tab === undefined){
+      throw new Error(`missing tab ${key}`);
+    }
+    return tab;
+  }
 
   // Built once per loaded adventure (see ngOnInit), never lazily from a getter.
   readonly globalAdventure = signal<GlobalAdventure | null>(null);
@@ -90,9 +109,9 @@ export class EditAdventureComponent implements OnInit {
     // would replace the loaded config with empty objects and drop it on the next save.
     // The general tab always needs an object; an empty one serializes to nothing.
     global.generalGlobalConfiguration ??= new AdventureGlobalParameters();
-    this.tabsInformation.get('general').globalParameters = global.generalGlobalConfiguration;
-    this.tabsInformation.get('desktop').globalParameters = global.desktopGlobalConfiguration;
-    this.tabsInformation.get('mobile').globalParameters = global.mobileGlobalConfiguration;
+    this.tab('general').globalParameters = global.generalGlobalConfiguration;
+    this.tab('desktop').globalParameters = global.desktopGlobalConfiguration;
+    this.tab('mobile').globalParameters = global.mobileGlobalConfiguration;
     return global;
   }
 
@@ -104,9 +123,12 @@ export class EditAdventureComponent implements OnInit {
     // switchMap drops an in-flight request when the id changes, so a slow response can't overwrite a newer one
     this._activatedRoute.paramMap.pipe(
       takeUntilDestroyed(this._destroyRef),
-      switchMap((paramMap: any) => this._adventureService.getAdventure(paramMap.get('id')))
+      switchMap(paramMap => {
+        const id = paramMap.get('id');
+        return id === null ? EMPTY : this._adventureService.getAdventure(id);
+      })
     ).subscribe({
-      next: (data: any) => {
+      next: data => {
         const adventure = new Adventure(0, data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date);
         this.resetTabs();
         const global = this.buildGlobalAdventure(adventure);
@@ -145,10 +167,10 @@ export class EditAdventureComponent implements OnInit {
     });
   }
 
-  setSelectedTab(selectedTab: string){
+  setSelectedTab(selectedTab: AdventureTabKey){
 
     this.tabsInformation.forEach(x => x.active = false);
-    const selectedTabInfo = this.tabsInformation.get(selectedTab);
+    const selectedTabInfo = this.tab(selectedTab);
     selectedTabInfo.active = true;
     if(selectedTabInfo.globalParameters == null){
       selectedTabInfo.globalParameters = new AdventureGlobalParameters();
@@ -158,9 +180,9 @@ export class EditAdventureComponent implements OnInit {
     if(global === null){
       return;
     }
-    global.generalGlobalConfiguration = this.tabsInformation.get('general').globalParameters;
-    global.desktopGlobalConfiguration = this.tabsInformation.get('desktop').globalParameters;
-    global.mobileGlobalConfiguration = this.tabsInformation.get('mobile').globalParameters;
+    global.generalGlobalConfiguration = this.tab('general').globalParameters;
+    global.desktopGlobalConfiguration = this.tab('desktop').globalParameters;
+    global.mobileGlobalConfiguration = this.tab('mobile').globalParameters;
 
   }
 

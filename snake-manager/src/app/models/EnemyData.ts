@@ -1,6 +1,7 @@
 import { Coordinates } from './coordinates';
 import { eDirection } from '../enums/eDirection';
 import { eEnemyType } from '../enums/eEnemyType';
+import { asRecord, num, str } from '../utils';
 
 /** An enemy placed on the board. Every field is required: an incomplete enemy is never built. */
 export class EnemyData {
@@ -16,11 +17,16 @@ export class EnemyData {
     }
 
     /** The enemy described by the game JSON, or null when its position or direction is missing. */
-    static fromConfiguration(configurationObject: any, enemyType: eEnemyType): EnemyData | null {
-        if(typeof configurationObject?.y === 'number' && typeof configurationObject.x === 'number' && typeof configurationObject.direction === 'string'){
-            return new EnemyData(configurationObject.y, configurationObject.x, configurationObject.direction, enemyType)
+    static fromConfiguration(configurationObject: unknown, enemyType: eEnemyType): EnemyData | null {
+        const c = asRecord(configurationObject)
+        const i = num(c.y)
+        const j = num(c.x)
+        // The direction is kept as written, as before: the game reads it as a string.
+        const direction = str(c.direction) as eDirection | null
+        if(i === null || j === null || direction === null){
+            return null
         }
-        return null
+        return new EnemyData(i, j, direction, enemyType)
     }
 
     clone(): EnemyData {

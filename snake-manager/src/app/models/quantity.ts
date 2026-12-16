@@ -1,4 +1,5 @@
 import { ISnakeParams } from '../interfaces/snakeParams';
+import { JsonObject, asRecord, bool, num } from '../utils';
 
 export class Quantity implements ISnakeParams{
     
@@ -6,24 +7,21 @@ export class Quantity implements ISnakeParams{
     value2 : number | null = null;
     boardSync = false;
 
-    chargeConfiguration(configurationObject: any): void {
+    /** A fixed number, or `{min, max}` (either may be missing) plus the editor-only `_editor.board_sync`. */
+    chargeConfiguration(configurationObject: unknown): void {
         this.value1 = null;
         this.value2 = null;
-       if(typeof configurationObject === 'number'){
-           this.value1 = configurationObject;
-           this.value2 = configurationObject;
-           return;
-       }
-       if(typeof configurationObject.min === 'number'){
-            this.value1 = configurationObject.min;
-       }
-       if(typeof configurationObject.max === 'number'){ 
-            this.value2 = configurationObject.max;
+        if(typeof configurationObject === 'number'){
+            this.value1 = configurationObject;
+            this.value2 = configurationObject;
+            return;
         }
-        if(typeof configurationObject._editor !== 'undefined'){
-            if(typeof configurationObject._editor.board_sync === 'boolean' ){
-                this.boardSync = configurationObject._editor.board_sync;
-            }
+        const c = asRecord(configurationObject);
+        this.value1 = num(c.min);
+        this.value2 = num(c.max);
+        const boardSync = bool(asRecord(c._editor).board_sync);
+        if(boardSync !== null){
+            this.boardSync = boardSync;
         }
     }
 
@@ -34,7 +32,7 @@ export class Quantity implements ISnakeParams{
         if(typeof this.value1 === 'number' &&  !isNaN(this.value1) && this.value1 === this.value2 && !this.boardSync){
             return this.value1;
         }
-        const returnValue:any = {};
+        const returnValue: JsonObject = {};
         if( typeof this.value1 === 'number' &&  !isNaN(this.value1)){
             returnValue.min = this.value1;
         }

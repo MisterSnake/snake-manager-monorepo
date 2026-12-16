@@ -1,5 +1,6 @@
 import { ISnakeParams } from '../interfaces/snakeParams'
 import { Coordinates } from 'src/app/models/coordinates';
+import { asRecord, isRecord, num } from '../utils';
 
 
 export class SnakeDefinitionParameters implements ISnakeParams{
@@ -122,37 +123,48 @@ export class SnakeDefinitionParameters implements ISnakeParams{
 //-------------------------------------------------------------------------
 
 
-chargeConfiguration(configurationObject: any): void {
-    if(typeof configurationObject.snake !== 'undefined'){
-        this._snake = []
-         if(!(typeof configurationObject.snake?.head?.y === 'number' &&  typeof configurationObject.snake.head.x === 'number')){
-             // Without a head the tail cannot be traced: there is no snake.
-             return
-         }
-         this._snake.push(new Coordinates(configurationObject.snake.head.y,configurationObject.snake.head.x))
-         let previousI: number = configurationObject.snake.head.y
-         let previousJ: number = configurationObject.snake.head.x
-         if(Array.isArray(configurationObject.snake.tail)){
-             for(const segment of configurationObject.snake.tail){
-                 if(typeof segment.y === 'number' && typeof segment.x === 'number'){
-                     if(previousI !== segment.y){
-                        this.searchSnakePositionVertically(previousI ,segment.y, segment.x)
-                        previousI = segment.y
-                      }else if (previousJ !== segment.x){
-                        this.searchSnakePositionHorizontally(previousJ ,segment.y, segment.x)
-                        previousJ = segment.x
-                     }
-
-                 }else if(typeof segment.y === 'number'){
-                    this.searchSnakePositionVertically(previousI ,segment.y, previousJ)
-                    previousI = segment.y
-
-                 }else if(typeof segment.x === 'number'){
-                    this.searchSnakePositionHorizontally(previousJ , previousI, segment.x)
-                    previousJ = segment.x
-                 }
-             }
-         }
+/** Reads the map's `snake` key: the head, then the tail as the turns to the next row (`y`) or column (`x`). */
+chargeConfiguration(configurationObject: unknown): void {
+    const c = asRecord(configurationObject);
+    if(typeof c.snake === 'undefined'){
+        return
+    }
+    this._snake = []
+    const snake = asRecord(c.snake)
+    const head = asRecord(snake.head)
+    const headI = num(head.y)
+    const headJ = num(head.x)
+    if(headI === null || headJ === null){
+        // Without a head the tail cannot be traced: there is no snake.
+        return
+    }
+    this._snake.push(new Coordinates(headI, headJ))
+    let previousI = headI
+    let previousJ = headJ
+    if(!Array.isArray(snake.tail)){
+        return
+    }
+    for(const segment of snake.tail){
+        if(!isRecord(segment)){
+            continue
+        }
+        const y = num(segment.y)
+        const x = num(segment.x)
+        if(y !== null && x !== null){
+            if(previousI !== y){
+                this.searchSnakePositionVertically(previousI, y, x)
+                previousI = y
+            }else if (previousJ !== x){
+                this.searchSnakePositionHorizontally(previousJ, y, x)
+                previousJ = x
+            }
+        }else if(y !== null){
+            this.searchSnakePositionVertically(previousI, y, previousJ)
+            previousI = y
+        }else if(x !== null){
+            this.searchSnakePositionHorizontally(previousJ, previousI, x)
+            previousJ = x
+        }
     }
  }
 

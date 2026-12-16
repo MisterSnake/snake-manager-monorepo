@@ -31,9 +31,9 @@ module.exports = defineConfig([
           style: "kebab-case",
         },
       ],
-      // The JSON boundary (`chargeConfiguration(obj)` and the `getSnakeParams()` builders) stays untyped on purpose:
-      // the game (Hipersnake) supports more than the editor models. Moving it to `unknown` comes with strictNullChecks.
-      "@typescript-eslint/no-explicit-any": "warn",
+      // The adventure JSON is open-ended (the game supports more than the editor models), so it is read as `unknown`
+      // through the guards in src/app/utils.ts, never as `any`.
+      "@typescript-eslint/no-explicit-any": "error",
     },
   },
   {

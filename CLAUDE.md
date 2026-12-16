@@ -22,7 +22,7 @@ npx ng test --include src/app/components/walls/walls.component.spec.ts   # a sin
 ```
 Component specs share their TestBed setup from `src/testing/test-setup.ts` (common imports, HTTP testing, router, a stub `AuthService`, `NO_ERRORS_SCHEMA`). Specs only check that each component creates with minimal inputs.
 
-`tsconfig.json` turns on every strict flag except `strictNullChecks`/`strictPropertyInitialization` (pending, so `strict` itself is still `false`), plus Angular `strictTemplates`. The adventure JSON stays `any` at the load boundary (`chargeConfiguration`) on purpose, because the game supports more than the editor models. In `eslint.config.js` only `no-explicit-any` is still `warn`; everything else is an error. Imports such as `src/app/...` resolve through a `paths` mapping.
+`tsconfig.json` has `"strict": true` plus Angular `strictTemplates`. A value that can be missing is typed `T | null` and checked; don't use blanket `!` or `$any()`. The adventure JSON is open-ended on purpose, because the game supports more than the editor models: `chargeConfiguration(configurationObject: unknown)` reads only the keys it knows, through the guards in `src/app/utils.ts` (`asRecord`, `num`, `str`, `bool`, `isSet`), and the `getSnakeParams()` builders use `JsonObject`. `models/globalAdventure.spec.ts` snapshots a load-then-save round trip. ESLint reports every rule as an error, including `no-explicit-any`. Imports such as `src/app/...` resolve through a `paths` mapping.
 
 CI (`azure-pipelines.yml`) runs on `master` with Node 22.x and only runs `npm ci` and `ng build`. It does not run tests or lint.
 

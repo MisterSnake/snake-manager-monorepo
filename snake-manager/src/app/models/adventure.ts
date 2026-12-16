@@ -7,7 +7,7 @@ export class Adventure{
  
     public description? : string; 
      
-    constructor(private _id : number, public name: string, public details: any, public isNew = false,  description? : string, public dbId: string | null = null, public dateTime: number | null = null, public ready = false){
+    constructor(private _id : number, public name: string, public details: unknown, public isNew = false,  description? : string, public dbId: string | null = null, public dateTime: string | null = null, public ready = false){
         this.description = description;
     }
 
