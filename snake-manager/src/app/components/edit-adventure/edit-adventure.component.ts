@@ -62,9 +62,9 @@ export class EditAdventureComponent implements OnInit {
       globalParameters : new AdventureGlobalParameters(), 
       isGeneral: true, 
       title:'General Device',
-      description:`General device configuration applies for all devices. 
-      This configuration will be overwritten for specific device configurations and
-      for the configurations of the different maps
+      description:`General device configuration applies to all devices. 
+      This configuration will be overwritten by specific device configurations and
+      by the configurations of the individual maps
       `
     }],
     ['desktop', 
@@ -72,8 +72,8 @@ export class EditAdventureComponent implements OnInit {
       globalParameters : null, 
       isGeneral: false, 
       title:'Desktop',
-      description:`Desktop configuration only will be applied if the user is using a computer and not a tablet or smartphone. 
-      This configuration will be overwritten for the general and desktop configurations defined for each different map.
+      description:`Desktop configuration will only apply if the user is using a computer and not a tablet or smartphone. 
+      This configuration will be overwritten by the general and desktop configurations defined for each map.
       `
     }], 
     ['mobile', 
@@ -81,8 +81,8 @@ export class EditAdventureComponent implements OnInit {
       globalParameters : null, 
       isGeneral:false, 
       title:'Mobile',
-      description:`Mobile configuration only will be applied if the user is using either a tablet or a smartphone.
-      This configuration will be overwritten for the general and mobile configurations defined for each different map.
+      description:`Mobile configuration will only apply if the user is using either a tablet or a smartphone.
+      This configuration will be overwritten by the general and mobile configurations defined for each map.
       `
     }]
   ]);
@@ -104,7 +104,7 @@ export class EditAdventureComponent implements OnInit {
 
   private buildGlobalAdventure(adventure: Adventure): GlobalAdventure {
     const global = new GlobalAdventure();
-    global.chargeConfiguration(adventure.details);
+    global.loadConfiguration(adventure.details);
     // The tabs edit the loaded model's own objects. Assigning the tabs onto the model instead
     // would replace the loaded config with empty objects and drop it on the next save.
     // The general tab always needs an object; an empty one serializes to nothing.

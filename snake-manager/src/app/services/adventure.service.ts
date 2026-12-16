@@ -32,7 +32,7 @@ export class AdventureService {
   }
 
   // A null argument is left out of the PATCH.
-  public updateAdventure(dbId: string ,adventureName: string | null, adventureDescription : string | null = null, adventureParamaters: object | null = null, ready: boolean | null = null ){
+  public updateAdventure(dbId: string ,adventureName: string | null, adventureDescription : string | null = null, adventureParameters: object | null = null, ready: boolean | null = null ){
  
     const updateParameters: AdventureUpdate = {};
     if(adventureName !==  null){
@@ -41,8 +41,8 @@ export class AdventureService {
     if(adventureDescription !==  null){
       updateParameters.description = adventureDescription;
     } 
-    if(adventureParamaters !==  null){
-      updateParameters.configuration = adventureParamaters;
+    if(adventureParameters !==  null){
+      updateParameters.configuration = adventureParameters;
     } 
     if(ready !==  null){
       updateParameters.ready = ready;

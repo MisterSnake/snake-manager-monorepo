@@ -119,12 +119,12 @@ export class SnakeDefinitionParameters implements ISnakeParams{
         return (this.dimensionY + currentI - minusI) % this.dimensionY;
     }
 
-//----------------------charge snake configuration-------------------------
+//----------------------load snake configuration---------------------------
 //-------------------------------------------------------------------------
 
 
 /** Reads the map's `snake` key: the head, then the tail as the turns to the next row (`y`) or column (`x`). */
-chargeConfiguration(configurationObject: unknown): void {
+loadConfiguration(configurationObject: unknown): void {
     const c = asRecord(configurationObject);
     if(typeof c.snake === 'undefined'){
         return

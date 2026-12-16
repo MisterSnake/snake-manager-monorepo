@@ -83,7 +83,7 @@ export class OptionButtonService {
       case eSelectButton.SelectEnemyDirection:
         return 'Select Enemy Direction';
       case eSelectButton.BoardSync:
-        return 'By Board';
+        return 'From board';
     }
     return eSelectButton[option];
   }

@@ -130,15 +130,15 @@ describe('WallsComponent', () => {
   describe('enemies and fruits on a map without them', () => {
     // Place a normal enemy at (i, j) facing down, through the same calls the board's template makes.
     function addEnemy(i: number, j: number) {
-      component.changeSelectedEditionOption(eSelectButton.Enemies);
+      component.changeSelectedTool(eSelectButton.Enemies);
       component.clickCell(i, j);
       component.onMouseOver(i + 1, j);
       component.clickCell(i + 1, j);
-      component.enemies.finishEdition();
+      component.enemies.finishEditing();
     }
 
     function addPointFruit(i: number, j: number) {
-      component.changeSelectedEditionOption(eSelectButton.Fruits);
+      component.changeSelectedTool(eSelectButton.Fruits);
       component.clickCell(i, j);
     }
 

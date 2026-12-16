@@ -28,14 +28,14 @@ export class FruitList implements ISnakeParams {
         }
         return null
     }
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         this._fruitList = []
         if(!Array.isArray(configurationObject)){
             return
         }
         for(const fruitConfig of configurationObject){
             const fruitData = new FruitData()
-            fruitData.chargeConfiguration(fruitConfig)
+            fruitData.loadConfiguration(fruitConfig)
             this._fruitList.push(fruitData)
         }
     }

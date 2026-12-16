@@ -22,7 +22,7 @@ npx ng test --include src/app/components/walls/walls.component.spec.ts   # a sin
 ```
 Component specs share their TestBed setup from `src/testing/test-setup.ts` (common imports, HTTP testing, router, a stub `AuthService`, `NO_ERRORS_SCHEMA`). Specs only check that each component creates with minimal inputs.
 
-`tsconfig.json` has `"strict": true` plus Angular `strictTemplates`. A value that can be missing is typed `T | null` and checked; don't use blanket `!` or `$any()`. The adventure JSON is open-ended on purpose, because the game supports more than the editor models: `chargeConfiguration(configurationObject: unknown)` reads only the keys it knows, through the guards in `src/app/utils.ts` (`asRecord`, `num`, `str`, `bool`, `isSet`), and the `getSnakeParams()` builders use `JsonObject`. `models/globalAdventure.spec.ts` snapshots a load-then-save round trip. ESLint reports every rule as an error, including `no-explicit-any`. Imports such as `src/app/...` resolve through a `paths` mapping.
+`tsconfig.json` has `"strict": true` plus Angular `strictTemplates`. A value that can be missing is typed `T | null` and checked; don't use blanket `!` or `$any()`. The adventure JSON is open-ended on purpose, because the game supports more than the editor models: `loadConfiguration(configurationObject: unknown)` reads only the keys it knows, through the guards in `src/app/utils.ts` (`asRecord`, `num`, `str`, `bool`, `isSet`), and the `getSnakeParams()` builders use `JsonObject`. `models/globalAdventure.spec.ts` snapshots a load-then-save round trip. ESLint reports every rule as an error, including `no-explicit-any`. Imports such as `src/app/...` resolve through a `paths` mapping.
 
 CI (`azure-pipelines.yml`) runs on `master` with Node 22.x and only runs `npm ci` and `ng build`. It does not run tests or lint.
 
@@ -55,10 +55,10 @@ It needs a `snake-api/.env` file (gitignored) containing:
 
 ### Frontend configuration models (`snake-manager/src/app/models/`)
 The editor turns the `configuration` JSON into a tree of model classes that implement `ISnakeParams` (`interfaces/snakeParams.ts`):
-- `chargeConfiguration(obj)` loads the class from the game's JSON format (snake_case keys such as `general_configurations`, `custom_maps`).
+- `loadConfiguration(obj)` loads the class from the game's JSON format (snake_case keys such as `general_configurations`, `custom_maps`).
 - `getSnakeParams()` writes it back to that JSON. It leaves out unset or null sections, so the saved JSON stays minimal.
 
-The root is `GlobalAdventure`. It holds the `general`/`desktop`/`mobile` `AdventureGlobalParameters` and a list of `GlobalMap`, and each map nests map, walls, enemy, fruit and on-die parameter models. Configuration cascades: general → device-specific → per-map overrides. To add a new game parameter, extend the relevant model's `chargeConfiguration`/`getSnakeParams` pair and its editor component.
+The root is `GlobalAdventure`. It holds the `general`/`desktop`/`mobile` `AdventureGlobalParameters` and a list of `GlobalMap`, and each map nests map, walls, enemy, fruit and on-die parameter models. Configuration cascades: general → device-specific → per-map overrides. To add a new game parameter, extend the relevant model's `loadConfiguration`/`getSnakeParams` pair and its editor component.
 
 ### Component communication
 - `services/event-bus.service.ts` is an app-wide pub/sub keyed by the `eEmitEvent` enum. Nested editor components (`edit-adventure-parameters`, `edit-map-parameters`, and others) emit `updateJson`. `EditAdventureComponent` listens for it, rebuilds the JSON through `GlobalAdventure.getSnakeParams()`, PATCHes it to the API, and then emits `saveComplete`. Subscriptions are managed with `SubSink`.

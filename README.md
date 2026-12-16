@@ -44,7 +44,7 @@ Use three terminals, after the one-time setup above.
    npm install
    npm run dev
    ```
-   Expect `Connnected to database` and `Server Started on port 3000`.
+   Expect `Connected to database` and `Server Started on port 3000`.
 3. **Editor**:
    ```
    cd snake-manager

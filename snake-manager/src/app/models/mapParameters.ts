@@ -17,7 +17,7 @@ export class MapParameters implements ISnakeParams {
     enemyDefinitions: EnemyDefinitions | null = null; 
     walls: WallParameters | null = null;
 
-    chargeConfiguration(configurationObject: unknown): void {  
+    loadConfiguration(configurationObject: unknown): void {  
         const c = asRecord(configurationObject);
         const gameSpeed = num(c.game_speed);
         if(gameSpeed !== null){
@@ -25,27 +25,27 @@ export class MapParameters implements ISnakeParams {
         }
         if(isSet(c.simultaneous_fruits)){
             this.simultaneousFruit = new Quantity();
-            this.simultaneousFruit.chargeConfiguration(c.simultaneous_fruits);
+            this.simultaneousFruit.loadConfiguration(c.simultaneous_fruits);
         }
         if(isSet(c.on_die)){
             this.onDieParameters = new OnDieParameters();
-            this.onDieParameters.chargeConfiguration(c.on_die);
+            this.onDieParameters.loadConfiguration(c.on_die);
         }
         if(isSet(c.walls)){
             // the walls, the snake and the fruit list are all keys of the map itself
             this.walls = new WallParameters();
-            this.walls.chargeConfiguration(c);
+            this.walls.loadConfiguration(c);
         }else if(isSet(c.dimensions)){
             this.dimensions = new Dimensions();
-            this.dimensions.chargeConfiguration(c.dimensions);
+            this.dimensions.loadConfiguration(c.dimensions);
         }
         if(isSet(c.fruit_required)){
             this.fruitRequired = new Quantity();
-            this.fruitRequired.chargeConfiguration(c.fruit_required);
+            this.fruitRequired.loadConfiguration(c.fruit_required);
         }
         if(isSet(c.enemy_details)){
             this.enemyDefinitions = new EnemyDefinitions();
-            this.enemyDefinitions.chargeConfiguration(c.enemy_details);
+            this.enemyDefinitions.loadConfiguration(c.enemy_details);
         }
     }
 

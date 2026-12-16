@@ -136,16 +136,16 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         }else if(this.jPoint !== null){
             returnValue.x =  this.jPoint
         }
-        ///add here rest of the fruit configration of the fruit
+        // Add the rest of the fruit configuration here.
         return returnValue;
     }
 
-    getPrint(): string {
+    getDisplayText(): string {
         let yText: string 
         let xText: string
         const freeText = 'free';
         if(this.iRange !== null ){
-            yText =  this.iRange.getPrint();
+            yText =  this.iRange.getDisplayText();
            
         }else if(this.iPoint !== null){
             yText =  `${this.iPoint}`;
@@ -153,7 +153,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
             yText = freeText;
         }
         if(this.jRange !== null ){
-            xText =  this.jRange.getPrint();
+            xText =  this.jRange.getDisplayText();
            
         }else if(this.jPoint !== null){
             xText =  `${this.jPoint}`;
@@ -167,14 +167,14 @@ export class FruitData implements ISnakeParams, IPresentableObject{
     }
 
     /** Each axis is a point (a number), a range (`{from, to}`), or free (missing). */
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject)
         this.iRange = null
         this.jRange = null
         this.jPoint = num(c.x)
         if(this.jPoint === null && typeof c.x === 'object'){
             const jRange = new MapRange() 
-            jRange.chargeConfiguration(c.x)
+            jRange.loadConfiguration(c.x)
             if(jRange.valid){
                 this.jRange = jRange
             }
@@ -182,7 +182,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         this.iPoint = num(c.y)
         if(this.iPoint === null && typeof c.y === 'object'){
             const iRange = new MapRange() 
-            iRange.chargeConfiguration(c.y)
+            iRange.loadConfiguration(c.y)
             if(iRange.valid){
                 this.iRange = iRange
             }

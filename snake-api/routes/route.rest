@@ -53,6 +53,6 @@ Content-Type: application/json
 {
     "name": "Updated Adventure",
     "description": "Updated from API",
-    "configuration" : { "hola" : "mundo"},
+    "configuration" : { "hello" : "world"},
     "ready": true
 }

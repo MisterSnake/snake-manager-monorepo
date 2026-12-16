@@ -45,7 +45,7 @@ export class MapEditorComponent {
         mapParameters : null, 
         isGeneral: true, 
         title:'General Device Config',
-        description:`General device configuration applies for all devices. 
+        description:`General device configuration applies to all devices. 
         This configuration will be overwritten by more specific device configurations.
         `
       }],

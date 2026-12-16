@@ -97,7 +97,7 @@ export class WallParameters implements ISnakeParams{
 
 
     /** Reads the map's `walls` grid, `snake` and `fruit_list` keys. */
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         if(Array.isArray(c.walls)){
             const grid = WallParameters.toGrid(c.walls);
@@ -105,14 +105,14 @@ export class WallParameters implements ISnakeParams{
             this._dimensionX = grid.length > 0 ? grid[0].length : 0;
             this._dimensionY = grid.length;
         }
-        //insert here validation of enemies
+        // TODO: validate the enemies here.
         if(typeof c.snake !== 'undefined'){
            this._snakeObject = new SnakeDefinitionParameters(this.walls,this.dimensionX,this.dimensionY)
-           this._snakeObject.chargeConfiguration(c)
+           this._snakeObject.loadConfiguration(c)
         }
         if(Array.isArray(c.fruit_list)){
             this._fruitListObject = new FruitList()
-            this._fruitListObject.chargeConfiguration(c.fruit_list)
+            this._fruitListObject.loadConfiguration(c.fruit_list)
         }
     }
 

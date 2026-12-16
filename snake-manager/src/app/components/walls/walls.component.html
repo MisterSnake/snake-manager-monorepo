@@ -4,14 +4,14 @@
       <div class="col-sm-2 pb-2">
         <app-drop-down-button
           [key]="key()+'_element'"
-          [optionList]="editionOptions"
-          [initialOption]="selectedEditionOption"
+          [optionList]="toolOptions"
+          [initialOption]="selectedTool"
           [useSmallButton]="false"
           [useLateralDropDown]="false"
-          (eventSelectButton)="changeSelectedEditionOption($event)"
+          (eventSelectButton)="changeSelectedTool($event)"
         ></app-drop-down-button>
       </div>
-      @switch (selectedEditionOption) {
+      @switch (selectedTool) {
         @case (eSelectButton.Walls) {
           <div class="col-sm-10">
             <div class="btn-group pb-2" role="group" aria-label="Wall tools">
@@ -38,12 +38,12 @@
           @switch (snake.stage) {
             @case (eSnakeStage.Head) {
               <div class="col-sm-6 alert alert-info slim" role="alert">
-                First: Select a cell fo place the snake head
+                First: Select a cell to place the snake head
               </div>
             }
             @case (eSnakeStage.FirstSegment) {
               <div class="col-sm-6 alert alert-info slim" role="alert">
-                Second: Now select a valid cell for place a segment of the body of the snake
+                Second: Now select a valid cell to place a segment of the body of the snake
               </div>
               <div class="col-sm-1">
                 <button class="float-start btn btn-danger btn-xs" (click)="removeSnake()"><i class="fas fa-trash"></i></button>
@@ -62,7 +62,7 @@
         @case (eSelectButton.Enemies) {
           @if (enemies.stage === eEnemyStage.Placing) {
             <div class="col-sm-6 alert alert-info slim" role="alert">
-              Select a empty cell to place an enemy. Select an enemy to edit or delete it.
+              Select an empty cell to place an enemy. Select an enemy to edit or delete it.
             </div>
           } @else {
             <div class="col-sm-6">
@@ -86,10 +86,10 @@
                   (eventSelectButton)="enemies.changeDirection($event)"
                 ></app-drop-down-button>
                 @if (enemies.stage === eEnemyStage.Configuring) {
-                  <button (click)="enemies.finishEdition()" type="button" class="btn btn-outline-danger same-width">
+                  <button (click)="enemies.finishEditing()" type="button" class="btn btn-outline-danger same-width">
                     Cancel</button>
                 } @else {
-                  <button (click)="enemies.finishEdition()" type="button" class="btn btn-outline-success same-width">
+                  <button (click)="enemies.finishEditing()" type="button" class="btn btn-outline-success same-width">
                     Done</button>
                 }
               </div>
@@ -111,7 +111,7 @@
               <button (click)="fruits.setMode(eFruitMode.Range)" type="button" class="btn"
                 [class.btn-outline-primary]="fruits.mode !== eFruitMode.Range"
                 [class.btn-primary]="fruits.mode === eFruitMode.Range">
-                Fruit probable range</button>
+                Possible fruit range</button>
             </div>
           </div>
         }

@@ -45,12 +45,12 @@
     }
     @case (enumSelectButton.None) {
       <div class="col-sm-8">
-        <p>The total amount of {{this.valueName()}} will be 0</p>
+        <p>The total number of {{this.valueName()}} will be 0</p>
       </div>
     }
     @case (enumSelectButton.Free) {
       <div class="col-sm-8">
-        <p>The total amount of {{this.valueName()}} will be determined by others parameters without restrictions</p>
+        <p>The total number of {{this.valueName()}} will be determined by other parameters without restrictions</p>
       </div>
     }
     @case (enumSelectButton.BoardSync) {
@@ -58,7 +58,7 @@
         <input id="inputDisplayEnemyListQuantity_{{key()}}"  class="form-control" [value]=listQuantity() disabled/>
       </div>
       <div class="col-sm-6">
-        <p>The total amount of {{this.valueName()}} will be determined by the quantity defined in the board grid</p>
+        <p>The total number of {{this.valueName()}} will be determined by the quantity defined in the board grid</p>
       </div>
     }
     @default {

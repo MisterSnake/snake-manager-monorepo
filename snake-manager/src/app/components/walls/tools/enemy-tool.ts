@@ -93,7 +93,7 @@ export class EnemyTool implements BoardTool {
           this.setDirectionFromBoard(i, j);
           this.callbacks.edited();
         } else if (marks[i][j] === eMark.None) {
-          this.finishEdition();
+          this.finishEditing();
         }
         break;
     }
@@ -142,7 +142,7 @@ export class EnemyTool implements BoardTool {
   }
 
   /** Done/Cancel. */
-  finishEdition(): void {
+  finishEditing(): void {
     if (this.selected !== null) {
       this.markDirection(this.selected);
     }
@@ -161,7 +161,7 @@ export class EnemyTool implements BoardTool {
       this.board.display[enemy.coordinates.i][enemy.coordinates.j] = eCell.Available;
       this.list.splice(index, 1);
       // no markDirection(enemy, true): a selected enemy's direction is not counted (edit() uncounted it, and a new
-      // one is only counted by finishEdition()), so uncounting it again broke other enemies facing the same cell
+      // one is only counted by finishEditing()), so uncounting it again broke other enemies facing the same cell
       this.selected = null;
       this.pending = null;
       this.stage = eEnemyStage.Placing;

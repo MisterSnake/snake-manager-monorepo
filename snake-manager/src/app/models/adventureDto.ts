@@ -6,7 +6,7 @@ export interface AdventureDto {
     /** ISO date string. */
     date: string;
     ready: boolean;
-    /** The game JSON: open-ended, read through GlobalAdventure.chargeConfiguration. */
+    /** The game JSON: open-ended, read through GlobalAdventure.loadConfiguration. */
     configuration?: unknown;
     /** Only sent to the owner. */
     userId?: string;

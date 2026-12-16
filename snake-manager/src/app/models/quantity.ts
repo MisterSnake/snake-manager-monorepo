@@ -8,7 +8,7 @@ export class Quantity implements ISnakeParams{
     boardSync = false;
 
     /** A fixed number, or `{min, max}` (either may be missing) plus the editor-only `_editor.board_sync`. */
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         this.value1 = null;
         this.value2 = null;
         if(typeof configurationObject === 'number'){

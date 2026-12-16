@@ -8,7 +8,7 @@ export class OnDieParameters implements ISnakeParams{
     resetItemList: boolean | null = null;
     
 
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         const resetRequiredItemsQuantity = bool(c.reset_required_items_quantity);
         if(resetRequiredItemsQuantity !== null){

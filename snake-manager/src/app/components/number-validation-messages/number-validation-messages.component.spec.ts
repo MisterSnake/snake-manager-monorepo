@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NumberValidationMessagesComponent } from './number-validation-messages.component';
 
-describe('NumberValidtionMessagesComponent', () => {
+describe('NumberValidationMessagesComponent', () => {
   let component: NumberValidationMessagesComponent;
   let fixture: ComponentFixture<NumberValidationMessagesComponent>;
 

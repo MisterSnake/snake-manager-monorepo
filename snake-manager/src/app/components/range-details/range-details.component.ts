@@ -92,7 +92,7 @@ export class RangeDetailsComponent {
     });
     effect(() => {
       this.rangeQuantity();
-      untracked(() => this.chargeControl());
+      untracked(() => this.loadControls());
     });
     // Follows the save/cancel events of the current input and unsubscribes when it changes or on destroy.
     effect(onCleanup => {
@@ -155,7 +155,7 @@ export class RangeDetailsComponent {
     if(value){
       this.saveChanges();
     }else{
-      this.chargeControl();
+      this.loadControls();
     }
   }
 
@@ -190,7 +190,7 @@ export class RangeDetailsComponent {
     }
   }
 
-  chargeControl(){
+  loadControls(){
     const rangeQuantity = this.rangeQuantity();
     this.selectedOption.set(this.defaultSelection());
     if(rangeQuantity.boardSync){

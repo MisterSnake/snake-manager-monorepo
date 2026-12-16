@@ -522,7 +522,7 @@ describe('WallsComponent behavior', () => {
     });
 
     it('places a fruit range, previewing it while choosing the second corner', () => {
-      pressButton('Fruit probable range');
+      pressButton('Possible fruit range');
       click(1, 1);
       hover(2, 3);
       expect(cellsWith('preview-fruit-range')).toEqual(['1,1', '1,2', '1,3', '2,1', '2,2', '2,3']);

@@ -12,8 +12,8 @@ export class MatrixPrinter implements PipeTransform {
           match = regex.exec(value);
       }
       for (const text of matches){
-        const formatedText  =  this.formatRows(text)
-        value = value.replace(text,formatedText)
+        const formattedText  =  this.formatRows(text)
+        value = value.replace(text,formattedText)
       }
     }
     return value;
@@ -28,8 +28,8 @@ export class MatrixPrinter implements PipeTransform {
         match = regex.exec(matrixText);
     }
     for (const text of matches){
-      const formatedText  =  text.replace(/(\r\n|\n|\r|\s)/gm, "");
-      matrixText = matrixText.replace(text,formatedText)
+      const formattedText  =  text.replace(/(\r\n|\n|\r|\s)/gm, "");
+      matrixText = matrixText.replace(text,formattedText)
     }
     return matrixText
   }

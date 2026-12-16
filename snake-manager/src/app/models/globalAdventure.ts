@@ -12,20 +12,20 @@ export class GlobalAdventure implements ISnakeParams{
     public desktopGlobalConfiguration: AdventureGlobalParameters | null = null;
     public mapList: GlobalMap[] | null = null;
 
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         const generalConfigurations = asRecord(c.general_configurations);
         if(isSet(generalConfigurations.general)){
             this.generalGlobalConfiguration = new AdventureGlobalParameters();
-            this.generalGlobalConfiguration.chargeConfiguration(generalConfigurations.general);
+            this.generalGlobalConfiguration.loadConfiguration(generalConfigurations.general);
         }
         if(isSet(generalConfigurations.desktop)){
             this.desktopGlobalConfiguration = new AdventureGlobalParameters();
-            this.desktopGlobalConfiguration.chargeConfiguration(generalConfigurations.desktop);
+            this.desktopGlobalConfiguration.loadConfiguration(generalConfigurations.desktop);
         }
         if(isSet(generalConfigurations.mobile)){
             this.mobileGlobalConfiguration = new AdventureGlobalParameters();
-            this.mobileGlobalConfiguration.chargeConfiguration(generalConfigurations.mobile);
+            this.mobileGlobalConfiguration.loadConfiguration(generalConfigurations.mobile);
         }
         if( Array.isArray(c.custom_maps)){
             this.mapList = [];
@@ -33,7 +33,7 @@ export class GlobalAdventure implements ISnakeParams{
             for(const mapConf of c.custom_maps){
                 if( mapConf !==null){
                     const mapVar = new GlobalMap(i++);
-                    mapVar.chargeConfiguration(mapConf);
+                    mapVar.loadConfiguration(mapConf);
                     this.mapList.push(mapVar);
                 }
             }

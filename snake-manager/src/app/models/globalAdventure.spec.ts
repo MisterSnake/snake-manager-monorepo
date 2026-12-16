@@ -8,7 +8,7 @@ import { GlobalAdventure } from './globalAdventure';
 describe('GlobalAdventure round trip', () => {
   function roundTrip(configuration: unknown): object {
     const adventure = new GlobalAdventure();
-    adventure.chargeConfiguration(configuration);
+    adventure.loadConfiguration(configuration);
     return adventure.getSnakeParams();
   }
 
