@@ -34,9 +34,10 @@ export class NumberValidationMessagesComponent {
     if(!(form.invalid && (form.dirty || form.touched))){
       return [];
     }
-    return inputs
-      .map(input => ({ input, errors: input.controlSelector(form)?.errors }))
-      .filter(message => message.errors);
+    return inputs.flatMap(input => {
+      const errors = input.controlSelector(form).errors;
+      return errors ? [{ input, errors }] : [];
+    });
   });
 
   getKeys(object: object){

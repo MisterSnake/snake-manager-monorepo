@@ -12,8 +12,8 @@
           <app-map-list-element
             [mapParameters] = "mapParameters"
             [enableDelete] = "!isDeleting() && !isCreating() && !isSorting()"
-            [isSelected] = "selectedMap() !== null && mapParameters.id === selectedMap().id"
-            [isNew] = "selectedMap() !== null && mapParameters.id === selectedMap().id && isCreating() && !isDeleting()"
+            [isSelected] = "mapParameters.id === selectedMap()?.id"
+            [isNew] = "mapParameters.id === selectedMap()?.id && isCreating() && !isDeleting()"
             [index] = i
             [disableSort] = "disableSort()"
             (deleteMapEvent) = deleteMap($event)

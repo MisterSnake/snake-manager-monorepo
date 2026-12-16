@@ -50,7 +50,10 @@ describe('EditMapParametersComponent with real children', () => {
   });
 
   it('shows a validation message when a value is cleared and hides it when fixed', async () => {
-    const fruit = component.fruitRequiredFormGroup.get('inputFixed');
+    const fruit = component.fruitRequiredFormGroup.controls.inputFixed;
+    if (!fruit) {
+      throw new Error('loading a fixed fruit-required value should create inputFixed');
+    }
 
     fruit.setValue(null); // what a cleared type="number" input produces
     fruit.markAsTouched();

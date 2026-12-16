@@ -93,7 +93,7 @@ describe('WallsComponent behavior', () => {
   }
 
   // A pointer that moves like a real one: leaving a cell before entering the next, and entering before clicking.
-  let pointer: [number, number] = null;
+  let pointer: [number, number] | null = null;
 
   function hover(i: number, j: number) {
     if (pointer && pointer[0] === i && pointer[1] === j) {
@@ -122,15 +122,19 @@ describe('WallsComponent behavior', () => {
   /** Click the toolbar button whose text is `text`. */
   function pressButton(text: string) {
     const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLElement[];
-    const button = buttons.find(b => b.textContent.trim() === text);
-    expect(button, `button "${text}"`).toBeTruthy();
+    const button = buttons.find(b => b.textContent?.trim() === text);
+    if (!button) {
+      throw new Error(`button "${text}" not found`);
+    }
     fire(button, 'click');
   }
 
   function pressTrash() {
-    const icon = fixture.nativeElement.querySelector('button .fa-trash') as HTMLElement;
-    expect(icon, 'trash button').toBeTruthy();
-    fire(icon.closest('button'), 'click');
+    const button = (fixture.nativeElement as HTMLElement).querySelector('button .fa-trash')?.closest('button');
+    if (!button) {
+      throw new Error('trash button not found');
+    }
+    fire(button, 'click');
   }
 
   /** Pick an option in one of the toolbar dropdowns, identified by the end of its key. */
@@ -139,7 +143,9 @@ describe('WallsComponent behavior', () => {
       .queryAll(By.directive(DropDownButtonComponent))
       .map(d => d.componentInstance as DropDownButtonComponent)
       .find(d => d.key() === 'test' + keySuffix);
-    expect(dropdown, `dropdown ${keySuffix}`).toBeTruthy();
+    if (!dropdown) {
+      throw new Error(`dropdown ${keySuffix} not found`);
+    }
     dropdown.eventSelectButton.emit(option);
     fixture.detectChanges();
   }

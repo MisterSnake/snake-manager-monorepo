@@ -82,8 +82,13 @@ export class FruitListComponent {
     this.isDeleting.set(false);
   }
 
-  confirmDeleteFruit(fruit: FruitData){
+  confirmDeleteFruit(fruit: FruitData | null){
     this.childModal().hide();
+    // the modal only opens from deleteFruit(), which selects the fruit
+    if(fruit === null){
+      this.isDeleting.set(false);
+      return;
+    }
     const copyList = this.fruitList().filter(x => x !== fruit);
     const fruitList = this.fruitList();
     clearArray(fruitList);

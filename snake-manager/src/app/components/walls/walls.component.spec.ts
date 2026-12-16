@@ -21,7 +21,7 @@ function emptyWalls(dimensionX: number, dimensionY: number): number[][] {
   return Array.from({ length: dimensionY }, () => new Array(dimensionX).fill(0));
 }
 
-function wallsWith(dimensionX: number, dimensionY: number, snake: Coordinates[] = null): WallParameters {
+function wallsWith(dimensionX: number, dimensionY: number, snake: Coordinates[] | null = null): WallParameters {
   const walls = new WallParameters();
   walls.walls = emptyWalls(dimensionX, dimensionY);
   if (snake) {
@@ -269,7 +269,7 @@ describe('WallsComponent', () => {
       expect(component.fruits.list.length).toBe(1);
       const cropped = component.fruits.list[0];
       expect(cropped.iPoint).toBe(2);
-      expect([cropped.jRange.from, cropped.jRange.to]).toEqual([1, 4]);
+      expect([cropped.jRange?.from, cropped.jRange?.to]).toEqual([1, 4]);
     });
 
     it('crops a fruit that is free on I and has a J range past the new width', () => {
@@ -279,7 +279,7 @@ describe('WallsComponent', () => {
       resizeWith([fruit], 5, 10);
 
       expect(component.fruits.list.length).toBe(1);
-      expect([component.fruits.list[0].jRange.from, component.fruits.list[0].jRange.to]).toEqual([2, 4]);
+      expect([component.fruits.list[0].jRange?.from, component.fruits.list[0].jRange?.to]).toEqual([2, 4]);
       expect(component.fruits.rangeCounts[0].slice(2, 5)).toEqual([1, 1, 1]);
     });
 
@@ -292,7 +292,7 @@ describe('WallsComponent', () => {
       resizeWith([new FruitData(1, 4, true, 3, 8)], 5, 10);
       expect(component.fruits.list.length).toBe(1);
       const cropped = component.fruits.list[0];
-      expect([cropped.iRange.from, cropped.iRange.to]).toEqual([1, 3]);
+      expect([cropped.iRange?.from, cropped.iRange?.to]).toEqual([1, 3]);
       expect(cropped.jRange).toBeNull();
       expect(cropped.jPoint).toBe(4);
     });
@@ -307,7 +307,7 @@ describe('WallsComponent', () => {
       const fruit = new FruitData(null, 2, true, null, 8);
       resizeWith([fruit], 5, 10);
       component.changeDimensions(10, 10);
-      expect([component.fruits.list[0].jRange.from, component.fruits.list[0].jRange.to]).toEqual([2, 8]);
+      expect([component.fruits.list[0].jRange?.from, component.fruits.list[0].jRange?.to]).toEqual([2, 8]);
     });
   });
 });

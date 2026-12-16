@@ -1,7 +1,7 @@
 <div class="card bg-secondary text-white">
   <div class="card-body ">
-    @if (adventure()) {
-      <h1> {{adventure().name}}</h1>
+    @if (adventure(); as adventure) {
+      <h1> {{adventure.name}}</h1>
     }
   </div>
 </div>
@@ -11,9 +11,9 @@
 <accordion [isAnimated]="true">
   <accordion-group heading="Description">
     <h2>Description</h2>
-    @if (adventure()) {
+    @if (adventure(); as adventure) {
       <app-adventure-preview
-        [adventure]="adventure()"
+        [adventure]="adventure"
         >
       </app-adventure-preview>
     }
@@ -48,17 +48,17 @@
 </accordion-group>-->
 <accordion-group heading="Maps edition">
   <h2>Maps edition</h2>
-  @if (adventure()) {
+  @if (globalAdventure(); as globalAdventure) {
     <app-map-editor
-      [globalAdventure] = "globalAdventure()"
+      [globalAdventure] = "globalAdventure"
     ></app-map-editor>
   }
 </accordion-group>
 <accordion-group heading="Json result">
   <h2>Json Result</h2>
-  @if (adventure()) {
+  @if (globalAdventure(); as globalAdventure) {
     <app-json-viewer
-      [configuration] = "globalAdventure()"
+      [configuration] = "globalAdventure"
       [events] = eventGenerateJson$
     ></app-json-viewer>
   }

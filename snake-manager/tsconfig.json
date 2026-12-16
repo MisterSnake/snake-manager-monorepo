@@ -3,15 +3,7 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    // Every strict flag except strictNullChecks and strictPropertyInitialization, which are still pending
-    // (about 310 errors, see REVIEW-STATUS.md). Turn on `strict` once those are fixed.
-    "strict": false,
-    "noImplicitAny": true,
-    "strictFunctionTypes": true,
-    "strictBindCallApply": true,
-    "noImplicitThis": true,
-    "useUnknownInCatchVariables": true,
-    "alwaysStrict": true,
+    "strict": true,
     "paths": {
       "src/*": ["./src/*"]
     },
