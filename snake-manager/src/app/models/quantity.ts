@@ -2,8 +2,8 @@ import { ISnakeParams } from '../interfaces/snakeParams';
 
 export class Quantity implements ISnakeParams{
     
-    value1 : number = null;
-    value2 : number = null;
+    value1 : number | null = null;
+    value2 : number | null = null;
     boardSync = false;
 
     chargeConfiguration(configurationObject: any): void {
@@ -27,8 +27,8 @@ export class Quantity implements ISnakeParams{
         }
     }
 
-    getSnakeParams(): object| number {
-        if((typeof this.value1 !== 'number' || isNaN(this.value1)) && (typeof this.value2 !== 'number'|| isNaN(this.value1))){
+    getSnakeParams(): object| number | null {
+        if((typeof this.value1 !== 'number' || isNaN(this.value1)) && (typeof this.value2 !== 'number'|| isNaN(this.value2))){
             return null;
         }
         if(typeof this.value1 === 'number' &&  !isNaN(this.value1) && this.value1 === this.value2 && !this.boardSync){

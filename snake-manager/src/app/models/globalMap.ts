@@ -6,10 +6,10 @@ export class GlobalMap implements ISnakeParams {
     get id(): number{
         return this._id;
     }
-    mapName             : string;  
-    parametersGeneral?  : MapParameters = null;
-    parametersMobile?   : MapParameters = null;
-    parametersDesktop?  : MapParameters = null;
+    mapName?            : string;  
+    parametersGeneral   : MapParameters | null = null;
+    parametersMobile    : MapParameters | null = null;
+    parametersDesktop   : MapParameters | null = null;
 
     constructor(private _id: number ){
     }
@@ -31,7 +31,7 @@ export class GlobalMap implements ISnakeParams {
 
     }
 
-    getSnakeParams() {
+    getSnakeParams(): object {
         const returnValue: any= { name: this.mapName };
         if(this.parametersGeneral !== null){
             const params = this.parametersGeneral.getSnakeParams();

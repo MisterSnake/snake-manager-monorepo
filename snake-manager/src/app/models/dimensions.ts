@@ -1,7 +1,7 @@
 import {ISnakeParams} from './../interfaces/snakeParams'
 
 export class Dimensions implements ISnakeParams{
-    constructor(public x: number = null,public  y:number = null){}
+    constructor(public x: number | null = null,public  y:number | null = null){}
 
     chargeConfiguration(configurationObject: any): void {
        if(typeof configurationObject.size_x === 'number'){

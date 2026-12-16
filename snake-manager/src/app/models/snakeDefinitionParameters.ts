@@ -6,16 +6,11 @@ export class SnakeDefinitionParameters implements ISnakeParams{
 
 
     
-    private _snake: Coordinates[] = null
+    // Empty when no snake is defined.
+    private _snake: Coordinates[] = []
 
-    set snake(value: Coordinates[]){
-        if(value !== null)
-        {
-            this._snake = [...value]
-        }
-        else{
-            this._snake = null
-        }
+    set snake(value: Coordinates[] | null){
+        this._snake = value === null ? [] : [...value]
     }
 
     get snake(){
@@ -24,20 +19,25 @@ export class SnakeDefinitionParameters implements ISnakeParams{
 
 
     get hasSnakeDefined(){
-        return this._snake !== null && this._snake.length >0 
+        return this._snake.length >0 
     }
 
 
 
     constructor(
       private walls: number[][], 
-      private dimensionX : number = null,
-      private dimensionY : number = null){
-
+      dimensionX : number | null = null,
+      dimensionY : number | null = null){
+        // An unknown size behaves as 0 (as null did in the arithmetic before).
+        this.dimensionX = dimensionX ?? 0
+        this.dimensionY = dimensionY ?? 0
     }
 
+    private readonly dimensionX: number
+    private readonly dimensionY: number
 
-    getSnakeParams(): number | object {
+
+    getSnakeParams(): object | null {
         if(!this.hasSnakeDefined){
             return null;
         }
@@ -46,7 +46,7 @@ export class SnakeDefinitionParameters implements ISnakeParams{
         let previousJ = snakeHead.j
         let iChanged = false
         let jChanged =  false
-        const changes :any[] = []
+        const changes: ({ x: number } | { y: number })[] = []
         let lastChange = 0;
         const iFrequency = Math.round(this.dimensionY / 2) -1;
         const jFrequency = Math.round(this.dimensionX / 2) -1;
@@ -90,18 +90,16 @@ export class SnakeDefinitionParameters implements ISnakeParams{
         }
     }
 
-    getSnakeDirection(snakeHead: Coordinates, firstChange: any){
-        if(typeof firstChange.x !== 'undefined'){
-            if(snakeHead.j > firstChange.x){
-                return 'right'
-            }
-            return 'left'
-        }else{
-            if(snakeHead.i > firstChange.y){
-                return 'down'
-            }
+    // With no change at all (a straight snake ending at its last cell) the direction falls back to the y rule with
+    // `undefined`, as before: 'up'.
+    getSnakeDirection(snakeHead: Coordinates, firstChange: { x: number } | { y: number } | undefined){
+        if(firstChange === undefined){
             return 'up'
         }
+        if('x' in firstChange){
+            return snakeHead.j > firstChange.x ? 'right' : 'left'
+        }
+        return snakeHead.i > firstChange.y ? 'down' : 'up'
     }
 
     addJ(currentJ: number, plusJ: number): number{
@@ -127,15 +125,13 @@ export class SnakeDefinitionParameters implements ISnakeParams{
 chargeConfiguration(configurationObject: any): void {
     if(typeof configurationObject.snake !== 'undefined'){
         this._snake = []
-        let previousI: number = null
-        let previousJ: number = null
-         if(typeof configurationObject.snake.head !== 'undefined' &&  configurationObject.snake.head !== null
-         && typeof configurationObject.snake.head.y === 'number' &&  typeof configurationObject.snake.head.x === 'number'
-         ){
-             this._snake.push(new Coordinates(configurationObject.snake.head.y,configurationObject.snake.head.x))
-             previousI = configurationObject.snake.head.y
-             previousJ = configurationObject.snake.head.x
-         } 
+         if(!(typeof configurationObject.snake?.head?.y === 'number' &&  typeof configurationObject.snake.head.x === 'number')){
+             // Without a head the tail cannot be traced: there is no snake.
+             return
+         }
+         this._snake.push(new Coordinates(configurationObject.snake.head.y,configurationObject.snake.head.x))
+         let previousI: number = configurationObject.snake.head.y
+         let previousJ: number = configurationObject.snake.head.x
          if(Array.isArray(configurationObject.snake.tail)){
              for(const segment of configurationObject.snake.tail){
                  if(typeof segment.y === 'number' && typeof segment.x === 'number'){

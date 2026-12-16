@@ -5,17 +5,17 @@ import { FruitData } from './FruitData';
 
 export class FruitList implements ISnakeParams {
 
-    private _fruitList : FruitData[] = null
+    private _fruitList : FruitData[] | null = null
     set fruitList(value : FruitData[]) {
         this._fruitList = [...value]
     }
 
     get fruitList(): FruitData[]{
-        return [...this._fruitList]
+        return [...(this._fruitList ?? [])]
     }
 
-    getSnakeParams(): number | object {
-        const returnArray: any[] = []
+    getSnakeParams(): object[] | null {
+        const returnArray: object[] = []
         if(this._fruitList !== null){
             for(const fruitData of this._fruitList){
                 const paramData = fruitData.getSnakeParams()

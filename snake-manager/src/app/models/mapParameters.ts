@@ -8,14 +8,13 @@ import { WallParameters } from './wallsParameters';
 export class MapParameters implements ISnakeParams {
 
 
-    enabled: boolean;
-    gameSpeed?: number = null;
-    simultaneousFruit?: Quantity= null; 
-    fruitRequired?: Quantity= null;
-    onDieParameters?: OnDieParameters= null;  
-    dimensions?: Dimensions = null; 
-    enemyDefinitions?: EnemyDefinitions = null; 
-    walls: WallParameters = null;
+    gameSpeed: number | null = null;
+    simultaneousFruit: Quantity | null = null; 
+    fruitRequired: Quantity | null = null;
+    onDieParameters: OnDieParameters | null = null;  
+    dimensions: Dimensions | null = null; 
+    enemyDefinitions: EnemyDefinitions | null = null; 
+    walls: WallParameters | null = null;
 
     chargeConfiguration(configurationObject: any): void {  
         if(typeof configurationObject.game_speed === 'number' ){
@@ -48,7 +47,7 @@ export class MapParameters implements ISnakeParams {
 
     }
 
-    getSnakeParams() {
+    getSnakeParams(): object | null {
         const param: any = {};
         let hasParameters = false;
         if(this.gameSpeed !== null){
@@ -71,7 +70,7 @@ export class MapParameters implements ISnakeParams {
         }
 
         if(this.walls !== null){
-            const boardResult :any = this.walls.getSnakeParams();
+            const boardResult = this.walls.getSnakeParams();
             if(boardResult.walls !== null){
                 param.walls = boardResult.walls;
                 hasParameters = true;

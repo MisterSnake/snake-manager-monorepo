@@ -3,8 +3,8 @@ import { ISnakeParams} from './../interfaces/snakeParams'
 export class OnDieParameters implements ISnakeParams{
 
     
-    resetRequiredItemsQuantity?: boolean =  null;
-    resetItemList?: boolean = null;
+    resetRequiredItemsQuantity: boolean | null =  null;
+    resetItemList: boolean | null = null;
     
 
     chargeConfiguration(configurationObject: any): void {
@@ -16,7 +16,7 @@ export class OnDieParameters implements ISnakeParams{
         }
     }
     
-    getSnakeParams(): object {
+    getSnakeParams(): object | null {
         const params: any = {};
         let hasParameters = false;
         if(this.resetRequiredItemsQuantity !== null){

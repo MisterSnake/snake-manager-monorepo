@@ -18,10 +18,10 @@ export class EnemyDefinitions implements ISnakeParams {
     get defineEnemyCandidates() : boolean {
         return this.normalEnemyList !== null || this.erraticEnemyList !==  null
     }
-    normalEnemy : Quantity =  null; 
-    erraticEnemy: Quantity = null;
-    normalEnemyList : EnemyCandidates = null
-    erraticEnemyList : EnemyCandidates = null
+    normalEnemy : Quantity | null =  null; 
+    erraticEnemy: Quantity | null = null;
+    normalEnemyList : EnemyCandidates | null = null
+    erraticEnemyList : EnemyCandidates | null = null
 
     chargeConfiguration(configurationObject: any): void {
         this.defineEnemyQuantities = false;
@@ -53,7 +53,7 @@ export class EnemyDefinitions implements ISnakeParams {
         }
     }
 
-    getSnakeParams(): object {
+    getSnakeParams(): object | null {
         const returnJson : any= {};
         const quantityReturnJson : any = {};
         const enemyDefinitionsJson : any = {};
@@ -74,20 +74,10 @@ export class EnemyDefinitions implements ISnakeParams {
             }
         }
         if(this.normalEnemyList !== null){
-            const param = this.normalEnemyList.getSnakeParams();
-            if(param !== null){
-                enemyDefinitionsJson.normal = param
-            }else{
-                enemyDefinitionsJson.normal = []
-            }
+            enemyDefinitionsJson.normal = this.normalEnemyList.getSnakeParams()
         }
         if(this.erraticEnemyList !== null){
-            const param = this.erraticEnemyList.getSnakeParams();
-            if(param !== null){
-                enemyDefinitionsJson.erratic = param
-            }else{
-                enemyDefinitionsJson.erratic = []
-            }
+            enemyDefinitionsJson.erratic = this.erraticEnemyList.getSnakeParams()
         }
 
         if(this.defineEnemyQuantities){

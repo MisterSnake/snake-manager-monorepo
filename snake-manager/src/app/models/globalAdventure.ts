@@ -6,10 +6,10 @@ import {ISnakeParams} from './../interfaces/snakeParams'
 export class GlobalAdventure implements ISnakeParams{ 
 
 
-    public generalGlobalConfiguration: AdventureGlobalParameters = null;
-    public mobileGlobalConfiguration: AdventureGlobalParameters = null;
-    public desktopGlobalConfiguration: AdventureGlobalParameters = null;
-    public mapList: GlobalMap[] = null;
+    public generalGlobalConfiguration: AdventureGlobalParameters | null = null;
+    public mobileGlobalConfiguration: AdventureGlobalParameters | null = null;
+    public desktopGlobalConfiguration: AdventureGlobalParameters | null = null;
+    public mapList: GlobalMap[] | null = null;
 
     chargeConfiguration(configurationObject: any): void {
         if(typeof configurationObject.general_configurations !== 'undefined' && configurationObject.general_configurations !== null){
@@ -73,7 +73,7 @@ export class GlobalAdventure implements ISnakeParams{
             delete returnValue.general_configurations;
         }
         if(this.mapList !== null){
-            const mapList = [];
+            const mapList: object[] = [];
             for(const mapConf of this.mapList){
                 mapList.push(mapConf.getSnakeParams());
             }

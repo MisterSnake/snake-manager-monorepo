@@ -3,8 +3,8 @@ import { ISnakeParams } from '../interfaces/snakeParams';
 
 export class MapRange implements ISnakeParams, IPresentableObject{
     
-    from: number =  null
-    to: number = null
+    from: number | null =  null
+    to: number | null = null
     valid = false
     
     constructor(from: number | null = null, to: number | null = null){
@@ -20,7 +20,7 @@ export class MapRange implements ISnakeParams, IPresentableObject{
         return this.from !== this.to ? `[${this.from}-${this.to}]` : `${this.from}`
     }
 
-    getSnakeParams(): number | object {
+    getSnakeParams(): number | object | null {
         const returnObject: any = {}
         if(this.from !== null ){
             returnObject.from = this.from

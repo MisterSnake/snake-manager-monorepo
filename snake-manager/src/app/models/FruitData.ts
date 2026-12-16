@@ -5,10 +5,10 @@ import { MapRange } from './MapRange';
 
 export class FruitData implements ISnakeParams, IPresentableObject{
 
-    iRange: MapRange = null
-    jRange: MapRange = null
-    iPoint: number = null
-    jPoint: number = null
+    iRange: MapRange | null = null
+    jRange: MapRange | null = null
+    iPoint: number | null = null
+    jPoint: number | null = null
     readonly id: string;
     get usePoint(): boolean{ 
         return this.iPoint !== null && this.jPoint !== null
@@ -28,27 +28,33 @@ export class FruitData implements ISnakeParams, IPresentableObject{
     get useJRange(){
         return this.jRange !== null
     }
-    get fromI() : number {
-        return this.useIRange ? this.iRange?.from :this.iPoint 
+    // null when that end of the axis is free.
+    get fromI() : number | null {
+        return this.iRange !== null ? this.iRange.from :this.iPoint 
     }
-    get fromJ() : number {
-        return this.useJRange ? this.jRange?.from :this.jPoint
+    get fromJ() : number | null {
+        return this.jRange !== null ? this.jRange.from :this.jPoint
     }
-    get toI() : number {
-        return this.useIRange ? this.iRange?.to :this.iPoint 
+    get toI() : number | null {
+        return this.iRange !== null ? this.iRange.to :this.iPoint 
     }
-    get toJ() : number {
-        return this.useJRange ? this.jRange?.to :this.jPoint
+    get toJ() : number | null {
+        return this.jRange !== null ? this.jRange.to :this.jPoint
     }
     get isInverseI():boolean{
-        return this.useIRange && this.fromI > this.toI;
+        return FruitData.isInverse(this.iRange);
     }
     get isInverseJ():boolean{
-        return this.useJRange && this.fromJ > this.toJ;
+        return FruitData.isInverse(this.jRange);
+    }
+
+    // A wrapped range (from > to). A range with a free end is never inverse, as before (null compared as 0).
+    private static isInverse(range: MapRange | null): boolean {
+        return range !== null && (range.from ?? 0) > (range.to ?? 0);
     }
 
 
-    constructor(i: number = null, j: number = null, useRanges = false, toI : number = null, toJ: number = null){
+    constructor(i: number | null = null, j: number | null = null, useRanges = false, toI : number | null = null, toJ: number | null = null){
         this.id = Guid.create().toString();
         const useIRange = useRanges && i !== toI 
         const useJRange = useRanges && j !== toJ
@@ -97,7 +103,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         return Object.assign(this.clone(), { iPoint: i.point, iRange: i.range, jPoint: j.point, jRange: j.range })
     }
 
-    private static cropAxis(point: number, range: MapRange, size: number): { point: number, range: MapRange } | null {
+    private static cropAxis(point: number | null, range: MapRange | null, size: number): { point: number | null, range: MapRange | null } | null {
         if(point !== null){
             return point < size ? { point, range: null } : null
         }
@@ -115,7 +121,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         return { point: null, range: new MapRange(range.from, to) }
     }
 
-    getSnakeParams(): number | object {
+    getSnakeParams(): object {
         const returnValue : any = {}
         if(this.iRange !== null ){
             returnValue.y =  this.iRange.getSnakeParams()
@@ -135,7 +141,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
 
     getPrint(): string {
         let yText: string 
-        let xText: any
+        let xText: string
         const freeText = 'free';
         if(this.iRange !== null ){
             yText =  this.iRange.getPrint();
