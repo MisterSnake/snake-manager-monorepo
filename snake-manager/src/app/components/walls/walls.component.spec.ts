@@ -9,10 +9,13 @@ import { Coordinates } from '../../models/coordinates';
 import { WallParameters } from '../../models/wallsParameters';
 import { eDirection } from '../../enums/eDirection';
 import { eEnemyType } from '../../enums/eEnemyType';
+import { eSelectButton } from '../../enums/eSelectButton';
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { WallsComponent } from './walls.component';
+import { eCell } from './board/board-state';
+import { eEnemyStage } from './tools/enemy-tool';
 
 function emptyWalls(dimensionX: number, dimensionY: number): number[][] {
   return Array.from({ length: dimensionY }, () => new Array(dimensionX).fill(0));
@@ -66,11 +69,11 @@ describe('WallsComponent', () => {
       enemyDefinitions.normalEnemyList.enemyList = [new EnemyData(2, 3, eDirection.up, eEnemyType.normal)];
       create(wallsWith(10, 10), enemyDefinitions);
 
-      component.enemyList[0].direction = eDirection.left;
+      component.enemies.list[0].direction = eDirection.left;
       expect(enemyDefinitions.normalEnemyList.enemyList[0].direction).toBe(eDirection.up);
 
       component.saveForm(false);
-      expect(component.enemyList[0].direction).toBe(eDirection.up);
+      expect(component.enemies.list[0].direction).toBe(eDirection.up);
     });
 
     it('loads when only the normal enemy list is set', () => {
@@ -81,7 +84,7 @@ describe('WallsComponent', () => {
 
       create(wallsWith(10, 10), enemyDefinitions);
 
-      expect(component.enemyList.length).toBe(1);
+      expect(component.enemies.list.length).toBe(1);
     });
   });
 
@@ -91,7 +94,7 @@ describe('WallsComponent', () => {
       create(wallsWith(10, 10));
 
       expect(() => component.changeDimensions(8, 8)).not.toThrow();
-      expect(component.snakeList).toEqual([]);
+      expect(component.snake.list).toEqual([]);
     });
 
     it('does not bring back the previous map\'s snake after switching maps', () => {
@@ -101,17 +104,17 @@ describe('WallsComponent', () => {
 
       component.changeDimensions(8, 8);
 
-      expect(component.snakeList).toEqual([]);
+      expect(component.snake.list).toEqual([]);
     });
 
     it('does not bring back a removed snake on resize', () => {
       create(wallsWith(10, 10, [new Coordinates(1, 1), new Coordinates(1, 2)]));
 
-      component.clickButtonRemoveSnake();
+      component.removeSnake();
       component.changeDimensions(8, 8);
 
-      expect(component.snakeList).toEqual([]);
-      expect(component.displayArray.flat()).not.toContain(component.displayMatrixValues.snakeHead);
+      expect(component.snake.list).toEqual([]);
+      expect(component.board.display.flat()).not.toContain(eCell.SnakeHead);
     });
 
     it('keeps a snake that still fits after a resize', () => {
@@ -119,7 +122,107 @@ describe('WallsComponent', () => {
 
       component.changeDimensions(8, 8);
 
-      expect(component.snakeList.map(c => [c.i, c.j])).toEqual([[1, 1], [1, 2]]);
+      expect(component.snake.list.map(c => [c.i, c.j])).toEqual([[1, 1], [1, 2]]);
+    });
+  });
+
+  // Review item 11 (leftover): enemies and fruits of a map without them must start empty on every load
+  describe('enemies and fruits on a map without them', () => {
+    // Place a normal enemy at (i, j) facing down, through the same calls the board's template makes.
+    function addEnemy(i: number, j: number) {
+      component.changeSelectedEditionOption(eSelectButton.Enemies);
+      component.clickCell(i, j);
+      component.onMouseOver(i + 1, j);
+      component.clickCell(i + 1, j);
+      component.enemies.finishEdition();
+    }
+
+    function addPointFruit(i: number, j: number) {
+      component.changeSelectedEditionOption(eSelectButton.Fruits);
+      component.clickCell(i, j);
+    }
+
+    function savedEnemies(enemyDefinitions: EnemyDefinitions): EnemyData[] {
+      return [
+        ...(enemyDefinitions.normalEnemyList?.enemyList ?? []),
+        ...(enemyDefinitions.erraticEnemyList?.enemyList ?? [])
+      ];
+    }
+
+    function savedFruits(walls: WallParameters): FruitData[] {
+      return walls.hasFruitListDefined ? walls.fruitList : [];
+    }
+
+    it('adds an enemy and a fruit through the board (sanity check for the helpers)', () => {
+      create(wallsWith(10, 10));
+
+      addEnemy(2, 3);
+      addPointFruit(5, 5);
+
+      expect(component.enemies.list.map(e => [e.coordinates.i, e.coordinates.j, e.direction])).toEqual([[2, 3, eDirection.down]]);
+      expect(component.fruits.list.map(f => [f.iPoint, f.jPoint])).toEqual([[5, 5]]);
+    });
+
+    it('does not save cancelled enemies and fruits', () => {
+      const walls = wallsWith(10, 10);
+      const enemyDefinitions = new EnemyDefinitions();
+      create(walls, enemyDefinitions);
+
+      addEnemy(2, 3);
+      addPointFruit(5, 5);
+      component.saveForm(false);
+      component.saveForm(true);
+
+      expect(savedEnemies(enemyDefinitions)).toEqual([]);
+      expect(savedFruits(walls)).toEqual([]);
+    });
+
+    it('clears cancelled enemies and fruits from the editor', () => {
+      create(wallsWith(10, 10));
+
+      addEnemy(2, 3);
+      addPointFruit(5, 5);
+      component.saveForm(false);
+
+      expect(component.enemies.list).toEqual([]);
+      expect(component.fruits.list).toEqual([]);
+      expect(component.enemies.stage).toBe(eEnemyStage.Placing);
+    });
+
+    it('does not bring back cancelled enemies and fruits on resize', () => {
+      create(wallsWith(10, 10));
+
+      addEnemy(2, 3);
+      addPointFruit(5, 5);
+      component.saveForm(false);
+      component.changeDimensions(8, 8);
+
+      expect(component.enemies.list).toEqual([]);
+      expect(component.fruits.list).toEqual([]);
+      expect(component.board.display.flat()).not.toContain(eCell.EnemyNormal);
+    });
+
+    it('does not keep the previous map\'s enemies and fruits after switching maps', () => {
+      const enemyDefinitions = new EnemyDefinitions();
+      enemyDefinitions.normalEnemyList = new EnemyCandidates(eEnemyType.normal);
+      enemyDefinitions.normalEnemyList.enemyList = [new EnemyData(2, 3, eDirection.up, eEnemyType.normal)];
+      const walls = wallsWith(10, 10);
+      walls.fruitList = [new FruitData(5, 5)];
+      create(walls, enemyDefinitions);
+      expect(component.enemies.list.length).toBe(1);
+      expect(component.fruits.list.length).toBe(1);
+
+      fixture.componentRef.setInput('enemyDefinitionsParameters', new EnemyDefinitions());
+      fixture.componentRef.setInput('wallsParameters', wallsWith(10, 10));
+      fixture.detectChanges();
+
+      expect(component.enemies.list).toEqual([]);
+      expect(component.fruits.list).toEqual([]);
+
+      component.changeDimensions(8, 8);
+
+      expect(component.enemies.list).toEqual([]);
+      expect(component.fruits.list).toEqual([]);
     });
   });
 
@@ -128,8 +231,8 @@ describe('WallsComponent', () => {
     // A wrapped range whose end is outside the grid makes the marking loop endless; turn that into a failure.
     function failOnEndlessLoop() {
       let calls = 0;
-      const addJ = component.addJ.bind(component);
-      vi.spyOn(component, 'addJ').mockImplementation((currentJ, plusJ) => {
+      const addJ = component.board.addJ.bind(component.board);
+      vi.spyOn(component.board, 'addJ').mockImplementation((currentJ, plusJ) => {
         if (++calls > 10_000) {
           throw new Error('endless loop in the fruit range marking');
         }
@@ -138,7 +241,7 @@ describe('WallsComponent', () => {
     }
 
     function resizeWith(fruits: FruitData[], dimensionX: number, dimensionY: number) {
-      component.tempFruitList = fruits;
+      component.fruits.snapshot = fruits;
       failOnEndlessLoop();
       component.changeDimensions(dimensionX, dimensionY);
     }
@@ -147,13 +250,13 @@ describe('WallsComponent', () => {
 
     it('drops a point fruit that lands exactly on the new edge', () => {
       expect(() => resizeWith([new FruitData(5, 2)], 10, 5)).not.toThrow();
-      expect(component.fruitList).toEqual([]);
+      expect(component.fruits.list).toEqual([]);
     });
 
     it('keeps a point fruit that still fits', () => {
       resizeWith([new FruitData(4, 2)], 10, 5);
-      expect(component.fruitList.map(f => [f.iPoint, f.jPoint])).toEqual([[4, 2]]);
-      expect(component.permanentFruitPointsMatrix[4][2]).toBe(1);
+      expect(component.fruits.list.map(f => [f.iPoint, f.jPoint])).toEqual([[4, 2]]);
+      expect(component.fruits.pointCounts[4][2]).toBe(1);
     });
 
     it('keeps a fruit with a point on I and a range on J, cropping the range', () => {
@@ -163,8 +266,8 @@ describe('WallsComponent', () => {
 
       resizeWith([fruit], 5, 10);
 
-      expect(component.fruitList.length).toBe(1);
-      const cropped = component.fruitList[0];
+      expect(component.fruits.list.length).toBe(1);
+      const cropped = component.fruits.list[0];
       expect(cropped.iPoint).toBe(2);
       expect([cropped.jRange.from, cropped.jRange.to]).toEqual([1, 4]);
     });
@@ -175,20 +278,20 @@ describe('WallsComponent', () => {
 
       resizeWith([fruit], 5, 10);
 
-      expect(component.fruitList.length).toBe(1);
-      expect([component.fruitList[0].jRange.from, component.fruitList[0].jRange.to]).toEqual([2, 4]);
-      expect(component.permanentFruitRangeMatrix[0].slice(2, 5)).toEqual([1, 1, 1]);
+      expect(component.fruits.list.length).toBe(1);
+      expect([component.fruits.list[0].jRange.from, component.fruits.list[0].jRange.to]).toEqual([2, 4]);
+      expect(component.fruits.rangeCounts[0].slice(2, 5)).toEqual([1, 1, 1]);
     });
 
     it('drops a range fruit that starts outside the new size', () => {
       resizeWith([new FruitData(1, 6, true, 3, 8)], 5, 10);
-      expect(component.fruitList).toEqual([]);
+      expect(component.fruits.list).toEqual([]);
     });
 
     it('keeps a range fruit that ends on the new edge as a point', () => {
       resizeWith([new FruitData(1, 4, true, 3, 8)], 5, 10);
-      expect(component.fruitList.length).toBe(1);
-      const cropped = component.fruitList[0];
+      expect(component.fruits.list.length).toBe(1);
+      const cropped = component.fruits.list[0];
       expect([cropped.iRange.from, cropped.iRange.to]).toEqual([1, 3]);
       expect(cropped.jRange).toBeNull();
       expect(cropped.jPoint).toBe(4);
@@ -196,15 +299,15 @@ describe('WallsComponent', () => {
 
     it('keeps a free fruit', () => {
       resizeWith([new FruitData()], 5, 5);
-      expect(component.fruitList.length).toBe(1);
-      expect(component.fruitList[0].freeRange).toBe(true);
+      expect(component.fruits.list.length).toBe(1);
+      expect(component.fruits.list[0].freeRange).toBe(true);
     });
 
     it('restores the original fruits when growing back without edits', () => {
       const fruit = new FruitData(null, 2, true, null, 8);
       resizeWith([fruit], 5, 10);
       component.changeDimensions(10, 10);
-      expect([component.fruitList[0].jRange.from, component.fruitList[0].jRange.to]).toEqual([2, 8]);
+      expect([component.fruits.list[0].jRange.from, component.fruits.list[0].jRange.to]).toEqual([2, 8]);
     });
   });
 });

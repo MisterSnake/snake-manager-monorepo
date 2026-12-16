@@ -66,7 +66,7 @@ Written for a fresh Claude Code session. Read this first, then continue with the
 - Worse than first reported: resizing **any** map that has walls but no snake threw `Cannot read properties of null (reading 'some')`, because `tempSnakeList` stayed `null`.
 - `changeGridSizeSnake` now treats a missing list as empty, and `chargeParameters` resets `tempSnakeList` when the map has no snake. Without that reset, a resize brought back the previous map's snake (also covered by a spec).
 - Also fixed: **Remove snake** did not count as an edit (`markAsTouched()` only), so a resize rebuilt the board from the snake loaded before the removal, and the next save wrote the removed snake back. `clickButtonRemoveSnake` now calls `markAsEdited()`, which also marks the form touched. A spec covers it.
-- Not fixed (out of scope): `tempEnemyList` and `tempFruitList` are not reset either when a newly loaded map has no enemies or fruits, so a resize may bring back the previous map's. This needs a spec to confirm.
+- Follow-up fixed on 2026-12-16, worse than the note suspected: `chargeParameters` reset neither `enemyList`/`tempEnemyList` nor `fruitList`/`tempFruitList` when the map had no enemies or fruits, and it also runs on **Cancel**. So enemies and fruits added and then cancelled on such a map stayed in memory, and the next Save wrote them to the adventure (a resize or a map switch brought them back as well). It now resets the four lists in those branches, and resets any enemy edit in progress (`tempEnemy`, `selectedEnemy`, stage back to placing) on every load. Four specs in `walls.component.spec.ts` (Cancel then Save, Cancel state, Cancel then resize, map switch) failed before the fix.
 
 ### 13. Map reordering: closed, not a bug (2026-12-16)
 - "Dragging downward lands one slot off" was a misreading. `changeMapOrder` takes the target's index, removes the dragged map and inserts it there, so the dragged map always takes the target's slot (like `moveItemInArray`): A onto C in A,B,C,D gives B,C,A,D, and D onto B gives A,D,B,C.
@@ -79,6 +79,20 @@ Written for a fresh Claude Code session. Read this first, then continue with the
 - Rewritten with `AbstractControl` and `ValidationErrors | null`: numbers must satisfy `Number.isInteger`, strings must be digits with an optional sign, and empty values pass (left to `Validators.required`). It still uses no `this`, because `getReactiveFormValidators` passes it unbound.
 - Low impact in practice: every input that uses it is `type="number"`, so the value is a number or `null`.
 - Table-driven spec in `validators-service.spec.ts`. The padded-string cases failed before the fix.
+
+### 16. `walls.component.ts` split: done (2026-12-16)
+- The 1,302-line component is now about 220 lines of coordination (load, save, Cancel, resize, routing the pointer to the selected tool). Each mode is a plain class in `components/walls/tools/` (`WallsTool`, `SnakeTool`, `EnemyTool`, `FruitTool`, 110 to 390 lines each) on a shared `BoardState` (`board/board-state.ts`). `BoardGridComponent` (`board-grid/`) draws the table, and the board CSS moved there unchanged.
+- The magic numbers are now the `eCell` and `eMark` enums, plus `eWallTool`, `eSnakeStage`, `eEnemyStage` and `eFruitMode`. The duplicated range helpers became one `rectangle()`, and the four `markSnakePositionTo*` loops became one `walkFromTail()`. The template's `track row` / `track cell` (duplicate keys, because cells are numbers) are now `track $index`.
+- Safety net first: `walls.component.behavior.spec.ts` (27 specs) drives the editor through the DOM only (cells, buttons, dropdown outputs, the save/resize events) and checks the rendered board and the saved model. 24 passed on the old component before the refactor, and the 3 that failed are the bugs below. Plain-class specs are in `board/board-state.spec.ts`. `walls.component.spec.ts` was updated to the new field names.
+- Bugs found and fixed along the way, each with a spec that failed on the old component:
+  - The snake's trash button called `removeSnake()`, not `clickButtonRemoveSnake()`, so the item 11 fix was never wired into the UI. Removing a loaded snake did not touch the form (no Save button), and a resize brought the snake back.
+  - Cancel on a new map (no walls yet) kept the edits: `chargeParameters` never reset the "edited since resize" flag, so Cancel rebuilt the board from the edits it should discard.
+  - Removing a selected enemy uncounted its direction twice. The count went to -1, so another enemy facing the same cell lost its marker.
+- Small behavior changes: loading (and Cancel) now also clears a half-drawn wall range, and the snake no longer reads the walls tool's range corner when the pointer leaves a cell.
+- Still not checked in a browser.
+
+### 17. Leftover `console.log`: frontend part done (2026-12-16)
+- The two calls in `walls.component.ts` went with the refactor. The API's logging is still item 6.
 
 ### 20. Mobile tab description: fixed (2026-12-16)
 - The mobile tab in `edit-adventure.component.ts` now says "Mobile configuration…" instead of "Desktop configuration…". The text only shows once the commented-out global-parameters tabs are turned back on.
@@ -95,14 +109,12 @@ Ranked roughly by value.
 6. **Operational issues:** open `cors()`, no helmet, no rate limiting, token and document logging via `util.inspect` (now `routes/adventures.js` ~:172-208), `'Forbiden'` typo. (The central error handler is done.)
 
 ### Code quality and maintenance
-16. `walls.component.ts` is a roughly 1,300-line component with four editing modes, duplicated range helpers (`changeRange` and `changeEditionArrayRange`) and magic numbers (`2`, `-1`). It should be split into per-mode services.
-17. Leftover `console.log` calls in `walls.component.ts` (~:205, ~:574) and in the API.
 18. Legacy Angular patterns. **Partly done**, re-checked on 2026-12-16:
     - ✅ `NgIf`/`NgFor`/`NgSwitch` replaced by `@if`/`@for`: no `*ngIf`, `*ngFor`, `ngSwitch`, `ngClass` or `ngStyle` left.
     - ✅ Constructor injection replaced by `inject()`. The only constructors with parameters left are in plain model classes (`Coordinates`, `GlobalMap` and others), which are not DI.
     - ❌ `UntypedForm*` instead of typed forms: 35 uses in 8 components (`board`, `edit-map-parameters`, `enemy-quantities`, `fruit-list`, `number-validation-messages`, `on-die-parameters`, `range-details`, `walls`).
     - ❌ `tsconfig.json` still has `strict: false` and `useDefineForClassFields: false`.
-    - ❌ 19 ESLint rules are still `warn`, giving 97 warnings: 56 `no-explicit-any`, 20 `no-unused-vars`, 17 `no-empty-function`, 2 `prefer-on-push-component-change-detection` (`WallsComponent` and `FruitListComponent`, on purpose) and 1 `prefer-for-of`. **Cheap win:** `template/prefer-control-flow`, `template/label-has-associated-control`, `template/interactive-supports-focus` and `template/click-events-have-key-events` have zero warnings and can become `error` now; `prefer-inject` (currently `off`) can be switched on.
+    - ❌ 19 ESLint rules are still `warn`, giving 97 warnings: 56 `no-explicit-any`, 20 `no-unused-vars`, 17 `no-empty-function`, 3 `prefer-on-push-component-change-detection` (`WallsComponent`, `BoardGridComponent` and `FruitListComponent`, on purpose) and 1 `prefer-for-of`. **Cheap win:** `template/prefer-control-flow`, `template/label-has-associated-control`, `template/interactive-supports-focus` and `template/click-events-have-key-events` have zero warnings and can become `error` now; `prefer-inject` (currently `off`) can be switched on.
     - ✅ Typo'd names fixed on 2026-12-16: `simultaneousFruit*`, `availableEnemyDirection`, `synchronizeEnemyCount`, `acceptCreateAdventure*`, `acceptName`, and the files `enums/eSelectButton.ts` and `models/dimensions.ts` (renamed with `git mv`). The JSON key `simultaneus_fruits` was then renamed to `simultaneous_fruits` in both the editor and the game (`snake-game`, changelog 19J), **with no backward compatibility**: adventures stored with the old key lose that setting (the game uses its default, and the editor drops it on save) unless they are migrated. The game's `gruntdist/` and `build/` bundles still need to be regenerated before deploying.
     - Suggested order: tighten the lint rules, then typed forms, and `strict: true` last.
 19. Tests are placeholders: the specs only check that each component is created, the API has no tests, and CI (`azure-pipelines.yml`) does not run the frontend tests or lint.
@@ -111,7 +123,7 @@ Ranked roughly by value.
 
 ## Suggested order for the next session
 1. **Phase 1, correctness and security:** API items 4-6.
-2. **Phase 2, maintainability:** items 16-19, with CI changes last.
+2. **Phase 2, maintainability:** items 18-19, with CI changes last.
 
 ## Verification checklist for whoever picks this up
 - **API:** use `snake-api/routes/route.rest`. A forged-token `own=true` should return 401, a bad id 400, and a non-owner `GET /:id` on a draft 404.
