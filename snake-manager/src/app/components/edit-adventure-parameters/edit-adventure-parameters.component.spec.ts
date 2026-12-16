@@ -2,6 +2,7 @@ import { testImports, testProviders, testSchemas } from '../../../testing/test-s
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { EditAdventureParametersComponent } from './edit-adventure-parameters.component';
+import { AdventureGlobalParameters } from '../../models/adventureGlobalParameters';
 
 describe('EditAdventureParametersComponent', () => {
   let component: EditAdventureParametersComponent;
@@ -19,6 +20,11 @@ describe('EditAdventureParametersComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(EditAdventureParametersComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('globalParameters', new AdventureGlobalParameters());
+    fixture.componentRef.setInput('isGeneral', true);
+    fixture.componentRef.setInput('title', 'General');
+    fixture.componentRef.setInput('description', '');
+    fixture.componentRef.setInput('key', 'test');
     fixture.detectChanges();
   });
 

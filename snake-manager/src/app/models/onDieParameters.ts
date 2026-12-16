@@ -1,23 +1,27 @@
 import { ISnakeParams} from './../interfaces/snakeParams'
+import { JsonObject, asRecord, bool } from '../utils'
 
 export class OnDieParameters implements ISnakeParams{
 
     
-    resetRequiredItemsQuantity?: boolean =  null;
-    resetItemList?: boolean = null;
+    resetRequiredItemsQuantity: boolean | null =  null;
+    resetItemList: boolean | null = null;
     
 
-    chargeConfiguration(configurationObject: any): void {
-        if(typeof configurationObject.reset_required_items_quantity === 'boolean'){
-            this.resetRequiredItemsQuantity = configurationObject.reset_required_items_quantity;
+    chargeConfiguration(configurationObject: unknown): void {
+        const c = asRecord(configurationObject);
+        const resetRequiredItemsQuantity = bool(c.reset_required_items_quantity);
+        if(resetRequiredItemsQuantity !== null){
+            this.resetRequiredItemsQuantity = resetRequiredItemsQuantity;
         }
-        if(typeof configurationObject.reset_item_list === 'boolean'){
-            this.resetItemList = configurationObject.reset_item_list;
+        const resetItemList = bool(c.reset_item_list);
+        if(resetItemList !== null){
+            this.resetItemList = resetItemList;
         }
     }
     
-    getSnakeParams(): object {
-        const params: any = {};
+    getSnakeParams(): object | null {
+        const params: JsonObject = {};
         let hasParameters = false;
         if(this.resetRequiredItemsQuantity !== null){
             params.reset_required_items_quantity = this.resetRequiredItemsQuantity;

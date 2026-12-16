@@ -1,7 +1,7 @@
 import { Component, ElementRef, AfterViewChecked, ChangeDetectionStrategy, computed, signal, viewChild, inject } from '@angular/core';
 import { AdventureService } from '../../services/adventure.service';
 import { Adventure } from '../../models/adventure';
-import { EditAdventureComponent} from '../edit-adventure/edit-adventure.component';
+import { AdventureDto } from '../../models/adventureDto';
 import { AdventureListElementComponent} from '../adventure-list-element/adventure-list-element.component';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 
@@ -23,10 +23,10 @@ export class AdventureListComponent implements AfterViewChecked  {
   private _toastr = inject(ToastrService);
 
 
-  private readonly myScrollContainer = viewChild<ElementRef>('scrollMe');
-  readonly childModal = viewChild<ModalDirective>('childModal');
+  private readonly myScrollContainer = viewChild.required<ElementRef>('scrollMe');
+  readonly childModal = viewChild.required<ModalDirective>('childModal');
   readonly adventures = signal<Adventure[]>([]);
-  readonly selectedAdventure = signal<Adventure>(null);
+  readonly selectedAdventure = signal<Adventure | null>(null);
   readonly editList = signal(true);
   readonly isDeleting = signal(false);
   maximumId = 1;
@@ -64,9 +64,9 @@ export class AdventureListComponent implements AfterViewChecked  {
     });
   }
 
-  private getAdventureData(data : any): Adventure[]{
+  private getAdventureData(data : AdventureDto[]): Adventure[]{
     let id = 1;
-    const response = data.map((data) => new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
+    const response = data.map(data => new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
     return response;
   }
 
@@ -101,7 +101,7 @@ export class AdventureListComponent implements AfterViewChecked  {
   acceptCreateAdventure(adventure: Adventure){
     this.refreshList();
     this.adventureService.createAdventure(adventure.name).subscribe({
-      next: (response:any) => {
+      next: response => {
         adventure.dbId = response._id;
         adventure.dateTime = response.date;
         this.refreshList();
@@ -115,7 +115,7 @@ export class AdventureListComponent implements AfterViewChecked  {
     })
   }
 
-  editAdventure(adventure){
+  editAdventure(adventure: Adventure){
     this.selectedAdventure.set(adventure);
     this.editList.set(false);
   }
@@ -132,6 +132,11 @@ export class AdventureListComponent implements AfterViewChecked  {
   confirmDeleteAdventure(): void {
     this.childModal().hide();
     const selected = this.selectedAdventure();
+    // only saved adventures (which have a dbId) show the delete button
+    if(selected === null || selected.dbId === null){
+      this.isDeleting.set(false);
+      return;
+    }
     this.adventureService.deleteAdventure(selected.dbId).subscribe({
       next: () => {
         this.adventures.update(list => list.filter(c => c.id !== selected.id));
@@ -160,8 +165,11 @@ export class AdventureListComponent implements AfterViewChecked  {
 
   editAdventureParameters(selectedAdventure : Adventure){
     this.selectedAdventure.set(selectedAdventure);
+    if(selectedAdventure.dbId === null){
+      return;
+    }
     this.adventureService.getAdventure(selectedAdventure.dbId).subscribe({
-      next: (data: any) => {
+      next: data => {
         this.selectedAdventure.set(new Adventure(selectedAdventure.id,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date));
       },
       error: () => this._toastr.error('The adventure details could not be loaded.', 'Error')
@@ -172,7 +180,7 @@ export class AdventureListComponent implements AfterViewChecked  {
   scrollToBottom(): void {
     try {
         this.myScrollContainer().nativeElement.scrollTop = this.myScrollContainer().nativeElement.scrollHeight;
-    } catch(err) { }                 
+    } catch { /* the container is not rendered yet */ }                 
   }
 
 }

@@ -1,5 +1,5 @@
-import { Directive, forwardRef, input } from '@angular/core'
-import { NG_VALIDATORS, Validator, AbstractControl, Validators } from '@angular/forms'
+import { Directive, input } from '@angular/core'
+import { NG_VALIDATORS, Validator, AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 
 
 
@@ -10,14 +10,12 @@ import { NG_VALIDATORS, Validator, AbstractControl, Validators } from '@angular/
 
 export class MinDirective implements Validator {
 
-  readonly min = input<number | string>(undefined);
+  /** Unset (null): no limit. */
+  readonly min = input<number | string | null>(null);
 
-  validate(control: AbstractControl): Record<string, any> {
-
-    return Validators.min(Number(this.min()))(control);
-
-
-
+  validate(control: AbstractControl): ValidationErrors | null {
+    const limit = this.min();
+    return limit === null ? null : Validators.min(Number(limit))(control);
   }
 
 }

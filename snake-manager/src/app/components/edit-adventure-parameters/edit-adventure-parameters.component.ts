@@ -22,11 +22,11 @@ export class EditAdventureParametersComponent {
   private _eventBus = inject(EventBusService);
 
 
-  readonly globalParameters = input<AdventureGlobalParameters>(undefined);
-  readonly isGeneral = input<boolean>(undefined);
-  readonly title = input<string>(undefined);
-  readonly description = input<string>(undefined);
-  readonly key = input<string>(undefined);
+  readonly globalParameters = input.required<AdventureGlobalParameters>();
+  readonly isGeneral = input.required<boolean>();
+  readonly title = input.required<string>();
+  readonly description = input.required<string>();
+  readonly key = input.required<string>();
 
   winAtValidations = new NumericValidationParameters('WinAt','winAtInput',1,1,100);
   difficultyValidations = new NumericValidationParameters('Difficulty','difficultyInput',1,1,3);
@@ -86,13 +86,11 @@ export class EditAdventureParametersComponent {
       this.defineDimensions.set(false);
     }else{
       this.defineDimensions.set(true);
-      this.dimensionX.set(globalParameters.dimensions.x);
-      this.dimensionY.set(globalParameters.dimensions.y);
+      // a loaded Dimensions defaults a missing size to 0
+      this.dimensionX.set(globalParameters.dimensions.x ?? 0);
+      this.dimensionY.set(globalParameters.dimensions.y ?? 0);
     }
   }
 
-  displayErrorObject(object: any): string {
-    return Object.keys(object).reduce((acum,current) => acum+' , '+current);
-  }
 
 }

@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, computed, effect, input, output, signal, untracked, inject } from '@angular/core';
-import { UntypedFormGroup, UntypedFormBuilder, UntypedFormControl } from '@angular/forms';
+import { FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
@@ -13,6 +13,13 @@ import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.co
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
 import { WallsComponent } from '../walls/walls.component';
 
+/** The controls this component adds to the `inputGroup` it receives. */
+export interface BoardControls {
+  defineBoardParametersCheckBox?: FormControl<boolean>;
+  inputDimensionX?: FormControl<number | null>;
+  inputDimensionY?: FormControl<number | null>;
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, WallsComponent],
@@ -21,16 +28,17 @@ import { WallsComponent } from '../walls/walls.component';
   styleUrls: ['./board.component.css']
 })
 export class BoardComponent {
-  private _builder = inject(UntypedFormBuilder);
+  private _builder = inject(NonNullableFormBuilder);
 
 
-  readonly key = input<string>(undefined);
-  readonly inputGroup = input<UntypedFormGroup>(undefined);
+  readonly key = input.required<string>();
+  readonly inputGroup = input.required<FormGroup<BoardControls>>();
   readonly parameters = input.required<MapParameters>();
 
-  readonly events = input<Observable<boolean>>(undefined);
+  readonly events = input.required<Observable<boolean>>();
   readonly eventActivate = output<boolean>();
-  readonly dimensionsForWalls = signal<{ dimensionX: number, dimensionY: number}>(null);
+  // Set from the dimension controls before the first render (see the constructor).
+  readonly dimensionsForWalls = signal<{ dimensionX: number, dimensionY: number}>({ dimensionX: 0, dimensionY: 0 });
 
   eventSave = new Subject<boolean>();
   eventResize = new Subject<Dimensions>();
@@ -40,15 +48,15 @@ export class BoardComponent {
 
   defaulOption = eSelectButton.DefineBoardWalls;
   optionListBoard = [eSelectButton.DefineBoardWalls, eSelectButton.DefineOnlyDimensions]
-  readonly selectedOptionBoard = signal<eSelectButton>(undefined);
+  readonly selectedOptionBoard = signal<eSelectButton>(eSelectButton.DefineBoardWalls);
 
   dimensionYValidations = new NumericValidationParameters('Dimension Y','inputDimensionY',1,15,100,true,true);
   dimensionXValidations = new NumericValidationParameters('Dimension X','inputDimensionX',1,20,100,true,true);
 
   readonly defineBoard = computed(() => this.selectedOptionBoard() === eSelectButton.DefineBoardWalls);
 
-  _defineBoardParametersCheckBox = null;
-  get defineBoardParametersCheckBox(): UntypedFormControl{ 
+  _defineBoardParametersCheckBox: FormControl<boolean> | null = null;
+  get defineBoardParametersCheckBox(): FormControl<boolean>{ 
     if(this._defineBoardParametersCheckBox === null){
       this._defineBoardParametersCheckBox = this._builder.control(false);
       this.inputGroup().addControl('defineBoardParametersCheckBox', this._defineBoardParametersCheckBox);
@@ -56,7 +64,7 @@ export class BoardComponent {
     return this._defineBoardParametersCheckBox;
   }
 
-  private _dimensions : Dimensions = null
+  private _dimensions : Dimensions | null = null
   get dimensions() {
     if(this._dimensions === null){
       this._dimensions = new Dimensions();
@@ -64,7 +72,8 @@ export class BoardComponent {
     return this._dimensions;
   }
 
-  readonly wallsParameters = signal<WallParameters>(null);
+  // Replaced by chargeParameters() and when 'define board walls' is picked.
+  readonly wallsParameters = signal(new WallParameters());
   get enemyDefinitions(): EnemyDefinitions{
     const parameters = this.parameters();
     if(parameters.enemyDefinitions === null){
@@ -73,37 +82,37 @@ export class BoardComponent {
     return parameters.enemyDefinitions;
   }
 
-  _dimensionXInput = null;
-  get dimensionXInput(): UntypedFormControl{ 
+  _dimensionXInput: FormControl<number | null> | null = null;
+  get dimensionXInput(): FormControl<number | null>{ 
     if(this._dimensionXInput === null){
-      this._dimensionXInput = this._builder.control(35,this.dimensionXValidations.getReactiveFormValidators());
+      this._dimensionXInput = this._builder.control<number | null>(35,this.dimensionXValidations.getReactiveFormValidators());
       this.inputGroup().addControl('inputDimensionX', this._dimensionXInput);
     }
     return this._dimensionXInput;
   }
 
-  _dimensionYInput = null;
-  get dimensionYInput(): UntypedFormControl{ 
+  _dimensionYInput: FormControl<number | null> | null = null;
+  get dimensionYInput(): FormControl<number | null>{ 
     if(this._dimensionYInput === null){
-      this._dimensionYInput = this._builder.control(20,this.dimensionYValidations.getReactiveFormValidators());
+      this._dimensionYInput = this._builder.control<number | null>(20,this.dimensionYValidations.getReactiveFormValidators());
       this.inputGroup().addControl('inputDimensionY', this._dimensionYInput);
     }
     return this._dimensionYInput;
   }
 
-  get dimensionX(): number{
+  get dimensionX(): number | null{
     return this.dimensionXInput.value;
   }
   
-  set dimensionX(value : number){
+  set dimensionX(value : number | null){
     this.dimensionXInput.setValue(value);
   }
 
-  get dimensionY(): number{
+  get dimensionY(): number | null{
     return this.dimensionYInput.value;
   }
 
-  set dimensionY(value : number){
+  set dimensionY(value : number | null){
     this.dimensionYInput.setValue(value);
   }
 
@@ -121,7 +130,7 @@ export class BoardComponent {
       this.parameters();
       untracked(() => {
         this.chargeParameters();
-        this.dimensionsForWalls.set({ dimensionX: this.dimensionX, dimensionY: this.dimensionY});
+        this.setDimensionsForWalls();
       });
     });
     // Follows the save/cancel events of the current input and unsubscribes when it changes or on destroy.
@@ -129,6 +138,11 @@ export class BoardComponent {
       const subscription = this.events().subscribe((save) => untracked(() => this.saveForm(save)));
       onCleanup(() => subscription.unsubscribe());
     });
+  }
+
+  // An empty dimension input counts as 0, as null did before.
+  private setDimensionsForWalls(){
+    this.dimensionsForWalls.set({ dimensionX: this.dimensionX ?? 0, dimensionY: this.dimensionY ?? 0});
   }
 
   changeSelectedOptionBoard(option: eSelectButton){
@@ -140,14 +154,15 @@ export class BoardComponent {
     this.inputGroup().markAsTouched()
   }
 
-  changeDefineBoard(values){
-    if(!values.currentTarget.checked){
+  changeDefineBoard(event: Event){
+    const checked = (event.currentTarget as HTMLInputElement).checked;
+    if(!checked){
       this.inputGroup().removeControl('inputDimensionX')
       this.inputGroup().removeControl('inputDimensionY')
     }
-    this.defineBoardParameters.set(values.currentTarget.checked);
+    this.defineBoardParameters.set(checked);
     this.inputGroup().markAsTouched()
-    this.eventActivate.emit(values.currentTarget.checked);
+    this.eventActivate.emit(checked);
   }
 
   chargeParameters(){
@@ -157,7 +172,7 @@ export class BoardComponent {
       this.setDefineBoardParameters(true);
       this.dimensionY = parameters.walls.dimensionY;
       this.dimensionX = parameters.walls.dimensionX;
-      this.dimensionsForWalls.set({ dimensionX: this.dimensionX, dimensionY: this.dimensionY});
+      this.setDimensionsForWalls();
       this.wallsParameters.set(parameters.walls);
     }else if(parameters.dimensions !== null){
       this.selectedOptionBoard.set(eSelectButton.DefineOnlyDimensions);

@@ -1,28 +1,31 @@
 import { Dimensions } from './dimensions'
 import {ISnakeParams} from './../interfaces/snakeParams'
+import { JsonObject, asRecord, isSet, num } from '../utils'
 
 export class AdventureGlobalParameters implements ISnakeParams{ 
 
-    chargeConfiguration(configurationObject: any): void {
-        if(typeof  configurationObject.finish_game_when !== 'undefined' &&  configurationObject.finish_game_when !== null){
-            if(typeof configurationObject.finish_game_when.quantity_maps === 'number'){
-                this.winAt = configurationObject.finish_game_when.quantity_maps;
-            }
+    chargeConfiguration(configurationObject: unknown): void {
+        const c = asRecord(configurationObject);
+        const winAt = num(asRecord(c.finish_game_when).quantity_maps);
+        if(winAt !== null){
+            this.winAt = winAt;
         }
-        if(typeof  configurationObject.game_speed === 'number'){
-            this.speed = configurationObject.game_speed ;
+        const speed = num(c.game_speed);
+        if(speed !== null){
+            this.speed = speed;
         }
-        if(typeof  configurationObject.difficulty === 'number'){
-            this.difficulty = configurationObject.difficulty; 
+        const difficulty = num(c.difficulty);
+        if(difficulty !== null){
+            this.difficulty = difficulty;
         }
-        if(typeof configurationObject.dimensions !== 'undefined' &&  configurationObject.dimensions !== null){
+        if(isSet(c.dimensions)){
             this.dimensions = new Dimensions();
-            this.dimensions.chargeConfiguration(configurationObject.dimensions);
+            this.dimensions.chargeConfiguration(c.dimensions);
         }
     }
 
-    getSnakeParams() {
-        const returnValue: any = {}; 
+    getSnakeParams(): object | null {
+        const returnValue: JsonObject = {}; 
         let hasValues = false;
         if(!this.enabled){
             return null;
@@ -47,8 +50,8 @@ export class AdventureGlobalParameters implements ISnakeParams{
         
     }
     enabled = true;
-    winAt?:number = null; 
-    speed?: number = null;
-    difficulty?: number = null;
-    dimensions?: Dimensions = null; 
+    winAt: number | null = null; 
+    speed: number | null = null;
+    difficulty: number | null = null;
+    dimensions: Dimensions | null = null; 
 }

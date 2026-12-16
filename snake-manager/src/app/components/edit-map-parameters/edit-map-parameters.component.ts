@@ -1,9 +1,7 @@
 import { Component, ChangeDetectionStrategy, effect, input, untracked, inject } from '@angular/core';
-import { UntypedFormGroup, UntypedFormControl, UntypedFormBuilder, UntypedFormArray, Validators } from '@angular/forms'
+import { FormArray, FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms'
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
-import { Dimensions } from 'src/app/models/dimensions';
-import { GlobalMap } from 'src/app/models/globalMap';
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
@@ -12,10 +10,27 @@ import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 import { Quantity } from 'src/app/models/quantity';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { ReactiveFormsModule } from '@angular/forms';
-import { BoardComponent } from '../board/board.component';
-import { EnemyQuantitiesComponent } from '../enemy-quantities/enemy-quantities.component';
-import { OnDieParametersComponent } from '../on-die-parameters/on-die-parameters.component';
-import { RangeDetailsComponent } from '../range-details/range-details.component';
+import { BoardComponent, BoardControls } from '../board/board.component';
+import { EnemyQuantitiesComponent, EnemyQuantitiesControls } from '../enemy-quantities/enemy-quantities.component';
+import { OnDieControls, OnDieParametersComponent } from '../on-die-parameters/on-die-parameters.component';
+import { RangeControls, RangeDetailsComponent } from '../range-details/range-details.component';
+
+/**
+ * The map parameters form. The child groups start empty and each child component adds its own controls to them;
+ * the two fruit groups are only created when the template first asks for them.
+ */
+export interface MapParameterControls {
+  defineSpeedCheckbox: FormControl<boolean>;
+  defineDimensionsCheckbox: FormControl<boolean>;
+  defineFruitRequiredCheckbox: FormControl<boolean>;
+  defineSimultaneusFruitCheckbox: FormControl<boolean>;
+  conditionalSpeedInput: FormArray<FormControl<number | null>>;
+  conditionalInputEnemyQuantities: FormGroup<EnemyQuantitiesControls>;
+  inputsOnDie: FormGroup<OnDieControls>;
+  inputsBoard: FormGroup<BoardControls>;
+  fruitRequiredGroup?: FormGroup<RangeControls>;
+  simultaneousFruitGroup?: FormGroup<RangeControls>;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,16 +40,16 @@ import { RangeDetailsComponent } from '../range-details/range-details.component'
   styleUrls: ['./edit-map-parameters.component.css']
 })
 export class EditMapParametersComponent {
-  private _formBuilder = inject(UntypedFormBuilder);
+  private _formBuilder = inject(NonNullableFormBuilder);
   private _eventBus = inject(EventBusService);
 
 
   readonly mapParameters = input.required<MapParameters>();
-  readonly selectedMapName = input<string>(undefined);
-  readonly isGeneral = input<boolean>(undefined);
-  readonly title = input<string>(undefined);
-  readonly description = input<string>(undefined);
-  readonly key = input<string>(undefined);
+  readonly selectedMapName = input<string | undefined>(undefined);
+  readonly isGeneral = input.required<boolean>();
+  readonly title = input.required<string>();
+  readonly description = input.required<string>();
+  readonly key = input.required<string>();
 
   eventSave: Subject<boolean> = new Subject<boolean>(); 
   eventSync: Subject<boolean> = new Subject<boolean>();
@@ -51,119 +66,109 @@ export class EditMapParametersComponent {
 
 
 
-  get defineSpeed() {
-    return this.mapParameterForm.get('defineSpeedCheckbox').value;
+  get defineSpeed(): boolean {
+    return this.mapParameterForm.controls.defineSpeedCheckbox.value;
   }
   set defineSpeed(value: boolean) {
-    this.mapParameterForm.get('defineSpeedCheckbox').setValue(value);
+    this.mapParameterForm.controls.defineSpeedCheckbox.setValue(value);
   }
 
-  get defineDimensions() {
-    return this.mapParameterForm.get('defineDimensionsCheckbox')?.value;
+  get defineDimensions(): boolean {
+    return this.mapParameterForm.controls.defineDimensionsCheckbox.value;
   }
   set defineDimensions(value: boolean){
-    this.mapParameterForm.get('defineDimensionsCheckbox').setValue(value);
+    this.mapParameterForm.controls.defineDimensionsCheckbox.setValue(value);
   }
 
-  get defineFruitRequired() {
-    return this.mapParameterForm.get('defineFruitRequiredCheckbox')?.value;
+  get defineFruitRequired(): boolean {
+    return this.mapParameterForm.controls.defineFruitRequiredCheckbox.value;
   }
   set defineFruitRequired(value: boolean){
-    this.mapParameterForm.get('defineFruitRequiredCheckbox').setValue(value);
+    this.mapParameterForm.controls.defineFruitRequiredCheckbox.setValue(value);
   }
-  get defineSimultaneusFruit() {
-    return this.mapParameterForm.get('defineSimultaneusFruitCheckbox')?.value;
+  get defineSimultaneusFruit(): boolean {
+    return this.mapParameterForm.controls.defineSimultaneusFruitCheckbox.value;
   }
   set defineSimultaneusFruit(value: boolean){
-    this.mapParameterForm.get('defineSimultaneusFruitCheckbox').setValue(value);
+    this.mapParameterForm.controls.defineSimultaneusFruitCheckbox.setValue(value);
   }
 
-  get speed(){
+  get speed(): number | null {
     return this.conditionalSpeedInput.controls[0].value;
   }
 
+  // Created on first use, so the editors always have a model object to edit.
   get enemyDefinitions(): EnemyDefinitions{
-    if(this.mapParameters().enemyDefinitions === null){
-      this.mapParameters().enemyDefinitions = new EnemyDefinitions();
-    }
-    return this.mapParameters().enemyDefinitions;
+    return this.mapParameters().enemyDefinitions ??= new EnemyDefinitions();
   }
 
   get fruitRequired(): Quantity{
-    if(this.mapParameters().fruitRequired === null){
-      this.mapParameters().fruitRequired = new Quantity();
-    }
-    return this.mapParameters().fruitRequired;
+    return this.mapParameters().fruitRequired ??= new Quantity();
   }
 
   get simultaneousFruit(): Quantity{
-    if(this.mapParameters().simultaneousFruit === null){
-      this.mapParameters().simultaneousFruit = new Quantity();
-    }
-    return this.mapParameters().simultaneousFruit;
+    return this.mapParameters().simultaneousFruit ??= new Quantity();
   }
 
   speedValidations = new NumericValidationParameters('Speed','speedInput',1,1,30);
 
-  mapParameterForm = this._formBuilder.group(
+  mapParameterForm = this._formBuilder.group<MapParameterControls>(
     {
-      defineSpeedCheckbox : [false],
-      defineDimensionsCheckbox: [false],
-      defineFruitRequiredCheckbox: [false],
-      defineSimultaneusFruitCheckbox: [false],
-      conditionalSpeedInput: this._formBuilder.array([]),
-      conditionalInputEnemyQuantities: this._formBuilder.group({}),
-      inputsOnDie: this._formBuilder.group({}),
-      inputsBoard: this._formBuilder.group({})
+      defineSpeedCheckbox : this._formBuilder.control(false),
+      defineDimensionsCheckbox: this._formBuilder.control(false),
+      defineFruitRequiredCheckbox: this._formBuilder.control(false),
+      defineSimultaneusFruitCheckbox: this._formBuilder.control(false),
+      conditionalSpeedInput: this._formBuilder.array<FormControl<number | null>>([]),
+      conditionalInputEnemyQuantities: this._formBuilder.group<EnemyQuantitiesControls>({}),
+      inputsOnDie: this._formBuilder.group<OnDieControls>({}),
+      inputsBoard: this._formBuilder.group<BoardControls>({})
     }
   );
 
   get conditionalSpeedInput() {
-    return this.mapParameterForm.get('conditionalSpeedInput') as UntypedFormArray;
+    return this.mapParameterForm.controls.conditionalSpeedInput;
   }
 
   get conditionalInputEnemyQuantities() {
-    return this.mapParameterForm.get('conditionalInputEnemyQuantities') as UntypedFormGroup;
+    return this.mapParameterForm.controls.conditionalInputEnemyQuantities;
   }
 
   get inputsOnDie(){ 
-    return this.mapParameterForm.get('inputsOnDie') as UntypedFormGroup;
+    return this.mapParameterForm.controls.inputsOnDie;
   }
 
   get inputsBoard(){ 
-    return this.mapParameterForm.get('inputsBoard') as UntypedFormGroup;
+    return this.mapParameterForm.controls.inputsBoard;
   }
 
-  private _fruitRequiredFormGroup : UntypedFormGroup = null;
-  get fruitRequiredFormGroup(): UntypedFormGroup{
+  private _fruitRequiredFormGroup : FormGroup<RangeControls> | null = null;
+  get fruitRequiredFormGroup(): FormGroup<RangeControls>{
     if(this._fruitRequiredFormGroup === null){
-     this._fruitRequiredFormGroup = this._formBuilder.group({});
+     this._fruitRequiredFormGroup = this._formBuilder.group<RangeControls>({});
      this.mapParameterForm.addControl('fruitRequiredGroup',this._fruitRequiredFormGroup);
     }
     return this._fruitRequiredFormGroup;
   }
 
   
-  private _simultaneousFruitFormGroup : UntypedFormGroup = null;
-  get simultaneousFruitFormGroup(): UntypedFormGroup{
+  private _simultaneousFruitFormGroup : FormGroup<RangeControls> | null = null;
+  get simultaneousFruitFormGroup(): FormGroup<RangeControls>{
     if(this._simultaneousFruitFormGroup === null){
-     this._simultaneousFruitFormGroup = this._formBuilder.group({});
+     this._simultaneousFruitFormGroup = this._formBuilder.group<RangeControls>({});
      this.mapParameterForm.addControl('simultaneousFruitGroup',this._simultaneousFruitFormGroup);
     }
     return this._simultaneousFruitFormGroup;
   }
 
-activateSpeed(value = null){
+activateSpeed(value: number | null = null){
   if(this.defineSpeed && this.conditionalSpeedInput.length === 0){
-    const speedInput = this._formBuilder.control({value: 20, disabled: false});
+    const speedInput = this._formBuilder.control<number | null>(20);
     this.conditionalSpeedInput.push(speedInput);
   }
   if(value !== null){
     this.conditionalSpeedInput.controls[0].setValue(value);
   }
 }
-
-  activateDefineFruitRequired(){}
 
   constructor() {
     // Reload the form whenever a different set of parameters is received.

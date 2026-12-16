@@ -9,7 +9,7 @@
       <li class="list-group-item list-group-item-primary">
         <input class="form-control" type="text" name="name" [(ngModel)]=mapParameters().mapName />
         <button class="btn btn-danger btn-xs col-md-2" (click)=cancelCreateMap()>Cancel</button>
-        @if (mapParameters().mapName && mapParameters().mapName.trim() !=='') {
+        @if (mapParameters().mapName?.trim()) {
           <button class="btn btn-success btn-xs col-md-2" (click)=finishCreateMap()>Save</button>
         }
       </li>

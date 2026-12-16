@@ -8,7 +8,7 @@
     <div class="row" >
       <div class="col-sm-3" >
         <div class="form-check form-switch">
-          <input type="checkbox"  class="form-check-input" id="defineResetRequiredItemListCheckbox_{{key()}}" formControlName="defineResetRequiredItemListCheckbox" (change)="defineResetRequiredItemList.set($any($event.target).checked)" >
+          <input type="checkbox"  class="form-check-input" #resetItemListCheckbox id="defineResetRequiredItemListCheckbox_{{key()}}" formControlName="defineResetRequiredItemListCheckbox" (change)="defineResetRequiredItemList.set(resetItemListCheckbox.checked)" >
           <label class="form-check-label"   for="defineResetRequiredItemListCheckbox_{{key()}}">Reset Required Item List:</label>
         </div>
       </div>
@@ -31,7 +31,7 @@
     <div class="row">
       <div class="col-sm-3" >
         <div class="form-check form-switch">
-          <input type="checkbox"  class="form-check-input" id="defineResetRequiredItemQuantitiesCheckbox_{{key()}}" formControlName="defineResetRequiredItemQuantitiesCheckbox" (change)="defineResetRequiredItemQuantities.set($any($event.target).checked)" >
+          <input type="checkbox"  class="form-check-input" #resetQuantitiesCheckbox id="defineResetRequiredItemQuantitiesCheckbox_{{key()}}" formControlName="defineResetRequiredItemQuantitiesCheckbox" (change)="defineResetRequiredItemQuantities.set(resetQuantitiesCheckbox.checked)" >
           <label class="form-check-label"   for="defineResetRequiredItemQuantitiesCheckbox_{{key()}}">Reset Required Item Quantities:</label>
         </div>
       </div>

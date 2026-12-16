@@ -1,6 +1,7 @@
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { FormGroup } from '@angular/forms';
 import { FruitListComponent } from './fruit-list.component';
 
 describe('FruitListComponent', () => {
@@ -19,6 +20,8 @@ describe('FruitListComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(FruitListComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('fruitList', []);
+    fixture.componentRef.setInput('inputGroup', new FormGroup({}));
     fixture.detectChanges();
   });
 

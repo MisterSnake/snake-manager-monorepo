@@ -35,6 +35,8 @@ describe('EditMapParametersComponent with real children', () => {
     el = fixture.nativeElement;
     fixture.componentRef.setInput('key', 'map_general');
     fixture.componentRef.setInput('title', 'General');
+    fixture.componentRef.setInput('description', '');
+    fixture.componentRef.setInput('isGeneral', true);
     fixture.componentRef.setInput('mapParameters', params);
     await settle();
   });
@@ -48,9 +50,12 @@ describe('EditMapParametersComponent with real children', () => {
   });
 
   it('shows a validation message when a value is cleared and hides it when fixed', async () => {
-    const fruit = component.fruitRequiredFormGroup.get('inputFixed');
+    const fruit = component.fruitRequiredFormGroup.controls.inputFixed;
+    if (!fruit) {
+      throw new Error('loading a fixed fruit-required value should create inputFixed');
+    }
 
-    fruit.setValue('');
+    fruit.setValue(null); // what a cleared type="number" input produces
     fruit.markAsTouched();
     await settle();
     expect(alerts()).toEqual(['Fruit Required is required.']);

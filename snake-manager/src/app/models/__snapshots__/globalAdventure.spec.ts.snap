@@ -1,0 +1,179 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`GlobalAdventure round trip > writes back what it read 1`] = `
+{
+  "custom_maps": [
+    {
+      "desktop": {
+        "dimensions": {
+          "size_x": 25,
+          "size_y": 15,
+        },
+        "fruit_required": {
+          "max": 4,
+        },
+      },
+      "general": {
+        "enemy_details": {
+          "enemy_definitions": {
+            "erratic": [
+              {
+                "difficulty_use": true,
+                "direction": "left",
+                "x": 4,
+                "y": 2,
+              },
+            ],
+            "normal": [
+              {
+                "difficulty_use": true,
+                "direction": "up",
+                "x": 2,
+                "y": 3,
+              },
+            ],
+          },
+          "quantities": {
+            "erratic": 2,
+            "normal": {
+              "min": 1,
+            },
+          },
+        },
+        "fruit_list": [
+          {
+            "x": 2,
+            "y": 2,
+          },
+          {
+            "x": {
+              "from": 1,
+              "to": 4,
+            },
+            "y": 0,
+          },
+          {},
+          {
+            "x": {
+              "from": 5,
+              "to": 1,
+            },
+            "y": {
+              "to": 3,
+            },
+          },
+        ],
+        "fruit_required": 7,
+        "game_speed": 9,
+        "on_die": {
+          "reset_item_list": false,
+          "reset_required_items_quantity": true,
+        },
+        "simultaneous_fruits": {
+          "_editor": {
+            "board_sync": true,
+          },
+          "max": 3,
+          "min": 1,
+        },
+        "snake": {
+          "head": {
+            "direction": "left",
+            "x": 1,
+            "y": 1,
+          },
+          "tail": [
+            {
+              "x": 2,
+            },
+            {
+              "x": 3,
+            },
+            {
+              "y": 3,
+            },
+          ],
+        },
+        "walls": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+          ],
+        ],
+      },
+      "name": "walls map",
+    },
+    {
+      "name": "empty map",
+    },
+    {
+      "general": {
+        "dimensions": {
+          "size_x": 0,
+          "size_y": 0,
+        },
+        "on_die": null,
+      },
+      "name": undefined,
+    },
+  ],
+  "general_configurations": {
+    "desktop": {
+      "game_speed": 15,
+    },
+    "general": {
+      "difficulty": 2,
+      "dimensions": {
+        "size_x": 30,
+        "size_y": 20,
+      },
+      "finish_game_when": {
+        "quantity_maps": 3,
+      },
+      "game_speed": 12,
+    },
+    "mobile": {
+      "dimensions": {
+        "size_x": 18,
+        "size_y": 0,
+      },
+    },
+  },
+}
+`;

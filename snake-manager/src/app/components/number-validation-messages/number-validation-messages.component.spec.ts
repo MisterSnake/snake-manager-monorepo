@@ -1,4 +1,4 @@
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -20,7 +20,7 @@ describe('NumberValidtionMessagesComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(NumberValidationMessagesComponent);
     component = fixture.componentInstance;
-    fixture.componentRef.setInput('inputForm', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('inputForm', new FormGroup({}));
     fixture.componentRef.setInput('inputs', []);
     fixture.detectChanges();
   });

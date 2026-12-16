@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
 import { eEmitEvent} from './../enums/eEmitEvent'
-import { EmitEvent } from '../models/EmitEvent';
+import { EmitEvent, EmitEventPayloads } from '../models/EmitEvent';
 import { filter, map } from 'rxjs/operators';
 
 @Injectable({
@@ -9,22 +9,18 @@ import { filter, map } from 'rxjs/operators';
 })
 export class EventBusService {
 
-  private subjects = new Subject();
-  constructor() { }
+  private subjects = new Subject<EmitEvent>();
 
-  emit(event: EmitEvent){
+  emit<E extends eEmitEvent>(event: EmitEvent<E>){
     this.subjects.next(event);
   } 
 
-  on(event: eEmitEvent, action: any): Subscription {
+  on<E extends eEmitEvent>(event: E, action: (value: EmitEventPayloads[E]) => void): Subscription {
     return this.subjects
            .pipe(
-               filter((e: EmitEvent) => {
-                 return e.name === event;
-               }),
-               map((e: EmitEvent) => {
-                 return e.value;
-               })
+               filter((e: EmitEvent) => e.name === event),
+               // EmitEvent ties the value's type to its name, and the name was just checked
+               map((e: EmitEvent) => e.value as EmitEventPayloads[E])
              )
                .subscribe(action);
   }

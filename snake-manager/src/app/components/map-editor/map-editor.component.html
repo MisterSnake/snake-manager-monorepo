@@ -20,7 +20,7 @@
         @if (selectedMap() !== null && keyValue[1].mapParameters !== null) {
           <app-edit-map-parameters
             [mapParameters] = "keyValue[1].mapParameters"
-            [selectedMapName]="selectedMap().mapName"
+            [selectedMapName]="selectedMap()?.mapName"
             [isGeneral] = "keyValue[1].isGeneral"
             [title] = "keyValue[1].title"
             [description] = "keyValue[1].description"

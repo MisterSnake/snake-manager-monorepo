@@ -10,7 +10,7 @@
             [adventure] = "adventure"
             [isDeleting] = "isDeleting()"
             [isCreating] = "!enableAdd()"
-            [isSelected] = "selectedAdventure() !== null && adventure.id === selectedAdventure().id"
+            [isSelected] = "adventure.id === selectedAdventure()?.id"
             (deleteAdventureEvent) = deleteAdventure($event)
             (editAdventureEvent) = editAdventureParameters($event)
             (selectAdventureEvent) = selectAdventure($event)
@@ -27,18 +27,20 @@
     </div>
   </div>
 </div>
-@if (selectedAdventure() !== null && enableAdd()) {
+@if (selectedAdventure(); as selected) {
+  @if (enableAdd()) {
   <div class="card">
     <div class="card-header">
-      <h2>{{selectedAdventure().name}}</h2>
+      <h2>{{selected.name}}</h2>
     </div>
     <div class="card-body">
       <app-adventure-preview
-        [adventure] = "selectedAdventure()"
+        [adventure] = "selected"
         (editAdventureEvent) = editAdventure($event)
       ></app-adventure-preview>
     </div>
   </div>
+  }
 }
 
 

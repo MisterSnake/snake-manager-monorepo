@@ -21,6 +21,9 @@ describe('EditMapParametersComponent', () => {
     fixture = TestBed.createComponent(EditMapParametersComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('isGeneral', true);
+    fixture.componentRef.setInput('title', 'General');
+    fixture.componentRef.setInput('description', '');
     fixture.componentRef.setInput('mapParameters', new MapParameters());
     fixture.detectChanges();
   });

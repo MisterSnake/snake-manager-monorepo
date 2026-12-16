@@ -4,7 +4,6 @@ import { testImports, testProviders, testSchemas } from '../../../testing/test-s
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { JsonViewerComponent } from './json-viewer.component';
-import { MatrixPrinter } from '../../pipes/matrix-printer.pipe';
 
 describe('JsonViewerComponent', () => {
   let component: JsonViewerComponent;

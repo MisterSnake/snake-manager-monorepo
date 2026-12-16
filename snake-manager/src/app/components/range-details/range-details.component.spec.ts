@@ -1,10 +1,10 @@
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { of } from 'rxjs';
 import { Quantity } from '../../models/quantity';
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { RangeDetailsComponent } from './range-details.component';
+import { RangeControls, RangeDetailsComponent } from './range-details.component';
 
 describe('RangeDetailsComponent', () => {
   let component: RangeDetailsComponent;
@@ -23,8 +23,9 @@ describe('RangeDetailsComponent', () => {
     fixture = TestBed.createComponent(RangeDetailsComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('valueName', 'Fruit Required');
     fixture.componentRef.setInput('events', of(false));
-    fixture.componentRef.setInput('conditionalInput', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('conditionalInput', new FormGroup<RangeControls>({}));
     fixture.componentRef.setInput('buttonOptionList', []);
     fixture.componentRef.setInput('rangeQuantity', new Quantity());
     fixture.detectChanges();

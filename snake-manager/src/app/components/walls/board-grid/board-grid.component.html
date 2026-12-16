@@ -1,0 +1,50 @@
+<table [class]="tableClasses()" (mouseleave)="boardLeave.emit()">
+  <tbody>
+    @for (row of board().display; track $index; let i = $index) {
+      <tr>
+        @for (cell of row; track $index; let j = $index) {
+          @let mark = board().marks[i][j];
+          @let directions = enemyDirections()[i][j];
+          @let points = fruitPoints()[i][j];
+          @let ranges = fruitRanges()[i][j];
+          <td class="snake-board-cell"
+            (click)="cellClick.emit({ i: i, j: j })"
+            (mouseenter)="cellEnter.emit({ i: i, j: j })"
+            (mouseleave)="cellLeave.emit({ i: i, j: j })"
+            [class.empty-cell]="cell === eCell.Available"
+            [class.wall-cell]="cell === eCell.Wall"
+            [class.snake-head]="cell === eCell.SnakeHead"
+            [class.snake-body]="cell === eCell.SnakeBody"
+            [class.enemy-normal]="cell === eCell.EnemyNormal"
+            [class.enemy-erratic]="cell === eCell.EnemyErratic"
+            [class.range-selected-add]="mark === eMark.ToWall"
+            [class.range-selected-remove]="mark === eMark.ToFree"
+            [class.add-snake]="mark === eMark.SnakeOption || mark === eMark.SnakePreview"
+            [class.preview-snake]="mark === eMark.SnakePreview"
+            [class.enemy-preview]="mark === eMark.EnemyPreview"
+            [class.available-enemy-direction]="mark === eMark.EnemyDirectionOption || mark === eMark.EnemyDirectionPreview"
+            [class.preview-direction]="mark === eMark.EnemyDirectionPreview"
+            [class.selected-enemy-direction]="mark === eMark.EnemyDirectionSelected"
+            [class.preview-fruit-point]="mark === eMark.FruitPointPreview"
+            [class.preview-fruit-range]="mark === eMark.FruitRangePreview"
+            [class.enemy-current-direction]="directions > 0"
+            [class.q1]="directions === 1"
+            [class.q2]="directions === 2"
+            [class.q3]="directions === 3"
+            [class.q4]="directions >= 4"
+            [class.qp1]="points === 1"
+            [class.qp2]="points === 2"
+            [class.qp3]="points === 3"
+            [class.qp4]="points >= 4"
+            [class.qr1]="ranges === 1"
+            [class.qr2]="ranges === 2"
+            [class.qr3]="ranges === 3"
+            [class.qr4]="ranges === 4"
+            [class.qr5]="ranges >= 5"
+            [class.selected-cell]="selectedCell()?.i === i && selectedCell()?.j === j">
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

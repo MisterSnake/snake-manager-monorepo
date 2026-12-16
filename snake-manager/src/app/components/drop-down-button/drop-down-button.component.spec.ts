@@ -2,6 +2,7 @@ import { testImports, testProviders, testSchemas } from '../../../testing/test-s
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DropDownButtonComponent } from './drop-down-button.component';
+import { eSelectButton } from '../../enums/eSelectButton';
 
 describe('DropDownButtonComponent', () => {
   let component: DropDownButtonComponent;
@@ -19,6 +20,9 @@ describe('DropDownButtonComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(DropDownButtonComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('optionList', [eSelectButton.Yes, eSelectButton.No]);
+    fixture.componentRef.setInput('initialOption', eSelectButton.No);
     fixture.detectChanges();
   });
 

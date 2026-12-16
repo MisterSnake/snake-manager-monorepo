@@ -21,6 +21,8 @@ describe('FruitListElementComponent', () => {
     fixture = TestBed.createComponent(FruitListElementComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('fruit', new FruitData());
+    fixture.componentRef.setInput('isSelected', false);
+    fixture.componentRef.setInput('enableSort', false);
     fixture.detectChanges();
   });
 

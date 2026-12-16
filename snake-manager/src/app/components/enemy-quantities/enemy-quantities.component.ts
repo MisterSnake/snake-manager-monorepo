@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, DestroyRef, computed, effect, input, signal, untracked, inject } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
-import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { FormGroup, NonNullableFormBuilder } from '@angular/forms';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { Quantity } from 'src/app/models/quantity';
@@ -9,7 +9,13 @@ import { EventBusService } from 'src/app/services/event-bus.service';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { RangeDetailsComponent } from '../range-details/range-details.component';
+import { RangeControls, RangeDetailsComponent } from '../range-details/range-details.component';
+
+/** The groups this component adds to the `enemyQuantitiesInput` group it receives, one per range-details child. */
+export interface EnemyQuantitiesControls {
+  normalGroup?: FormGroup<RangeControls>;
+  erraticGroup?: FormGroup<RangeControls>;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,26 +25,26 @@ import { RangeDetailsComponent } from '../range-details/range-details.component'
   styleUrls: ['./enemy-quantities.component.css']
 })
 export class EnemyQuantitiesComponent {
-   private _formBulder = inject(UntypedFormBuilder);
+   private _formBulder = inject(NonNullableFormBuilder);
    private _EventBus = inject(EventBusService);
  
 
 
-   readonly key = input<string>(undefined);
-   readonly enemyQuantitiesInput = input<UntypedFormGroup>(undefined);
-   readonly mapParameters = input<MapParameters>(undefined);
+   readonly key = input.required<string>();
+   readonly enemyQuantitiesInput = input.required<FormGroup<EnemyQuantitiesControls>>();
+   readonly mapParameters = input.required<MapParameters>();
    readonly enemyQuantities = input.required<EnemyDefinitions>();
 
    readonly syncQuantities = signal(false);
 
-   readonly events = input<Observable<boolean>>(undefined); 
-   readonly eventSyncObservable = input<Observable<boolean>>(undefined);
+   readonly events = input.required<Observable<boolean>>(); 
+   readonly eventSyncObservable = input.required<Observable<boolean>>();
 
    eventSave : Subject<boolean> = new Subject<boolean>();
    // Stable reference for the template: asObservable() would create a new one on every check.
    readonly eventSave$ = this.eventSave.asObservable();
 
-   readonly defineEnemyQuantities = signal<boolean>(undefined);
+   readonly defineEnemyQuantities = signal(false);
 
    // Called when the user toggles the checkbox.
    setDefineEnemyQuantities(value: boolean){
@@ -49,19 +55,19 @@ export class EnemyQuantitiesComponent {
    readonly enemyNormalRange = signal<Quantity>(new Quantity());
    readonly enemyErraticRange = signal<Quantity>(new Quantity());
 
-  private _enemyNormalRangeFormGroup : UntypedFormGroup = null;
-   get enemyNormalRangeGroup(): UntypedFormGroup{
+  private _enemyNormalRangeFormGroup : FormGroup<RangeControls> | null = null;
+   get enemyNormalRangeGroup(): FormGroup<RangeControls>{
      if(this._enemyNormalRangeFormGroup === null){
-      this._enemyNormalRangeFormGroup = this._formBulder.group({});
+      this._enemyNormalRangeFormGroup = this._formBulder.group<RangeControls>({});
       this.enemyQuantitiesInput().addControl('normalGroup',this._enemyNormalRangeFormGroup);
      }
      return this._enemyNormalRangeFormGroup;
    }
 
-   private _enemyErraticRangeFormGroup : UntypedFormGroup = null;
-   get enemyErraticRangeGroup(): UntypedFormGroup{
+   private _enemyErraticRangeFormGroup : FormGroup<RangeControls> | null = null;
+   get enemyErraticRangeGroup(): FormGroup<RangeControls>{
      if(this._enemyErraticRangeFormGroup === null){
-      this._enemyErraticRangeFormGroup = this._formBulder.group({});
+      this._enemyErraticRangeFormGroup = this._formBulder.group<RangeControls>({});
       this.enemyQuantitiesInput().addControl('erraticGroup',this._enemyErraticRangeFormGroup);
      }
      return this._enemyErraticRangeFormGroup;
@@ -77,8 +83,8 @@ export class EnemyQuantitiesComponent {
    readonly defaultSelection = computed(() => this.syncQuantities() ? eSelectButton.BoardSync: eSelectButton.Free);
 
   constructor() {
-    const normalSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x)=> this.normalEnemyListQuantity.set(x));
-    const erraticSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x)=> this.erraticEnemyListQuantity.set(x));
+    const normalSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x: number)=> this.normalEnemyListQuantity.set(x));
+    const erraticSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x: number)=> this.erraticEnemyListQuantity.set(x));
     inject(DestroyRef).onDestroy(() => {
       normalSubscription.unsubscribe();
       erraticSubscription.unsubscribe();

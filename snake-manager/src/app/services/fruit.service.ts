@@ -14,10 +14,4 @@ export class FruitService {
   
   public fruitList: FruitData[] = [];
   
-
-  constructor() { }
-
-  setFruitList(fruitList:FruitData[]){
-
-  }
 }

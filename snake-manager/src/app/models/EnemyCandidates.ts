@@ -10,8 +10,8 @@ export class EnemyCandidates implements ISnakeParams{
 
     }
 
-    getSnakeParams(): number | object {
-        const returnList = [] 
+    getSnakeParams(): object[] {
+        const returnList: object[] = [] 
         for(const enemy of this.enemyList){
             returnList.push(
                 {
@@ -25,14 +25,12 @@ export class EnemyCandidates implements ISnakeParams{
         return returnList;
     }
      
-    chargeConfiguration(configurationObject: any): void {
+    chargeConfiguration(configurationObject: unknown): void {
         if(Array.isArray(configurationObject)){
             this.enemyList = []
             for(const enemyConfig of configurationObject){
-                const enemy = new EnemyData();
-                enemy.chargeConfiguration(enemyConfig)
-                enemy.enemyType = this._enemyType
-                if(enemy.IsOk){
+                const enemy = EnemyData.fromConfiguration(enemyConfig, this._enemyType);
+                if(enemy !== null){
                     this.enemyList.push(enemy)
                 }
             }

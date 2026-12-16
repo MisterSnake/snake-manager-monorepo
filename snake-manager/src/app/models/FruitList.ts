@@ -1,21 +1,22 @@
 import { ISnakeParams } from '../interfaces/snakeParams';
 import { FruitData } from './FruitData';
+import { JsonObject } from '../utils';
 
 
 
 export class FruitList implements ISnakeParams {
 
-    private _fruitList : FruitData[] = null
+    private _fruitList : FruitData[] | null = null
     set fruitList(value : FruitData[]) {
         this._fruitList = [...value]
     }
 
     get fruitList(): FruitData[]{
-        return [...this._fruitList]
+        return [...(this._fruitList ?? [])]
     }
 
-    getSnakeParams(): number | object {
-        const returnArray: any[] = []
+    getSnakeParams(): JsonObject[] | null {
+        const returnArray: JsonObject[] = []
         if(this._fruitList !== null){
             for(const fruitData of this._fruitList){
                 const paramData = fruitData.getSnakeParams()
@@ -27,8 +28,11 @@ export class FruitList implements ISnakeParams {
         }
         return null
     }
-    chargeConfiguration(configurationObject: any): void {
+    chargeConfiguration(configurationObject: unknown): void {
         this._fruitList = []
+        if(!Array.isArray(configurationObject)){
+            return
+        }
         for(const fruitConfig of configurationObject){
             const fruitData = new FruitData()
             fruitData.chargeConfiguration(fruitConfig)

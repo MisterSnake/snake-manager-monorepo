@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, input, output, signal, viewChild, inject } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms';
+import { AbstractControl } from '@angular/forms';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { FruitData } from 'src/app/models/FruitData';
@@ -13,6 +13,7 @@ import { FruitListElementComponent } from '../fruit-list-element/fruit-list-elem
 @Component({
   // Default on purpose: `fruitList` is the model's own array, edited in place by this component and by its
   // parent (walls), and the array reference never changes, so OnPush could not see those edits.
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- see the comment above
   changeDetection: ChangeDetectionStrategy.Default,
   imports: [JsonPipe, ModalModule, FruitListElementComponent],
   selector: 'app-fruit-list',
@@ -28,15 +29,15 @@ export class FruitListComponent {
 
   readonly eventUpdate = output<FruitData>();
   readonly eventSelect = output<FruitData>();
-   readonly fruitList = input<FruitData[]>(undefined);
-   readonly inputGroup = input<UntypedFormGroup>(undefined);
+   readonly fruitList = input.required<FruitData[]>();
+   readonly inputGroup = input.required<AbstractControl>();
 
-  readonly selectedFruit = signal<FruitData>(null);
+  readonly selectedFruit = signal<FruitData | null>(null);
   readonly isSorting = signal(false);
   readonly isDeleting = signal(false);
  
 
-  readonly childModal = viewChild<ModalDirective>('childModalFruit');
+  readonly childModal = viewChild.required<ModalDirective>('childModalFruit');
 
   updateFruit(fruit: FruitData)
   {
@@ -59,20 +60,15 @@ export class FruitListComponent {
     this.isSorting.set(true);
     const toIndex = this.fruitList().findIndex(x => x.id === destinyFruitId);
     const fromElement = this.fruitList().find(x => x.id === originFruitId);
+    if(fromElement === undefined){
+      return;
+    }
     const copyList = this.fruitList().filter(x => x.id !== originFruitId);
     copyList.splice(toIndex, 0, fromElement);
     const fruitList = this.fruitList();
     clearArray(fruitList);
     fruitList.push(...copyList);
     this.inputGroup().markAsTouched();
-  }
-
-  cancelSort(){
-
-  }
-
-  saveSort(){
-
   }
 
   unselectDeleteFruitModal(){
@@ -86,8 +82,13 @@ export class FruitListComponent {
     this.isDeleting.set(false);
   }
 
-  confirmDeleteFruit(fruit: FruitData){
+  confirmDeleteFruit(fruit: FruitData | null){
     this.childModal().hide();
+    // the modal only opens from deleteFruit(), which selects the fruit
+    if(fruit === null){
+      this.isDeleting.set(false);
+      return;
+    }
     const copyList = this.fruitList().filter(x => x !== fruit);
     const fruitList = this.fruitList();
     clearArray(fruitList);

@@ -1,11 +1,11 @@
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { of } from 'rxjs';
 import { MapParameters } from '../../models/mapParameters';
 import { EnemyDefinitions } from '../../models/enemyDefinitions';
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { EnemyQuantitiesComponent } from './enemy-quantities.component';
+import { EnemyQuantitiesComponent, EnemyQuantitiesControls } from './enemy-quantities.component';
 
 describe('EnemyQuantitiesComponent', () => {
   let component: EnemyQuantitiesComponent;
@@ -24,7 +24,7 @@ describe('EnemyQuantitiesComponent', () => {
     fixture = TestBed.createComponent(EnemyQuantitiesComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('key', 'test');
-    fixture.componentRef.setInput('enemyQuantitiesInput', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('enemyQuantitiesInput', new FormGroup<EnemyQuantitiesControls>({}));
     fixture.componentRef.setInput('events', of(false));
     fixture.componentRef.setInput('eventSyncObservable', of(false));
     fixture.componentRef.setInput('mapParameters', new MapParameters());

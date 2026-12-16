@@ -1,13 +1,14 @@
 import { IPresentableObject } from '../interfaces/presentableObject';
 import { ISnakeParams } from '../interfaces/snakeParams';
+import { JsonObject, asRecord, num } from '../utils';
 
 export class MapRange implements ISnakeParams, IPresentableObject{
     
-    from: number =  null
-    to: number = null
+    from: number | null =  null
+    to: number | null = null
     valid = false
     
-    constructor(from = null, to = null){
+    constructor(from: number | null = null, to: number | null = null){
         this.from = from
         this.to = to
         this.valid = this.from !== null  ||  this.to !== null
@@ -20,8 +21,8 @@ export class MapRange implements ISnakeParams, IPresentableObject{
         return this.from !== this.to ? `[${this.from}-${this.to}]` : `${this.from}`
     }
 
-    getSnakeParams(): number | object {
-        const returnObject: any = {}
+    getSnakeParams(): number | object | null {
+        const returnObject: JsonObject = {}
         if(this.from !== null ){
             returnObject.from = this.from
         }
@@ -31,14 +32,17 @@ export class MapRange implements ISnakeParams, IPresentableObject{
         return this.from !== this.to ? returnObject : this.from
     }
     
-    chargeConfiguration(configurationObject: any): void {
+    chargeConfiguration(configurationObject: unknown): void {
+        const c = asRecord(configurationObject)
         this.valid = false
-        if(typeof configurationObject.from === 'number'){
-            this.from = configurationObject.from
+        const from = num(c.from)
+        if(from !== null){
+            this.from = from
             this.valid = true
         }
-        if(typeof configurationObject.to === 'number'){
-            this.to = configurationObject.to
+        const to = num(c.to)
+        if(to !== null){
+            this.to = to
             this.valid = true
         }
     }

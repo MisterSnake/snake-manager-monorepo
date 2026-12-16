@@ -30,7 +30,7 @@ export const testProviders = [
   provideRouter([]),
   {
     provide: AuthService,
-    useValue: { isAuthenticated$: of(false), user$: of(null), login() {}, logout() {} },
+    useValue: { isAuthenticated$: of(false), user$: of(null), login() { /* stub */ }, logout() { /* stub */ } },
   },
 ];
 

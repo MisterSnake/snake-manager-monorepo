@@ -1,38 +1,41 @@
 import { MapParameters } from './mapParameters';
 import {ISnakeParams} from './../interfaces/snakeParams'
+import { JsonObject, asRecord, isSet, str } from '../utils'
 
 export class GlobalMap implements ISnakeParams {
 
     get id(): number{
         return this._id;
     }
-    mapName             : string;  
-    parametersGeneral?  : MapParameters = null;
-    parametersMobile?   : MapParameters = null;
-    parametersDesktop?  : MapParameters = null;
+    mapName?            : string;  
+    parametersGeneral   : MapParameters | null = null;
+    parametersMobile    : MapParameters | null = null;
+    parametersDesktop   : MapParameters | null = null;
 
     constructor(private _id: number ){
     }
-    chargeConfiguration(configurationObject: any): void {
-        if(typeof configurationObject.general !== 'undefined' && configurationObject.general !== null){
+    chargeConfiguration(configurationObject: unknown): void {
+        const c = asRecord(configurationObject);
+        if(isSet(c.general)){
             this.parametersGeneral =  new MapParameters();
-            this.parametersGeneral.chargeConfiguration(configurationObject.general);
+            this.parametersGeneral.chargeConfiguration(c.general);
         }
-        if(typeof configurationObject.desktop !== 'undefined' && configurationObject.desktop !== null){
+        if(isSet(c.desktop)){
             this.parametersDesktop =  new MapParameters();
-            this.parametersDesktop.chargeConfiguration(configurationObject.desktop);
+            this.parametersDesktop.chargeConfiguration(c.desktop);
         }
-        if(typeof configurationObject.mobile !== 'undefined' && configurationObject.mobile !== null){
+        if(isSet(c.mobile)){
             this.parametersMobile =  new MapParameters();
-            this.parametersMobile.chargeConfiguration(configurationObject.mobile);
-        }if(typeof configurationObject.name === 'string'){
-            this.mapName = configurationObject.name;
+            this.parametersMobile.chargeConfiguration(c.mobile);
         }
-
+        const name = str(c.name);
+        if(name !== null){
+            this.mapName = name;
+        }
     }
 
-    getSnakeParams() {
-        const returnValue: any= { name: this.mapName };
+    getSnakeParams(): object {
+        const returnValue: JsonObject = { name: this.mapName };
         if(this.parametersGeneral !== null){
             const params = this.parametersGeneral.getSnakeParams();
             if(params !== null){

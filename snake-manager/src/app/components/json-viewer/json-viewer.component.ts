@@ -14,8 +14,8 @@ import { MatrixPrinter } from '../../pipes/matrix-printer.pipe';
 })
 export class JsonViewerComponent {
  
-   readonly configuration = input<GlobalAdventure>(undefined);
-   readonly events = input<Observable<object>>(undefined);
+   readonly configuration = input.required<GlobalAdventure>();
+   readonly events = input.required<Observable<object>>();
 
    readonly jsonText = signal<object>({});
 

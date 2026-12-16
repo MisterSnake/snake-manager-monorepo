@@ -1,4 +1,4 @@
-import {Validators, AbstractControl, ValidationErrors, AbstractControlOptions } from '@angular/forms'
+import {Validators, AbstractControl, AbstractControlOptions, ValidatorFn } from '@angular/forms'
 import { ValidatorsService } from '../services/validators-service';
 
 
@@ -8,21 +8,14 @@ export class NumericValidationParameters{
         private _name : string,
          private _inputId: string, 
          private _step: number,
-         private _min?: number,
-         private _max?: number,
+         private _min: number | null = null,
+         private _max: number | null = null,
          private _onlyInteger = true,
          private _required  = true,
-         private _path : string[] = null 
-         
-         ) {
-            if(this._path == null){
-                this._path = [this._inputId];
-            }
-            this._validatorService = new ValidatorsService();
+         private _path : string[] = [_inputId]
+         ) {}
 
-         }
-
-    private _validatorService: ValidatorsService;
+    private _validatorService = new ValidatorsService();
 
     public get name() : string{
         return this._name;
@@ -32,11 +25,11 @@ export class NumericValidationParameters{
         return this._inputId;
     }
 
-    public get min() : number{
+    public get min() : number | null{
         return this._min;
     }
 
-    public get max(): number{
+    public get max(): number | null{
         return this._max;
     }
 
@@ -48,12 +41,14 @@ export class NumericValidationParameters{
         return this._onlyInteger;
     }
 
-    public controlSelector(baseControl): any{
+    /** Follows the path down from `baseControl`, stopping at the deepest control that exists. */
+    public controlSelector(baseControl: AbstractControl): AbstractControl{
 
-        let control= baseControl;
+        let control = baseControl;
         for(const propertyName of  this._path){
-            if(control['controls'][propertyName]){
-                control = control['controls'][propertyName];
+            const child = control.get(propertyName);
+            if(child){
+                control = child;
             }else{
                 return control;
             }
@@ -63,7 +58,7 @@ export class NumericValidationParameters{
 
 
     public getReactiveFormValidators(): AbstractControlOptions{
-        const validatorList :((control: AbstractControl) => ValidationErrors)[]= [];
+        const validatorList: ValidatorFn[] = [];
         if(this._required){
             validatorList.push(Validators.required);
         }

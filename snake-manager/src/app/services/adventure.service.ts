@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http'
 import { environment } from '../../environments/environment';
-import { Observable } from 'rxjs';
+import { AdventureDto, AdventureUpdate } from '../models/adventureDto';
 
 
 @Injectable({
@@ -12,28 +12,29 @@ export class AdventureService {
 
 
   public  getMyAdventures() {
-   return this._http.get(`${environment.baseUrl}/adventures/mine`);
+   return this._http.get<AdventureDto[]>(`${environment.baseUrl}/adventures/mine`);
   }
 
   public  getAdventure(dbId: string) {
-    return this._http.get(`${environment.baseUrl}/adventures/${dbId}`);
+    return this._http.get<AdventureDto>(`${environment.baseUrl}/adventures/${dbId}`);
   }
 
-  public deleteAdventure(dbId){
+  public deleteAdventure(dbId: string){
     return this._http.delete(`${environment.baseUrl}/adventures/${dbId}`);
   }
 
   public createAdventure(adventureName: string){
-    return this._http.post(`${environment.baseUrl}/adventures`,
+    return this._http.post<AdventureDto>(`${environment.baseUrl}/adventures`,
     {
       "name": adventureName
     }
     );
   }
 
-  public updateAdventure(dbId: string ,adventureName: string, adventureDescription : string = null, adventureParamaters: any = null, ready: boolean = null ){
+  // A null argument is left out of the PATCH.
+  public updateAdventure(dbId: string ,adventureName: string | null, adventureDescription : string | null = null, adventureParamaters: object | null = null, ready: boolean | null = null ){
  
-    const updateParameters: any = {};
+    const updateParameters: AdventureUpdate = {};
     if(adventureName !==  null){
       updateParameters.name = adventureName;
     } 

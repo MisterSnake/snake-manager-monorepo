@@ -3,8 +3,7 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "strict": false,
-    "useDefineForClassFields": false,
+    "strict": true,
     "paths": {
       "src/*": ["./src/*"]
     },
@@ -19,7 +18,8 @@
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
     "strictInjectionParameters": true,
-    "strictInputAccessModifiers": true
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
   },
   "files": [],
   "references": [

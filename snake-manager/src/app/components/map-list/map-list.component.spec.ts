@@ -61,14 +61,14 @@ describe('MapListComponent', () => {
     it('only changes the adventure on Save, and Cancel restores its order', () => {
       const global = component.globalAdventure();
       component.changeMapOrder(1, 3);
-      expect(global.mapList.map(m => m.mapName)).toEqual(['A', 'B', 'C', 'D']);
+      expect(global.mapList?.map(m => m.mapName)).toEqual(['A', 'B', 'C', 'D']);
 
       component.cancelSort();
       expect(names()).toEqual(['A', 'B', 'C', 'D']);
 
       component.changeMapOrder(1, 3);
       component.saveSort();
-      expect(global.mapList.map(m => m.mapName)).toEqual(['B', 'C', 'A', 'D']);
+      expect(global.mapList?.map(m => m.mapName)).toEqual(['B', 'C', 'A', 'D']);
     });
 
     it('restarts from the new adventure\'s maps when the adventure changes', () => {

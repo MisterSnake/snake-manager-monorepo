@@ -14,12 +14,12 @@ import { DndModule } from 'ngx-drag-drop';
 })
 export class MapListElementComponent {
 
-  readonly mapParameters = input<GlobalMap>(null);
-  readonly isNew = input<boolean>(undefined);
-  readonly isSelected = input<boolean>(undefined);
-  readonly index = input<number>(undefined);
-  readonly disableSort = input<boolean>(undefined);
-  readonly enableDelete = input<boolean>(undefined);
+  readonly mapParameters = input.required<GlobalMap>();
+  readonly isNew = input.required<boolean>();
+  readonly isSelected = input.required<boolean>();
+  readonly index = input.required<number>();
+  readonly disableSort = input.required<boolean>();
+  readonly enableDelete = input.required<boolean>();
 
   readonly draggable_data = computed(() => ({
       originIndex: this.index(),
@@ -36,9 +36,6 @@ export class MapListElementComponent {
 }>();
 
 
-  constructor() { 
-    
-  }
 
   cancelCreateMap(){
     this.cancelCreateMapEvent.emit(this.mapParameters());
@@ -65,7 +62,7 @@ export class MapListElementComponent {
     this.finishCreateMapEvent.emit(this.mapParameters());
   }
 
-  onDrop(evt){
+  onDrop(evt: DndDropEvent){
     const mapParameters = this.mapParameters();
     if(evt.data.originId !== mapParameters.id){
       this.reorderMap.emit({fromId: evt.data.originId, toId: mapParameters.id });

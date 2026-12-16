@@ -23,7 +23,8 @@ export class MapListComponent {
   readonly globalAdventure = input.required<GlobalAdventure>();
 
   readonly eventFinishCreateMap = output<boolean>();
-  readonly eventSelectMap = output<GlobalMap>();
+  /** null: no map selected (while a new one is being named, or after a delete). */
+  readonly eventSelectMap = output<GlobalMap | null>();
 
   // Both restart from the adventure whenever a different one is received.
   private readonly mapIndex = linkedSignal(() => {
@@ -35,7 +36,7 @@ export class MapListComponent {
   });
   readonly maps = linkedSignal<GlobalMap[]>(() => [...(this.globalAdventure().mapList ?? [])]);
 
-  readonly selectedMap = signal<GlobalMap>(null);
+  readonly selectedMap = signal<GlobalMap | null>(null);
   readonly isDeleting = signal(false);
   readonly isCreating = signal(false);
   readonly enableAdd = signal(true);
@@ -44,7 +45,7 @@ export class MapListComponent {
 
   readonly selectedMapName = computed(() => this.selectedMap()?.mapName ?? '');
 
-  readonly childModal = viewChild<ModalDirective>('childModalMap');
+  readonly childModal = viewChild.required<ModalDirective>('childModalMap');
 
   selectMap(map: GlobalMap){
     this.selectedMap.set(map);
@@ -60,8 +61,9 @@ export class MapListComponent {
     const newMap = new GlobalMap(id);
     this.selectedMap.set(newMap);
     const global = this.globalAdventure();
-    global.mapList.push(newMap);
-    this.maps.set([...global.mapList]);
+    const mapList = global.mapList ??= [];
+    mapList.push(newMap);
+    this.maps.set([...mapList]);
     this.eventSelectMap.emit(null);
     
   }
@@ -75,9 +77,9 @@ export class MapListComponent {
   }
 
   cancelCreateMap(){
-    const selectedId = this.selectedMap().id;
+    const selectedId = this.selectedMap()?.id;
     const global = this.globalAdventure();
-    global.mapList = global.mapList.filter( x => selectedId !== x.id);
+    global.mapList = (global.mapList ?? []).filter( x => selectedId !== x.id);
     this.maps.set([...global.mapList]);
     this.enableAdd.set(true);
     this.disableSort.set(false);
@@ -94,9 +96,9 @@ export class MapListComponent {
   }
 
   confirmDeleteMap(){
-    const selectedId = this.selectedMap().id;
+    const selectedId = this.selectedMap()?.id;
     const global = this.globalAdventure();
-    global.mapList = global.mapList.filter( x => selectedId !== x.id);
+    global.mapList = (global.mapList ?? []).filter( x => selectedId !== x.id);
     this.maps.set([...global.mapList]);
     this.selectedMap.set(null);
     this.eventSelectMap.emit(null);
@@ -128,6 +130,9 @@ export class MapListComponent {
     const maps = this.maps();
     const toIndex = maps.findIndex(x => x.id === toId)
     const fromElement = maps.find(x => x.id === fromId)
+    if(fromElement === undefined){
+      return;
+    }
     const sorted = maps.filter(x => x.id !== fromElement.id);
     sorted.splice(toIndex, 0, fromElement);
     this.maps.set(sorted);
@@ -143,7 +148,7 @@ export class MapListComponent {
   }
 
   cancelSort(){
-    this.maps.set([...this.globalAdventure().mapList]);
+    this.maps.set([...(this.globalAdventure().mapList ?? [])]);
     this.isSorting.set(false);
     this.enableAdd.set(true);
   }

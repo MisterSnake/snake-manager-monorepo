@@ -3,12 +3,13 @@ import { Coordinates } from 'src/app/models/coordinates';
 import { SnakeDefinitionParameters } from './snakeDefinitionParameters';
 import { FruitList } from './FruitList';  
 import { FruitData } from './FruitData';
+import { asRecord } from '../utils';
 
 
 export class WallParameters implements ISnakeParams{
 
-    private _snakeObject : SnakeDefinitionParameters = null 
-    private _fruitListObject : FruitList = null
+    private _snakeObject : SnakeDefinitionParameters | null = null 
+    private _fruitListObject : FruitList | null = null
     
     set snake(value: Coordinates[]){
         if(this._snakeObject === null){
@@ -16,8 +17,9 @@ export class WallParameters implements ISnakeParams{
         }
         this._snakeObject.snake = value
     }
+    /** Empty when no snake is defined (see `hasSnakeDefined`). */
     get snake(): Coordinates[] {
-        return this._snakeObject.snake
+        return this._snakeObject?.snake ?? []
     }
 
     set fruitList(value: FruitData[]){
@@ -27,17 +29,15 @@ export class WallParameters implements ISnakeParams{
         }
         this._fruitListObject.fruitList = value
     } 
+    /** Empty when no fruit list is defined (see `hasFruitListDefined`). */
     get fruitList():  FruitData[]{
-        return this._fruitListObject.fruitList
+        return this._fruitListObject?.fruitList ?? []
     }
 
-    private _walls: number[][] = null;
+    private _walls: number[][] | null = null;
+    /** A copy of the grid; empty when no walls are defined (see `hasWallsDefined`). */
     get walls(): number[][]{
-        const copy = new Array(this._walls.length);
-        for(let i = 0; i < this._walls.length; i++){
-            copy[i] = [...this._walls[i]]
-        }
-        return copy
+        return (this._walls ?? []).map(row => [...row])
     }
 
     set walls(value: number[][]){
@@ -66,22 +66,20 @@ export class WallParameters implements ISnakeParams{
     } 
 
     
-   private _dimensionX: number = null
-    get dimensionX() : number{
+   private _dimensionX: number | null = null
+    get dimensionX() : number | null{
         return this._dimensionX;
     }
 
-    private _dimensionY: number = null
-    get dimensionY() : number{
+    private _dimensionY: number | null = null
+    get dimensionY() : number | null{
         return this._dimensionY;
     }
 
-    constructor(){
-
-    }
-    getSnakeParams(): number | object {
-        const returnObject: {walls: any, snake: any, fruit_list} = {walls : null,snake: null, fruit_list: null}
-        returnObject.walls = this.walls;
+    /** The three map keys this class owns; each is null when not defined, so the caller can leave it out. */
+    getSnakeParams(): { walls: number[][] | null, snake: object | number | null, fruit_list: object[] | null } {
+        const returnObject: { walls: number[][] | null, snake: object | number | null, fruit_list: object[] | null } = {walls : null,snake: null, fruit_list: null}
+        returnObject.walls = this._walls === null ? null : this.walls;
         if(this._snakeObject !== null){
             const returnSnake = this._snakeObject.getSnakeParams()
             if(returnSnake !== null){
@@ -98,26 +96,32 @@ export class WallParameters implements ISnakeParams{
     }
 
 
-    chargeConfiguration(configurationObject: any): void {
-        if(typeof configurationObject.walls !== 'undefined' && Array.isArray(configurationObject.walls)){
-            this.walls = configurationObject.walls;
-            this._dimensionX = configurationObject.walls[0].length;
-            this._dimensionY = configurationObject.walls.length;
+    /** Reads the map's `walls` grid, `snake` and `fruit_list` keys. */
+    chargeConfiguration(configurationObject: unknown): void {
+        const c = asRecord(configurationObject);
+        if(Array.isArray(c.walls)){
+            const grid = WallParameters.toGrid(c.walls);
+            this.walls = grid;
+            this._dimensionX = grid.length > 0 ? grid[0].length : 0;
+            this._dimensionY = grid.length;
         }
         //insert here validation of enemies
-        if(typeof configurationObject.snake !== 'undefined'){
+        if(typeof c.snake !== 'undefined'){
            this._snakeObject = new SnakeDefinitionParameters(this.walls,this.dimensionX,this.dimensionY)
-           this._snakeObject.chargeConfiguration(configurationObject)
+           this._snakeObject.chargeConfiguration(c)
         }
-        if(Array.isArray(configurationObject.fruit_list)){
+        if(Array.isArray(c.fruit_list)){
             this._fruitListObject = new FruitList()
-            this._fruitListObject.chargeConfiguration(configurationObject.fruit_list)
+            this._fruitListObject.chargeConfiguration(c.fruit_list)
         }
-
-
     }
 
-    setDimensions(dimensionX: number,dimensionY: number){
+    /** The JSON grid as numbers: a cell that is not a number reads as 0 (free), a row that is not an array as empty. */
+    private static toGrid(rows: unknown[]): number[][] {
+        return rows.map(row => Array.isArray(row) ? row.map(cell => typeof cell === 'number' ? cell : 0) : [])
+    }
+
+    setDimensions(dimensionX: number | null,dimensionY: number | null){
         this._dimensionX = dimensionX;
         this._dimensionY = dimensionY;
     
