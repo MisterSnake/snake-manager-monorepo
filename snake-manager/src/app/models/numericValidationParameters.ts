@@ -48,12 +48,14 @@ export class NumericValidationParameters{
         return this._onlyInteger;
     }
 
-    public controlSelector(baseControl): any{
+    /** Follows the path down from `baseControl`, stopping at the deepest control that exists. */
+    public controlSelector(baseControl: AbstractControl): AbstractControl{
 
-        let control= baseControl;
+        let control = baseControl;
         for(const propertyName of  this._path){
-            if(control['controls'][propertyName]){
-                control = control['controls'][propertyName];
+            const child = control.get(propertyName);
+            if(child){
+                control = child;
             }else{
                 return control;
             }

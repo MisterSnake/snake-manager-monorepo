@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { Quantity } from 'src/app/models/quantity';
-import {  UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
 import { Observable } from 'rxjs';
 
@@ -9,6 +9,12 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
 
+/** The controls this component adds to the `conditionalInput` group it receives, depending on the selected option. */
+export interface RangeControls {
+  inputFixed?: FormControl<number | null>;
+  inputMin?: FormControl<number | null>;
+  inputMax?: FormControl<number | null>;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,13 +24,13 @@ import { NumberValidationMessagesComponent } from '../number-validation-messages
   styleUrls: ['./range-details.component.css']
 })
 export class RangeDetailsComponent {
-  private _formBuilder = inject(UntypedFormBuilder);
+  private _formBuilder = inject(NonNullableFormBuilder);
 
 
  
 
   readonly events = input<Observable<boolean>>(undefined);
-  readonly conditionalInput = input<UntypedFormGroup>(undefined);
+  readonly conditionalInput = input<FormGroup<RangeControls>>(undefined);
   readonly defaultSelection = input<eSelectButton>(null);
   readonly buttonOptionList = input<eSelectButton[]>(undefined);
   readonly key = input<string>(undefined);
@@ -61,17 +67,15 @@ export class RangeDetailsComponent {
     return this._fixedValueValidations;
   }
    
+  // The inputs are type="number", so their controls already hold a number or null.
   get minValue(): number | null{
-    const returnValue =  this.conditionalInput().controls['inputMin'].value;
-    return returnValue !==null ? parseInt(returnValue) : null;
+    return this.conditionalInput().controls.inputMin?.value ?? null;
   }
   get maxValue(): number | null{
-    const returnValue =  this.conditionalInput().controls['inputMax'].value;;
-    return returnValue !==null ? parseInt(returnValue) : null;
+    return this.conditionalInput().controls.inputMax?.value ?? null;
   }
   get fixedValue(): number | null{
-    const returnValue =  this.conditionalInput().controls['inputFixed'].value;;
-    return returnValue !==null ? parseInt(returnValue) : null;
+    return this.conditionalInput().controls.inputFixed?.value ?? null;
   }
   readonly selectedOption = signal<eSelectButton>(undefined);
 
@@ -132,18 +136,18 @@ export class RangeDetailsComponent {
   }
 
   createFixedValueForm(){
-    const defaultValue = this.rangeQuantity().value1 !== null ? this.rangeQuantity().value1 : '';
-    const inputFixed = this._formBuilder.control(defaultValue,this.fixedValueValidations.getReactiveFormValidators());
+    const defaultValue = this.rangeQuantity().value1;
+    const inputFixed = this._formBuilder.control<number | null>(defaultValue,this.fixedValueValidations.getReactiveFormValidators());
     this.conditionalInput().addControl('inputFixed',inputFixed);
 
   }
 
   createRangeValueForm(){
-    const defaultMinValue = this.rangeQuantity().value1 !== null ? this.rangeQuantity().value1 : '';
-    const inputMin = this._formBuilder.control(defaultMinValue, this.minValueValidations.getReactiveFormValidators());
+    const defaultMinValue = this.rangeQuantity().value1;
+    const inputMin = this._formBuilder.control<number | null>(defaultMinValue, this.minValueValidations.getReactiveFormValidators());
     this.conditionalInput().addControl('inputMin',inputMin);
-    const defaultMaxValue = this.rangeQuantity().value2 !== null ? this.rangeQuantity().value2 : '';
-    const inputMax = this._formBuilder.control(defaultMaxValue,this.maxValueValidations.getReactiveFormValidators());
+    const defaultMaxValue = this.rangeQuantity().value2;
+    const inputMax = this._formBuilder.control<number | null>(defaultMaxValue,this.maxValueValidations.getReactiveFormValidators());
     this.conditionalInput().addControl('inputMax',inputMax);
   }
 

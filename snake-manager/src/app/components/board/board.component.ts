@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, computed, effect, input, output, signal, untracked, inject } from '@angular/core';
-import { UntypedFormGroup, UntypedFormBuilder, UntypedFormControl } from '@angular/forms';
+import { FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
@@ -13,6 +13,13 @@ import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.co
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
 import { WallsComponent } from '../walls/walls.component';
 
+/** The controls this component adds to the `inputGroup` it receives. */
+export interface BoardControls {
+  defineBoardParametersCheckBox?: FormControl<boolean>;
+  inputDimensionX?: FormControl<number | null>;
+  inputDimensionY?: FormControl<number | null>;
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, WallsComponent],
@@ -21,11 +28,11 @@ import { WallsComponent } from '../walls/walls.component';
   styleUrls: ['./board.component.css']
 })
 export class BoardComponent {
-  private _builder = inject(UntypedFormBuilder);
+  private _builder = inject(NonNullableFormBuilder);
 
 
   readonly key = input<string>(undefined);
-  readonly inputGroup = input<UntypedFormGroup>(undefined);
+  readonly inputGroup = input<FormGroup<BoardControls>>(undefined);
   readonly parameters = input.required<MapParameters>();
 
   readonly events = input<Observable<boolean>>(undefined);
@@ -47,8 +54,8 @@ export class BoardComponent {
 
   readonly defineBoard = computed(() => this.selectedOptionBoard() === eSelectButton.DefineBoardWalls);
 
-  _defineBoardParametersCheckBox = null;
-  get defineBoardParametersCheckBox(): UntypedFormControl{ 
+  _defineBoardParametersCheckBox: FormControl<boolean> = null;
+  get defineBoardParametersCheckBox(): FormControl<boolean>{ 
     if(this._defineBoardParametersCheckBox === null){
       this._defineBoardParametersCheckBox = this._builder.control(false);
       this.inputGroup().addControl('defineBoardParametersCheckBox', this._defineBoardParametersCheckBox);
@@ -73,19 +80,19 @@ export class BoardComponent {
     return parameters.enemyDefinitions;
   }
 
-  _dimensionXInput = null;
-  get dimensionXInput(): UntypedFormControl{ 
+  _dimensionXInput: FormControl<number | null> = null;
+  get dimensionXInput(): FormControl<number | null>{ 
     if(this._dimensionXInput === null){
-      this._dimensionXInput = this._builder.control(35,this.dimensionXValidations.getReactiveFormValidators());
+      this._dimensionXInput = this._builder.control<number | null>(35,this.dimensionXValidations.getReactiveFormValidators());
       this.inputGroup().addControl('inputDimensionX', this._dimensionXInput);
     }
     return this._dimensionXInput;
   }
 
-  _dimensionYInput = null;
-  get dimensionYInput(): UntypedFormControl{ 
+  _dimensionYInput: FormControl<number | null> = null;
+  get dimensionYInput(): FormControl<number | null>{ 
     if(this._dimensionYInput === null){
-      this._dimensionYInput = this._builder.control(20,this.dimensionYValidations.getReactiveFormValidators());
+      this._dimensionYInput = this._builder.control<number | null>(20,this.dimensionYValidations.getReactiveFormValidators());
       this.inputGroup().addControl('inputDimensionY', this._dimensionYInput);
     }
     return this._dimensionYInput;

@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, computed, effect, input, signal } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms'
+import { AbstractControl } from '@angular/forms'
 import { NumericValidationParameters} from './../../models/numericValidationParameters'
 
 
@@ -12,7 +12,7 @@ import { NumericValidationParameters} from './../../models/numericValidationPara
 })
 export class NumberValidationMessagesComponent {
 
-  readonly inputForm = input<UntypedFormGroup>();
+  readonly inputForm = input<AbstractControl>();
   readonly inputs = input<NumericValidationParameters | NumericValidationParameters[]>();
 
   // Bumped whenever the form's value, status, touched or dirty state changes, or its controls are replaced.

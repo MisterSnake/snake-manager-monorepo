@@ -1,4 +1,4 @@
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { of, NEVER } from 'rxjs';
 import { vi } from 'vitest';
 import { EnemyDefinitions } from '../../models/enemyDefinitions';
@@ -47,7 +47,7 @@ describe('WallsComponent', () => {
     fixture = TestBed.createComponent(WallsComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('key', 'test');
-    fixture.componentRef.setInput('inputGroup', new UntypedFormGroup({}));
+    fixture.componentRef.setInput('inputGroup', new FormGroup({}));
     fixture.componentRef.setInput('eventSave', of(false));
     fixture.componentRef.setInput('eventResize', NEVER);
     fixture.componentRef.setInput('dimensions', { dimensionX, dimensionY });

@@ -1,4 +1,4 @@
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
@@ -29,7 +29,7 @@ describe('WallsComponent behavior', () => {
   let fixture: ComponentFixture<WallsComponent>;
   let walls: WallParameters;
   let enemyDefinitions: EnemyDefinitions;
-  let inputGroup: UntypedFormGroup;
+  let inputGroup: FormGroup;
   let save$: Subject<boolean>;
   let resize$: Subject<Dimensions>;
 
@@ -64,7 +64,7 @@ describe('WallsComponent behavior', () => {
       enemyDefinitions.erraticEnemyList = new EnemyCandidates(eEnemyType.erratic);
       enemyDefinitions.erraticEnemyList.enemyList = options.enemies.filter(e => e.enemyType === eEnemyType.erratic);
     }
-    inputGroup = new UntypedFormGroup({});
+    inputGroup = new FormGroup({});
     save$ = new Subject<boolean>();
     resize$ = new Subject<Dimensions>();
 

@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, OnInit, OnDestroy, ChangeDetectionStrategy, effect, input, untracked, inject } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms';
+import { AbstractControl } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { Observable, Subscription } from 'rxjs';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
@@ -42,7 +42,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   readonly dimensions = input<{ dimensionX: number; dimensionY: number }>(undefined);
   readonly enemyDefinitionsParameters = input<EnemyDefinitions>(undefined);
   readonly wallsParameters = input.required<WallParameters>();
-  readonly inputGroup = input<UntypedFormGroup>(undefined);
+  readonly inputGroup = input<AbstractControl>(undefined);
   /** true: Save, false: Cancel. */
   readonly eventSave = input<Observable<boolean>>(undefined);
   readonly eventResize = input<Observable<Dimensions>>(undefined);

@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, DestroyRef, computed, effect, input, signal, untracked, inject } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
-import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { FormGroup, NonNullableFormBuilder } from '@angular/forms';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { Quantity } from 'src/app/models/quantity';
@@ -9,7 +9,13 @@ import { EventBusService } from 'src/app/services/event-bus.service';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { RangeDetailsComponent } from '../range-details/range-details.component';
+import { RangeControls, RangeDetailsComponent } from '../range-details/range-details.component';
+
+/** The groups this component adds to the `enemyQuantitiesInput` group it receives, one per range-details child. */
+export interface EnemyQuantitiesControls {
+  normalGroup?: FormGroup<RangeControls>;
+  erraticGroup?: FormGroup<RangeControls>;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,13 +25,13 @@ import { RangeDetailsComponent } from '../range-details/range-details.component'
   styleUrls: ['./enemy-quantities.component.css']
 })
 export class EnemyQuantitiesComponent {
-   private _formBulder = inject(UntypedFormBuilder);
+   private _formBulder = inject(NonNullableFormBuilder);
    private _EventBus = inject(EventBusService);
  
 
 
    readonly key = input<string>(undefined);
-   readonly enemyQuantitiesInput = input<UntypedFormGroup>(undefined);
+   readonly enemyQuantitiesInput = input<FormGroup<EnemyQuantitiesControls>>(undefined);
    readonly mapParameters = input<MapParameters>(undefined);
    readonly enemyQuantities = input.required<EnemyDefinitions>();
 
@@ -49,19 +55,19 @@ export class EnemyQuantitiesComponent {
    readonly enemyNormalRange = signal<Quantity>(new Quantity());
    readonly enemyErraticRange = signal<Quantity>(new Quantity());
 
-  private _enemyNormalRangeFormGroup : UntypedFormGroup = null;
-   get enemyNormalRangeGroup(): UntypedFormGroup{
+  private _enemyNormalRangeFormGroup : FormGroup<RangeControls> = null;
+   get enemyNormalRangeGroup(): FormGroup<RangeControls>{
      if(this._enemyNormalRangeFormGroup === null){
-      this._enemyNormalRangeFormGroup = this._formBulder.group({});
+      this._enemyNormalRangeFormGroup = this._formBulder.group<RangeControls>({});
       this.enemyQuantitiesInput().addControl('normalGroup',this._enemyNormalRangeFormGroup);
      }
      return this._enemyNormalRangeFormGroup;
    }
 
-   private _enemyErraticRangeFormGroup : UntypedFormGroup = null;
-   get enemyErraticRangeGroup(): UntypedFormGroup{
+   private _enemyErraticRangeFormGroup : FormGroup<RangeControls> = null;
+   get enemyErraticRangeGroup(): FormGroup<RangeControls>{
      if(this._enemyErraticRangeFormGroup === null){
-      this._enemyErraticRangeFormGroup = this._formBulder.group({});
+      this._enemyErraticRangeFormGroup = this._formBulder.group<RangeControls>({});
       this.enemyQuantitiesInput().addControl('erraticGroup',this._enemyErraticRangeFormGroup);
      }
      return this._enemyErraticRangeFormGroup;

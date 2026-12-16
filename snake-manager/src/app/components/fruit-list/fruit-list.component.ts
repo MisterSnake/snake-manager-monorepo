@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, input, output, signal, viewChild, inject } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms';
+import { AbstractControl } from '@angular/forms';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { FruitData } from 'src/app/models/FruitData';
@@ -29,7 +29,7 @@ export class FruitListComponent {
   readonly eventUpdate = output<FruitData>();
   readonly eventSelect = output<FruitData>();
    readonly fruitList = input<FruitData[]>(undefined);
-   readonly inputGroup = input<UntypedFormGroup>(undefined);
+   readonly inputGroup = input<AbstractControl>(undefined);
 
   readonly selectedFruit = signal<FruitData>(null);
   readonly isSorting = signal(false);

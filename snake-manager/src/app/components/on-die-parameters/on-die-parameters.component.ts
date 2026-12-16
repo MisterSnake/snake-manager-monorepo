@@ -1,12 +1,18 @@
 import { Component, ChangeDetectionStrategy, effect, input, signal, untracked, inject } from '@angular/core';
 import { OnDieParameters } from 'src/app/models/onDieParameters';
 import { MapParameters } from 'src/app/models/mapParameters';
-import { UntypedFormGroup, UntypedFormBuilder, AbstractControl } from '@angular/forms';
+import { FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
 
 import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
+
+/** The checkboxes this component adds to the `inputsOnDie` group it receives. */
+export interface OnDieControls {
+  defineResetRequiredItemListCheckbox?: FormControl<boolean>;
+  defineResetRequiredItemQuantitiesCheckbox?: FormControl<boolean>;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,11 +22,11 @@ import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.co
   styleUrls: ['./on-die-parameters.component.css']
 })
 export class OnDieParametersComponent {
-  private _formBuilder = inject(UntypedFormBuilder);
+  private _formBuilder = inject(NonNullableFormBuilder);
 
 
   readonly key = input<string>(undefined);
-  readonly inputsOnDie = input<UntypedFormGroup>(undefined);
+  readonly inputsOnDie = input<FormGroup<OnDieControls>>(undefined);
   readonly mapParameters = input.required<MapParameters>();
   readonly events = input<Observable<boolean>>(undefined);
 
@@ -43,8 +49,8 @@ export class OnDieParametersComponent {
       this.mapParameters().onDieParameters = this._onDieParameters;
   }
 
-  private _defineResetRequiredItemListCheckbox : AbstractControl = null;
-  get defineResetRequiredItemListCheckbox(): AbstractControl{
+  private _defineResetRequiredItemListCheckbox : FormControl<boolean> = null;
+  get defineResetRequiredItemListCheckbox(): FormControl<boolean>{
     if(this._defineResetRequiredItemListCheckbox === null){
      this._defineResetRequiredItemListCheckbox = this._formBuilder.control(false);
      this.inputsOnDie().addControl('defineResetRequiredItemListCheckbox',this._defineResetRequiredItemListCheckbox);
@@ -62,8 +68,8 @@ export class OnDieParametersComponent {
   }
 
 
-  private _defineResetRequiredItemQuantitiesCheckbox : AbstractControl = null;
-  get defineResetRequiredItemQuantitiesCheckbox(): AbstractControl{
+  private _defineResetRequiredItemQuantitiesCheckbox : FormControl<boolean> = null;
+  get defineResetRequiredItemQuantitiesCheckbox(): FormControl<boolean>{
     if(this._defineResetRequiredItemQuantitiesCheckbox === null){
      this._defineResetRequiredItemQuantitiesCheckbox = this._formBuilder.control(false);
      this.inputsOnDie().addControl('defineResetRequiredItemQuantitiesCheckbox',this._defineResetRequiredItemQuantitiesCheckbox);
