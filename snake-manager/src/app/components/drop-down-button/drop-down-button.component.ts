@@ -16,12 +16,13 @@ export class DropDownButtonComponent {
 
 
   readonly eventSelectButton = output<eSelectButton>();
-  readonly key = input<string>(undefined);
-  readonly optionList = input<eSelectButton[]>(undefined);
-  readonly initialOption = input<eSelectButton>(undefined);
+  readonly key = input.required<string>();
+  readonly optionList = input.required<eSelectButton[]>();
+  /** null: nothing selected yet. */
+  readonly initialOption = input.required<eSelectButton | null>();
   readonly useSmallButton = input<boolean>(true);
   readonly useLateralDropDown = input<boolean>(true); 
-  readonly size = input<eSize>(null);
+  readonly size = input<eSize | null>(null);
 
   readonly buttonWidthStyle = computed(() => {
     const size = this.size();
@@ -35,11 +36,11 @@ export class DropDownButtonComponent {
 
   enumSelectButton = eSelectButton;
 
-  getButtonName(option: eSelectButton): string{
+  getButtonName(option: eSelectButton | null): string{
     return this._buttonService.getButtonText(option);
   }
 
-  getButtonStyle(option: eSelectButton) : string{
+  getButtonStyle(option: eSelectButton | null) : string{
     return this._buttonService.getStyle(option);
   }
 

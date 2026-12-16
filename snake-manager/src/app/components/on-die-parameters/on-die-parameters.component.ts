@@ -25,17 +25,17 @@ export class OnDieParametersComponent {
   private _formBuilder = inject(NonNullableFormBuilder);
 
 
-  readonly key = input<string>(undefined);
-  readonly inputsOnDie = input<FormGroup<OnDieControls>>(undefined);
+  readonly key = input.required<string>();
+  readonly inputsOnDie = input.required<FormGroup<OnDieControls>>();
   readonly mapParameters = input.required<MapParameters>();
-  readonly events = input<Observable<boolean>>(undefined);
+  readonly events = input.required<Observable<boolean>>();
 
   buttonsOptionlist = [eSelectButton.No, eSelectButton.Yes]
   buttonsInitialOption = eSelectButton.No;
-  readonly selectedOptionQuantities = signal<eSelectButton>(undefined);
-  readonly selectedOptionList = signal<eSelectButton>(undefined);
+  readonly selectedOptionQuantities = signal<eSelectButton>(this.buttonsInitialOption);
+  readonly selectedOptionList = signal<eSelectButton>(this.buttonsInitialOption);
 
-   _onDieParameters: OnDieParameters = null;
+   _onDieParameters: OnDieParameters | null = null;
    get onDieParameters(): OnDieParameters{
      if(this._onDieParameters === null){
        this._onDieParameters = new OnDieParameters();
@@ -44,12 +44,12 @@ export class OnDieParametersComponent {
      return this._onDieParameters;
    }
 
-   set onDieParameters(value:OnDieParameters ){
+   set onDieParameters(value:OnDieParameters | null ){
       this._onDieParameters = value;
       this.mapParameters().onDieParameters = this._onDieParameters;
   }
 
-  private _defineResetRequiredItemListCheckbox : FormControl<boolean> = null;
+  private _defineResetRequiredItemListCheckbox : FormControl<boolean> | null = null;
   get defineResetRequiredItemListCheckbox(): FormControl<boolean>{
     if(this._defineResetRequiredItemListCheckbox === null){
      this._defineResetRequiredItemListCheckbox = this._formBuilder.control(false);
@@ -68,7 +68,7 @@ export class OnDieParametersComponent {
   }
 
 
-  private _defineResetRequiredItemQuantitiesCheckbox : FormControl<boolean> = null;
+  private _defineResetRequiredItemQuantitiesCheckbox : FormControl<boolean> | null = null;
   get defineResetRequiredItemQuantitiesCheckbox(): FormControl<boolean>{
     if(this._defineResetRequiredItemQuantitiesCheckbox === null){
      this._defineResetRequiredItemQuantitiesCheckbox = this._formBuilder.control(false);

@@ -30,21 +30,21 @@ export class EnemyQuantitiesComponent {
  
 
 
-   readonly key = input<string>(undefined);
-   readonly enemyQuantitiesInput = input<FormGroup<EnemyQuantitiesControls>>(undefined);
-   readonly mapParameters = input<MapParameters>(undefined);
+   readonly key = input.required<string>();
+   readonly enemyQuantitiesInput = input.required<FormGroup<EnemyQuantitiesControls>>();
+   readonly mapParameters = input.required<MapParameters>();
    readonly enemyQuantities = input.required<EnemyDefinitions>();
 
    readonly syncQuantities = signal(false);
 
-   readonly events = input<Observable<boolean>>(undefined); 
-   readonly eventSyncObservable = input<Observable<boolean>>(undefined);
+   readonly events = input.required<Observable<boolean>>(); 
+   readonly eventSyncObservable = input.required<Observable<boolean>>();
 
    eventSave : Subject<boolean> = new Subject<boolean>();
    // Stable reference for the template: asObservable() would create a new one on every check.
    readonly eventSave$ = this.eventSave.asObservable();
 
-   readonly defineEnemyQuantities = signal<boolean>(undefined);
+   readonly defineEnemyQuantities = signal(false);
 
    // Called when the user toggles the checkbox.
    setDefineEnemyQuantities(value: boolean){
@@ -55,7 +55,7 @@ export class EnemyQuantitiesComponent {
    readonly enemyNormalRange = signal<Quantity>(new Quantity());
    readonly enemyErraticRange = signal<Quantity>(new Quantity());
 
-  private _enemyNormalRangeFormGroup : FormGroup<RangeControls> = null;
+  private _enemyNormalRangeFormGroup : FormGroup<RangeControls> | null = null;
    get enemyNormalRangeGroup(): FormGroup<RangeControls>{
      if(this._enemyNormalRangeFormGroup === null){
       this._enemyNormalRangeFormGroup = this._formBulder.group<RangeControls>({});
@@ -64,7 +64,7 @@ export class EnemyQuantitiesComponent {
      return this._enemyNormalRangeFormGroup;
    }
 
-   private _enemyErraticRangeFormGroup : FormGroup<RangeControls> = null;
+   private _enemyErraticRangeFormGroup : FormGroup<RangeControls> | null = null;
    get enemyErraticRangeGroup(): FormGroup<RangeControls>{
      if(this._enemyErraticRangeFormGroup === null){
       this._enemyErraticRangeFormGroup = this._formBulder.group<RangeControls>({});

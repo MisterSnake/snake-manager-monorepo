@@ -28,7 +28,8 @@ export class OptionButtonService {
  
 
 
-  getStyle(option:eSelectButton) : string{
+  /** null (nothing selected) gets the default style. */
+  getStyle(option:eSelectButton | null) : string{
     switch(option){
       case eSelectButton.No:
       case eSelectButton.None:
@@ -65,7 +66,11 @@ export class OptionButtonService {
 
   }
 
-  getButtonText(option:eSelectButton): string{
+  /** null (nothing selected) has no text. */
+  getButtonText(option:eSelectButton | null): string{
+    if(option === null){
+      return '';
+    }
     switch(option){
       case eSelectButton.DefineOnlyDimensions:
         return 'Only dimensions'; 

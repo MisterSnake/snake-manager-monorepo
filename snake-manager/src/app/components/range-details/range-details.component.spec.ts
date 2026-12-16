@@ -23,6 +23,7 @@ describe('RangeDetailsComponent', () => {
     fixture = TestBed.createComponent(RangeDetailsComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('key', 'test');
+    fixture.componentRef.setInput('valueName', 'Fruit Required');
     fixture.componentRef.setInput('events', of(false));
     fixture.componentRef.setInput('conditionalInput', new FormGroup<RangeControls>({}));
     fixture.componentRef.setInput('buttonOptionList', []);

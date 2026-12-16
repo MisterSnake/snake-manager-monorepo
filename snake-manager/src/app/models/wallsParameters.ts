@@ -114,7 +114,7 @@ export class WallParameters implements ISnakeParams{
 
     }
 
-    setDimensions(dimensionX: number,dimensionY: number){
+    setDimensions(dimensionX: number | null,dimensionY: number | null){
         this._dimensionX = dimensionX;
         this._dimensionY = dimensionY;
     

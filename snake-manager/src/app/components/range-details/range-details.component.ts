@@ -29,12 +29,12 @@ export class RangeDetailsComponent {
 
  
 
-  readonly events = input<Observable<boolean>>(undefined);
-  readonly conditionalInput = input<FormGroup<RangeControls>>(undefined);
-  readonly defaultSelection = input<eSelectButton>(null);
-  readonly buttonOptionList = input<eSelectButton[]>(undefined);
-  readonly key = input<string>(undefined);
-  readonly valueName = input<string>(undefined);
+  readonly events = input.required<Observable<boolean>>();
+  readonly conditionalInput = input.required<FormGroup<RangeControls>>();
+  readonly defaultSelection = input<eSelectButton | null>(null);
+  readonly buttonOptionList = input.required<eSelectButton[]>();
+  readonly key = input.required<string>();
+  readonly valueName = input.required<string>();
   readonly rangeQuantity = input.required<Quantity>();
  
   // No limits unless a parent passes them: a 0 here used to be bound to the HTML min/max validators.
@@ -45,21 +45,21 @@ export class RangeDetailsComponent {
 
   enumSelectButton = eSelectButton;
 
-  private _minValueValidations :NumericValidationParameters = null;
+  private _minValueValidations :NumericValidationParameters | null = null;
   get minValueValidations(): NumericValidationParameters{ 
     if(this._minValueValidations === null) {
       this._minValueValidations = new NumericValidationParameters(`Min Value of ${this.valueName()}`,'inputMin',1,this.min(),this.max(),true, false);
     }
     return this._minValueValidations;
   }
-  private _maxValueValidations: NumericValidationParameters = null;
+  private _maxValueValidations: NumericValidationParameters | null = null;
   get maxValueValidations(): NumericValidationParameters{  
     if(this._maxValueValidations === null){
       this._maxValueValidations = new NumericValidationParameters(`Max Value of ${this.valueName()}`,'inputMax',1,this.min(),this.max(),true, false);
     }
     return this._maxValueValidations;
   }
-  private _fixedValueValidations : NumericValidationParameters = null;
+  private _fixedValueValidations : NumericValidationParameters | null = null;
   get fixedValueValidations(): NumericValidationParameters{  
     if(this._fixedValueValidations ===  null){
       this._fixedValueValidations = new NumericValidationParameters(this.valueName(),'inputFixed',1,this.min(),this.max(),true );
@@ -77,7 +77,7 @@ export class RangeDetailsComponent {
   get fixedValue(): number | null{
     return this.conditionalInput().controls.inputFixed?.value ?? null;
   }
-  readonly selectedOption = signal<eSelectButton>(undefined);
+  readonly selectedOption = signal<eSelectButton | null>(null);
 
   constructor() {
     // The order matters: the option list is applied before the quantity is loaded, as when the inputs were setters.

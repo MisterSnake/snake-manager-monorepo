@@ -12,8 +12,8 @@ import { NumericValidationParameters} from './../../models/numericValidationPara
 })
 export class NumberValidationMessagesComponent {
 
-  readonly inputForm = input<AbstractControl>();
-  readonly inputs = input<NumericValidationParameters | NumericValidationParameters[]>();
+  readonly inputForm = input.required<AbstractControl>();
+  readonly inputs = input.required<NumericValidationParameters | NumericValidationParameters[]>();
 
   // Bumped whenever the form's value, status, touched or dirty state changes, or its controls are replaced.
   private readonly formChanges = signal(0);

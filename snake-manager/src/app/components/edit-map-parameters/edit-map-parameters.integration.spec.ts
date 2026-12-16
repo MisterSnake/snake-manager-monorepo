@@ -35,6 +35,8 @@ describe('EditMapParametersComponent with real children', () => {
     el = fixture.nativeElement;
     fixture.componentRef.setInput('key', 'map_general');
     fixture.componentRef.setInput('title', 'General');
+    fixture.componentRef.setInput('description', '');
+    fixture.componentRef.setInput('isGeneral', true);
     fixture.componentRef.setInput('mapParameters', params);
     await settle();
   });

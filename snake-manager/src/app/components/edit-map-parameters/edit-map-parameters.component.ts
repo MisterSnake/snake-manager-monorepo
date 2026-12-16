@@ -45,11 +45,11 @@ export class EditMapParametersComponent {
 
 
   readonly mapParameters = input.required<MapParameters>();
-  readonly selectedMapName = input<string>(undefined);
-  readonly isGeneral = input<boolean>(undefined);
-  readonly title = input<string>(undefined);
-  readonly description = input<string>(undefined);
-  readonly key = input<string>(undefined);
+  readonly selectedMapName = input<string | undefined>(undefined);
+  readonly isGeneral = input.required<boolean>();
+  readonly title = input.required<string>();
+  readonly description = input.required<string>();
+  readonly key = input.required<string>();
 
   eventSave: Subject<boolean> = new Subject<boolean>(); 
   eventSync: Subject<boolean> = new Subject<boolean>();
@@ -97,25 +97,17 @@ export class EditMapParametersComponent {
     return this.conditionalSpeedInput.controls[0].value;
   }
 
+  // Created on first use, so the editors always have a model object to edit.
   get enemyDefinitions(): EnemyDefinitions{
-    if(this.mapParameters().enemyDefinitions === null){
-      this.mapParameters().enemyDefinitions = new EnemyDefinitions();
-    }
-    return this.mapParameters().enemyDefinitions;
+    return this.mapParameters().enemyDefinitions ??= new EnemyDefinitions();
   }
 
   get fruitRequired(): Quantity{
-    if(this.mapParameters().fruitRequired === null){
-      this.mapParameters().fruitRequired = new Quantity();
-    }
-    return this.mapParameters().fruitRequired;
+    return this.mapParameters().fruitRequired ??= new Quantity();
   }
 
   get simultaneousFruit(): Quantity{
-    if(this.mapParameters().simultaneousFruit === null){
-      this.mapParameters().simultaneousFruit = new Quantity();
-    }
-    return this.mapParameters().simultaneousFruit;
+    return this.mapParameters().simultaneousFruit ??= new Quantity();
   }
 
   speedValidations = new NumericValidationParameters('Speed','speedInput',1,1,30);
@@ -149,7 +141,7 @@ export class EditMapParametersComponent {
     return this.mapParameterForm.controls.inputsBoard;
   }
 
-  private _fruitRequiredFormGroup : FormGroup<RangeControls> = null;
+  private _fruitRequiredFormGroup : FormGroup<RangeControls> | null = null;
   get fruitRequiredFormGroup(): FormGroup<RangeControls>{
     if(this._fruitRequiredFormGroup === null){
      this._fruitRequiredFormGroup = this._formBuilder.group<RangeControls>({});
@@ -159,7 +151,7 @@ export class EditMapParametersComponent {
   }
 
   
-  private _simultaneousFruitFormGroup : FormGroup<RangeControls> = null;
+  private _simultaneousFruitFormGroup : FormGroup<RangeControls> | null = null;
   get simultaneousFruitFormGroup(): FormGroup<RangeControls>{
     if(this._simultaneousFruitFormGroup === null){
      this._simultaneousFruitFormGroup = this._formBuilder.group<RangeControls>({});
