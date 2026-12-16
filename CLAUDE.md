@@ -2,6 +2,15 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Trabajo en curso (leer primero)
+
+Hay un change activo de OpenSpec: **`openspec/changes/integrate-deployment-cicd/`** (landing autenticada, despliegue en Azure con SWA Free + Container Apps, ejecución local y CI/CD con GitHub Actions). Rama: `features/monorepo-deployment`.
+
+- El orden de trabajo entre este repo y el repo privado del juego está en `openspec/changes/integrate-deployment-cicd/checklist.md`. Empezar por la primera casilla sin marcar. **La etapa A (migración del juego a ES modules + Vite) va primero** y vive en `../snake-game/Hipersnake 19/openspec/changes/migrate-esm-vite/`.
+- Para continuar en este repo: `/opsx apply integrate-deployment-cicd`. El diseño está en `design.md` y los requisitos en `specs/`.
+- Marcar `- [x]` en `tasks.md` y en `checklist.md` apenas se complete y verifique cada tarea. Las tareas `[usuario]` las hace el usuario: dar los comandos y esperar su confirmación.
+- Este repo es público: no copiar aquí código ni detalles internos del juego.
+
 ## Repository layout
 
 Two independent npm projects with no shared root `package.json`. Run commands from inside each folder.
