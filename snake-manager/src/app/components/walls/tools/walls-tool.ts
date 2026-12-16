@@ -21,7 +21,7 @@ const rangeChange: Record<eWallTool, (cell: number) => number> = {
 export class WallsTool implements BoardTool {
   mode = eWallTool.ChangeOne;
   /** The first corner of a range being drawn. */
-  firstCorner: Cell = null;
+  firstCorner: Cell | null = null;
   /** The board a resize rebuilds from. */
   snapshot: number[][] = [];
 

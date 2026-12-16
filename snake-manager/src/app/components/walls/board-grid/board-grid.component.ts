@@ -20,7 +20,7 @@ export class BoardGridComponent {
   /** How many fruit ranges cover each cell. */
   readonly fruitRanges = input.required<number[][]>();
   /** The first corner of a wall range being drawn. */
-  readonly selectedCell = input<Cell>(null);
+  readonly selectedCell = input<Cell | null>(null);
   /** Space-separated classes for the table, which set the cursor and the preview colors. */
   readonly tableClasses = input<string>('');
 

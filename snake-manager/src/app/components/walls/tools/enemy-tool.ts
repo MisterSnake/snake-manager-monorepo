@@ -39,9 +39,9 @@ export interface EnemyToolCallbacks {
 export class EnemyTool implements BoardTool {
   stage = eEnemyStage.Placing;
   /** The cell of the enemy being placed or edited. */
-  pending: Coordinates = null;
+  pending: Coordinates | null = null;
   /** The enemy being edited (after it is created). */
-  selected: EnemyData = null;
+  selected: EnemyData | null = null;
   list: EnemyData[] = [];
   /** The enemies a resize rebuilds from. */
   snapshot: EnemyData[] = [];
@@ -121,8 +121,12 @@ export class EnemyTool implements BoardTool {
 
   /** The direction dropdown. */
   changeDirection(option: eSelectButton): void {
+    // the dropdown only shows while an enemy is pending
+    if (this.pending === null) {
+      return;
+    }
     const cross = this.crossCells(this.pending.i, this.pending.j);
-    const { direction, i, j } = this.directionFromDropDown(option, cross);
+    const { direction, i, j } = this.directionFromDropDown(option, this.pending, cross);
     this.setDirection(direction, i, j, cross);
   }
 
@@ -130,7 +134,7 @@ export class EnemyTool implements BoardTool {
   changeType(type: eSelectButton): void {
     this.selectedType = type;
     this.drawPending();
-    if (this.stage === eEnemyStage.Selected) {
+    if (this.stage === eEnemyStage.Selected && this.selected !== null) {
       this.selected.enemyType = this.buttons.getEnemyType(type);
     }
     this.syncCount(eEnemyType.normal);
@@ -151,9 +155,9 @@ export class EnemyTool implements BoardTool {
 
   /** The trash button. */
   removeSelected(): void {
-    const index = this.list.indexOf(this.selected);
-    if (index > -1) {
-      const enemy = this.selected;
+    const enemy = this.selected;
+    const index = enemy === null ? -1 : this.list.indexOf(enemy);
+    if (enemy !== null && index > -1) {
       this.board.display[enemy.coordinates.i][enemy.coordinates.j] = eCell.Available;
       this.list.splice(index, 1);
       // no markDirection(enemy, true): a selected enemy's direction is not counted (edit() uncounted it, and a new
@@ -238,6 +242,9 @@ export class EnemyTool implements BoardTool {
 
   private edit(i: number, j: number): void {
     const enemy = this.list.find(x => x.coordinates.i === i && x.coordinates.j === j);
+    if (enemy === undefined) {
+      return;
+    }
     this.stage = eEnemyStage.Selected;
     this.selected = enemy;
     this.markDirection(enemy, true);
@@ -249,8 +256,14 @@ export class EnemyTool implements BoardTool {
   }
 
   private setDirectionFromBoard(i: number, j: number): void {
+    if (this.pending === null) {
+      return;
+    }
     const cross = this.crossCells(this.pending.i, this.pending.j);
     const direction = this.directionFromBoard(i, j, cross);
+    if (direction === null) {
+      return;
+    }
     this.setDirection(direction, i, j, cross);
     this.showDirection(direction);
   }
@@ -259,6 +272,9 @@ export class EnemyTool implements BoardTool {
   private setDirection(direction: eDirection, i: number, j: number, cross: CrossCells): void {
     const { marks } = this.board;
     const p = this.pending;
+    if (p === null) {
+      return;
+    }
     this.drawPending();
     marks[cross.iPlus][p.j] = eMark.EnemyDirectionOption;
     marks[cross.iMinus][p.j] = eMark.EnemyDirectionOption;
@@ -271,7 +287,7 @@ export class EnemyTool implements BoardTool {
       this.selected = enemy;
       this.stage = eEnemyStage.Selected;
       this.syncCount(enemy.enemyType);
-    } else {
+    } else if (this.selected !== null) {
       this.selected.direction = direction;
     }
   }
@@ -303,7 +319,8 @@ export class EnemyTool implements BoardTool {
     };
   }
 
-  private directionFromBoard(i: number, j: number, cross: CrossCells): eDirection {
+  /** The direction towards cell `i`, `j`, or null when it is not one of the four cells around the enemy. */
+  private directionFromBoard(i: number, j: number, cross: CrossCells): eDirection | null {
     if (i === cross.iPlus) {
       return eDirection.down;
     } else if (i === cross.iMinus) {
@@ -313,10 +330,11 @@ export class EnemyTool implements BoardTool {
     } else if (j === cross.jMinus) {
       return eDirection.left;
     }
+    return null;
   }
 
-  private directionFromDropDown(option: eSelectButton, cross: CrossCells): { direction: eDirection; i: number; j: number } {
-    const result = { direction: eDirection.down, i: this.pending.i, j: this.pending.j };
+  private directionFromDropDown(option: eSelectButton, pending: Coordinates, cross: CrossCells): { direction: eDirection; i: number; j: number } {
+    const result = { direction: eDirection.down, i: pending.i, j: pending.j };
     switch (option) {
       case eSelectButton.Up:
         result.i = cross.iMinus;
@@ -340,6 +358,9 @@ export class EnemyTool implements BoardTool {
 
   /** Paint the pending enemy's cell with the selected type. */
   private drawPending(): void {
+    if (this.pending === null) {
+      return;
+    }
     const { i, j } = this.pending;
     switch (this.selectedType) {
       case eSelectButton.EnemyTypeNormal:

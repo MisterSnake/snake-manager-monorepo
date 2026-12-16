@@ -38,15 +38,15 @@ import { WallsTool, eWallTool } from './tools/walls-tool';
 export class WallsComponent implements OnInit, OnDestroy {
   private readonly changeDetector = inject(ChangeDetectorRef);
 
-  readonly key = input<string>(undefined);
+  readonly key = input.required<string>();
   /** Updated in place by a resize. */
-  readonly dimensions = input<{ dimensionX: number; dimensionY: number }>(undefined);
-  readonly enemyDefinitionsParameters = input<EnemyDefinitions>(undefined);
+  readonly dimensions = input.required<{ dimensionX: number; dimensionY: number }>();
+  readonly enemyDefinitionsParameters = input.required<EnemyDefinitions>();
   readonly wallsParameters = input.required<WallParameters>();
-  readonly inputGroup = input<AbstractControl>(undefined);
+  readonly inputGroup = input.required<AbstractControl>();
   /** true: Save, false: Cancel. */
-  readonly eventSave = input<Observable<boolean>>(undefined);
-  readonly eventResize = input<Observable<Dimensions>>(undefined);
+  readonly eventSave = input.required<Observable<boolean>>();
+  readonly eventResize = input.required<Observable<Dimensions>>();
 
   protected readonly eSelectButton = eSelectButton;
   protected readonly eSize = eSize;
@@ -85,6 +85,10 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.resizeSubscription = this.eventResize().subscribe(dimensions => {
+      // the board only sends a resize when both dimensions are valid
+      if (dimensions.x === null || dimensions.y === null) {
+        return;
+      }
       this.changeDimensions(dimensions.x, dimensions.y);
       this.changeDetector.markForCheck();
     });

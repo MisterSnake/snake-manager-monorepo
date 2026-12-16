@@ -14,7 +14,7 @@ export enum eFruitMode {
 export class FruitTool implements BoardTool {
   mode = eFruitMode.Point;
   /** The first corner of a range being drawn. */
-  rangeStart: Coordinates = null;
+  rangeStart: Coordinates | null = null;
   /** Edited in place by the fruit list too, so the array itself must not be replaced while editing. */
   list: FruitData[] = [];
   /** The fruits a resize rebuilds from. */
@@ -113,7 +113,7 @@ export class FruitTool implements BoardTool {
   draw(): void {
     this.clearCounts();
     for (const fruit of this.list) {
-      if (fruit.usePoint) {
+      if (fruit.iPoint !== null && fruit.jPoint !== null) {
         this.pointCounts[fruit.iPoint][fruit.jPoint] += 1;
       } else if (!fruit.freeRange) {
         this.countRange(
@@ -134,6 +134,10 @@ export class FruitTool implements BoardTool {
   /** Mark the range from `rangeStart` to the cell under the pointer (wrapping around the edges). */
   private previewRange(i: number, j: number): void {
     this.board.clearMarks();
+    // only called while a range is being drawn
+    if (this.rangeStart === null) {
+      return;
+    }
     this.forEachCellInRange(this.rangeStart.i, i, this.rangeStart.j, j, (ri, rj) => {
       this.board.marks[ri][rj] = eMark.FruitRangePreview;
     });
