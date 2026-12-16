@@ -6,7 +6,6 @@ export class Quantity implements ISnakeParams{
     value2 : number = null;
     boardSync = false;
 
-    constructor(){}
     chargeConfiguration(configurationObject: any): void {
         this.value1 = null;
         this.value2 = null;

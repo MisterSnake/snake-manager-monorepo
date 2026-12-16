@@ -7,7 +7,7 @@ export class MapRange implements ISnakeParams, IPresentableObject{
     to: number = null
     valid = false
     
-    constructor(from = null, to = null){
+    constructor(from: number | null = null, to: number | null = null){
         this.from = from
         this.to = to
         this.valid = this.from !== null  ||  this.to !== null

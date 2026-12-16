@@ -23,9 +23,6 @@ export class AdventureListElementComponent {
   readonly acceptCreateAdventureEvent = output<Adventure>();
   readonly editAdventureEvent = output<Adventure>();
 
-  constructor() { 
-    
-  }
 
 
   deleteAdventure(){

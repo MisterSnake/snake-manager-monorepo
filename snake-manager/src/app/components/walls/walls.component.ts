@@ -28,6 +28,7 @@ import { WallsTool, eWallTool } from './tools/walls-tool';
   // Default on purpose: the board and the tools' lists are edited in place (the board, the snake, the enemies and
   // the fruits are plain arrays), so OnPush would not see the changes. Its inputs are signals, and the two event
   // subscriptions below call markForCheck() because they change state outside of template events.
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- see the comment above
   changeDetection: ChangeDetectionStrategy.Default,
   imports: [DropDownButtonComponent, FruitListComponent, BoardGridComponent],
   selector: 'app-walls',

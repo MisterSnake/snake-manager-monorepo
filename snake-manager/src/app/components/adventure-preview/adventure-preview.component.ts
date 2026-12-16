@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input, linkedSignal, output, signal, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, linkedSignal, output, inject } from '@angular/core';
 import { Adventure} from '../../models/adventure'
 import { AdventureService } from 'src/app/services/adventure.service';
 import { DatePipe } from '@angular/common';

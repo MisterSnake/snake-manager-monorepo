@@ -5,6 +5,7 @@ import { BoardState, Cell, eCell, eMark } from '../board/board-state';
 @Component({
   // Default on purpose: the board's matrices are edited in place by the editing tools, so the inputs keep the
   // same references and OnPush would not see the changes.
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- see the comment above
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-board-grid',
   templateUrl: './board-grid.component.html',

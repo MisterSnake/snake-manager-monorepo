@@ -1,7 +1,6 @@
 import { Component, ElementRef, AfterViewChecked, ChangeDetectionStrategy, computed, signal, viewChild, inject } from '@angular/core';
 import { AdventureService } from '../../services/adventure.service';
 import { Adventure } from '../../models/adventure';
-import { EditAdventureComponent} from '../edit-adventure/edit-adventure.component';
 import { AdventureListElementComponent} from '../adventure-list-element/adventure-list-element.component';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 
@@ -66,7 +65,7 @@ export class AdventureListComponent implements AfterViewChecked  {
 
   private getAdventureData(data : any): Adventure[]{
     let id = 1;
-    const response = data.map((data) => new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
+    const response = data.map((data: any) => new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
     return response;
   }
 
@@ -115,7 +114,7 @@ export class AdventureListComponent implements AfterViewChecked  {
     })
   }
 
-  editAdventure(adventure){
+  editAdventure(adventure: Adventure){
     this.selectedAdventure.set(adventure);
     this.editList.set(false);
   }
@@ -172,7 +171,7 @@ export class AdventureListComponent implements AfterViewChecked  {
   scrollToBottom(): void {
     try {
         this.myScrollContainer().nativeElement.scrollTop = this.myScrollContainer().nativeElement.scrollHeight;
-    } catch(err) { }                 
+    } catch { /* the container is not rendered yet */ }                 
   }
 
 }

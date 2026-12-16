@@ -133,7 +133,7 @@ export class OnDieParametersComponent {
     }
   }
 
-saveForm(save){
+saveForm(save: boolean){
   if(save){
     if(!this.defineResetRequiredItemQuantities() && !this.defineResetRequiredItemList()){
       this.onDieParameters = null;

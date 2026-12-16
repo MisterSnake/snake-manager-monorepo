@@ -1,4 +1,4 @@
-import { Directive, forwardRef, input } from '@angular/core'
+import { Directive, input } from '@angular/core'
 import { NG_VALIDATORS, Validator, AbstractControl, Validators } from '@angular/forms';
 
 @Directive({
@@ -8,8 +8,6 @@ import { NG_VALIDATORS, Validator, AbstractControl, Validators } from '@angular/
 export class MaxDirective implements Validator {
 
   readonly max = input<number | string>(undefined);
-
-  constructor() { }
 
   validate(control: AbstractControl):Record<string, any> {
     return Validators.max(Number(this.max()))(control);

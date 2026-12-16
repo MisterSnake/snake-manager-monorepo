@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
 import { FruitData } from 'src/app/models/FruitData';
-import { DndModule } from 'ngx-drag-drop';
+import { DndDropEvent, DndModule } from 'ngx-drag-drop';
 
 
 @Component({
@@ -26,9 +26,7 @@ export class FruitListElementComponent {
 
 
 
-  constructor() { }
-
-  onDrop(evt){
+  onDrop(evt: DndDropEvent){
     const fruit = this.fruit();
     if(evt.data.originFruitId !== fruit.id){
       this.eventReorderFruit.emit({origin: evt.data.originFruitId, destiny: fruit.id });
@@ -53,7 +51,4 @@ export class FruitListElementComponent {
     this.eventDeleteFruit.emit(this.fruit());
   }
 
-  getPrint(fruit: FruitData){
-    const params = fruit.getSnakeParams();
-  }
 }

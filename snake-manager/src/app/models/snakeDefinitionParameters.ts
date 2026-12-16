@@ -104,19 +104,19 @@ export class SnakeDefinitionParameters implements ISnakeParams{
         }
     }
 
-    addJ(currentJ, plusJ): number{
+    addJ(currentJ: number, plusJ: number): number{
         return (currentJ + plusJ) % this.dimensionX;
     }
 
-    subJ(currentJ, minusJ): number{
+    subJ(currentJ: number, minusJ: number): number{
         return (this.dimensionX + currentJ - minusJ) % this.dimensionX;
     }
 
-    addI(currentI, plusI): number{
+    addI(currentI: number, plusI: number): number{
         return (currentI + plusI) % this.dimensionY;
     }
 
-    subI(currentI, minusI): number{
+    subI(currentI: number, minusI: number): number{
         return (this.dimensionY + currentI - minusI) % this.dimensionY;
     }
 
@@ -137,23 +137,23 @@ chargeConfiguration(configurationObject: any): void {
              previousJ = configurationObject.snake.head.x
          } 
          if(Array.isArray(configurationObject.snake.tail)){
-             for(let i = 0; i < configurationObject.snake.tail.length; i++){
-                 if(typeof configurationObject.snake.tail[i].y === 'number' && typeof configurationObject.snake.tail[i].x === 'number'){
-                     if(previousI !== configurationObject.snake.tail[i].y){
-                        this.searchSnakePositionVertically(previousI ,configurationObject.snake.tail[i].y, configurationObject.snake.tail[i].x)
-                        previousI = configurationObject.snake.tail[i].y
-                      }else if (previousJ !== configurationObject.snake.tail[i].x){
-                        this.searchSnakePositionHorizontally(previousJ ,configurationObject.snake.tail[i].y, configurationObject.snake.tail[i].x)
-                        previousJ = configurationObject.snake.tail[i].x
+             for(const segment of configurationObject.snake.tail){
+                 if(typeof segment.y === 'number' && typeof segment.x === 'number'){
+                     if(previousI !== segment.y){
+                        this.searchSnakePositionVertically(previousI ,segment.y, segment.x)
+                        previousI = segment.y
+                      }else if (previousJ !== segment.x){
+                        this.searchSnakePositionHorizontally(previousJ ,segment.y, segment.x)
+                        previousJ = segment.x
                      }
 
-                 }else if(typeof configurationObject.snake.tail[i].y === 'number'){
-                    this.searchSnakePositionVertically(previousI ,configurationObject.snake.tail[i].y, previousJ)
-                    previousI = configurationObject.snake.tail[i].y
+                 }else if(typeof segment.y === 'number'){
+                    this.searchSnakePositionVertically(previousI ,segment.y, previousJ)
+                    previousI = segment.y
 
-                 }else if(typeof configurationObject.snake.tail[i].x === 'number'){
-                    this.searchSnakePositionHorizontally(previousJ , previousI, configurationObject.snake.tail[i].x)
-                    previousJ = configurationObject.snake.tail[i].x
+                 }else if(typeof segment.x === 'number'){
+                    this.searchSnakePositionHorizontally(previousJ , previousI, segment.x)
+                    previousJ = segment.x
                  }
              }
          }
@@ -250,7 +250,7 @@ chargeConfiguration(configurationObject: any): void {
   }
 
 
-  markSnake(i,j){
+  markSnake(i: number, j: number){
     this._snake.push(new Coordinates(i,j));
 
   }

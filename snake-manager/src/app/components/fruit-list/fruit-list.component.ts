@@ -13,6 +13,7 @@ import { FruitListElementComponent } from '../fruit-list-element/fruit-list-elem
 @Component({
   // Default on purpose: `fruitList` is the model's own array, edited in place by this component and by its
   // parent (walls), and the array reference never changes, so OnPush could not see those edits.
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- see the comment above
   changeDetection: ChangeDetectionStrategy.Default,
   imports: [JsonPipe, ModalModule, FruitListElementComponent],
   selector: 'app-fruit-list',
@@ -65,14 +66,6 @@ export class FruitListComponent {
     clearArray(fruitList);
     fruitList.push(...copyList);
     this.inputGroup().markAsTouched();
-  }
-
-  cancelSort(){
-
-  }
-
-  saveSort(){
-
   }
 
   unselectDeleteFruitModal(){

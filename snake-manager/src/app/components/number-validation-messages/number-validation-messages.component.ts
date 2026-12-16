@@ -39,7 +39,7 @@ export class NumberValidationMessagesComponent {
       .filter(message => message.errors);
   });
 
-  getKeys(object){
+  getKeys(object: object){
    return  Object.keys(object)
   }
 

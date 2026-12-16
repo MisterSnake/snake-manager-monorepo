@@ -36,9 +36,6 @@ export class MapListElementComponent {
 }>();
 
 
-  constructor() { 
-    
-  }
 
   cancelCreateMap(){
     this.cancelCreateMapEvent.emit(this.mapParameters());
@@ -65,7 +62,7 @@ export class MapListElementComponent {
     this.finishCreateMapEvent.emit(this.mapParameters());
   }
 
-  onDrop(evt){
+  onDrop(evt: DndDropEvent){
     const mapParameters = this.mapParameters();
     if(evt.data.originId !== mapParameters.id){
       this.reorderMap.emit({fromId: evt.data.originId, toId: mapParameters.id });

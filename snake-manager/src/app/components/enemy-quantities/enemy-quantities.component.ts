@@ -83,8 +83,8 @@ export class EnemyQuantitiesComponent {
    readonly defaultSelection = computed(() => this.syncQuantities() ? eSelectButton.BoardSync: eSelectButton.Free);
 
   constructor() {
-    const normalSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x)=> this.normalEnemyListQuantity.set(x));
-    const erraticSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x)=> this.erraticEnemyListQuantity.set(x));
+    const normalSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x: number)=> this.normalEnemyListQuantity.set(x));
+    const erraticSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x: number)=> this.erraticEnemyListQuantity.set(x));
     inject(DestroyRef).onDestroy(() => {
       normalSubscription.unsubscribe();
       erraticSubscription.unsubscribe();

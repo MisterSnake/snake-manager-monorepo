@@ -1,5 +1,4 @@
 import { AdventureGlobalParameters } from './adventureGlobalParameters'
-import { Adventure } from './adventure'
 import { GlobalMap } from './globalMap';
 import {ISnakeParams} from './../interfaces/snakeParams'
 
@@ -11,8 +10,6 @@ export class GlobalAdventure implements ISnakeParams{
     public mobileGlobalConfiguration: AdventureGlobalParameters = null;
     public desktopGlobalConfiguration: AdventureGlobalParameters = null;
     public mapList: GlobalMap[] = null;
-
-    constructor(){}
 
     chargeConfiguration(configurationObject: any): void {
         if(typeof configurationObject.general_configurations !== 'undefined' && configurationObject.general_configurations !== null){

@@ -2,8 +2,6 @@ import { Component, ChangeDetectionStrategy, effect, input, untracked, inject } 
 import { FormArray, FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms'
 import { MapParameters } from 'src/app/models/mapParameters';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';
-import { Dimensions } from 'src/app/models/dimensions';
-import { GlobalMap } from 'src/app/models/globalMap';
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
@@ -170,7 +168,7 @@ export class EditMapParametersComponent {
     return this._simultaneousFruitFormGroup;
   }
 
-activateSpeed(value = null){
+activateSpeed(value: number | null = null){
   if(this.defineSpeed && this.conditionalSpeedInput.length === 0){
     const speedInput = this._formBuilder.control<number | null>(20);
     this.conditionalSpeedInput.push(speedInput);
@@ -179,8 +177,6 @@ activateSpeed(value = null){
     this.conditionalSpeedInput.controls[0].setValue(value);
   }
 }
-
-  activateDefineFruitRequired(){}
 
   constructor() {
     // Reload the form whenever a different set of parameters is received.

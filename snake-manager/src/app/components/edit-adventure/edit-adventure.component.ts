@@ -6,7 +6,7 @@ import { AdventureGlobalParameters } from 'src/app/models/adventureGlobalParamet
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 import { AdventureService } from 'src/app/services/adventure.service';
-import { Subject, BehaviorSubject} from 'rxjs';
+import { BehaviorSubject} from 'rxjs';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { ActivatedRoute} from '@angular/router';
 import { switchMap } from 'rxjs/operators';

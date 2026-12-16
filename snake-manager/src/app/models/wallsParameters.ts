@@ -76,11 +76,8 @@ export class WallParameters implements ISnakeParams{
         return this._dimensionY;
     }
 
-    constructor(){
-
-    }
     getSnakeParams(): number | object {
-        const returnObject: {walls: any, snake: any, fruit_list} = {walls : null,snake: null, fruit_list: null}
+        const returnObject: {walls: any, snake: any, fruit_list: any} = {walls : null,snake: null, fruit_list: null}
         returnObject.walls = this.walls;
         if(this._snakeObject !== null){
             const returnSnake = this._snakeObject.getSnakeParams()

@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http'
 import { environment } from '../../environments/environment';
-import { Observable } from 'rxjs';
 
 
 @Injectable({
@@ -19,7 +18,7 @@ export class AdventureService {
     return this._http.get(`${environment.baseUrl}/adventures/${dbId}`);
   }
 
-  public deleteAdventure(dbId){
+  public deleteAdventure(dbId: string){
     return this._http.delete(`${environment.baseUrl}/adventures/${dbId}`);
   }
 

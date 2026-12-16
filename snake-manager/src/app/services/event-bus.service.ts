@@ -9,8 +9,7 @@ import { filter, map } from 'rxjs/operators';
 })
 export class EventBusService {
 
-  private subjects = new Subject();
-  constructor() { }
+  private subjects = new Subject<EmitEvent>();
 
   emit(event: EmitEvent){
     this.subjects.next(event);

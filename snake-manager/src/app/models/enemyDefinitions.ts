@@ -13,8 +13,6 @@ export class EnemyDefinitions implements ISnakeParams {
         return this.erraticEnemyList === null ? 0 : this.erraticEnemyList.enemyList.length;
     }
 
-    constructor(){}
-
 
     defineEnemyQuantities  = false;
     get defineEnemyCandidates() : boolean {

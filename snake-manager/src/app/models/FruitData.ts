@@ -1,7 +1,6 @@
 import { Guid } from 'guid-typescript';
 import { IPresentableObject } from '../interfaces/presentableObject';
 import { ISnakeParams } from '../interfaces/snakeParams';
-import { Coordinates } from './coordinates';
 import { MapRange } from './MapRange';
 
 export class FruitData implements ISnakeParams, IPresentableObject{
@@ -117,8 +116,6 @@ export class FruitData implements ISnakeParams, IPresentableObject{
     }
 
     getSnakeParams(): number | object {
-        let y: any
-        let x: any
         const returnValue : any = {}
         if(this.iRange !== null ){
             returnValue.y =  this.iRange.getSnakeParams()

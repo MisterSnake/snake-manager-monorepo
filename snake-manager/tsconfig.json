@@ -3,8 +3,15 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    // Every strict flag except strictNullChecks and strictPropertyInitialization, which are still pending
+    // (about 310 errors, see REVIEW-STATUS.md). Turn on `strict` once those are fixed.
     "strict": false,
-    "useDefineForClassFields": false,
+    "noImplicitAny": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "noImplicitThis": true,
+    "useUnknownInCatchVariables": true,
+    "alwaysStrict": true,
     "paths": {
       "src/*": ["./src/*"]
     },
@@ -19,7 +26,8 @@
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
     "strictInjectionParameters": true,
-    "strictInputAccessModifiers": true
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
   },
   "files": [],
   "references": [

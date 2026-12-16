@@ -22,7 +22,7 @@ npx ng test --include src/app/components/walls/walls.component.spec.ts   # a sin
 ```
 Component specs share their TestBed setup from `src/testing/test-setup.ts` (common imports, HTTP testing, router, a stub `AuthService`, `NO_ERRORS_SCHEMA`). Specs only check that each component creates with minimal inputs.
 
-`tsconfig.json` has `strict: false` and `useDefineForClassFields: false`, because the 2020-era code relies on both. Many legacy ESLint rules are set to `warn` in `eslint.config.js` as known debt. Imports such as `src/app/...` resolve through a `paths` mapping.
+`tsconfig.json` turns on every strict flag except `strictNullChecks`/`strictPropertyInitialization` (pending, so `strict` itself is still `false`), plus Angular `strictTemplates`. The adventure JSON stays `any` at the load boundary (`chargeConfiguration`) on purpose, because the game supports more than the editor models. In `eslint.config.js` only `no-explicit-any` is still `warn`; everything else is an error. Imports such as `src/app/...` resolve through a `paths` mapping.
 
 CI (`azure-pipelines.yml`) runs on `master` with Node 22.x and only runs `npm ci` and `ng build`. It does not run tests or lint.
 

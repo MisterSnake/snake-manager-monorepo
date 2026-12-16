@@ -147,14 +147,15 @@ export class BoardComponent {
     this.inputGroup().markAsTouched()
   }
 
-  changeDefineBoard(values){
-    if(!values.currentTarget.checked){
+  changeDefineBoard(event: Event){
+    const checked = (event.currentTarget as HTMLInputElement).checked;
+    if(!checked){
       this.inputGroup().removeControl('inputDimensionX')
       this.inputGroup().removeControl('inputDimensionY')
     }
-    this.defineBoardParameters.set(values.currentTarget.checked);
+    this.defineBoardParameters.set(checked);
     this.inputGroup().markAsTouched()
-    this.eventActivate.emit(values.currentTarget.checked);
+    this.eventActivate.emit(checked);
   }
 
   chargeParameters(){

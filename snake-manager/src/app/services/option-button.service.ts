@@ -7,8 +7,6 @@ import { eEnemyType } from '../enums/eEnemyType';
 })
 export class OptionButtonService {
 
-  constructor() { }
-
  
     private blue = 'btn-outline-primary'
     private red ='btn-outline-danger'
