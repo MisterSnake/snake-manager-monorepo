@@ -71,7 +71,7 @@ export class EditAdventureComponent implements OnInit {
       globalParameters : null, 
       isGeneral:false, 
       title:'Mobile',
-      description:`Desktop configuration only will be applied if the user is using either a tablet or a smartphone. 
+      description:`Mobile configuration only will be applied if the user is using either a tablet or a smartphone.
       This configuration will be overwritten for the general and mobile configurations defined for each different map.
       `
     }]

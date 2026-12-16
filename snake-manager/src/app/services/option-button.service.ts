@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { eSelectButton } from '../enums/eSelectButon';
+import { eSelectButton } from '../enums/eSelectButton';
 import { eEnemyType } from '../enums/eEnemyType';
 
 @Injectable({

@@ -25,7 +25,7 @@ describe('EditMapParametersComponent with real children', () => {
     const params = new MapParameters();
     params.chargeConfiguration({
       fruit_required: 10,
-      simultaneus_fruits: 5,
+      simultaneous_fruits: 5,
       walls: Array.from({length: 20}, () => Array.from({length: 35}, () => 0)),
       fruit_list: [{ x: 1, y: 1 }, { x: 2, y: 3 }],
       enemy_details: { quantities: { normal: 3 } }

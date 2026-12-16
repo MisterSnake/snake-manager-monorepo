@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
-import { eSelectButton } from 'src/app/enums/eSelectButon';
+import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { Quantity } from 'src/app/models/quantity';
 import {  UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { NumericValidationParameters } from 'src/app/models/numericValidationParameters';

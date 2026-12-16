@@ -5,7 +5,7 @@
     <input class="form-control" type="text" name="adventure.name" [(ngModel)]=adventure().name />
     <button class="btn btn-danger btn-xs col-md-2" (click)=cancelCreateAdventure()>Cancel</button>
     @if (adventure().name && adventure().name.trim() !=='') {
-      <button class="btn btn-success btn-xs col-md-2" (click)=aceptName()>Save</button>
+      <button class="btn btn-success btn-xs col-md-2" (click)=acceptName()>Save</button>
     }
   </li>
 } @else {

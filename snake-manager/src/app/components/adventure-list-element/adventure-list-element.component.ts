@@ -20,7 +20,7 @@ export class AdventureListElementComponent {
   readonly deleteAdventureEvent = output<Adventure>();
   readonly selectAdventureEvent = output<Adventure>();
   readonly cancelCreateAdventureEvent = output<Adventure>();
-  readonly aceptCreateAdventureEvent = output<Adventure>();
+  readonly acceptCreateAdventureEvent = output<Adventure>();
   readonly editAdventureEvent = output<Adventure>();
 
   constructor() { 
@@ -53,10 +53,10 @@ export class AdventureListElementComponent {
     this.cancelCreateAdventureEvent.emit(this.adventure());
   }
 
-  aceptName(){
+  acceptName(){
     const adventure = this.adventure();
     adventure.isNew = false;
-    this.aceptCreateAdventureEvent.emit(adventure);
+    this.acceptCreateAdventureEvent.emit(adventure);
   }
 
 

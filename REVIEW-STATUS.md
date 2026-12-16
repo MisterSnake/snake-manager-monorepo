@@ -11,7 +11,7 @@ Written for a fresh Claude Code session. Read this first, then continue with the
 - **Items 1 and 2 are resolved** by the endpoint split: `GET /adventures/mine` requires a verified token (401 otherwise), `GET /adventures` is public, paginated and `ready`-only, and a central error handler returns JSON. See `CLAUDE.md`.
 - **Signals/OnPush migration (2026-12-14):** 22 of 24 components use signals with `OnPush`. `WallsComponent` and `FruitListComponent` keep `Default` change detection (inputs are signals). Unit tests still only check creation, plus two new ones for the adventure list. Nothing was verified in a browser.
 - **Zoneless (2026-12-14):** `zone.js` was removed and `provideZonelessChangeDetection()` added. `WallsComponent` and `FruitListComponent` are the risk: they rely on template events or `markForCheck()` to refresh. Also unchecked: ngx-toastr 20 (peers Angular 21), ngx-bootstrap modal/accordion/dropdown without zones.
-- **Re-check (2026-12-16):** items 1-3 (see the notes above), 12 and 14 (see Resolved) are resolved. Item 18 is partly done: `inject()`, `@if`/`@for`, `takeUntilDestroyed` and class bindings are in. Still open there: `UntypedForm*`, `strict: false`, the ESLint `warn` rules and the typo'd names.
+- **Re-check (2026-12-16):** items 1-3 (see the notes above) and 9-15 and 20 (see Resolved) are resolved or closed. Item 18 is partly done; see its breakdown under Pending.
 - Line numbers below were taken before the edits, so they may have shifted in the files that were changed.
 
 ---
@@ -47,7 +47,7 @@ Written for a fresh Claude Code session. Read this first, then continue with the
 - `walls.component.ts` `chargeParameters` now clones enemies, fruits and snake coordinates on load, and uses `?.enemyList ?? []` so it no longer throws when only one of the normal/erratic lists is set.
 - `walls.component.ts` `saveForm` clones them again before handing them back to the model.
 - **Skipped on purpose:** plan step 4 (move or remove the early `removeSnake()` call in `chargeParameters`). It is harmless.
-- **Missing:** the regression test from the plan (set an enemy direction, `saveForm(false)`, assert the model is unchanged; also the case of a `null` erratic list with a non-null normal list).
+- Regression tests added on 2026-12-16 in `walls.component.spec.ts`: Cancel reverts an enemy edit without touching the model, and a `null` erratic list with a non-null normal list loads.
 
 ### 12. `cancelCreateAdventure` ignored its argument: fixed
 - It now filters by the adventure it is passed.
@@ -56,6 +56,32 @@ Written for a fresh Claude Code session. Read this first, then continue with the
 - Confirmed as a data-loss bug. `buildGlobalAdventure` replaced the loaded general config with the general tab's new, empty `AdventureGlobalParameters`. An empty object serializes to nothing, so every save (for example a map edit) PATCHed the adventure without it.
 - Fix: the tabs are now seeded from the loaded model (general, desktop and mobile), instead of the model being overwritten by empty tabs. This also prevents `setSelectedTab` from wiping the desktop and mobile config once the tabs UI comes back.
 - Regression specs in `edit-adventure.component.spec.ts`: the first fails without the fix; the second checks that an adventure without general config still saves without that key.
+
+### 9. Fruit handling on resize: fixed (2026-12-16)
+- All three problems were reproduced by failing specs before the fix: a point fruit on the new edge crashed (`TypeError`), point-plus-range fruits were dropped, and a free-I fruit whose `jRange` ended past the new width hung the page in an **endless loop** (confirmed).
+- New `FruitData.croppedTo(dimX, dimY)` handles each axis on its own: a point outside drops the fruit, a range is clamped to the last cell (or becomes a point when that leaves one cell, and the fruit is dropped if the range starts outside), and a free axis stays free. It keeps the fruit's id. `changeGridSizeFruits` now just maps the list through it, and `cropRangeCoordinates` was removed.
+- Specs in `walls.component.spec.ts` cover each case, plus growing back without edits restoring the original range.
+
+### 11. Resizing a map without a snake crashed: fixed (2026-12-16)
+- Worse than first reported: resizing **any** map that has walls but no snake threw `Cannot read properties of null (reading 'some')`, because `tempSnakeList` stayed `null`.
+- `changeGridSizeSnake` now treats a missing list as empty, and `chargeParameters` resets `tempSnakeList` when the map has no snake. Without that reset, a resize brought back the previous map's snake (also covered by a spec).
+- Also fixed: **Remove snake** did not count as an edit (`markAsTouched()` only), so a resize rebuilt the board from the snake loaded before the removal, and the next save wrote the removed snake back. `clickButtonRemoveSnake` now calls `markAsEdited()`, which also marks the form touched. A spec covers it.
+- Not fixed (out of scope): `tempEnemyList` and `tempFruitList` are not reset either when a newly loaded map has no enemies or fruits, so a resize may bring back the previous map's. This needs a spec to confirm.
+
+### 13. Map reordering: closed, not a bug (2026-12-16)
+- "Dragging downward lands one slot off" was a misreading. `changeMapOrder` takes the target's index, removes the dragged map and inserts it there, so the dragged map always takes the target's slot (like `moveItemInArray`): A onto C in A,B,C,D gives B,C,A,D, and D onto B gives A,D,B,C.
+- The `_sortedMaps` cache no longer exists. `maps` is a `linkedSignal` on the `globalAdventure` input, so it resets when the adventure changes.
+- Specs in `map-list.component.spec.ts` lock in both directions, Save/Cancel, and the reset.
+- Possible UX follow-up, not a bug: the drop placeholder in `map-list-element.component.html` is commented out and `evt.index` is ignored, so the user cannot see where a map will land.
+
+### 15. `ValidatorsService.isInteger`: fixed (2026-12-16)
+- Partly overstated: `"1e"` was already rejected. The real gaps were strings with spaces (`"3 "`, `" 3"` passed) and the loose typing (`UntypedFormControl`, no return type).
+- Rewritten with `AbstractControl` and `ValidationErrors | null`: numbers must satisfy `Number.isInteger`, strings must be digits with an optional sign, and empty values pass (left to `Validators.required`). It still uses no `this`, because `getReactiveFormValidators` passes it unbound.
+- Low impact in practice: every input that uses it is `type="number"`, so the value is a number or `null`.
+- Table-driven spec in `validators-service.spec.ts`. The padded-string cases failed before the fix.
+
+### 20. Mobile tab description: fixed (2026-12-16)
+- The mobile tab in `edit-adventure.component.ts` now says "Mobile configuration…" instead of "Desktop configuration…". The text only shows once the commented-out global-parameters tabs are turned back on.
 
 ---
 
@@ -68,36 +94,24 @@ Ranked roughly by value.
 5. **`configuration` is schemaless and unvalidated.** Type-check `name` and `ready`, and cap the `configuration` size.
 6. **Operational issues:** open `cors()`, no helmet, no rate limiting, token and document logging via `util.inspect` (now `routes/adventures.js` ~:172-208), `'Forbiden'` typo. (The central error handler is done.)
 
-### Frontend bugs
-9. **Fruit handling on resize** (`walls.component.ts` `changeGridSizeFruits` and `cropRangeCoordinates`). This is a **revised analysis**, not what the first review said:
-   - The `<=` bound on points should be `<`. A fruit exactly on the new edge passes, and `chargeFruits` then indexes past the matrix and throws a `TypeError`.
-   - The missing `else` before `if(fruit.entireIRange)` does **not** double-push point fruits (the crop branch is a no-op for them).
-   - Fruits with a point on one axis and a range on the other (for example `iPoint` plus `jRange`) are **silently dropped** on every resize.
-   - Fruits that are free on I but have a `jRange` are pushed uncropped. By my reading, `markFruitProbableRangeRow` can then loop forever, because `currentJ` wraps by modulo and never equals an out-of-range `finalJ`. **This is unreproduced.** Test it by shrinking the width below that range's end.
-   - Proposed fix: one function that handles each axis independently (point outside the new size drops the fruit; a range is clamped to `dim-1`, or the fruit is dropped if the range starts outside; free is left alone), plus a regression test for each case.
-11. `changeGridSizeSnake` dereferences `tempSnakeList` without a guard (`walls.component.ts` ~:416). It can be `undefined` on a first resize path.
-13. `map-list.changeMapOrder` computes `toIndex` before removing the dragged item, so dragging downward lands one slot off. The cached `_sortedMaps` is also not reset when the `globalCampaign` input changes.
-15. `ValidatorsService.isInteger` is weak (`parseFloat == parseInt` accepts strings such as `"1e"` or `"3 "`), and it is typed with `UntypedFormControl`.
-20. The mobile tab description in `edit-campaign.component.ts` says "Desktop configuration only will be applied...". It is a copy-paste error.
-
 ### Code quality and maintenance
 16. `walls.component.ts` is a roughly 1,300-line component with four editing modes, duplicated range helpers (`changeRange` and `changeEditionArrayRange`) and magic numbers (`2`, `-1`). It should be split into per-mode services.
 17. Leftover `console.log` calls in `walls.component.ts` (~:205, ~:574) and in the API.
-18. Legacy Angular patterns:
-    - `NgIf`/`NgFor`/`NgSwitch` instead of `@if`/`@for`
-    - `UntypedForm*` instead of typed forms
-    - constructor injection instead of `inject()`
-    - `strict: false`
-    - many ESLint rules downgraded to `warn`
-    - typo'd names: `getCapaigns`, `dimesions.ts`, `eSelectButon.ts`, `aceptCreateCampaign`, `avalaibleEnemyDirection`, `simultaneusFruit`, `susink`
+18. Legacy Angular patterns. **Partly done**, re-checked on 2026-12-16:
+    - ✅ `NgIf`/`NgFor`/`NgSwitch` replaced by `@if`/`@for`: no `*ngIf`, `*ngFor`, `ngSwitch`, `ngClass` or `ngStyle` left.
+    - ✅ Constructor injection replaced by `inject()`. The only constructors with parameters left are in plain model classes (`Coordinates`, `GlobalMap` and others), which are not DI.
+    - ❌ `UntypedForm*` instead of typed forms: 35 uses in 8 components (`board`, `edit-map-parameters`, `enemy-quantities`, `fruit-list`, `number-validation-messages`, `on-die-parameters`, `range-details`, `walls`).
+    - ❌ `tsconfig.json` still has `strict: false` and `useDefineForClassFields: false`.
+    - ❌ 19 ESLint rules are still `warn`, giving 97 warnings: 56 `no-explicit-any`, 20 `no-unused-vars`, 17 `no-empty-function`, 2 `prefer-on-push-component-change-detection` (`WallsComponent` and `FruitListComponent`, on purpose) and 1 `prefer-for-of`. **Cheap win:** `template/prefer-control-flow`, `template/label-has-associated-control`, `template/interactive-supports-focus` and `template/click-events-have-key-events` have zero warnings and can become `error` now; `prefer-inject` (currently `off`) can be switched on.
+    - ✅ Typo'd names fixed on 2026-12-16: `simultaneousFruit*`, `availableEnemyDirection`, `synchronizeEnemyCount`, `acceptCreateAdventure*`, `acceptName`, and the files `enums/eSelectButton.ts` and `models/dimensions.ts` (renamed with `git mv`). The JSON key `simultaneus_fruits` was then renamed to `simultaneous_fruits` in both the editor and the game (`snake-game`, changelog 19J), **with no backward compatibility**: adventures stored with the old key lose that setting (the game uses its default, and the editor drops it on save) unless they are migrated. The game's `gruntdist/` and `build/` bundles still need to be regenerated before deploying.
+    - Suggested order: tighten the lint rules, then typed forms, and `strict: true` last.
 19. Tests are placeholders: the specs only check that each component is created, the API has no tests, and CI (`azure-pipelines.yml`) does not run the frontend tests or lint.
 
 ---
 
 ## Suggested order for the next session
-1. **Phase 1, correctness and security:** API items 4-6, then frontend items 9, 11, 13 and 20.
-2. **Add the missing tests:** the item 10 regression test, plus tests for items 9 and 13 as they are fixed.
-3. **Phase 2, maintainability:** items 16-19, with CI changes last.
+1. **Phase 1, correctness and security:** API items 4-6.
+2. **Phase 2, maintainability:** items 16-19, with CI changes last.
 
 ## Verification checklist for whoever picks this up
 - **API:** use `snake-api/routes/route.rest`. A forged-token `own=true` should return 401, a bad id 400, and a non-owner `GET /:id` on a draft 404.

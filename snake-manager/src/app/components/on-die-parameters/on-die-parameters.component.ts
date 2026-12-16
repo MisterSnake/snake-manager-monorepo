@@ -3,7 +3,7 @@ import { OnDieParameters } from 'src/app/models/onDieParameters';
 import { MapParameters } from 'src/app/models/mapParameters';
 import { UntypedFormGroup, UntypedFormBuilder, AbstractControl } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { eSelectButton } from 'src/app/enums/eSelectButon';
+import { eSelectButton } from 'src/app/enums/eSelectButton';
 
 import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';

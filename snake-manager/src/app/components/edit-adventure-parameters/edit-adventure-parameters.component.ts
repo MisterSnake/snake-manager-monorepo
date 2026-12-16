@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, WritableSignal, input, signal, inject } from '@angular/core';
 import { AdventureGlobalParameters } from '../../models/adventureGlobalParameters'
-import { Dimensions } from './../../models/dimesions';
+import { Dimensions } from './../../models/dimensions';
 import { NumericValidationParameters} from './../../models/numericValidationParameters'
 import { EventBusService } from './../../services/event-bus.service';
 import { eEmitEvent } from './../../enums/eEmitEvent';
