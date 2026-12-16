@@ -14,12 +14,12 @@ import { DndModule } from 'ngx-drag-drop';
 })
 export class MapListElementComponent {
 
-  readonly mapParameters = input<GlobalMap>(null);
-  readonly isNew = input<boolean>(undefined);
-  readonly isSelected = input<boolean>(undefined);
-  readonly index = input<number>(undefined);
-  readonly disableSort = input<boolean>(undefined);
-  readonly enableDelete = input<boolean>(undefined);
+  readonly mapParameters = input.required<GlobalMap>();
+  readonly isNew = input.required<boolean>();
+  readonly isSelected = input.required<boolean>();
+  readonly index = input.required<number>();
+  readonly disableSort = input.required<boolean>();
+  readonly enableDelete = input.required<boolean>();
 
   readonly draggable_data = computed(() => ({
       originIndex: this.index(),

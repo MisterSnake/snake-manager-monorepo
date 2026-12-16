@@ -36,7 +36,7 @@ export class EditAdventureComponent implements OnInit {
  private _toastr = inject(ToastrService);
 
 
- readonly adventure = signal<Adventure>(null);
+ readonly adventure = signal<Adventure | null>(null);
 
   eventGenerateJson : BehaviorSubject<object> = new BehaviorSubject<object>({}); 
   // Stable reference for the template: asObservable() would create a new one on every check.
@@ -81,7 +81,7 @@ export class EditAdventureComponent implements OnInit {
   tabsArray : [string, any][]= Array.from(this.tabsInformation.entries());
 
   // Built once per loaded adventure (see ngOnInit), never lazily from a getter.
-  readonly globalAdventure = signal<GlobalAdventure>(null);
+  readonly globalAdventure = signal<GlobalAdventure | null>(null);
 
   private buildGlobalAdventure(adventure: Adventure): GlobalAdventure {
     const global = new GlobalAdventure();
@@ -129,7 +129,7 @@ export class EditAdventureComponent implements OnInit {
   generateAndSaveJson(){
     const adventure = this.adventure();
     const global = this.globalAdventure();
-    if(!adventure || !global){
+    if(!adventure || !global || adventure.dbId === null){
       return;
     }
     const params = global.getSnakeParams();
@@ -155,6 +155,9 @@ export class EditAdventureComponent implements OnInit {
     }
     
     const global = this.globalAdventure();
+    if(global === null){
+      return;
+    }
     global.generalGlobalConfiguration = this.tabsInformation.get('general').globalParameters;
     global.desktopGlobalConfiguration = this.tabsInformation.get('desktop').globalParameters;
     global.mobileGlobalConfiguration = this.tabsInformation.get('mobile').globalParameters;

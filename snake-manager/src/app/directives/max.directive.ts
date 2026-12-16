@@ -1,5 +1,5 @@
 import { Directive, input } from '@angular/core'
-import { NG_VALIDATORS, Validator, AbstractControl, Validators } from '@angular/forms';
+import { NG_VALIDATORS, Validator, AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 
 @Directive({
   selector: '[appMaxValidator]', 
@@ -7,10 +7,12 @@ import { NG_VALIDATORS, Validator, AbstractControl, Validators } from '@angular/
 })
 export class MaxDirective implements Validator {
 
-  readonly max = input<number | string>(undefined);
+  /** Unset (null): no limit. */
+  readonly max = input<number | string | null>(null);
 
-  validate(control: AbstractControl):Record<string, any> {
-    return Validators.max(Number(this.max()))(control);
+  validate(control: AbstractControl): ValidationErrors | null {
+    const limit = this.max();
+    return limit === null ? null : Validators.max(Number(limit))(control);
   }
 
 }

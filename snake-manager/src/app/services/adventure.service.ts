@@ -30,7 +30,8 @@ export class AdventureService {
     );
   }
 
-  public updateAdventure(dbId: string ,adventureName: string, adventureDescription : string = null, adventureParamaters: any = null, ready: boolean = null ){
+  // A null argument is left out of the PATCH.
+  public updateAdventure(dbId: string ,adventureName: string | null, adventureDescription : string | null = null, adventureParamaters: any = null, ready: boolean | null = null ){
  
     const updateParameters: any = {};
     if(adventureName !==  null){

@@ -29,15 +29,15 @@ export class FruitListComponent {
 
   readonly eventUpdate = output<FruitData>();
   readonly eventSelect = output<FruitData>();
-   readonly fruitList = input<FruitData[]>(undefined);
-   readonly inputGroup = input<AbstractControl>(undefined);
+   readonly fruitList = input.required<FruitData[]>();
+   readonly inputGroup = input.required<AbstractControl>();
 
-  readonly selectedFruit = signal<FruitData>(null);
+  readonly selectedFruit = signal<FruitData | null>(null);
   readonly isSorting = signal(false);
   readonly isDeleting = signal(false);
  
 
-  readonly childModal = viewChild<ModalDirective>('childModalFruit');
+  readonly childModal = viewChild.required<ModalDirective>('childModalFruit');
 
   updateFruit(fruit: FruitData)
   {
@@ -60,6 +60,9 @@ export class FruitListComponent {
     this.isSorting.set(true);
     const toIndex = this.fruitList().findIndex(x => x.id === destinyFruitId);
     const fromElement = this.fruitList().find(x => x.id === originFruitId);
+    if(fromElement === undefined){
+      return;
+    }
     const copyList = this.fruitList().filter(x => x.id !== originFruitId);
     copyList.splice(toIndex, 0, fromElement);
     const fruitList = this.fruitList();

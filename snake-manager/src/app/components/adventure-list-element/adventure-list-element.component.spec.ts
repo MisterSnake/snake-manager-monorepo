@@ -21,6 +21,9 @@ describe('AdventureListElementComponent', () => {
     fixture = TestBed.createComponent(AdventureListElementComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('adventure', new Adventure(1, 'Test adventure', null));
+    fixture.componentRef.setInput('isDeleting', false);
+    fixture.componentRef.setInput('isCreating', false);
+    fixture.componentRef.setInput('isSelected', false);
     fixture.detectChanges();
   });
 

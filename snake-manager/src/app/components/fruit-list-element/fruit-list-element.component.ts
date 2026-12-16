@@ -12,9 +12,9 @@ import { DndDropEvent, DndModule } from 'ngx-drag-drop';
 })
 export class FruitListElementComponent {
 
-  readonly fruit = input<FruitData>(undefined);
-  readonly isSelected = input<boolean>(undefined);
-  readonly enableSort = input<boolean>(undefined);
+  readonly fruit = input.required<FruitData>();
+  readonly isSelected = input.required<boolean>();
+  readonly enableSort = input.required<boolean>();
   readonly eventReorderFruit = output<{
     origin: string;
     destiny: string;

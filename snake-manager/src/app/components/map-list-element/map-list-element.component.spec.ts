@@ -21,6 +21,11 @@ describe('MapListElementComponent', () => {
     fixture = TestBed.createComponent(MapListElementComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('mapParameters', new GlobalMap(1));
+    fixture.componentRef.setInput('isNew', false);
+    fixture.componentRef.setInput('isSelected', false);
+    fixture.componentRef.setInput('index', 0);
+    fixture.componentRef.setInput('disableSort', false);
+    fixture.componentRef.setInput('enableDelete', true);
     fixture.detectChanges();
   });
 

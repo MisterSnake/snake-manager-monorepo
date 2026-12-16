@@ -48,6 +48,9 @@ export class AdventurePreviewComponent {
     const name = this.adventureName();
     const description = this.adventureDescription();
     const ready = this.publish();
+    if(adventure.dbId === null){
+      return;
+    }
     this._adventureService.updateAdventure(adventure.dbId, name, description, null, ready).subscribe({
       next: () => {
         adventure.name = name;

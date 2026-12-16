@@ -13,10 +13,10 @@ import { RouterLink } from '@angular/router';
 })
 export class AdventureListElementComponent {
 
-  readonly adventure = input<Adventure>(undefined);
-  readonly isDeleting = input<boolean>(undefined);
-  readonly isCreating = input<boolean>(undefined);
-  readonly isSelected = input<boolean>(undefined);
+  readonly adventure = input.required<Adventure>();
+  readonly isDeleting = input.required<boolean>();
+  readonly isCreating = input.required<boolean>();
+  readonly isSelected = input.required<boolean>();
   readonly deleteAdventureEvent = output<Adventure>();
   readonly selectAdventureEvent = output<Adventure>();
   readonly cancelCreateAdventureEvent = output<Adventure>();

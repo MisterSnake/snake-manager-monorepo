@@ -15,7 +15,7 @@ import { MapListComponent } from '../map-list/map-list.component';
 })
 export class MapEditorComponent {
 
-  readonly globalAdventure = input<GlobalAdventure>(undefined);
+  readonly globalAdventure = input.required<GlobalAdventure>();
 
 
   tabsInformation = new Map<string,any>(
@@ -51,7 +51,7 @@ export class MapEditorComponent {
       }]
     ]);
   
-    readonly selectedMap = signal<GlobalMap>(null);
+    readonly selectedMap = signal<GlobalMap | null>(null);
 
     // The tab objects are mutated in place; a new array is published after each change so the view refreshes.
     readonly tabsArray = signal<[string, any][]>(Array.from(this.tabsInformation.entries()));
@@ -70,13 +70,18 @@ export class MapEditorComponent {
     }
     
     const map = this.selectedMap();
+    // the map tabs only open with a map selected
+    if(map === null){
+      this.refreshTabs();
+      return;
+    }
     map.parametersGeneral = this.tabsInformation.get('general').mapParameters;
     map.parametersDesktop = this.tabsInformation.get('desktop').mapParameters;
     map.parametersMobile = this.tabsInformation.get('mobile').mapParameters;
     this.refreshTabs();
   }
 
-  setSelectedMap(selected : GlobalMap){
+  setSelectedMap(selected : GlobalMap | null){
     this.selectedMap.set(selected);
     if(selected !== null){
       this.tabsInformation.get('general').mapParameters = selected.parametersGeneral;
