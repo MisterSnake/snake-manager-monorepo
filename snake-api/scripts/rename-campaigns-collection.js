@@ -1,7 +1,7 @@
 // One-off migration: rename the Mongo collection `campaigns` to `adventures`.
 // Idempotent. Run once per environment BEFORE deploying the API that uses the
 // `Adventure` model:  node scripts/rename-campaigns-collection.js
-// Back up first on production (mongodump).
+// Back up first in production (mongodump).
 require('dotenv').config({ quiet: true })
 const mongoose = require('mongoose')
 

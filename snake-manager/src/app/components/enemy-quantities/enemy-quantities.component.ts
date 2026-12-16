@@ -25,7 +25,7 @@ export interface EnemyQuantitiesControls {
   styleUrls: ['./enemy-quantities.component.css']
 })
 export class EnemyQuantitiesComponent {
-   private _formBulder = inject(NonNullableFormBuilder);
+   private _formBuilder = inject(NonNullableFormBuilder);
    private _EventBus = inject(EventBusService);
  
 
@@ -58,7 +58,7 @@ export class EnemyQuantitiesComponent {
   private _enemyNormalRangeFormGroup : FormGroup<RangeControls> | null = null;
    get enemyNormalRangeGroup(): FormGroup<RangeControls>{
      if(this._enemyNormalRangeFormGroup === null){
-      this._enemyNormalRangeFormGroup = this._formBulder.group<RangeControls>({});
+      this._enemyNormalRangeFormGroup = this._formBuilder.group<RangeControls>({});
       this.enemyQuantitiesInput().addControl('normalGroup',this._enemyNormalRangeFormGroup);
      }
      return this._enemyNormalRangeFormGroup;
@@ -67,7 +67,7 @@ export class EnemyQuantitiesComponent {
    private _enemyErraticRangeFormGroup : FormGroup<RangeControls> | null = null;
    get enemyErraticRangeGroup(): FormGroup<RangeControls>{
      if(this._enemyErraticRangeFormGroup === null){
-      this._enemyErraticRangeFormGroup = this._formBulder.group<RangeControls>({});
+      this._enemyErraticRangeFormGroup = this._formBuilder.group<RangeControls>({});
       this.enemyQuantitiesInput().addControl('erraticGroup',this._enemyErraticRangeFormGroup);
      }
      return this._enemyErraticRangeFormGroup;
@@ -76,9 +76,9 @@ export class EnemyQuantitiesComponent {
    readonly normalEnemyListQuantity  = signal(0);
    readonly erraticEnemyListQuantity = signal(0);
 
-   buttonOpionListWithSync = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free, eSelectButton.None, eSelectButton.BoardSync]
-   buttonOpionListWithoutSync = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free, eSelectButton.None]
-   readonly buttonOptionList = signal(this.buttonOpionListWithoutSync);
+   buttonOptionListWithSync = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free, eSelectButton.None, eSelectButton.BoardSync]
+   buttonOptionListWithoutSync = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free, eSelectButton.None]
+   readonly buttonOptionList = signal(this.buttonOptionListWithoutSync);
 
    readonly defaultSelection = computed(() => this.syncQuantities() ? eSelectButton.BoardSync: eSelectButton.Free);
 
@@ -93,7 +93,7 @@ export class EnemyQuantitiesComponent {
     // Reload the controls whenever different enemy definitions are received.
     effect(() => {
       this.enemyQuantities();
-      untracked(() => this.chargeControl());
+      untracked(() => this.loadControls());
     });
     // Follow the save/cancel and sync events of the current inputs; unsubscribe when they change or on destroy.
     effect(onCleanup => {
@@ -116,11 +116,11 @@ export class EnemyQuantitiesComponent {
       enemyQuantities.defineEnemyQuantities = this.defineEnemyQuantities();
     }else{
       //this.defineEnemyQuantities = this.enemyQuantities.defineEnemyQuantities;
-      this.chargeControl();
+      this.loadControls();
     }
   }
 
-  chargeControl(){
+  loadControls(){
     const enemyQuantities = this.enemyQuantities();
     let normalRange = new Quantity();
     let erraticRange = new Quantity();
@@ -140,11 +140,11 @@ export class EnemyQuantitiesComponent {
     if(mapParameters.enemyDefinitions !== null && mapParameters.enemyDefinitions.defineEnemyCandidates){
       this.normalEnemyListQuantity.set(mapParameters.enemyDefinitions.normalEnemyCandidatesQuantities);
       this.erraticEnemyListQuantity.set(mapParameters.enemyDefinitions.erraticEnemyCandidatesQuantities);
-      this.buttonOptionList.set(this.buttonOpionListWithSync);
+      this.buttonOptionList.set(this.buttonOptionListWithSync);
     }else{
       this.normalEnemyListQuantity.set(0);
       this.erraticEnemyListQuantity.set(0);
-      this.buttonOptionList.set(this.buttonOpionListWithoutSync);
+      this.buttonOptionList.set(this.buttonOptionListWithoutSync);
     }
   }
 
@@ -156,7 +156,7 @@ export class EnemyQuantitiesComponent {
     }
     this.enemyNormalRange().boardSync  =  sync;
     this.enemyErraticRange().boardSync = sync;
-    this.buttonOptionList.set(sync ? this.buttonOpionListWithSync : this.buttonOpionListWithoutSync);
+    this.buttonOptionList.set(sync ? this.buttonOptionListWithSync : this.buttonOptionListWithoutSync);
   
   }
 }

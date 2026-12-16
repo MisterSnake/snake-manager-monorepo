@@ -41,7 +41,7 @@ export class FruitTool implements BoardTool {
     if (this.mode === eFruitMode.Point) {
       if (this.board.display[i][j] !== eCell.Wall) {
         this.list.push(new FruitData(i, j));
-        this.toastr.success('Fruit created in indicated point', 'Fruit Created!');
+        this.toastr.success('Fruit created at the selected point', 'Fruit Created!');
         this.edited();
         this.pointCounts[i][j] += 1;
       }
@@ -49,7 +49,7 @@ export class FruitTool implements BoardTool {
       this.rangeStart = new Coordinates(i, j);
     } else {
       this.list.push(new FruitData(this.rangeStart.i, this.rangeStart.j, true, i, j));
-      this.toastr.success('Fruit created in indicated range', 'Fruit Created!');
+      this.toastr.success('Fruit created in the selected range', 'Fruit Created!');
       this.edited();
       this.commitRangePreview();
       this.rangeStart = null;

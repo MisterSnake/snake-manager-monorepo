@@ -84,7 +84,7 @@ function checkClient(req, res, next) {
 // A valid token (verified signature, issuer, audience) from an allowed client.
 const requireUser = [checkJwt, checkClient]
 
-//Getting the authenticated user's own adventures (published and drafts)
+// Get the authenticated user's own adventures (published and drafts)
 router.get('/mine', requireUser, async (req,res,next) => {
     try{
         const adventures = await Adventure.find({ userId: req.auth.sub })
@@ -96,7 +96,7 @@ router.get('/mine', requireUser, async (req,res,next) => {
     }
 });
 
-//Getting all published adventures: requires sign-in, paginated and filtered
+// Get all published adventures: requires sign-in, paginated and filtered
 router.get('/', requireUser, async (req,res,next) => {
     try{
         const q = req.query
@@ -146,7 +146,7 @@ router.get('/', requireUser, async (req,res,next) => {
 
 
 
-//Getting one
+// Get one
 // Drafts are visible only to their owner; `userId` is only shown to the owner.
 router.get('/:id', requireUser, getAdventure, (req,res) => {
     const isOwner = res.adventure.userId === req.auth.sub
@@ -161,7 +161,7 @@ router.get('/:id', requireUser, getAdventure, (req,res) => {
 });
 
 
-//Creating one
+// Create one
 router.post('/',requireUser, async (req,res) => {
     const body = req.body ?? {}
     const adventure = new Adventure(
@@ -172,22 +172,22 @@ router.post('/',requireUser, async (req,res) => {
     console.log(util.inspect(adventure, false, null, true))
     try {
         const newAdventure = await adventure.save()
-        console.log('GETTING created adventure')
+        console.log('Created adventure')
         console.log(util.inspect(newAdventure, false, null, true))
         res.status(201).json(newAdventure);
 
     }catch(err){
-        console.log('ERROR CREATING ELEMENT')
+        console.log('ERROR CREATING ADVENTURE')
         res.status(400).json({message: err.message})
     }
 
 
 });
 
-//deleting one
+// Delete one
 router.delete('/:id',requireUser, getAdventure, async (req, res) => {
     if(res.adventure.userId !== req.auth.sub){
-        res.status(403).json({message: 'Forbiden'})
+        res.status(403).json({message: 'Forbidden'})
         console.log(util.inspect(res.adventure, false, null, true))
         console.log(util.inspect(req.auth, false, null, true))
         return;
@@ -200,10 +200,10 @@ router.delete('/:id',requireUser, getAdventure, async (req, res) => {
     }
 })
 
-//update one
+// Update one
 router.patch('/:id', requireUser,getAdventure,async (req, res) => {
     if(res.adventure.userId !== req.auth.sub){
-        res.status(403).json({message: 'Forbiden'})
+        res.status(403).json({message: 'Forbidden'})
         console.log(util.inspect(res.adventure, false, null, true))
         console.log(util.inspect(req.auth, false, null, true))
         return;

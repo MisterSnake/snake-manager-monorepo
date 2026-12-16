@@ -46,7 +46,7 @@ export class BoardComponent {
   readonly eventSave$ = this.eventSave.asObservable();
   readonly eventResize$ = this.eventResize.asObservable();
 
-  defaulOption = eSelectButton.DefineBoardWalls;
+  defaultOption = eSelectButton.DefineBoardWalls;
   optionListBoard = [eSelectButton.DefineBoardWalls, eSelectButton.DefineOnlyDimensions]
   readonly selectedOptionBoard = signal<eSelectButton>(eSelectButton.DefineBoardWalls);
 
@@ -72,7 +72,7 @@ export class BoardComponent {
     return this._dimensions;
   }
 
-  // Replaced by chargeParameters() and when 'define board walls' is picked.
+  // Replaced by loadParameters() and when 'define board walls' is picked.
   readonly wallsParameters = signal(new WallParameters());
   get enemyDefinitions(): EnemyDefinitions{
     const parameters = this.parameters();
@@ -129,7 +129,7 @@ export class BoardComponent {
     effect(() => {
       this.parameters();
       untracked(() => {
-        this.chargeParameters();
+        this.loadParameters();
         this.setDimensionsForWalls();
       });
     });
@@ -165,7 +165,7 @@ export class BoardComponent {
     this.eventActivate.emit(checked);
   }
 
-  chargeParameters(){
+  loadParameters(){
     const parameters = this.parameters();
     if(parameters.walls !== null){
       this.selectedOptionBoard.set(eSelectButton.DefineBoardWalls);
@@ -214,7 +214,7 @@ export class BoardComponent {
         }
       }
     }else{
-      this.chargeParameters();
+      this.loadParameters();
       this.eventSave.next(false);
     }
   }

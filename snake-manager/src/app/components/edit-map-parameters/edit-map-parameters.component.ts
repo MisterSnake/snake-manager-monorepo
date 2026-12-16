@@ -23,7 +23,7 @@ export interface MapParameterControls {
   defineSpeedCheckbox: FormControl<boolean>;
   defineDimensionsCheckbox: FormControl<boolean>;
   defineFruitRequiredCheckbox: FormControl<boolean>;
-  defineSimultaneusFruitCheckbox: FormControl<boolean>;
+  defineSimultaneousFruitCheckbox: FormControl<boolean>;
   conditionalSpeedInput: FormArray<FormControl<number | null>>;
   conditionalInputEnemyQuantities: FormGroup<EnemyQuantitiesControls>;
   inputsOnDie: FormGroup<OnDieControls>;
@@ -86,11 +86,11 @@ export class EditMapParametersComponent {
   set defineFruitRequired(value: boolean){
     this.mapParameterForm.controls.defineFruitRequiredCheckbox.setValue(value);
   }
-  get defineSimultaneusFruit(): boolean {
-    return this.mapParameterForm.controls.defineSimultaneusFruitCheckbox.value;
+  get defineSimultaneousFruit(): boolean {
+    return this.mapParameterForm.controls.defineSimultaneousFruitCheckbox.value;
   }
-  set defineSimultaneusFruit(value: boolean){
-    this.mapParameterForm.controls.defineSimultaneusFruitCheckbox.setValue(value);
+  set defineSimultaneousFruit(value: boolean){
+    this.mapParameterForm.controls.defineSimultaneousFruitCheckbox.setValue(value);
   }
 
   get speed(): number | null {
@@ -117,7 +117,7 @@ export class EditMapParametersComponent {
       defineSpeedCheckbox : this._formBuilder.control(false),
       defineDimensionsCheckbox: this._formBuilder.control(false),
       defineFruitRequiredCheckbox: this._formBuilder.control(false),
-      defineSimultaneusFruitCheckbox: this._formBuilder.control(false),
+      defineSimultaneousFruitCheckbox: this._formBuilder.control(false),
       conditionalSpeedInput: this._formBuilder.array<FormControl<number | null>>([]),
       conditionalInputEnemyQuantities: this._formBuilder.group<EnemyQuantitiesControls>({}),
       inputsOnDie: this._formBuilder.group<OnDieControls>({}),
@@ -174,11 +174,11 @@ activateSpeed(value: number | null = null){
     // Reload the form whenever a different set of parameters is received.
     effect(() => {
       this.mapParameters();
-      untracked(() => this.chargeParameters());
+      untracked(() => this.loadParameters());
     });
   }
 
-  chargeParameters(){
+  loadParameters(){
     if(this.mapParameters().gameSpeed !== null){
       this.defineSpeed = true;
       this.activateSpeed(this.mapParameters().gameSpeed);
@@ -192,15 +192,15 @@ activateSpeed(value: number | null = null){
       this.defineFruitRequired = false;
     }
     if(this.mapParameters().simultaneousFruit !== null){
-      this.defineSimultaneusFruit = true;
+      this.defineSimultaneousFruit = true;
     }else{
-      this.defineSimultaneusFruit = false;
+      this.defineSimultaneousFruit = false;
     }
   }
 
   cancelChanges(){
     this.eventSave.next(false);
-    this.chargeParameters();
+    this.loadParameters();
     this.mapParameterForm.reset(this.mapParameterForm.value);
   }
 
@@ -214,7 +214,7 @@ activateSpeed(value: number | null = null){
     if(!this.defineFruitRequired){
       this.mapParameters().fruitRequired = null
     }
-    if(!this.defineSimultaneusFruit){
+    if(!this.defineSimultaneousFruit){
       this.mapParameters().simultaneousFruit = null
     }
     this.mapParameterForm.reset(this.mapParameterForm.value);

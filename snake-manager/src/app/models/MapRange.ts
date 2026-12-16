@@ -13,7 +13,7 @@ export class MapRange implements ISnakeParams, IPresentableObject{
         this.to = to
         this.valid = this.from !== null  ||  this.to !== null
     }
-    getPrint(): string {
+    getDisplayText(): string {
         const freeText = 'free';
         if(this.from === null && this.to === null){
             return freeText;
@@ -32,7 +32,7 @@ export class MapRange implements ISnakeParams, IPresentableObject{
         return this.from !== this.to ? returnObject : this.from
     }
     
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject)
         this.valid = false
         const from = num(c.from)

@@ -24,7 +24,7 @@ export class EnemyDefinitions implements ISnakeParams {
     normalEnemyList : EnemyCandidates | null = null
     erraticEnemyList : EnemyCandidates | null = null
 
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         this.defineEnemyQuantities = false;
         this.normalEnemy =  null; 
@@ -35,21 +35,21 @@ export class EnemyDefinitions implements ISnakeParams {
             const quantities = asRecord(c.quantities);
             if(isSet(quantities.normal)){
                 this.normalEnemy = new Quantity();
-                this.normalEnemy.chargeConfiguration(quantities.normal);
+                this.normalEnemy.loadConfiguration(quantities.normal);
             }
             if(isSet(quantities.erratic)){
                 this.erraticEnemy = new Quantity();
-                this.erraticEnemy.chargeConfiguration(quantities.erratic);
+                this.erraticEnemy.loadConfiguration(quantities.erratic);
             } 
         }
         const definitions = asRecord(c.enemy_definitions);
         if(Array.isArray(definitions.normal)){
             this.normalEnemyList = new EnemyCandidates(eEnemyType.normal)
-            this.normalEnemyList.chargeConfiguration(definitions.normal)
+            this.normalEnemyList.loadConfiguration(definitions.normal)
         }
         if(Array.isArray(definitions.erratic)){
             this.erraticEnemyList = new EnemyCandidates(eEnemyType.erratic)
-            this.erraticEnemyList.chargeConfiguration(definitions.erratic)
+            this.erraticEnemyList.loadConfiguration(definitions.erratic)
         }
     }
 

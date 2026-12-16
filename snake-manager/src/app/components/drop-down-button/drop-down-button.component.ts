@@ -32,7 +32,7 @@ export class DropDownButtonComponent {
   // Starts from `initialOption` and follows it when it changes; a user pick overrides it until then.
   readonly selectedButton = linkedSignal(() => this.initialOption());
   readonly selectedButtonStyle = computed(() => this.getButtonStyle(this.selectedButton()));
-  readonly selectedButtontext = computed(() => this.getButtonName(this.selectedButton()));
+  readonly selectedButtonText = computed(() => this.getButtonName(this.selectedButton()));
 
   enumSelectButton = eSelectButton;
 

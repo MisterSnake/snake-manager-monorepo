@@ -23,7 +23,7 @@ describe('EditMapParametersComponent with real children', () => {
       providers: testProviders,
     }).compileComponents();
     const params = new MapParameters();
-    params.chargeConfiguration({
+    params.loadConfiguration({
       fruit_required: 10,
       simultaneous_fruits: 5,
       walls: Array.from({length: 20}, () => Array.from({length: 35}, () => 0)),

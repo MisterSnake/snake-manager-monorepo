@@ -12,7 +12,7 @@
         <!--<label class="checkbox-inline"><input type="checkbox" [(ngModel)]=defineDifficulty name="defineDifficultyCheckbox" />Difficulty:</label>-->
         <div class="form-check form-switch">
           <input type="checkbox" class="form-check-input" id="defineWinAtCheckbox_{{key()}}" name="defineWinAtCheckbox" [ngModel]="defineWinAt()" (ngModelChange)="edit(defineWinAt, $event)" >
-          <label class="form-check-label"   for="defineWinAtCheckbox_{{key()}}">Maps to overcome:</label>
+          <label class="form-check-label"   for="defineWinAtCheckbox_{{key()}}">Maps to complete:</label>
         </div>
       </div>
       @if (defineWinAt()) {

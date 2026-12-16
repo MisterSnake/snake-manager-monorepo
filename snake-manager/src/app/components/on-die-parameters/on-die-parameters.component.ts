@@ -30,7 +30,7 @@ export class OnDieParametersComponent {
   readonly mapParameters = input.required<MapParameters>();
   readonly events = input.required<Observable<boolean>>();
 
-  buttonsOptionlist = [eSelectButton.No, eSelectButton.Yes]
+  buttonOptionList = [eSelectButton.No, eSelectButton.Yes]
   buttonsInitialOption = eSelectButton.No;
   readonly selectedOptionQuantities = signal<eSelectButton>(this.buttonsInitialOption);
   readonly selectedOptionList = signal<eSelectButton>(this.buttonsInitialOption);
@@ -86,7 +86,7 @@ export class OnDieParametersComponent {
     // Reload the form whenever a different set of parameters is received.
     effect(() => {
       this.mapParameters();
-      untracked(() => this.chargeParameters());
+      untracked(() => this.loadParameters());
     });
     // Follows the save/cancel events of the current input and unsubscribes when it changes or on destroy.
     effect(onCleanup => {
@@ -107,7 +107,7 @@ export class OnDieParametersComponent {
 
 
 
-  chargeParameters(){
+  loadParameters(){
     const onDie = this.mapParameters().onDieParameters;
     if(onDie !== null){
       if(onDie.resetItemList !== null){
@@ -146,7 +146,7 @@ saveForm(save: boolean){
       this.onDieParameters.resetItemList = this.selectedOptionList() === eSelectButton.Yes;
     }
   }else{
-    this.chargeParameters();
+    this.loadParameters();
   }
 }
 

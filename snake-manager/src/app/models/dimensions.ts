@@ -5,7 +5,7 @@ export class Dimensions implements ISnakeParams{
     constructor(public x: number | null = null,public  y:number | null = null){}
 
     /** A missing size reads as 0. */
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         this.x = num(c.size_x) ?? 0;
         this.y = num(c.size_y) ?? 0;

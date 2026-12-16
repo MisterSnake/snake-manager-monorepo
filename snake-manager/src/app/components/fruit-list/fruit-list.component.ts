@@ -25,7 +25,7 @@ export class FruitListComponent {
 
 
   public eventDeleteFruit: Subject<{fruitId: number}> = new Subject<{fruitId: number}>();
-  public eventCreteFruit: Subject<FruitData> = new Subject<FruitData>();
+  public eventCreateFruit: Subject<FruitData> = new Subject<FruitData>();
 
   readonly eventUpdate = output<FruitData>();
   readonly eventSelect = output<FruitData>();
@@ -56,9 +56,9 @@ export class FruitListComponent {
 
   }
 
-  changeFruitOrder(originFruitId: string, destinyFruitId: string){
+  changeFruitOrder(originFruitId: string, targetFruitId: string){
     this.isSorting.set(true);
-    const toIndex = this.fruitList().findIndex(x => x.id === destinyFruitId);
+    const toIndex = this.fruitList().findIndex(x => x.id === targetFruitId);
     const fromElement = this.fruitList().find(x => x.id === originFruitId);
     if(fromElement === undefined){
       return;

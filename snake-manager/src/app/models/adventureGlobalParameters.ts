@@ -4,7 +4,7 @@ import { JsonObject, asRecord, isSet, num } from '../utils'
 
 export class AdventureGlobalParameters implements ISnakeParams{ 
 
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         const winAt = num(asRecord(c.finish_game_when).quantity_maps);
         if(winAt !== null){
@@ -20,7 +20,7 @@ export class AdventureGlobalParameters implements ISnakeParams{
         }
         if(isSet(c.dimensions)){
             this.dimensions = new Dimensions();
-            this.dimensions.chargeConfiguration(c.dimensions);
+            this.dimensions.loadConfiguration(c.dimensions);
         }
     }
 

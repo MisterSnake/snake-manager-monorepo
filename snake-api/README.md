@@ -29,7 +29,7 @@ npm run dev     # nodemon, restarts on changes
 npm start       # node app.js
 ```
 
-Expect `Connnected to database` and `Server Started on port 3000`. If MongoDB isn't reachable, the process exits with "Database connection error".
+Expect `Connected to database` and `Server Started on port 3000`. If MongoDB isn't reachable, the process exits with "Database connection error".
 
 ## Endpoints
 

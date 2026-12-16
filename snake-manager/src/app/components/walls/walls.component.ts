@@ -55,8 +55,8 @@ export class WallsComponent implements OnInit, OnDestroy {
   protected readonly eEnemyStage = eEnemyStage;
   protected readonly eFruitMode = eFruitMode;
 
-  readonly editionOptions: eSelectButton[] = [eSelectButton.Walls, eSelectButton.Snake, eSelectButton.Enemies, eSelectButton.Fruits];
-  selectedEditionOption = eSelectButton.Walls;
+  readonly toolOptions: eSelectButton[] = [eSelectButton.Walls, eSelectButton.Snake, eSelectButton.Enemies, eSelectButton.Fruits];
+  selectedTool = eSelectButton.Walls;
 
   readonly board = new BoardState(() => this.dimensions());
   readonly walls = new WallsTool(this.board, () => this.markAsEdited());
@@ -104,7 +104,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   }
 
   private get activeTool(): BoardTool {
-    switch (this.selectedEditionOption) {
+    switch (this.selectedTool) {
       case eSelectButton.Snake:
         return this.snake;
       case eSelectButton.Enemies:
@@ -118,13 +118,13 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   /** The board's classes: the cursor, and the colors of the enemy being edited. */
   get boardClasses(): string {
-    const editingEnemies = this.selectedEditionOption === eSelectButton.Enemies;
+    const editingEnemies = this.selectedTool === eSelectButton.Enemies;
     return [
       this.walls.usesRange && 'range-selection',
       this.activeTool.reducedSelection && 'reduced-selection',
       this.activeTool.onlyFreeCellSelection && 'only-free-cell-selection',
-      editingEnemies && this.enemies.selectedType === eSelectButton.EnemyTypeNormal && 'normal-enemy-edition',
-      editingEnemies && this.enemies.selectedType === eSelectButton.EnemyTypeRandom && 'erratic-enemy-edition'
+      editingEnemies && this.enemies.selectedType === eSelectButton.EnemyTypeNormal && 'normal-enemy-editing',
+      editingEnemies && this.enemies.selectedType === eSelectButton.EnemyTypeRandom && 'erratic-enemy-editing'
     ].filter(Boolean).join(' ');
   }
 
@@ -144,11 +144,11 @@ export class WallsComponent implements OnInit, OnDestroy {
     this.board.clearHoverMarks(this.enemies.isEditing);
   }
 
-  changeSelectedEditionOption(option: eSelectButton): void {
-    if (this.selectedEditionOption === eSelectButton.Snake) {
+  changeSelectedTool(option: eSelectButton): void {
+    if (this.selectedTool === eSelectButton.Snake) {
       this.snake.deactivate();
     }
-    this.selectedEditionOption = option;
+    this.selectedTool = option;
     if (option === eSelectButton.Snake) {
       this.snake.activate();
     }
@@ -190,7 +190,7 @@ export class WallsComponent implements OnInit, OnDestroy {
     }
     // the order matters: the board first, and each tool draws on it
     this.walls.resize();
-    this.snake.resize(this.selectedEditionOption === eSelectButton.Snake);
+    this.snake.resize(this.selectedTool === eSelectButton.Snake);
     this.enemies.resize();
     this.fruits.resize();
     this.editedSinceResize = false;
@@ -208,7 +208,7 @@ export class WallsComponent implements OnInit, OnDestroy {
     this.editedSinceResize = false;
     this.snake.remove();
     if (params.hasWallsDefined) {
-      this.selectedEditionOption = eSelectButton.Walls;
+      this.selectedTool = eSelectButton.Walls;
       this.board.display = params.walls;
       this.board.marks = this.board.matrix(eMark.None);
       this.walls.load(params.walls);

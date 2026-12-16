@@ -14,19 +14,19 @@ export class GlobalMap implements ISnakeParams {
 
     constructor(private _id: number ){
     }
-    chargeConfiguration(configurationObject: unknown): void {
+    loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         if(isSet(c.general)){
             this.parametersGeneral =  new MapParameters();
-            this.parametersGeneral.chargeConfiguration(c.general);
+            this.parametersGeneral.loadConfiguration(c.general);
         }
         if(isSet(c.desktop)){
             this.parametersDesktop =  new MapParameters();
-            this.parametersDesktop.chargeConfiguration(c.desktop);
+            this.parametersDesktop.loadConfiguration(c.desktop);
         }
         if(isSet(c.mobile)){
             this.parametersMobile =  new MapParameters();
-            this.parametersMobile.chargeConfiguration(c.mobile);
+            this.parametersMobile.loadConfiguration(c.mobile);
         }
         const name = str(c.name);
         if(name !== null){

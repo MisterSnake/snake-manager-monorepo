@@ -4,7 +4,7 @@ import { JsonObject } from '../utils';
 describe('MapParameters simultaneous_fruits', () => {
   function roundTrip(configuration: object): JsonObject | null {
     const params = new MapParameters();
-    params.chargeConfiguration(configuration);
+    params.loadConfiguration(configuration);
     return params.getSnakeParams();
   }
 
@@ -20,7 +20,7 @@ describe('MapParameters simultaneous_fruits', () => {
 
   it('no longer reads the old misspelled simultaneus_fruits key', () => {
     const params = new MapParameters();
-    params.chargeConfiguration({ simultaneus_fruits: 3 });
+    params.loadConfiguration({ simultaneus_fruits: 3 });
     expect(params.simultaneousFruit).toBeNull();
   });
 });

@@ -19,9 +19,9 @@
     }
   </accordion-group>
 
-  <!--<accordion-group  heading="Global parameters edition (under construction, will be available soon)">
-  <h2>Global parameters edition</h2>
-  <p>Global parameters apply for all the game maps. These parameters will be overwritten if there are more speficic definitions inside the maps</p>
+  <!--<accordion-group  heading="Global parameters (under construction, will be available soon)">
+  <h2>Global parameters</h2>
+  <p>Global parameters apply to all the game maps. These parameters will be overwritten if there are more specific definitions inside the maps</p>
   <div class="tab">
     @for (keyValue of tabsArray; track keyValue[0]) {
       <button class="tablinks" [class.active]="keyValue[1].active" (click)="setSelectedTab(keyValue[0])">{{keyValue[1].title}} Config</button>
@@ -46,16 +46,16 @@
 
 
 </accordion-group>-->
-<accordion-group heading="Maps edition">
-  <h2>Maps edition</h2>
+<accordion-group heading="Map editor">
+  <h2>Map editor</h2>
   @if (globalAdventure(); as globalAdventure) {
     <app-map-editor
       [globalAdventure] = "globalAdventure"
     ></app-map-editor>
   }
 </accordion-group>
-<accordion-group heading="Json result">
-  <h2>Json Result</h2>
+<accordion-group heading="JSON result">
+  <h2>JSON result</h2>
   @if (globalAdventure(); as globalAdventure) {
     <app-json-viewer
       [configuration] = "globalAdventure"

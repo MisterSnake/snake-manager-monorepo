@@ -39,7 +39,7 @@
                     </div>
                     @if (!defineFruitRequired) {
                         <div class="col-sm-4">
-                            <span class="d-inline-block">No defined</span>
+                            <span class="d-inline-block">Not defined</span>
                         </div>
                     }
                 </div>
@@ -65,18 +65,18 @@
                 <div class="row"> 
                     <div class="col-sm-3">
                         <div class="form-check form-switch">
-                            <input type="checkbox"  class="form-check-input" id="defineSimultaneusFruitCheckbox_{{key()}}" formControlName="defineSimultaneusFruitCheckbox" >
-                            <label class="form-check-label"   for="defineSimultaneusFruitCheckbox_{{key()}}">Simultaneus Fruit:</label>
+                            <input type="checkbox"  class="form-check-input" id="defineSimultaneousFruitCheckbox_{{key()}}" formControlName="defineSimultaneousFruitCheckbox" >
+                            <label class="form-check-label"   for="defineSimultaneousFruitCheckbox_{{key()}}">Simultaneous Fruit:</label>
                         </div>
                     </div>
-                    @if (!defineSimultaneusFruit) {
+                    @if (!defineSimultaneousFruit) {
                         <div class="col-sm-4">
-                            <span class="d-inline-block">No defined</span>
+                            <span class="d-inline-block">Not defined</span>
                         </div>
                     }
                 </div>
             </div>
-            @if (defineSimultaneusFruit) {
+            @if (defineSimultaneousFruit) {
                 <div class="card-body">
                     <app-range-details
                             [conditionalInput] = simultaneousFruitFormGroup 
@@ -84,7 +84,7 @@
                             [buttonOptionList] = simultaneousFruitButtonOptionList
                             [defaultSelection] = simultaneousFruitDefaultOption
                             [key]="key()+'_simultaneousFruit'"
-                            [valueName]="'Simultaneus Fruit'"
+                            [valueName]="'Simultaneous Fruit'"
                             [rangeQuantity] = simultaneousFruit
                 
                         >

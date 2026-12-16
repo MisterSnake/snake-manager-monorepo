@@ -1,3 +1,3 @@
 export interface IPresentableObject{
-    getPrint(): string;
+    getDisplayText(): string;
 }

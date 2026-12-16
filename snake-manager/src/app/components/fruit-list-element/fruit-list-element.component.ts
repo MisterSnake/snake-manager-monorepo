@@ -17,7 +17,7 @@ export class FruitListElementComponent {
   readonly enableSort = input.required<boolean>();
   readonly eventReorderFruit = output<{
     origin: string;
-    destiny: string;
+    destination: string;
 }>();
   readonly eventSelectFruit = output<FruitData>();
   readonly eventDeleteFruit = output<FruitData>();
@@ -29,7 +29,7 @@ export class FruitListElementComponent {
   onDrop(evt: DndDropEvent){
     const fruit = this.fruit();
     if(evt.data.originFruitId !== fruit.id){
-      this.eventReorderFruit.emit({origin: evt.data.originFruitId, destiny: fruit.id });
+      this.eventReorderFruit.emit({origin: evt.data.originFruitId, destination: fruit.id });
     }
   }
 
