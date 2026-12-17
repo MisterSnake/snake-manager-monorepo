@@ -15,6 +15,6 @@
   "globalHeaders": {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://stackpath.bootstrapcdn.com; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://*.auth0.com https://www.test-api.snake-and-poisonous.xyz; frame-src https://*.auth0.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://stackpath.bootstrapcdn.com; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://*.auth0.com https://snake-api.lemonplant-04a02f29.eastus.azurecontainerapps.io; frame-src https://*.auth0.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
   }
 }

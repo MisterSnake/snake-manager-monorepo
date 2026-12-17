@@ -43,12 +43,12 @@ Orden de ejecución de punta a punta. Cada línea apunta a la tarea detallada.
 
 ## Etapa E: Azure (M)
 - [x] E1. `infra/main.bicep` + `infra/README.md` (M 5.1–5.2)
-- [ ] E2. [usuario] Atlas M0 (M 5.3)
-- [ ] E3. [usuario] Desplegar la infraestructura (M 5.4)
-- [ ] E4. [usuario] Auth0 de producción (M 5.5)
-- [ ] E5. [usuario] OIDC + secretos y variables en GitHub (M 5.6)
-- [ ] E6. [usuario] Alerta de presupuesto de 1 USD (M 5.7)
-- [ ] E7. `environment.prod.ts` y `CORS_ORIGINS` con las URL reales (M 5.8)
+- [x] E2. [usuario] Contraseña de la base y cluster gratuito verificado (M 5.3)
+- [x] E3. [usuario] Desplegar la infraestructura (M 5.4)
+- [x] E4. [usuario] Auth0 de producción (M 5.5)
+- [x] E5. [usuario] OIDC + secretos y variables en GitHub (M 5.6)
+- [x] E6. [usuario] Alerta de presupuesto de 1 USD (M 5.7)
+- [x] E7. `environment.prod.ts` y `CORS_ORIGINS` con las URL reales (M 5.8)
 
 ## Etapa F: CI/CD (M + G)
 - [x] F1. CI del juego (G, grupo 9: `ci.yml`)

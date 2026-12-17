@@ -7,7 +7,7 @@ Ver `proposal.md` para la motivación. Estado actual y restricciones:
 - `snake-manager` (Angular 22, zoneless) en `:4200`; `snake-api` (Express 5) en `:3000`; el juego, servido con `http-server`, en `:8080`. Cada frontend tiene su propia app Auth0 (tenant `dev-a7qrfvf5`).
 - La API ya acepta tokens de varias apps del tenant (`OAUTH_ALLOWED_CLIENTS` opcional) y todas sus rutas exigen autenticación.
 - El juego vive en un repo **privado** y se publica solo como bundle minificado u ofuscado. Este monorepo es **público**: no puede contener el código del juego ni detalles de su implementación.
-- Restricción de costo: **todo gratuito** (SWA Free, cuota gratuita de Container Apps, Atlas M0, GHCR público, GitHub Actions).
+- Restricción de costo: **todo gratuito** (SWA Free, cuota gratuita de Container Apps, capa gratuita de Azure DocumentDB, GHCR público, GitHub Actions).
 - El juego se migra a ES modules + Vite en su propio repo (change `migrate-esm-vite` en snake-game). De esa migración este change consume tres cosas: un `dist/` desplegable bajo `/play/`, un `config.json` leído en tiempo de ejecución y la librería `engine/snake-engine.js` con sus tipos.
 
 ## Goals / Non-Goals
@@ -26,14 +26,15 @@ Ver `proposal.md` para la motivación. Estado actual y restricciones:
 
 ## Decisions
 
-### D1. Topología: Static Web App Free (sitio) + Container Apps de consumo (API) + Atlas M0
+### D1. Topología: Static Web App Free (sitio) + Container Apps de consumo (API) + Azure DocumentDB
 - **SWA Free** sirve contenido estático con CDN, HTTPS y fallback de navegación, gratis.
 - **Container Apps** en consumo con `minReplicas: 0` queda dentro de la cuota gratuita mensual (180k vCPU-s, 360k GiB-s, 2M requests) con 0.25 vCPU / 0.5 Gi. El costo es un arranque en frío de unos segundos.
-- **Atlas M0**: Mongo gestionado gratuito (512 MB).
+- **Azure DocumentDB** (antes Cosmos DB for MongoDB vCore), capa gratuita: compatible con MongoDB, 32 GB, en la misma suscripción y región que la API. Lo crea `infra/main.bicep` (`compute.tier: Free`).
 - Alternativas descartadas:
   - **App Service F1**: 60 min de CPU/día, sin "always on" y sin contenedores en Free.
   - **Container App sirviendo también el sitio**: pierde el CDN y suma tiempo de CPU.
-  - **Cosmos DB for MongoDB**: su free tier tiene limitaciones de compatibilidad con Mongoose.
+  - **MongoDB Atlas M0**: válido, pero con 512 MB y una cuenta aparte.
+  - **Cosmos DB for MongoDB (RU)**: ordenar puede exigir índices que el modelo no tiene.
 
 ### D2. Mismo origen: el monorepo arma el sitio
 SWA Free no admite backends enlazados ni que dos repos desplieguen en el mismo sitio (cada despliegue reemplaza todo el contenido). Por eso el workflow `deploy-web` del monorepo:
@@ -82,11 +83,12 @@ El frontend llama a `environment.baseUrl`: en producción, la URL del Container 
 
 ### D8. Infraestructura como código
 `infra/main.bicep` crea:
+- el cluster de Azure DocumentDB gratuito y su regla de firewall para servicios de Azure; la cadena de conexión se arma en la plantilla a partir de la contraseña;
 - el entorno de Container Apps en consumo, sin destino de logs (Log Analytics podría tener costo);
 - el Container App de la API, con secreto `database-url`, variables `OAUTH_*` y `CORS_ORIGINS`, probes en `/health` y réplicas 0–1;
 - el SWA Free.
 
-La identidad OIDC, los secretos de GitHub, Auth0 y Atlas se configuran a mano con los pasos de `infra/README.md`.
+La identidad OIDC, los secretos de GitHub y Auth0 se configuran a mano con los pasos de `infra/README.md`.
 
 ### D9. Ejecución local
 - `docker-compose.yml` en la raíz: `mongo` + `api`.
@@ -104,7 +106,8 @@ Las páginas del juego eran una segunda aplicación (otro listado, otro login). 
 ## Risks / Trade-offs
 
 - [Arranque en frío de la API (escala a cero)] → El primer request tras inactividad tarda unos segundos. El editor ya muestra estados de carga. Si molesta, `minReplicas: 1` tiene costo, así que no se activa.
-- [Atlas M0 exige abrir `0.0.0.0/0` (Container Apps de consumo no tiene IP de salida fija)] → Usuario de base de datos con permisos mínimos sobre una sola base, contraseña larga y TLS obligatorio.
+- [Container Apps de consumo no tiene IP de salida fija: el cluster admite conexiones desde cualquier servicio de Azure y la API usa el usuario administrador] → Contraseña larga, TLS obligatorio y cadena de conexión solo como secreto del Container App.
+- [La capa gratuita no tiene respaldos y pausa el cluster tras 60 días sin conexiones] → Respaldo manual con `mongodump` si los datos importan; reanudar desde el portal.
 - [El sitio depende de un release del juego para desplegar] → Si el release falla o no existe, `deploy-web` falla antes de desplegar (el sitio anterior sigue en línea). `workflow_dispatch` con `game_tag` permite fijar una versión o hacer rollback.
 - [Tokens en localStorage] → Ver D3 (refresh token rotation, sin HTML sin sanitizar, CSP básica).
 - [Cuotas gratuitas excedidas] → Alerta de presupuesto de 1 USD; `maxReplicas: 1`.
@@ -114,7 +117,7 @@ Las páginas del juego eran una segunda aplicación (otro listado, otro login). 
 ## Migration Plan
 
 1. El juego publica su primer release con el nuevo build (depende de `migrate-esm-vite`).
-2. Crear la infraestructura (`az deployment group create`), configurar Atlas, Auth0, OIDC y los secretos de GitHub.
+2. Crear la infraestructura (`az deployment group create`), configurar Auth0, OIDC y los secretos de GitHub.
 3. Merge a `main`: `deploy-api` publica la API y `deploy-web` publica el sitio.
 4. Verificar `/health` y el recorrido completo en la URL del SWA.
 5. Actualizar `environment.prod.ts` si cambia la URL de la API. La URL anterior (`test-api.snake-and-poisonous.xyz`) se puede retirar cuando el nuevo despliegue esté verificado.

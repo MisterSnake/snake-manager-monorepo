@@ -74,10 +74,10 @@ The production build of the editor uses `environment.prod.ts`: the production AP
 |---|---|
 | Site (editor at `/`, engine under `/play/`) | Azure Static Web Apps, Free plan |
 | API | Azure Container Apps, consumption plan, scales to zero (the first request after a while is slow) |
-| Database | MongoDB Atlas M0 |
+| Database | Azure DocumentDB (MongoDB compatible), free tier |
 | API image | GitHub Container Registry (public) |
 
-The one-time setup (Azure, Atlas, Auth0, GitHub secrets) is in [`infra/README.md`](infra/README.md). After that GitHub Actions does the rest:
+The one-time setup (Azure, database, Auth0, GitHub secrets) is in [`infra/README.md`](infra/README.md). Two of the GitHub tokens expire and must be renewed: see [Token expiration](infra/README.md#token-expiration). After that GitHub Actions does the rest:
 
 | Workflow | Runs on | Does |
 |---|---|---|
