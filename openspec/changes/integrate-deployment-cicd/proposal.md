@@ -8,7 +8,7 @@ El editor (snake-manager), la API (snake-api) y el juego (snake-game, repo priva
 
 - Página de inicio en el Angular que exige iniciar sesión con Google y ofrece: **Jugar aventura aleatoria**, **Elegir aventura de la lista** e **Ir al editor**.
 - Sesión Auth0 única compartida entre el editor y el juego, servidos desde **el mismo origen** (`/` editor, `/play/` juego).
-- Despliegue en Azure sin costo: Static Web App (plan Free) para el sitio armado (Angular + bundle del juego) y Azure Container Apps (consumo, escala a cero) para la API; MongoDB Atlas M0.
+- Despliegue en Azure sin costo: Static Web App (plan Free) para el sitio armado (Angular + bundle del juego) y Azure Container Apps (consumo, escala a cero) para la API; Azure DocumentDB (capa gratuita) como base de datos.
 - API: endpoint `GET /health` sin autenticación, CORS restringido por configuración, imagen de contenedor.
 - CI/CD con GitHub Actions: validación en PR, despliegue de la API y del sitio desde `main`, y redespliegue del sitio cuando el repo del juego publica un release.
 - Ejecución local: docker compose (Mongo + API), dev server de Angular con proxy de `/play` al dev server del juego, y emulador del SWA para el modo "como producción".
@@ -34,5 +34,5 @@ El editor (snake-manager), la API (snake-api) y el juego (snake-game, repo priva
 - `snake-manager/`: componente `home`, `app.config.ts` (Auth0 con localStorage y refresh tokens), `environment*.ts`, `angular.json` (proxy), nuevo `staticwebapp.config.json`, nueva carpeta `src/app/engine/`.
 - `snake-api/`: `app.js` (health, CORS), `Dockerfile`, `.dockerignore`, `README.md`.
 - Raíz: `docker-compose.yml`, `scripts/assemble-site.sh`, `infra/`, `.github/workflows/`, `README.md`, `CLAUDE.md`.
-- Externo: Auth0 (URLs de callback y refresh token rotation en la app del editor), Azure (resource group, SWA, Container Apps, identidad OIDC), MongoDB Atlas, GitHub (secretos, variables, GHCR).
+- Externo: Auth0 (URLs de callback y refresh token rotation en la app del editor), Azure (resource group, SWA, Container Apps, identidad OIDC, cluster de DocumentDB), GitHub (secretos, variables, GHCR).
 - Depende del change `migrate-esm-vite` del repo privado snake-game (bundle en Vite, `config.json` y API del motor).

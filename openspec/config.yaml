@@ -15,5 +15,5 @@ context: |
 rules:
   tasks:
     - Cada tarea indica cómo se verifica (comando, test o comportamiento observable).
-    - Las tareas manuales que debe hacer el usuario (Azure, Auth0, Atlas, GitHub secrets, PATs) se marcan con el prefijo [usuario].
+    - Las tareas manuales que debe hacer el usuario (Azure, Auth0, GitHub secrets, PATs) se marcan con el prefijo [usuario].
     - Marcar la casilla ([x]) apenas se completa y verifica cada tarea.

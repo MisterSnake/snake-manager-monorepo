@@ -56,14 +56,15 @@
 
 ## 5. Infraestructura en Azure
 
-- [x] 5.1 Crear `infra/main.bicep` con parámetros `location`, `apiImage`, `oauthDomain`, `oauthAudience`, `oauthAllowedClients`, `corsOrigins` y `databaseUrl` (`@secure`). Recursos:
+- [x] 5.1 Crear `infra/main.bicep` con parámetros `location`, `apiImage`, `oauthDomain`, `oauthAudience`, `oauthAllowedClients`, `corsOrigins` y `databasePassword` (`@secure`). Recursos:
+  - cluster Azure DocumentDB de capa gratuita y firewall para servicios de Azure;
   - Container Apps managed environment (consumo, sin `appLogsConfiguration`);
   - Container App `snake-api` (ingress externo 3000, 0.25 vCPU / 0.5 Gi, `minReplicas 0` / `maxReplicas 1`, secreto `database-url`, probes liveness y readiness en `/health`);
   - Static Web App `sku Free`.
 
   Outputs: FQDN de la API, hostname del SWA. Verificar con `az bicep build --file infra/main.bicep` sin errores.
-- [x] 5.2 Escribir `infra/README.md` con los pasos únicos y sus comandos exactos: `az login`, `az group create`, `az deployment group create`, app registration + federated credential (`repo:MisterSnake/snake-manager-monorepo:ref:refs/heads/main`) + rol Contributor sobre el RG, deployment token del SWA, secretos y variables de GitHub, Auth0 de producción, Atlas y alerta de presupuesto. Verificar que cada paso tiene su comando o una ruta en un portal
-- [ ] 5.3 [usuario] Crear un cluster MongoDB Atlas M0 (región cercana), un usuario con permisos solo sobre `snakeDb` y acceso de red `0.0.0.0/0`; guardar la cadena de conexión
+- [x] 5.2 Escribir `infra/README.md` con los pasos únicos y sus comandos exactos: `az login`, `az group create`, `az deployment group create`, app registration + federated credential (`repo:MisterSnake/snake-manager-monorepo:ref:refs/heads/main`) + rol Contributor sobre el RG, deployment token del SWA, secretos y variables de GitHub, Auth0 de producción, base de datos y alerta de presupuesto. Verificar que cada paso tiene su comando o una ruta en un portal
+- [ ] 5.3 [usuario] Elegir la contraseña del administrador de la base y guardarla; tras 5.4, verificar en el portal que el cluster es **Free tier** y que `/health` responde `db: connected`
 - [ ] 5.4 [usuario] Ejecutar el despliegue de `infra/` (`az deployment group create`), con una imagen inicial `ghcr.io/mistersnake/snake-api:latest` publicada a mano o la primera de CI. Anotar la URL de la API y la del SWA
 - [ ] 5.5 [usuario] Auth0 producción: en la app del editor (`1vDkx7VG...`), agregar la URL del SWA a callbacks, logout y web origins; activar Refresh Token Rotation; confirmar que la API `https://snake-test-api-endpoint` tiene acceso y **Allow Offline Access**
 - [ ] 5.6 [usuario] Configurar la identidad OIDC y los secretos de GitHub del monorepo: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SWA_DEPLOYMENT_TOKEN` y `GAME_REPO_TOKEN` (fine-grained PAT de solo lectura de Contents en snake-game, con expiración). Variables: `API_URL` (smoke test), `AZURE_RESOURCE_GROUP`, `CONTAINERAPP_NAME`

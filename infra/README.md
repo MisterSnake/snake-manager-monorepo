@@ -6,7 +6,7 @@ Set these once per terminal:
 
 ```
 export RG=snake-rg
-export LOCATION=eastus2
+export LOCATION=eastus        # the free database tier exists only in some regions
 export REPO=MisterSnake/snake-manager-monorepo
 export MSYS_NO_PATHCONV=1   # Git Bash: keep /subscriptions/... as written
 ```
@@ -16,6 +16,7 @@ export MSYS_NO_PATHCONV=1   # Git Bash: keep /subscriptions/... as written
 ```
 az login
 az account show --query "{subscription:name, id:id, tenant:tenantId}"
+az provider register --namespace Microsoft.DocumentDB --wait
 az provider register --namespace Microsoft.App --wait
 az provider register --namespace Microsoft.Web --wait
 az group create --name $RG --location $LOCATION
@@ -23,15 +24,11 @@ az group create --name $RG --location $LOCATION
 
 Budget, in the portal: **Cost Management → Budgets → Add**, scope the subscription, amount **1 USD** monthly, with an email alert.
 
-## 2. MongoDB Atlas
+## 2. Database password
 
-At https://cloud.mongodb.com:
-1. **Create a cluster**, tier **M0**, in a region close to `$LOCATION`.
-2. **Database Access → Add new user**: a long password, and as its only privilege `readWrite` on the database `snakeDb`.
-3. **Network Access → Add IP address**: `0.0.0.0/0` (Container Apps has no fixed outbound address).
-4. **Connect → Drivers**: copy the connection string and add the database name, `mongodb+srv://<user>:<password>@<cluster>/snakeDb`.
+The database (Azure DocumentDB, free tier) is created by the deployment in step 4. Choose its administrator password now, at least 16 characters, and keep it in a password manager: for example `openssl rand -base64 24`.
 
-If the production database already exists, use its connection string.
+Know the limits of the free tier: one per subscription, 32 GB, no backups, and the cluster is **paused after 60 days without connections** (resume it in the portal).
 
 ## 3. First API image
 
@@ -52,24 +49,24 @@ docker pull ghcr.io/mistersnake/snake-api:latest
 
 ## 4. Infrastructure
 
-The connection string is read without echoing it, so it stays out of the shell history:
+The password is read without echoing it, so it stays out of the shell history:
 
 ```
-read -rsp "Connection string: " DATABASE_URL; echo
+read -rsp "Database password: " DB_PASSWORD; echo
 az deployment group create --resource-group $RG --template-file infra/main.bicep \
   --parameters oauthDomain=dev-a7qrfvf5.au.auth0.com \
                oauthAudience=https://snake-test-api-endpoint \
-               databaseUrl="$DATABASE_URL" \
+               databasePassword="$DB_PASSWORD" \
   --query properties.outputs
 ```
 
-Note the two outputs, `apiUrl` and `siteUrl`. Check the API (the first answer can take a while):
+Note the outputs `apiUrl` and `siteUrl`. In the portal, check that the new DocumentDB cluster shows **Free tier**. Check the API (the first answer can take a while):
 
 ```
 curl <apiUrl>/health      # {"status":"ok","db":"connected"}
 ```
 
-To restrict the API to the editor's Auth0 application add `oauthAllowedClients=<client id>`. CORS allows only `siteUrl` unless `corsOrigins` is given. Running the deployment again sets the image back to `apiImage`, so pass the one in use.
+To restrict the API to the editor's Auth0 application add `oauthAllowedClients=<client id>`. CORS allows only `siteUrl` unless `corsOrigins` is given. Running the deployment again sets the image back to `apiImage`, so pass the one in use, and the same password.
 
 ## 5. Auth0, production
 
