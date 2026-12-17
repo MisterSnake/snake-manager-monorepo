@@ -20,7 +20,7 @@ Then set these variables:
 ```
 export RG=snake-rg
 export LOCATION=eastus        # the free database tier exists only in some regions
-export REPO=MisterSnake/snake-manager-monorepo
+export REPO=MisterSnake@36684081/snake-manager-monorepo@1492868726   # owner@id/repository@id, see step 6
 export MSYS_NO_PATHCONV=1     # Git Bash: keep /subscriptions/... as written
 ```
 
@@ -117,6 +117,8 @@ To restrict the API to the editor's Auth0 application add `oauthAllowedClients=<
 ## 6. Identity for GitHub Actions (OIDC, no client secret)
 
 **Where:** terminal (variables set). Run it once: the first command creates a new app registration each time.
+
+The `subject` must match exactly what GitHub sends, which includes the numeric ids of the owner and the repository. For another repository, `curl -s https://api.github.com/repos/<owner>/<name>` shows them (`owner.id` and `id`). If `azure/login` fails with `AADSTS700213`, the error shows the subject GitHub sent.
 
 ```
 APP_ID=$(az ad app create --display-name snake-github-actions --query appId -o tsv)
