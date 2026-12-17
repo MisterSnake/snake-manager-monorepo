@@ -43,7 +43,7 @@
 - [x] 4.2 Probar con `npx @azure/static-web-apps-cli start site`: la recarga en `/Adventures/Edit/<id>` funciona, `/play/` sirve el juego, `/play/no-existe.js` da 404 y `/play/config.json` llega con `no-cache`
 - [x] 4.3 [usuario] En la app Auth0 de **desarrollo** del editor, agregar a Allowed Callback/Logout URLs y Web Origins: `http://localhost:4200`, `http://localhost:4200/play/`, `http://localhost:4280`, `http://localhost:4280/play/`; activar Refresh Token Rotation; en la API (`snake-development-api-endpoint`) activar **Allow Offline Access** (sin eso no se emite refresh token)
 - [x] 4.4 Verificación integrada local: login en `:4200`, "Elegir aventura" abre `/play/` **sin volver a pedir login**, "Jugar aleatoria" arranca, "Ir al editor" lista y guarda aventuras, y el logout cierra ambas
-- [ ] 4.5 Actualizar `README.md` del monorepo ("Run everything locally": docker compose + `npm run dev` del juego + `npm start`; modo como producción) y `CLAUDE.md` (topología de origen único, proxy, landing); verificar siguiendo el README desde cero
+- [x] 4.5 Actualizar `README.md` del monorepo ("Run everything locally": docker compose + `npm run dev` del juego + `npm start`; modo como producción) y `CLAUDE.md` (topología de origen único, proxy, landing); verificar siguiendo el README desde cero
 
 ## 7. Jugar dentro del editor
 
@@ -56,13 +56,13 @@
 
 ## 5. Infraestructura en Azure
 
-- [ ] 5.1 Crear `infra/main.bicep` con parámetros `location`, `apiImage`, `oauthDomain`, `oauthAudience`, `oauthAllowedClients`, `corsOrigins` y `databaseUrl` (`@secure`). Recursos:
+- [x] 5.1 Crear `infra/main.bicep` con parámetros `location`, `apiImage`, `oauthDomain`, `oauthAudience`, `oauthAllowedClients`, `corsOrigins` y `databaseUrl` (`@secure`). Recursos:
   - Container Apps managed environment (consumo, sin `appLogsConfiguration`);
   - Container App `snake-api` (ingress externo 3000, 0.25 vCPU / 0.5 Gi, `minReplicas 0` / `maxReplicas 1`, secreto `database-url`, probes liveness y readiness en `/health`);
   - Static Web App `sku Free`.
 
   Outputs: FQDN de la API, hostname del SWA. Verificar con `az bicep build --file infra/main.bicep` sin errores.
-- [ ] 5.2 Escribir `infra/README.md` con los pasos únicos y sus comandos exactos: `az login`, `az group create`, `az deployment group create`, app registration + federated credential (`repo:MisterSnake/snake-manager-monorepo:ref:refs/heads/main`) + rol Contributor sobre el RG, deployment token del SWA, secretos y variables de GitHub, Auth0 de producción, Atlas y alerta de presupuesto. Verificar que cada paso tiene su comando o una ruta en un portal
+- [x] 5.2 Escribir `infra/README.md` con los pasos únicos y sus comandos exactos: `az login`, `az group create`, `az deployment group create`, app registration + federated credential (`repo:MisterSnake/snake-manager-monorepo:ref:refs/heads/main`) + rol Contributor sobre el RG, deployment token del SWA, secretos y variables de GitHub, Auth0 de producción, Atlas y alerta de presupuesto. Verificar que cada paso tiene su comando o una ruta en un portal
 - [ ] 5.3 [usuario] Crear un cluster MongoDB Atlas M0 (región cercana), un usuario con permisos solo sobre `snakeDb` y acceso de red `0.0.0.0/0`; guardar la cadena de conexión
 - [ ] 5.4 [usuario] Ejecutar el despliegue de `infra/` (`az deployment group create`), con una imagen inicial `ghcr.io/mistersnake/snake-api:latest` publicada a mano o la primera de CI. Anotar la URL de la API y la del SWA
 - [ ] 5.5 [usuario] Auth0 producción: en la app del editor (`1vDkx7VG...`), agregar la URL del SWA a callbacks, logout y web origins; activar Refresh Token Rotation; confirmar que la API `https://snake-test-api-endpoint` tiene acceso y **Allow Offline Access**

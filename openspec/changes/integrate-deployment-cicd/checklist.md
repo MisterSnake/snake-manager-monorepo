@@ -33,7 +33,7 @@ Orden de ejecución de punta a punta. Cada línea apunta a la tarea detallada.
 - [x] D1. [usuario] URLs de desarrollo en Auth0 + Refresh Token Rotation + Allow Offline Access (M 4.3)
 - [x] D2. `assemble-site.sh` + emulador del SWA (M 4.1–4.2)
 - [x] D3. Recorrido completo en local con sesión compartida (M 4.4)
-- [ ] D4. README y CLAUDE.md del monorepo para ejecución local (M 4.5)
+- [x] D4. README y CLAUDE.md del monorepo para ejecución local (M 4.5)
 
 ## Etapa D-bis: jugar dentro del editor (M + G)
 - [x] D5. `pausar()` en el motor (M 7.1)
@@ -42,7 +42,7 @@ Orden de ejecución de punta a punta. Cada línea apunta a la tarea detallada.
 - [x] D8. [usuario] Recorrido completo (M 7.6; reemplaza D3)
 
 ## Etapa E: Azure (M)
-- [ ] E1. `infra/main.bicep` + `infra/README.md` (M 5.1–5.2)
+- [x] E1. `infra/main.bicep` + `infra/README.md` (M 5.1–5.2)
 - [ ] E2. [usuario] Atlas M0 (M 5.3)
 - [ ] E3. [usuario] Desplegar la infraestructura (M 5.4)
 - [ ] E4. [usuario] Auth0 de producción (M 5.5)

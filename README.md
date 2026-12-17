@@ -1,66 +1,100 @@
 # Snake Manager monorepo
 
-Tools for building and serving adventures for the Snake game.
+Tools for building, serving and playing adventures for the Snake game.
 
-| Folder | What it is | Runs on |
+| Folder | What it is | Runs on (local) |
 |---|---|---|
 | `snake-api/` | Express + Mongoose REST API that stores adventures in MongoDB | http://localhost:3000 |
-| `snake-manager/` | Angular editor where users build adventures | http://localhost:4200 |
-| `../snake-game/Hipersnake 19/` | The game and its adventure selector (separate repo/folder) | http://localhost:8080 |
+| `snake-manager/` | Angular app: home page, game player and adventure editor | http://localhost:4200 |
+| `../snake-game/Hipersnake 19/` | The game (separate private repo, cloned next to this one) | http://localhost:4200/play/ |
 
-Requires Node >= 22 and a MongoDB. The projects are independent: run each command from inside its folder.
+Requires Node >= 22 and Docker. The projects are independent: run each command from inside its folder.
+
+## One origin
+
+The editor and the game share one origin, locally and in production: the editor is at `/` and the game under `/play/`. In production only the game engine is published (`/play/engine/snake-engine.js`); the editor plays the games itself and `/play/` redirects to `/`. Locally the editor's dev server proxies `/play` to the game's dev server (`snake-manager/src/proxy.conf.json`), which also serves the game's own menu.
 
 ## Authentication
 
-Everyone signs in with **Google through Auth0**. The editor and the game selector are two separate Auth0 "Single Page Applications", and the API accepts tokens from either. Every `/adventures` route needs a valid token; there are no anonymous reads.
+Everyone signs in with **Google through Auth0**, once: the editor and the game use the same Auth0 application and share the session. Every `/adventures` route needs a valid token; there are no anonymous reads.
 
 ### One-time Auth0 setup (https://manage.auth0.com, tenant `dev-a7qrfvf5`)
 
-For **each** application (the editor's and the game selector's):
+In the editor's **development** application (production is covered in `infra/README.md`):
 1. **Connections** tab: enable `google-oauth2`, and disable `Username-Password-Authentication`.
-2. **Settings** tab: set **Allowed Callback URLs**, **Allowed Logout URLs** and **Allowed Web Origins** to where the app is served:
-   - editor: `http://localhost:4200` (plus the production URL)
-   - game selector: `http://localhost:8080/HiperSnakeSelector.html` (plus the production URL)
-3. **API Access** tab: the API (`https://snake-development-api-endpoint` for local, `https://snake-test-api-endpoint` for production) must show user access granted.
+2. **Settings** tab: add these to **Allowed Callback URLs**, **Allowed Logout URLs** and **Allowed Web Origins**:
+   `http://localhost:4200, http://localhost:4200/play/, http://localhost:4280, http://localhost:4280/play/`
+   (also `http://localhost:5173/play/` to run the game without the editor).
+3. **Settings** tab: turn on **Refresh Token Rotation**.
+4. **API Access** tab: the API `https://snake-development-api-endpoint` must show user access granted. In that API's settings, turn on **Allow Offline Access**; without it no refresh token is issued.
 
-Client IDs are not secret. They live in:
-- editor: `snake-manager/src/environments/environment*.ts` (`oauth_client_id`)
-- game: `MenuGame.config` in `snake-game/Hipersnake 19/HSStartSelector.js` (`clientId`)
-
-The game's page must be served over HTTP (`localhost` is fine). Auth0 login does not work from a `file://` URL.
+Client IDs are not secret. They live in `snake-manager/src/environments/environment*.ts` and, for the game's menu, in `snake-game/Hipersnake 19/public/config.json`.
 
 ## Run everything locally
 
-Use three terminals, after the one-time setup above.
-
-1. **MongoDB** on `localhost:27017`. If you don't have one installed:
+1. **Backend** (MongoDB + API). Create `snake-api/.env` first (see `snake-api/README.md`), then from the repository root:
    ```
-   docker run -d --name snake-mongo -p 27017:27017 mongo
+   docker compose up -d --build
+   curl http://localhost:3000/health      # {"status":"ok","db":"connected"}
    ```
-   (`docker start snake-mongo` the next time.)
-2. **API** (see `snake-api/README.md` for the `.env` file):
+   Set `API_PORT` or `MONGO_PORT` if 3000 or 27017 are taken. `docker compose down` stops it; the data stays in a volume.
+2. **Game**, in its own terminal:
    ```
-   cd snake-api
+   cd "../snake-game/Hipersnake 19"
    npm install
    npm run dev
    ```
-   Expect `Connected to database` and `Server Started on port 3000`.
-3. **Editor**:
+3. **Editor**, in another terminal:
    ```
    cd snake-manager
    npm install
    npm start
    ```
-   Open http://localhost:4200 and use **Log in with Google**.
-4. **Game selector**:
-   ```
-   cd "../snake-game/Hipersnake 19"
-   npx http-server -p 8080 -c-1
-   ```
-   Open http://localhost:8080/HiperSnakeSelector.html and use **Sign in with Google**.
-   Start the server from inside `Hipersnake 19`, or the page returns 404.
 
-Stop each one with `Ctrl + C`.
+Open http://localhost:4200 and sign in with Google. The home page lists the published adventures and plays them; "Ir al editor" opens your own.
+
+Without the game running the editor still works, except for playing.
+
+### As in production
+
+Builds both projects and serves the assembled site with the Static Web Apps emulator, which applies `snake-manager/staticwebapp.config.json` (redirects, fallback, headers, cache). From the repository root, in a POSIX shell (Git Bash on Windows):
+
+```
+(cd "../snake-game/Hipersnake 19" && npm run build)
+(cd snake-manager && npm run build)
+scripts/assemble-site.sh snake-manager/dist/snake-manager/browser "../snake-game/Hipersnake 19/dist" site
+npx @azure/static-web-apps-cli start site      # http://localhost:4280
+```
+
+The production build of the editor uses `environment.prod.ts`: the production API and Auth0 application. Use this mode to check routing, headers and caching. Signing in and playing here only works if `http://localhost:4280` is allowed by that Auth0 application and by the API's CORS.
+
+## Deploy
+
+| Piece | Where |
+|---|---|
+| Site (editor at `/`, engine under `/play/`) | Azure Static Web Apps, Free plan |
+| API | Azure Container Apps, consumption plan, scales to zero (the first request after a while is slow) |
+| Database | MongoDB Atlas M0 |
+| API image | GitHub Container Registry (public) |
+
+The one-time setup (Azure, Atlas, Auth0, GitHub secrets) is in [`infra/README.md`](infra/README.md). After that GitHub Actions does the rest:
+
+| Workflow | Runs on | Does |
+|---|---|---|
+| `ci.yml` | pull requests and pushes to `main` | Lint, tests and build of the editor; builds the API image and checks `/health` |
+| `deploy-api.yml` | pushes to `main` that touch `snake-api/`, or by hand | Publishes the image tagged with the commit, updates the Container App and checks `/health` |
+| `deploy-web.yml` | pushes to `main` that touch `snake-manager/`, a game release, or by hand | Builds the editor, adds the game release under `/play/` and uploads the site |
+
+A release of the game repo sends `game-released` to this one, which redeploys the site with that release.
+
+### Rollback
+
+- **Site, older game:** run `deploy-web` by hand with `game_tag` set to an earlier release.
+- **Site, older editor:** revert the commit on `main`.
+- **API:**
+  ```
+  az containerapp update -g <resource group> -n snake-api --image ghcr.io/mistersnake/snake-api:<earlier commit sha>
+  ```
 
 ## Upgrading an existing database (campaigns → adventures, new owners)
 

@@ -33,7 +33,7 @@ Component specs share their TestBed setup from `src/testing/test-setup.ts` (comm
 
 `tsconfig.json` has `"strict": true` plus Angular `strictTemplates`. A value that can be missing is typed `T | null` and checked; don't use blanket `!` or `$any()`. The adventure JSON is open-ended on purpose, because the game supports more than the editor models: `loadConfiguration(configurationObject: unknown)` reads only the keys it knows, through the guards in `src/app/utils.ts` (`asRecord`, `num`, `str`, `bool`, `isSet`), and the `getSnakeParams()` builders use `JsonObject`. `models/globalAdventure.spec.ts` snapshots a load-then-save round trip. ESLint reports every rule as an error, including `no-explicit-any`. Imports such as `src/app/...` resolve through a `paths` mapping.
 
-There is no CI for the editor yet (GitHub Actions is pending in the active OpenSpec change).
+CI is GitHub Actions (`.github/workflows/ci.yml`): lint, tests and build for the editor; image build and `/health` check for the API.
 
 ### snake-api (Node/Express 5, Mongoose 9; requires Node >= 22)
 ```
@@ -52,10 +52,18 @@ It needs a `snake-api/.env` file (gitignored) containing:
 
 ## Architecture
 
+### One origin (editor and game)
+The editor is served at `/` and the game under `/play/`, so they share the Auth0 session. In production `scripts/assemble-site.sh` puts the Angular build at the root and the game's build under `/play/`, without the game's own pages: only the engine is published and `/play/` redirects to `/`. `snake-manager/staticwebapp.config.json` holds the redirects, the SPA fallback (which excludes `/play/*`), cache and security headers; a new external host the app calls must be added to its `connect-src`. Locally `npm start` proxies `/play` to the game's dev server on `:5173` (`src/proxy.conf.json`).
+
+The home page (`components/home/`) shows only the Google sign-in when logged out; logged in it offers a random adventure, the editor and the published list (`components/published-list/`).
+
+### Deployment
+The site goes to Azure Static Web Apps and the API to Azure Container Apps, defined in `infra/main.bicep` (one-time steps in `infra/README.md`). GitHub Actions in `.github/workflows/`: `ci.yml`, `deploy-api.yml` and `deploy-web.yml`; see "Deploy" in `README.md`.
+
 ### Auth flow (Auth0, spans both projects)
 - Frontend: uses the official `@auth0/auth0-angular` SDK, configured with `provideAuth0` in `app.config.ts`. `services/auth.service.ts` is a thin facade (`login`, which goes straight to Google, plus `logout`, `isAuthenticated$`, `user$`). The SDK's `authGuardFn` protects the `Adventures` routes. The SDK's functional `authHttpInterceptorFn` (registered with `withInterceptors`) attaches `Authorization: Bearer <token>` to requests under `environment.baseUrl` when the user is logged in (`allowAnonymous: true`, so logged-out calls still go through).
 - Backend: in `routes/adventures.js`, every route sits behind `requireUser` (`checkJwt`, express-jwt + JWKS, then `checkClient`). There are no anonymous reads. `checkClient` optionally restricts the token's `azp` to `OAUTH_ALLOWED_CLIENTS` (comma-separated Auth0 client ids; unset means any client of the tenant). The decoded token is on `req.auth`, and the owner check is `adventure.userId === req.auth.sub`. `GET /adventures/mine` is the editor's list (published and drafts, plain array). `GET /adventures` lists `ready: true` adventures, paginated and filtered (`page`, `limit` max 100, `q`, `from`, `to`, `sort`, `order`), responding with `{ items, page, limit, total, totalPages }`. `GET /adventures/:id` returns drafts and `userId` only to the owner. `app.js` has a central JSON error handler. The Mongo collection is `adventures` (renamed from `campaigns`; run `node scripts/rename-campaigns-collection.js` once per environment before deploying). Users sign in with Google through Auth0 (`connection: 'google-oauth2'`), so `sub` is `google-oauth2|...`; `scripts/reassign-adventure-owner.js <old-sub> <new-sub> [--dry-run]` moves adventures from an old `auth0|...` owner.
-- The game selector (`snake-game/Hipersnake 19`) is a separate Auth0 SPA that signs in with Google and sends its token on `GET /adventures` and `GET /adventures/:id`. Its Auth0 config is in `HSStartSelector.js`.
+- The game's local menu (in the private game repo, not published) signs in with the editor's Auth0 application, with its settings in the game's `config.json`.
 - Auth0 domain, client id, audience and the API `baseUrl` live in `snake-manager/src/environments/environment*.ts`. Dev points to `http://localhost:3000`.
 
 ### Playing inside the editor
