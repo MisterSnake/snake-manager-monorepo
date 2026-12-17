@@ -63,7 +63,7 @@
   - Static Web App `sku Free`.
 
   Outputs: FQDN de la API, hostname del SWA. Verificar con `az bicep build --file infra/main.bicep` sin errores.
-- [x] 5.2 Escribir `infra/README.md` con los pasos únicos y sus comandos exactos: `az login`, `az group create`, `az deployment group create`, app registration + federated credential (`repo:MisterSnake/snake-manager-monorepo:ref:refs/heads/main`) + rol Contributor sobre el RG, deployment token del SWA, secretos y variables de GitHub, Auth0 de producción, base de datos y alerta de presupuesto. Verificar que cada paso tiene su comando o una ruta en un portal
+- [x] 5.2 Escribir `infra/README.md` con los pasos únicos y sus comandos exactos: `az login`, `az group create`, `az deployment group create`, app registration + federated credential (`repo:MisterSnake@36684081/snake-manager-monorepo@1492868726:ref:refs/heads/main`) + rol Contributor sobre el RG, deployment token del SWA, secretos y variables de GitHub, Auth0 de producción, base de datos y alerta de presupuesto. Verificar que cada paso tiene su comando o una ruta en un portal
 - [x] 5.3 [usuario] Elegir la contraseña del administrador de la base y guardarla; tras 5.4, verificar en el portal que el cluster es **Free tier** y que `/health` responde `db: connected`
 - [x] 5.4 [usuario] Ejecutar el despliegue de `infra/` (`az deployment group create`), con una imagen inicial `ghcr.io/mistersnake/snake-api:latest` publicada a mano o la primera de CI. Anotar la URL de la API y la del SWA
 - [x] 5.5 [usuario] Auth0 producción: en la app del editor (`1vDkx7VG...`), agregar la URL del SWA a callbacks, logout y web origins; activar Refresh Token Rotation; confirmar que la API `https://snake-test-api-endpoint` tiene acceso y **Allow Offline Access**
@@ -73,7 +73,7 @@
 
 ## 6. CI/CD con GitHub Actions
 
-- [ ] 6.1 `.github/workflows/ci.yml`: en `pull_request` y `push`, con `dorny/paths-filter` o `paths`.
+- [x] 6.1 `.github/workflows/ci.yml`: en `pull_request` y `push`, con `dorny/paths-filter` o `paths`.
   - Job `manager` (Node 22, `npm ci`, `npm run lint`, `npm test -- --watch=false`, `npm run build`).
   - Job `api` (`npm ci`, `docker build`, service container `mongo:7`, `docker run` con `DATABASE_URL` hacia el service y variables OAUTH ficticias, `curl --retry` a `/health` = 200).
   - `permissions: contents: read`.

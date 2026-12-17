@@ -49,8 +49,10 @@ jobs:
       - name: Wait for the new revision
         run: |
           for attempt in $(seq 60); do
-            read -r latest ready < <(az containerapp show -g "$RESOURCE_GROUP" -n "$APP" \
-              --query "[properties.latestRevisionName, properties.latestReadyRevisionName]" -o tsv | tr '\n' ' ')
+            names=$(az containerapp show -g "$RESOURCE_GROUP" -n "$APP" \
+              --query "[properties.latestRevisionName, properties.latestReadyRevisionName]" -o tsv)
+            latest=$(sed -n 1p <<< "$names")
+            ready=$(sed -n 2p <<< "$names")
             echo "latest=$latest ready=$ready"
             [ -n "$latest" ] && [ "$latest" = "$ready" ] && exit 0
             sleep 10

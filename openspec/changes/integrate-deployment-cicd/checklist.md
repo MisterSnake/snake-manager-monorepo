@@ -53,7 +53,7 @@ Orden de ejecución de punta a punta. Cada línea apunta a la tarea detallada.
 ## Etapa F: CI/CD (M + G)
 - [x] F1. CI del juego (G, grupo 9: `ci.yml`)
 - [ ] F2. Release del juego + `repository_dispatch` (G, grupo 9: `release.yml`); [usuario] secreto `MONOREPO_DISPATCH_TOKEN` (M 6.5)
-- [ ] F3. CI del monorepo (M 6.1)
+- [x] F3. CI del monorepo (M 6.1)
 - [ ] F4. Despliegue de la API + imagen pública en GHCR (M 6.2–6.3)
 - [ ] F5. Despliegue del sitio (M 6.4)
 - [ ] F6. Verificación end-to-end en Azure (M 6.6)
