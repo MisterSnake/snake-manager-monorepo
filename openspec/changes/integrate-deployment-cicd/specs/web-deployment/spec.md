@@ -2,16 +2,20 @@
 
 ## Purpose
 
-Entrega del sitio público único que contiene el editor Angular en `/` y el juego en `/play/`, con navegación de SPA, configuración del juego por entorno y caché correcta.
+Entrega del sitio público único que contiene el editor Angular en `/` y los archivos del motor del juego bajo `/play/`, con navegación de SPA y caché correcta.
 
 ## ADDED Requirements
 
-### Requirement: Sitio único con editor y juego
-El sitio desplegado SHALL servir el editor en `/` y el bundle del juego en `/play/` desde el mismo origen.
+### Requirement: Sitio único con editor y motor
+El sitio desplegado SHALL servir el editor en `/` y el motor del juego bajo `/play/` desde el mismo origen. MUST NOT publicar las páginas propias del juego (selector y cargador), que son solo para desarrollo local.
 
-#### Scenario: Rutas principales
-- **WHEN** se abre `/` y luego `/play/`
-- **THEN** `/` muestra la página de inicio del editor y `/play/` muestra el selector del juego, en el mismo dominio
+#### Scenario: Página del juego en producción
+- **WHEN** se abre `/play/`
+- **THEN** el sitio redirige a `/`
+
+#### Scenario: Motor disponible
+- **WHEN** se pide `/play/engine/snake-engine.js`
+- **THEN** la respuesta es `200`
 
 ### Requirement: Fallback de navegación del editor
 Las rutas profundas del editor SHALL resolverse a la aplicación Angular al recargar. Las rutas bajo `/play/` y los archivos estáticos MUST NOT caer en ese fallback.
@@ -23,13 +27,6 @@ Las rutas profundas del editor SHALL resolverse a la aplicación Angular al reca
 #### Scenario: Archivo inexistente del juego
 - **WHEN** se pide `/play/no-existe.js`
 - **THEN** la respuesta es `404` y no el `index.html` del editor
-
-### Requirement: Configuración del juego por entorno
-El sitio SHALL incluir `/play/config.json` con la URL de la API y la configuración de Auth0 del entorno desplegado. Este archivo MUST servirse sin caché.
-
-#### Scenario: Configuración de producción
-- **WHEN** se despliega a producción
-- **THEN** `/play/config.json` contiene la URL de la API y el clientId y audience de producción, y la respuesta trae `Cache-Control: no-cache`
 
 ### Requirement: Caché de assets
 Los assets con hash en el nombre SHALL servirse con caché de larga duración. La librería del motor (`/play/engine/snake-engine.js`), de nombre estable, MUST servirse con revalidación (`no-cache`).

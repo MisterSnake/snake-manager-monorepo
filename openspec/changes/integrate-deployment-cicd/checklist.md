@@ -35,6 +35,12 @@ Orden de ejecución de punta a punta. Cada línea apunta a la tarea detallada.
 - [ ] D3. Recorrido completo en local con sesión compartida (M 4.4)
 - [ ] D4. README y CLAUDE.md del monorepo para ejecución local (M 4.5)
 
+## Etapa D-bis: jugar dentro del editor (M + G)
+- [ ] D5. `pausar()` en el motor (M 7.1)
+- [ ] D6. Reproductor, listado en Inicio y sesión expirada (M 7.2–7.4)
+- [ ] D7. Sitio sin las páginas del juego (M 7.5)
+- [ ] D8. [usuario] Recorrido completo (M 7.6; reemplaza D3)
+
 ## Etapa E: Azure (M)
 - [ ] E1. `infra/main.bicep` + `infra/README.md` (M 5.1–5.2)
 - [ ] E2. [usuario] Atlas M0 (M 5.3)

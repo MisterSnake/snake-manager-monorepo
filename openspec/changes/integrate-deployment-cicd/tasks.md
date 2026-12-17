@@ -45,6 +45,15 @@
 - [ ] 4.4 Verificación integrada local: login en `:4200`, "Elegir aventura" abre `/play/` **sin volver a pedir login**, "Jugar aleatoria" arranca, "Ir al editor" lista y guarda aventuras, y el logout cierra ambas
 - [ ] 4.5 Actualizar `README.md` del monorepo ("Run everything locally": docker compose + `npm run dev` del juego + `npm start`; modo como producción) y `CLAUDE.md` (topología de origen único, proxy, landing); verificar siguiendo el README desde cero
 
+## 7. Jugar dentro del editor
+
+- [ ] 7.1 [juego] `ManejadorJuego.pausar()` y `VERSION_API` 1.1.0, con prueba; copiar el `.d.ts` nuevo al editor
+- [ ] 7.2 `GamePlayerService` + `components/game-player/`: pantalla completa en el clic, montaje con `EngineLoaderService`, pausa al salir de pantalla completa, destrucción al salir o cambiar de ruta; specs con motor simulado
+- [ ] 7.3 Inicio con dos tarjetas y `components/published-list/` (`GET /adventures` paginado, "Cargar más", "Jugar", aviso en vertical); specs
+- [ ] 7.4 Sesión sin tokens: recarga al volver del historial e interceptor que cierra la sesión local y avisa; specs
+- [ ] 7.5 `assemble-site.sh` sin páginas del juego ni `config.json`, redirecciones de `/play/` en `staticwebapp.config.json`; verificar con el emulador
+- [ ] 7.6 [usuario] Recorrido en `:4200`: aleatoria y una del listado en pantalla completa, Esc → pausa → volver, salir al listado, "atrás" durante el juego, cerrar sesión y retroceder (reemplaza el recorrido de 2.2 y 4.4)
+
 ## 5. Infraestructura en Azure
 
 - [ ] 5.1 Crear `infra/main.bicep` con parámetros `location`, `apiImage`, `oauthDomain`, `oauthAudience`, `oauthAllowedClients`, `corsOrigins` y `databaseUrl` (`@secure`). Recursos:
@@ -56,8 +65,8 @@
 - [ ] 5.2 Escribir `infra/README.md` con los pasos únicos y sus comandos exactos: `az login`, `az group create`, `az deployment group create`, app registration + federated credential (`repo:MisterSnake/snake-manager-monorepo:ref:refs/heads/main`) + rol Contributor sobre el RG, deployment token del SWA, secretos y variables de GitHub, Auth0 de producción, Atlas y alerta de presupuesto. Verificar que cada paso tiene su comando o una ruta en un portal
 - [ ] 5.3 [usuario] Crear un cluster MongoDB Atlas M0 (región cercana), un usuario con permisos solo sobre `snakeDb` y acceso de red `0.0.0.0/0`; guardar la cadena de conexión
 - [ ] 5.4 [usuario] Ejecutar el despliegue de `infra/` (`az deployment group create`), con una imagen inicial `ghcr.io/mistersnake/snake-api:latest` publicada a mano o la primera de CI. Anotar la URL de la API y la del SWA
-- [ ] 5.5 [usuario] Auth0 producción: en la app del editor (`1vDkx7VG...`), agregar la URL del SWA y `<swa>/play/` a callbacks, logout y web origins; activar Refresh Token Rotation; confirmar que la API `https://snake-test-api-endpoint` tiene acceso y **Allow Offline Access**
-- [ ] 5.6 [usuario] Configurar la identidad OIDC y los secretos de GitHub del monorepo: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SWA_DEPLOYMENT_TOKEN` y `GAME_REPO_TOKEN` (fine-grained PAT de solo lectura de Contents en snake-game, con expiración). Variables: `API_URL`, `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_AUDIENCE`, `AZURE_RESOURCE_GROUP`, `CONTAINERAPP_NAME`
+- [ ] 5.5 [usuario] Auth0 producción: en la app del editor (`1vDkx7VG...`), agregar la URL del SWA a callbacks, logout y web origins; activar Refresh Token Rotation; confirmar que la API `https://snake-test-api-endpoint` tiene acceso y **Allow Offline Access**
+- [ ] 5.6 [usuario] Configurar la identidad OIDC y los secretos de GitHub del monorepo: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SWA_DEPLOYMENT_TOKEN` y `GAME_REPO_TOKEN` (fine-grained PAT de solo lectura de Contents en snake-game, con expiración). Variables: `API_URL` (smoke test), `AZURE_RESOURCE_GROUP`, `CONTAINERAPP_NAME`
 - [ ] 5.7 [usuario] Crear una alerta de presupuesto de 1 USD en la suscripción
 - [ ] 5.8 Actualizar `environment.prod.ts` (`baseUrl` = URL de la API en Container Apps) y `CORS_ORIGINS` del Container App (URL del SWA), y reemplazar en `connect-src` de `staticwebapp.config.json` la URL antigua de la API por la nueva; verificar que `npm run build` compila
 
@@ -75,7 +84,7 @@
   1. build de Angular;
   2. `gh release download <tag|latest> --repo MisterSnake/snake-game --pattern snake-game-dist.zip` con `GH_TOKEN: ${{ secrets.GAME_REPO_TOKEN }}` (tag = `client_payload.tag`, `inputs.game_tag` o el último);
   3. unzip;
-  4. `scripts/assemble-site.sh` con las variables de Auth0 y la API;
+  4. `scripts/assemble-site.sh`;
   5. `Azure/static-web-apps-deploy@v1` (`action: upload`, `app_location: site`, `skip_app_build: true`, `azure_static_web_apps_api_token`).
 
   `concurrency: deploy-web`. Verificar con un `workflow_dispatch` y el sitio actualizado.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Punto de entrada único y autenticado del sistema Snake: desde la página de inicio el usuario llega al juego aleatorio, al selector de aventuras o al editor, con una sola sesión compartida entre editor y juego.
+Punto de entrada único y autenticado del sistema Snake: desde la página de inicio del Snake Manager el usuario juega (aventura aleatoria o una publicada) sin salir de la aplicación, o va al editor.
 
 ## ADDED Requirements
 
@@ -11,41 +11,41 @@ La página de inicio (`/` y `/Home`) SHALL ofrecer solo la acción de iniciar se
 
 #### Scenario: Usuario sin sesión
 - **WHEN** un usuario sin sesión abre `/`
-- **THEN** ve un botón "Iniciar sesión con Google" y ninguna de las tres opciones
+- **THEN** ve un botón "Iniciar sesión con Google" y ni opciones ni listado
 
 #### Scenario: Inicio de sesión
 - **WHEN** el usuario pulsa "Iniciar sesión con Google" y completa el login
 - **THEN** vuelve a la página de inicio autenticado
 
-### Requirement: Tres opciones con sesión iniciada
-Con sesión iniciada, la página de inicio SHALL mostrar tres opciones: "Jugar aventura aleatoria" (navega a `/play/?mode=random`), "Elegir aventura" (navega a `/play/`) e "Ir al editor" (navega a `/Adventures`).
+### Requirement: Opciones y listado con sesión iniciada
+Con sesión iniciada, la página de inicio SHALL mostrar "Jugar aventura aleatoria", "Ir al editor" y el listado paginado de aventuras publicadas, cada una con la acción de jugarla.
 
 #### Scenario: Jugar aleatoria
 - **WHEN** un usuario autenticado elige "Jugar aventura aleatoria"
-- **THEN** el navegador abre `/play/?mode=random`, que ofrece un botón "Empezar aventura"; al pulsarlo comienza una aventura aleatoria en pantalla completa
+- **THEN** con ese único clic el juego se abre sobre el Snake Manager en pantalla completa con una aventura aleatoria
 
-#### Scenario: Elegir aventura
-- **WHEN** un usuario autenticado elige "Elegir aventura"
-- **THEN** el navegador abre `/play/` y se muestra la lista paginada de aventuras publicadas
+#### Scenario: Jugar una del listado
+- **WHEN** un usuario autenticado elige "Jugar" en una aventura del listado
+- **THEN** con ese único clic el juego se abre en pantalla completa con esa aventura
 
 #### Scenario: Ir al editor
 - **WHEN** un usuario autenticado elige "Ir al editor"
 - **THEN** se muestra la lista de aventuras propias del editor
 
-### Requirement: Sesión compartida entre editor y juego
-Editor y juego SHALL compartir la sesión: un usuario autenticado en el editor MUST NOT tener que iniciar sesión de nuevo al abrir `/play/` en el mismo navegador.
+### Requirement: Salida de la partida
+Al salir de pantalla completa durante una partida, el editor SHALL pausar el juego y ofrecer "Volver a pantalla completa" y "Salir al listado". Al salir o cambiar de ruta MUST destruir la partida.
 
-#### Scenario: Paso del editor al juego
-- **WHEN** un usuario inicia sesión en `/` y luego abre `/play/`
-- **THEN** el juego lo reconoce como autenticado y lista las aventuras sin pedir login
+#### Scenario: Escape accidental
+- **WHEN** el usuario pulsa Esc durante una partida
+- **THEN** el juego queda en pausa y puede volver a pantalla completa sin perder la partida
 
-#### Scenario: Cierre de sesión
-- **WHEN** el usuario cierra sesión desde el editor o desde el juego
-- **THEN** al abrir el otro ya no está autenticado
+#### Scenario: Atrás en el navegador
+- **WHEN** el usuario retrocede durante una partida
+- **THEN** la partida se destruye y el teclado vuelve a funcionar con normalidad
 
-### Requirement: Juego protegido sin sesión
-Las páginas del juego bajo `/play/` SHALL ofrecer solo iniciar sesión cuando no hay sesión, incluido el modo `?mode=random`.
+### Requirement: Sesión expirada o cerrada
+El editor MUST NOT seguir mostrándose autenticado con una sesión que ya no tiene tokens: SHALL cerrar la sesión local, volver a Inicio y avisar.
 
-#### Scenario: Acceso directo sin sesión
-- **WHEN** un usuario sin sesión abre `/play/?mode=random`
-- **THEN** el juego no arranca y se muestra el botón de iniciar sesión
+#### Scenario: Retroceder tras cerrar sesión
+- **WHEN** la sesión se cerró en otra página del mismo origen y el usuario retrocede al editor
+- **THEN** ve la página de inicio sin sesión, no un error

@@ -25,4 +25,4 @@ El repositorio SHALL ofrecer un script que arme el sitio a partir de los builds 
 
 #### Scenario: Sitio armado
 - **WHEN** se ejecuta `scripts/assemble-site.sh <dist-editor> <dist-juego> site` y luego `swa start site`
-- **THEN** `http://localhost:4280/` y `http://localhost:4280/play/` se comportan como en producción (fallback y rutas)
+- **THEN** `http://localhost:4280/` se comporta como en producción y `/play/` redirige a `/`

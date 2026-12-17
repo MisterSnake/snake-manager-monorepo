@@ -40,7 +40,7 @@ SWA Free no admite backends enlazados ni que dos repos desplieguen en el mismo s
 1. compila Angular;
 2. descarga el último release del juego (asset `snake-game-dist.zip` del repo privado, con un PAT de solo lectura);
 3. lo coloca en `site/play/`;
-4. escribe `site/play/config.json`;
+4. quita las páginas propias del juego (`index.html`, `charger.html`, `config.json`): en producción solo se publica el motor;
 5. despliega `site/`.
 
 El repo del juego dispara este workflow con `repository_dispatch: game-released` al publicar un release.
@@ -50,7 +50,7 @@ Beneficios: una sola app Auth0 y sesión compartida; el editor hace `import()` d
 Alternativas descartadas: dos SWAs (dos orígenes y dos logins, con preview solo por iframe cruzado) o un gateway en un contenedor (pierde el CDN gratuito y suma CPU).
 
 ### D3. Auth0 unificado
-El juego usa el **clientId del editor**. Ambos configuran `cacheLocation: 'localstorage'` y `useRefreshTokens: true` con el mismo clientId, audience y scope, así que comparten la caché de tokens de auth0-spa-js en el origen. Iniciar sesión en la landing evita un segundo login en `/play/`.
+En producción se juega dentro del editor (D10), con su sesión. En local, la página propia del juego usa el **clientId del editor**. Ambos configuran `cacheLocation: 'localstorage'` y `useRefreshTokens: true` con el mismo clientId, audience y scope, así que comparten la caché de tokens de auth0-spa-js en el origen. Iniciar sesión en la landing evita un segundo login en `/play/`.
 - Las rutas `/` y `/play/` se registran como callback, logout y web origin en la app del editor (dev y prod).
 - Se activa **Refresh Token Rotation** en Auth0.
 - Riesgo de XSS con localStorage: mitigado porque la app no inserta HTML sin sanitizar (el juego escapa los nombres de aventura) y por cabeceras de seguridad en el SWA.
@@ -71,7 +71,7 @@ El frontend llama a `environment.baseUrl`: en producción, la URL del Container 
 
 ### D6. Configuración por entorno
 - El Angular sigue con `environment*.ts` en tiempo de build (`baseUrl`, Auth0 y el nuevo `engineUrl`). Son valores públicos.
-- El juego lee `config.json` en tiempo de ejecución. `deploy-web` lo genera desde las variables del repo (`API_URL`, `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_AUDIENCE`).
+- El motor no tiene configuración propia de entorno: recibe la aventura del editor. `config.json` solo lo usa la página del juego en local.
 
 ### D7. CI/CD en GitHub Actions con OIDC
 - Workflows: `ci.yml` (PR y push), `deploy-api.yml` y `deploy-web.yml` (solo `main`), con `concurrency` y `permissions` mínimos.
@@ -93,6 +93,13 @@ La identidad OIDC, los secretos de GitHub, Auth0 y Atlas se configuran a mano co
 - El juego corre con `npm run dev` (Vite en :5173, `base: '/play/'`).
 - El editor corre con `npm start` en :4200, con un proxy `/play` → :5173 (`ws: true` para el HMR), así que editor y juego comparten origen también en local.
 - Modo "como producción": `scripts/assemble-site.sh` sobre ambos builds + `swa start` (:4280), que emula las reglas de `staticwebapp.config.json`.
+
+### D10. Jugar dentro del editor
+Las páginas del juego eran una segunda aplicación (otro listado, otro login). El editor pasa a mostrar el listado publicado y a montar el motor (`montarJuego`) en un contenedor a pantalla completa propio.
+- La pantalla completa se pide sobre ese contenedor **en el mismo clic**, antes de descargar nada, porque el navegador exige un gesto reciente.
+- Al salir de pantalla completa se llama `pausar()` (contrato 1.1.0) y se ofrece volver o salir.
+- El motor captura el teclado y usa ids globales: hay una sola partida y se destruye al salir o cambiar de ruta.
+- Alternativa descartada: redirigir a `/play/` (dos pantallas y un clic extra para la pantalla completa).
 
 ## Risks / Trade-offs
 
