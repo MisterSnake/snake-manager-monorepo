@@ -64,12 +64,12 @@
 
   Outputs: FQDN de la API, hostname del SWA. Verificar con `az bicep build --file infra/main.bicep` sin errores.
 - [x] 5.2 Escribir `infra/README.md` con los pasos únicos y sus comandos exactos: `az login`, `az group create`, `az deployment group create`, app registration + federated credential (`repo:MisterSnake/snake-manager-monorepo:ref:refs/heads/main`) + rol Contributor sobre el RG, deployment token del SWA, secretos y variables de GitHub, Auth0 de producción, base de datos y alerta de presupuesto. Verificar que cada paso tiene su comando o una ruta en un portal
-- [ ] 5.3 [usuario] Elegir la contraseña del administrador de la base y guardarla; tras 5.4, verificar en el portal que el cluster es **Free tier** y que `/health` responde `db: connected`
-- [ ] 5.4 [usuario] Ejecutar el despliegue de `infra/` (`az deployment group create`), con una imagen inicial `ghcr.io/mistersnake/snake-api:latest` publicada a mano o la primera de CI. Anotar la URL de la API y la del SWA
-- [ ] 5.5 [usuario] Auth0 producción: en la app del editor (`1vDkx7VG...`), agregar la URL del SWA a callbacks, logout y web origins; activar Refresh Token Rotation; confirmar que la API `https://snake-test-api-endpoint` tiene acceso y **Allow Offline Access**
-- [ ] 5.6 [usuario] Configurar la identidad OIDC y los secretos de GitHub del monorepo: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SWA_DEPLOYMENT_TOKEN` y `GAME_REPO_TOKEN` (fine-grained PAT de solo lectura de Contents en snake-game, con expiración). Variables: `API_URL` (smoke test), `AZURE_RESOURCE_GROUP`, `CONTAINERAPP_NAME`
-- [ ] 5.7 [usuario] Crear una alerta de presupuesto de 1 USD en la suscripción
-- [ ] 5.8 Actualizar `environment.prod.ts` (`baseUrl` = URL de la API en Container Apps) y `CORS_ORIGINS` del Container App (URL del SWA), y reemplazar en `connect-src` de `staticwebapp.config.json` la URL antigua de la API por la nueva; verificar que `npm run build` compila
+- [x] 5.3 [usuario] Elegir la contraseña del administrador de la base y guardarla; tras 5.4, verificar en el portal que el cluster es **Free tier** y que `/health` responde `db: connected`
+- [x] 5.4 [usuario] Ejecutar el despliegue de `infra/` (`az deployment group create`), con una imagen inicial `ghcr.io/mistersnake/snake-api:latest` publicada a mano o la primera de CI. Anotar la URL de la API y la del SWA
+- [x] 5.5 [usuario] Auth0 producción: en la app del editor (`1vDkx7VG...`), agregar la URL del SWA a callbacks, logout y web origins; activar Refresh Token Rotation; confirmar que la API `https://snake-test-api-endpoint` tiene acceso y **Allow Offline Access**
+- [x] 5.6 [usuario] Configurar la identidad OIDC y los secretos de GitHub del monorepo: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SWA_DEPLOYMENT_TOKEN` y `GAME_REPO_TOKEN` (fine-grained PAT de solo lectura de Contents en snake-game, con expiración). Variables: `API_URL` (smoke test), `AZURE_RESOURCE_GROUP`, `CONTAINERAPP_NAME`
+- [x] 5.7 [usuario] Crear una alerta de presupuesto de 1 USD en la suscripción
+- [x] 5.8 Actualizar `environment.prod.ts` (`baseUrl` = URL de la API en Container Apps) y `CORS_ORIGINS` del Container App (URL del SWA), y reemplazar en `connect-src` de `staticwebapp.config.json` la URL antigua de la API por la nueva; verificar que `npm run build` compila
 
 ## 6. CI/CD con GitHub Actions
 
@@ -80,7 +80,7 @@
 
   Verificar con un PR de prueba en verde.
 - [ ] 6.2 `.github/workflows/deploy-api.yml`: `push` a `main` con `paths: snake-api/**` + `workflow_dispatch`; `permissions: id-token: write, packages: write, contents: read`; `docker/login-action` a GHCR, build y push de `:<sha>` y `:latest`, `azure/login` (OIDC), `az containerapp update --image ...:<sha>` y smoke test de `/health` con reintentos (arranque en frío); `concurrency: deploy-api`. Verificar con un merge que cambie la API y la revisión nueva en Azure
-- [ ] 6.3 Hacer pública la imagen en GHCR (configuración del paquete) para que el Container App la descargue sin credenciales. [usuario] si la UI lo requiere. Verificar con `docker pull ghcr.io/mistersnake/snake-api:latest` sin login
+- [x] 6.3 Hacer pública la imagen en GHCR (configuración del paquete) para que el Container App la descargue sin credenciales. [usuario] si la UI lo requiere. Verificar con `docker pull ghcr.io/mistersnake/snake-api:latest` sin login
 - [ ] 6.4 `.github/workflows/deploy-web.yml`: `push` a `main` con `paths: snake-manager/**, scripts/assemble-site.sh`, `repository_dispatch: types: [game-released]` y `workflow_dispatch` (input `game_tag`). Pasos:
   1. build de Angular;
   2. `gh release download <tag|latest> --repo MisterSnake/snake-game --pattern snake-game-dist.zip` con `GH_TOKEN: ${{ secrets.GAME_REPO_TOKEN }}` (tag = `client_payload.tag`, `inputs.game_tag` o el último);

@@ -77,7 +77,7 @@ The production build of the editor uses `environment.prod.ts`: the production AP
 | Database | Azure DocumentDB (MongoDB compatible), free tier |
 | API image | GitHub Container Registry (public) |
 
-The one-time setup (Azure, database, Auth0, GitHub secrets) is in [`infra/README.md`](infra/README.md). After that GitHub Actions does the rest:
+The one-time setup (Azure, database, Auth0, GitHub secrets) is in [`infra/README.md`](infra/README.md). Two of the GitHub tokens expire and must be renewed: see [Token expiration](infra/README.md#token-expiration). After that GitHub Actions does the rest:
 
 | Workflow | Runs on | Does |
 |---|---|---|
