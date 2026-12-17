@@ -79,7 +79,7 @@
   - `permissions: contents: read`.
 
   Verificar con un PR de prueba en verde.
-- [ ] 6.2 `.github/workflows/deploy-api.yml`: `push` a `main` con `paths: snake-api/**` + `workflow_dispatch`; `permissions: id-token: write, packages: write, contents: read`; `docker/login-action` a GHCR, build y push de `:<sha>` y `:latest`, `azure/login` (OIDC), `az containerapp update --image ...:<sha>` y smoke test de `/health` con reintentos (arranque en frío); `concurrency: deploy-api`. Verificar con un merge que cambie la API y la revisión nueva en Azure
+- [x] 6.2 `.github/workflows/deploy-api.yml`: `push` a `main` con `paths: snake-api/**` + `workflow_dispatch`; `permissions: id-token: write, packages: write, contents: read`; `docker/login-action` a GHCR, build y push de `:<sha>` y `:latest`, `azure/login` (OIDC), `az containerapp update --image ...:<sha>` y smoke test de `/health` con reintentos (arranque en frío); `concurrency: deploy-api`. Verificar con un merge que cambie la API y la revisión nueva en Azure
 - [x] 6.3 Hacer pública la imagen en GHCR (configuración del paquete) para que el Container App la descargue sin credenciales. [usuario] si la UI lo requiere. Verificar con `docker pull ghcr.io/mistersnake/snake-api:latest` sin login
 - [ ] 6.4 `.github/workflows/deploy-web.yml`: `push` a `main` con `paths: snake-manager/**, scripts/assemble-site.sh`, `repository_dispatch: types: [game-released]` y `workflow_dispatch` (input `game_tag`). Pasos:
   1. build de Angular;
@@ -90,8 +90,8 @@
 
   `concurrency: deploy-web`. Verificar con un `workflow_dispatch` y el sitio actualizado.
 - [ ] 6.5 [usuario] En el repo snake-game, crear el secreto `MONOREPO_DISPATCH_TOKEN` (fine-grained PAT con Contents read/write sobre snake-manager-monorepo). Verificar que un release del juego dispara `deploy-web`
-- [ ] 6.6 Verificación end-to-end en Azure: `/health` = 200 en la URL de la API; en la URL del SWA, el mismo recorrido de 4.4; recarga en rutas profundas; cabeceras de seguridad presentes (`curl -I`)
-- [ ] 6.7 Actualizar `README.md` (sección "Deploy": arquitectura, workflows, rollback) y `CLAUDE.md` (CI ahora en GitHub Actions; la línea sobre `azure-pipelines.yml` se quita); verificar que no queda documentación del pipeline viejo
+- [x] 6.6 Verificación end-to-end en Azure: `/health` = 200 en la URL de la API; en la URL del SWA, el mismo recorrido de 4.4; recarga en rutas profundas; cabeceras de seguridad presentes (`curl -I`)
+- [x] 6.7 Actualizar `README.md` (sección "Deploy": arquitectura, workflows, rollback) y `CLAUDE.md` (CI ahora en GitHub Actions; la línea sobre `azure-pipelines.yml` se quita); verificar que no queda documentación del pipeline viejo
 
 ## Workflow follow-up
 
