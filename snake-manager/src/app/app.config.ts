@@ -16,6 +16,9 @@ export const appConfig: ApplicationConfig = {
     provideAuth0({
       domain: environment.oauth_domain,
       clientId: environment.oauth_client_id,
+      // Same cache and refresh tokens as the game in /play/, so both share one session.
+      cacheLocation: 'localstorage',
+      useRefreshTokens: true,
       authorizationParams: {
         redirect_uri: window.location.origin,
         audience: environment.oauth_audience

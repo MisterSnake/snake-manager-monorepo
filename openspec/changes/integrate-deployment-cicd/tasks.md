@@ -6,42 +6,42 @@
 
 ## 1. API: health, CORS y contenedor
 
-- [ ] 1.1 Agregar `GET /health` en `snake-api/app.js` antes del router `/adventures`, sin autenticación, que responda `{ status: 'ok', db: <connected|connecting|disconnected> }` según `mongoose.connection.readyState`; verificar con `curl localhost:3000/health` (200) y que `GET /adventures` sin token sigue en 401
-- [ ] 1.2 CORS configurable: `cors({ origin: CORS_ORIGINS.split(',').map(s => s.trim()) })` si `CORS_ORIGINS` existe, y `cors()` si no; verificar con `curl -H "Origin: https://otro.example" -I` (sin `Access-Control-Allow-Origin`) y con un origen permitido (con la cabecera)
-- [ ] 1.3 Crear `snake-api/Dockerfile` (`node:22-alpine`, `npm ci --omit=dev`, `USER node`, `EXPOSE 3000`, `CMD ["node","app.js"]`) y `snake-api/.dockerignore` (`node_modules`, `.env`, `scripts/`, `routes/route.rest`); verificar que `docker build -t snake-api snake-api` termina y que la imagen no contiene `.env`
-- [ ] 1.4 Crear `docker-compose.yml` en la raíz con `mongo` (volumen `mongo-data`, puerto 27017) y `api` (build `./snake-api`, `env_file: snake-api/.env`, `DATABASE_URL=mongodb://mongo:27017/snakeDb`, puerto 3000, `depends_on: mongo`); verificar que tras `docker compose up -d` `/health` responde `db: connected`
-- [ ] 1.5 Documentar `CORS_ORIGINS`, `/health` y Docker en `snake-api/README.md`, y eliminar `snake-api/.deployment`; verificar que el README describe los comandos ejecutados en 1.3 y 1.4
+- [x] 1.1 Agregar `GET /health` en `snake-api/app.js` antes del router `/adventures`, sin autenticación, que responda `{ status: 'ok', db: <connected|connecting|disconnected> }` según `mongoose.connection.readyState`; verificar con `curl localhost:3000/health` (200) y que `GET /adventures` sin token sigue en 401
+- [x] 1.2 CORS configurable: `cors({ origin: CORS_ORIGINS.split(',').map(s => s.trim()) })` si `CORS_ORIGINS` existe, y `cors()` si no; verificar con `curl -H "Origin: https://otro.example" -I` (sin `Access-Control-Allow-Origin`) y con un origen permitido (con la cabecera)
+- [x] 1.3 Crear `snake-api/Dockerfile` (`node:22-alpine`, `npm ci --omit=dev`, `USER node`, `EXPOSE 3000`, `CMD ["node","app.js"]`) y `snake-api/.dockerignore` (`node_modules`, `.env`, `scripts/`, `routes/route.rest`); verificar que `docker build -t snake-api snake-api` termina y que la imagen no contiene `.env`
+- [x] 1.4 Crear `docker-compose.yml` en la raíz con `mongo` (volumen `mongo-data`, puerto 27017) y `api` (build `./snake-api`, `env_file: snake-api/.env`, `DATABASE_URL=mongodb://mongo:27017/snakeDb`, puerto 3000, `depends_on: mongo`); verificar que tras `docker compose up -d` `/health` responde `db: connected`
+- [x] 1.5 Documentar `CORS_ORIGINS`, `/health` y Docker en `snake-api/README.md`, y eliminar `snake-api/.deployment`; verificar que el README describe los comandos ejecutados en 1.3 y 1.4
 
 ## 2. Editor: landing, sesión compartida y proxy
 
 - [ ] 2.1 `app.config.ts`: agregar `cacheLocation: 'localstorage'` y `useRefreshTokens: true` a `provideAuth0`; verificar que login y logout siguen funcionando y que `npm test` pasa
 - [ ] 2.2 Rediseñar `components/home/` como landing: sin sesión, solo el botón "Iniciar sesión con Google" (`AuthService.login`); con sesión, tres tarjetas ("Jugar aventura aleatoria" → `<a href="/play/?mode=random">`, "Elegir aventura" → `<a href="/play/">`, "Ir al editor" → `routerLink="/Adventures"`), con OnPush, signals o `async` pipe y Bootstrap 5. Verificar a mano (spec landing-auth) y que `home.component.spec.ts` pasa; agregar un spec que compruebe que sin sesión no se muestran las tarjetas (stub de `AuthService` en `src/testing/test-setup.ts`)
-- [ ] 2.3 Agregar `engineUrl` a `environment.ts` (módulo fuente del dev server de Vite vía proxy, p. ej. `/play/src/motor/index.js`) y a `environment.prod.ts` (`/play/engine/snake-engine.js`); verificar que `npm run build` compila
-- [ ] 2.4 Crear `src/proxy.conf.json` (`/play` → `http://localhost:5173`, `ws: true`, `changeOrigin: true`) y referenciarlo en `angular.json` (`serve.options.proxyConfig`); verificar que con el juego en `npm run dev`, `http://localhost:4200/play/` muestra el selector
-- [ ] 2.5 Crear `staticwebapp.config.json` (copiado a la raíz del build vía `assets` de `angular.json`):
+- [x] 2.3 Agregar `engineUrl` a `environment.ts` (módulo fuente del dev server de Vite vía proxy, p. ej. `/play/src/motor/index.js`) y a `environment.prod.ts` (`/play/engine/snake-engine.js`); verificar que `npm run build` compila
+- [x] 2.4 Crear `src/proxy.conf.json` (`/play` → `http://localhost:5173`, `ws: true`, `changeOrigin: true`) y referenciarlo en `angular.json` (`serve.options.proxyConfig`); verificar que con el juego en `npm run dev`, `http://localhost:4200/play/` muestra el selector
+- [x] 2.5 Crear `staticwebapp.config.json` (copiado a la raíz del build vía `assets` de `angular.json`):
   - `navigationFallback.rewrite: /index.html` con `exclude: ["/play/*", "/assets/*", "*.{js,css,map,json,png,jpg,svg,ico,wav,mp3,woff2}"]`;
   - rutas `/play/config.json` y `/play/engine/*` con `Cache-Control: no-cache`;
   - `globalHeaders` (`X-Content-Type-Options`, `Referrer-Policy`, CSP que permita `https://*.auth0.com`, la API y `cdn.auth0.com` si el juego aún lo usa).
 
   Verificar que el archivo aparece en `dist/snake-manager/browser/`.
-- [ ] 2.6 Eliminar `snake-manager/azure-pipelines.yml`; verificar que no quedan referencias (`grep -r azure-pipelines`)
+- [x] 2.6 Eliminar `snake-manager/azure-pipelines.yml`; verificar que no quedan referencias (`grep -r azure-pipelines`)
 
 ## 3. Editor: punto de integración del motor
 
-- [ ] 3.1 Copiar `snake-engine.d.ts` del release del juego (Fase 0 de snake-game) a `snake-manager/src/app/engine/snake-engine.d.ts`. Si aún no existe, escribirlo según la spec engine-integration (`VERSION_API`, `montarJuego`, `crearPreview` y sus handles); verificar que `npm run lint` y `tsc` pasan sin `any`
-- [ ] 3.2 Crear `src/app/engine/engine-loader.service.ts`:
+- [x] 3.1 Copiar `snake-engine.d.ts` del release del juego (Fase 0 de snake-game) a `snake-manager/src/app/engine/snake-engine.d.ts`. Si aún no existe, escribirlo según la spec engine-integration (`VERSION_API`, `montarJuego`, `crearPreview` y sus handles); verificar que `npm run lint` y `tsc` pasan sin `any`
+- [x] 3.2 Crear `src/app/engine/engine-loader.service.ts`:
   - `load(): Promise<SnakeEngine>` con `import(/* @vite-ignore */ environment.engineUrl)` memorizado;
   - verificación de la versión mayor de `VERSION_API` contra la constante `ENGINE_API_MAJOR`;
   - error tipado si falla.
 
   Verificar con un spec Vitest que simula el import (éxito, versión incompatible, fallo de red) y que dos llamadas devuelven la misma promesa.
-- [ ] 3.3 Documentar el contrato del motor y su actualización (cuando cambia la versión mayor) en `CLAUDE.md` del monorepo; verificar que la sección existe
+- [x] 3.3 Documentar el contrato del motor y su actualización (cuando cambia la versión mayor) en `CLAUDE.md` del monorepo; verificar que la sección existe
 
 ## 4. Armado del sitio y prueba local como producción
 
-- [ ] 4.1 Crear `scripts/assemble-site.sh <angular-dist> <game-dist> <out>`: copia Angular a `<out>/`, el juego a `<out>/play/` y, si se pasan las variables `API_URL`, `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID` y `AUTH0_AUDIENCE`, escribe `<out>/play/config.json`. Falla si falta `index.html` en alguno de los dos dists. Verificar ejecutándolo sobre los builds locales
-- [ ] 4.2 Probar con `npx @azure/static-web-apps-cli start site`: la recarga en `/Adventures/Edit/<id>` funciona, `/play/` sirve el juego, `/play/no-existe.js` da 404 y `/play/config.json` llega con `no-cache`
-- [ ] 4.3 [usuario] En la app Auth0 de **desarrollo** del editor, agregar a Allowed Callback/Logout URLs y Web Origins: `http://localhost:4200`, `http://localhost:4200/play/`, `http://localhost:4280`, `http://localhost:4280/play/`; activar Refresh Token Rotation
+- [x] 4.1 Crear `scripts/assemble-site.sh <angular-dist> <game-dist> <out>`: copia Angular a `<out>/`, el juego a `<out>/play/` y, si se pasan las variables `API_URL`, `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID` y `AUTH0_AUDIENCE`, escribe `<out>/play/config.json`. Falla si falta `index.html` en alguno de los dos dists. Verificar ejecutándolo sobre los builds locales
+- [x] 4.2 Probar con `npx @azure/static-web-apps-cli start site`: la recarga en `/Adventures/Edit/<id>` funciona, `/play/` sirve el juego, `/play/no-existe.js` da 404 y `/play/config.json` llega con `no-cache`
+- [x] 4.3 [usuario] En la app Auth0 de **desarrollo** del editor, agregar a Allowed Callback/Logout URLs y Web Origins: `http://localhost:4200`, `http://localhost:4200/play/`, `http://localhost:4280`, `http://localhost:4280/play/`; activar Refresh Token Rotation; en la API (`snake-development-api-endpoint`) activar **Allow Offline Access** (sin eso no se emite refresh token)
 - [ ] 4.4 Verificación integrada local: login en `:4200`, "Elegir aventura" abre `/play/` **sin volver a pedir login**, "Jugar aleatoria" arranca, "Ir al editor" lista y guarda aventuras, y el logout cierra ambas
 - [ ] 4.5 Actualizar `README.md` del monorepo ("Run everything locally": docker compose + `npm run dev` del juego + `npm start`; modo como producción) y `CLAUDE.md` (topología de origen único, proxy, landing); verificar siguiendo el README desde cero
 
@@ -56,10 +56,10 @@
 - [ ] 5.2 Escribir `infra/README.md` con los pasos únicos y sus comandos exactos: `az login`, `az group create`, `az deployment group create`, app registration + federated credential (`repo:MisterSnake/snake-manager-monorepo:ref:refs/heads/main`) + rol Contributor sobre el RG, deployment token del SWA, secretos y variables de GitHub, Auth0 de producción, Atlas y alerta de presupuesto. Verificar que cada paso tiene su comando o una ruta en un portal
 - [ ] 5.3 [usuario] Crear un cluster MongoDB Atlas M0 (región cercana), un usuario con permisos solo sobre `snakeDb` y acceso de red `0.0.0.0/0`; guardar la cadena de conexión
 - [ ] 5.4 [usuario] Ejecutar el despliegue de `infra/` (`az deployment group create`), con una imagen inicial `ghcr.io/mistersnake/snake-api:latest` publicada a mano o la primera de CI. Anotar la URL de la API y la del SWA
-- [ ] 5.5 [usuario] Auth0 producción: en la app del editor (`1vDkx7VG...`), agregar la URL del SWA y `<swa>/play/` a callbacks, logout y web origins; activar Refresh Token Rotation; confirmar que la API `https://snake-test-api-endpoint` tiene acceso
+- [ ] 5.5 [usuario] Auth0 producción: en la app del editor (`1vDkx7VG...`), agregar la URL del SWA y `<swa>/play/` a callbacks, logout y web origins; activar Refresh Token Rotation; confirmar que la API `https://snake-test-api-endpoint` tiene acceso y **Allow Offline Access**
 - [ ] 5.6 [usuario] Configurar la identidad OIDC y los secretos de GitHub del monorepo: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SWA_DEPLOYMENT_TOKEN` y `GAME_REPO_TOKEN` (fine-grained PAT de solo lectura de Contents en snake-game, con expiración). Variables: `API_URL`, `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_AUDIENCE`, `AZURE_RESOURCE_GROUP`, `CONTAINERAPP_NAME`
 - [ ] 5.7 [usuario] Crear una alerta de presupuesto de 1 USD en la suscripción
-- [ ] 5.8 Actualizar `environment.prod.ts` (`baseUrl` = URL de la API en Container Apps) y `CORS_ORIGINS` del Container App (URL del SWA); verificar que `npm run build` compila
+- [ ] 5.8 Actualizar `environment.prod.ts` (`baseUrl` = URL de la API en Container Apps) y `CORS_ORIGINS` del Container App (URL del SWA), y reemplazar en `connect-src` de `staticwebapp.config.json` la URL antigua de la API por la nueva; verificar que `npm run build` compila
 
 ## 6. CI/CD con GitHub Actions
 

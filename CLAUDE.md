@@ -33,7 +33,7 @@ Component specs share their TestBed setup from `src/testing/test-setup.ts` (comm
 
 `tsconfig.json` has `"strict": true` plus Angular `strictTemplates`. A value that can be missing is typed `T | null` and checked; don't use blanket `!` or `$any()`. The adventure JSON is open-ended on purpose, because the game supports more than the editor models: `loadConfiguration(configurationObject: unknown)` reads only the keys it knows, through the guards in `src/app/utils.ts` (`asRecord`, `num`, `str`, `bool`, `isSet`), and the `getSnakeParams()` builders use `JsonObject`. `models/globalAdventure.spec.ts` snapshots a load-then-save round trip. ESLint reports every rule as an error, including `no-explicit-any`. Imports such as `src/app/...` resolve through a `paths` mapping.
 
-CI (`azure-pipelines.yml`) runs on `master` with Node 22.x and only runs `npm ci` and `ng build`. It does not run tests or lint.
+There is no CI for the editor yet (GitHub Actions is pending in the active OpenSpec change).
 
 ### snake-api (Node/Express 5, Mongoose 9; requires Node >= 22)
 ```
@@ -48,7 +48,7 @@ It needs a `snake-api/.env` file (gitignored) containing:
 - `OAUTH_DOMAIN`: the Auth0 domain
 - `OAUTH_AUDIENCE`: the Auth0 API audience
 
-`.deployment` sets `SCM_DO_BUILD_DURING_DEPLOYMENT=true`, which points to an Azure App Service deployment.
+`Dockerfile` builds the deployable image, and `docker compose up -d --build` (root `docker-compose.yml`) runs it with a local MongoDB. `GET /health` is unauthenticated; `CORS_ORIGINS` (comma-separated, unset means any origin) restricts CORS.
 
 ## Architecture
 
@@ -57,6 +57,9 @@ It needs a `snake-api/.env` file (gitignored) containing:
 - Backend: in `routes/adventures.js`, every route sits behind `requireUser` (`checkJwt`, express-jwt + JWKS, then `checkClient`). There are no anonymous reads. `checkClient` optionally restricts the token's `azp` to `OAUTH_ALLOWED_CLIENTS` (comma-separated Auth0 client ids; unset means any client of the tenant). The decoded token is on `req.auth`, and the owner check is `adventure.userId === req.auth.sub`. `GET /adventures/mine` is the editor's list (published and drafts, plain array). `GET /adventures` lists `ready: true` adventures, paginated and filtered (`page`, `limit` max 100, `q`, `from`, `to`, `sort`, `order`), responding with `{ items, page, limit, total, totalPages }`. `GET /adventures/:id` returns drafts and `userId` only to the owner. `app.js` has a central JSON error handler. The Mongo collection is `adventures` (renamed from `campaigns`; run `node scripts/rename-campaigns-collection.js` once per environment before deploying). Users sign in with Google through Auth0 (`connection: 'google-oauth2'`), so `sub` is `google-oauth2|...`; `scripts/reassign-adventure-owner.js <old-sub> <new-sub> [--dry-run]` moves adventures from an old `auth0|...` owner.
 - The game selector (`snake-game/Hipersnake 19`) is a separate Auth0 SPA that signs in with Google and sends its token on `GET /adventures` and `GET /adventures/:id`. Its Auth0 config is in `HSStartSelector.js`.
 - Auth0 domain, client id, audience and the API `baseUrl` live in `snake-manager/src/environments/environment*.ts`. Dev points to `http://localhost:3000`.
+
+### Game engine contract
+The editor can load the game engine from the same origin (`environment.engineUrl`: `/play/engine/snake-engine.js` in production, proxied to the game's dev server locally). The public API is `VERSION_API`, `montarJuego(element, configuration?, options?)` (returns `destruir()`; one game at a time) and `crearPreview(canvas, definition, options?)` (not implemented yet: it throws). Use it only through `EngineLoaderService` (`app/engine/engine-loader.service.ts`), which imports it once on first use, rejects a different major version and shows a warning on failure. `app/engine/snake-engine.d.ts` is a copy of the types published with the game's release. When the engine's major `VERSION_API` changes, copy the new `.d.ts` there, update `ENGINE_API_MAJOR` and adapt the callers. Never wrap engine objects in signals: its animation loop must not drive change detection.
 
 ### Adventure data model
 - The Mongo document (`snake-api/models/adventure.js`) has metadata (`name`, `description`, `date`, `ready`, `userId`) plus a schemaless `configuration` object. All game configuration goes into `configuration`.

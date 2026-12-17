@@ -22,7 +22,7 @@ Con sesión iniciada, la página de inicio SHALL mostrar tres opciones: "Jugar a
 
 #### Scenario: Jugar aleatoria
 - **WHEN** un usuario autenticado elige "Jugar aventura aleatoria"
-- **THEN** el navegador abre `/play/?mode=random` y comienza una aventura aleatoria sin pasos adicionales
+- **THEN** el navegador abre `/play/?mode=random`, que ofrece un botón "Empezar aventura"; al pulsarlo comienza una aventura aleatoria en pantalla completa
 
 #### Scenario: Elegir aventura
 - **WHEN** un usuario autenticado elige "Elegir aventura"

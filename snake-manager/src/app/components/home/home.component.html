@@ -1,5 +1,38 @@
-<h1>Snake Manager</h1>
-<p class="big-text">Snake Manager is an editor designed to generate new maps for the Snake Game </p>
-<p class="text-justify" >
-    Please log in with your Google account to start creating new Adventures.
-</p>
+<div class="container text-center">
+  <h1>Snake Manager</h1>
+  <p class="big-text">Play Snake adventures, or design your own maps in the editor.</p>
+
+  @if (isAuthenticated() === false) {
+    <button type="button" class="btn btn-primary btn-lg" (click)="auth.login()">
+      <span class="fab fa-google"></span> Iniciar sesión con Google
+    </button>
+  } @else if (isAuthenticated()) {
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+      <!-- The game is a separate page under /play/, so these two are full page loads, not router links. -->
+      <div class="col">
+        <a class="card h-100 text-decoration-none" href="/play/?mode=random">
+          <div class="card-body">
+            <span class="fas fa-shuffle fa-2x mb-3"></span>
+            <h2 class="h5 card-title">Jugar aventura aleatoria</h2>
+          </div>
+        </a>
+      </div>
+      <div class="col">
+        <a class="card h-100 text-decoration-none" href="/play/">
+          <div class="card-body">
+            <span class="fas fa-list fa-2x mb-3"></span>
+            <h2 class="h5 card-title">Elegir aventura</h2>
+          </div>
+        </a>
+      </div>
+      <div class="col">
+        <a class="card h-100 text-decoration-none" routerLink="/Adventures">
+          <div class="card-body">
+            <span class="fas fa-pen-to-square fa-2x mb-3"></span>
+            <h2 class="h5 card-title">Ir al editor</h2>
+          </div>
+        </a>
+      </div>
+    </div>
+  }
+</div>
