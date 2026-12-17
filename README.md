@@ -2,6 +2,10 @@
 
 Tools for building, serving and playing adventures for the Snake game.
 
+**Live site:** https://calm-tree-081080e0f.4.azurestaticapps.net (sign in with Google)
+
+**API health check:** https://snake-api.lemonplant-04a02f29.eastus.azurecontainerapps.io/health (the first answer after a while can be slow)
+
 | Folder | What it is | Runs on (local) |
 |---|---|---|
 | `snake-api/` | Express + Mongoose REST API that stores adventures in MongoDB | http://localhost:3000 |
