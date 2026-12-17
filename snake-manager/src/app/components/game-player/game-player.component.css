@@ -1,0 +1,24 @@
+.game-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000; /* above the navigation bar */
+  overflow: hidden;
+  background: #000;
+}
+
+.game-loading {
+  color: #fff;
+  text-align: center;
+  margin-top: 40vh;
+}
+
+.game-toolbar {
+  position: absolute;
+  top: 1rem; /* the engine's score bar is at the bottom */
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10; /* above the engine's popup */
+  display: flex;
+  gap: .5rem;
+  white-space: nowrap;
+}

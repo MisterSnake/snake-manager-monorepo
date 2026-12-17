@@ -24,22 +24,22 @@ Orden de ejecución de punta a punta. Cada línea apunta a la tarea detallada.
 - [x] B3. README de la API; `.deployment` eliminado (M 1.5)
 
 ## Etapa C: editor con landing y motor integrable (M)
-- [ ] C1. Auth0 con localStorage y refresh tokens (M 2.1)
-- [ ] C2. Landing con tres opciones (M 2.2)
+- [x] C1. Auth0 con localStorage y refresh tokens (M 2.1)
+- [x] C2. Landing con tres opciones (M 2.2)
 - [x] C3. `engineUrl`, proxy `/play`, `staticwebapp.config.json`; `azure-pipelines.yml` eliminado (M 2.3–2.6)
 - [x] C4. Tipos del motor + `EngineLoaderService` (M 3.1–3.3); requiere A7
 
 ## Etapa D: todo integrado en local (M + G)
 - [x] D1. [usuario] URLs de desarrollo en Auth0 + Refresh Token Rotation + Allow Offline Access (M 4.3)
 - [x] D2. `assemble-site.sh` + emulador del SWA (M 4.1–4.2)
-- [ ] D3. Recorrido completo en local con sesión compartida (M 4.4)
+- [x] D3. Recorrido completo en local con sesión compartida (M 4.4)
 - [ ] D4. README y CLAUDE.md del monorepo para ejecución local (M 4.5)
 
 ## Etapa D-bis: jugar dentro del editor (M + G)
-- [ ] D5. `pausar()` en el motor (M 7.1)
-- [ ] D6. Reproductor, listado en Inicio y sesión expirada (M 7.2–7.4)
-- [ ] D7. Sitio sin las páginas del juego (M 7.5)
-- [ ] D8. [usuario] Recorrido completo (M 7.6; reemplaza D3)
+- [x] D5. `pausar()` en el motor (M 7.1)
+- [x] D6. Reproductor, listado en Inicio y sesión expirada (M 7.2–7.4)
+- [x] D7. Sitio sin las páginas del juego (M 7.5)
+- [x] D8. [usuario] Recorrido completo (M 7.6; reemplaza D3)
 
 ## Etapa E: Azure (M)
 - [ ] E1. `infra/main.bicep` + `infra/README.md` (M 5.1–5.2)

@@ -19,6 +19,8 @@ export interface OpcionesJuego {
 }
 
 export interface ManejadorJuego {
+  /** Pauses a running game (resumed with Enter or a tap). No effect if it is already waiting for the player. */
+  pausar(): void;
   /** Stops the game, removes its listeners and empties the element. */
   destruir(): void;
 }

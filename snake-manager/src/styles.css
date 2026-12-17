@@ -31,3 +31,18 @@
       padding-right: 0.5rem;
     }
 }
+
+/* The game needs a landscape screen on phones and tablets. */
+.rotate-notice {
+  display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate-notice {
+    display: block;
+  }
+
+  .play-button {
+    display: none !important;
+  }
+}

@@ -1,10 +1,12 @@
 {
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/play", "/play/*", "/assets/*", "/*.{js,css,map,json,png,jpg,svg,ico,wav,mp3,woff2}"]
+    "exclude": ["/play/*", "/assets/*", "/*.{js,css,map,json,png,jpg,svg,ico,wav,mp3,woff2}"]
   },
   "routes": [
-    { "route": "/play/config.json", "headers": { "Cache-Control": "no-cache" } },
+    { "route": "/play", "redirect": "/" },
+    { "route": "/play/", "redirect": "/" },
+    { "route": "/play/index.html", "redirect": "/" },
     { "route": "/play/engine/*", "headers": { "Cache-Control": "no-cache" } },
     { "route": "/play/assets/*", "headers": { "Cache-Control": "public, max-age=31536000, immutable" } },
     { "route": "/media/*", "headers": { "Cache-Control": "public, max-age=31536000, immutable" } },

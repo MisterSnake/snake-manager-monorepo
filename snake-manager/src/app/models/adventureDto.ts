@@ -14,3 +14,12 @@ export interface AdventureDto {
 
 /** The fields a PATCH applies; the API drops any other. */
 export type AdventureUpdate = Partial<Pick<AdventureDto, 'name' | 'description' | 'configuration' | 'ready'>>;
+
+/** A page of published adventures (GET /adventures). The items carry no configuration. */
+export interface AdventurePage {
+    items: AdventureDto[];
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+}

@@ -14,8 +14,8 @@
 
 ## 2. Editor: landing, sesión compartida y proxy
 
-- [ ] 2.1 `app.config.ts`: agregar `cacheLocation: 'localstorage'` y `useRefreshTokens: true` a `provideAuth0`; verificar que login y logout siguen funcionando y que `npm test` pasa
-- [ ] 2.2 Rediseñar `components/home/` como landing: sin sesión, solo el botón "Iniciar sesión con Google" (`AuthService.login`); con sesión, tres tarjetas ("Jugar aventura aleatoria" → `<a href="/play/?mode=random">`, "Elegir aventura" → `<a href="/play/">`, "Ir al editor" → `routerLink="/Adventures"`), con OnPush, signals o `async` pipe y Bootstrap 5. Verificar a mano (spec landing-auth) y que `home.component.spec.ts` pasa; agregar un spec que compruebe que sin sesión no se muestran las tarjetas (stub de `AuthService` en `src/testing/test-setup.ts`)
+- [x] 2.1 `app.config.ts`: agregar `cacheLocation: 'localstorage'` y `useRefreshTokens: true` a `provideAuth0`; verificar que login y logout siguen funcionando y que `npm test` pasa
+- [x] 2.2 Rediseñar `components/home/` como landing: sin sesión, solo el botón "Iniciar sesión con Google" (`AuthService.login`); con sesión, tres tarjetas ("Jugar aventura aleatoria" → `<a href="/play/?mode=random">`, "Elegir aventura" → `<a href="/play/">`, "Ir al editor" → `routerLink="/Adventures"`), con OnPush, signals o `async` pipe y Bootstrap 5. Verificar a mano (spec landing-auth) y que `home.component.spec.ts` pasa; agregar un spec que compruebe que sin sesión no se muestran las tarjetas (stub de `AuthService` en `src/testing/test-setup.ts`)
 - [x] 2.3 Agregar `engineUrl` a `environment.ts` (módulo fuente del dev server de Vite vía proxy, p. ej. `/play/src/motor/index.js`) y a `environment.prod.ts` (`/play/engine/snake-engine.js`); verificar que `npm run build` compila
 - [x] 2.4 Crear `src/proxy.conf.json` (`/play` → `http://localhost:5173`, `ws: true`, `changeOrigin: true`) y referenciarlo en `angular.json` (`serve.options.proxyConfig`); verificar que con el juego en `npm run dev`, `http://localhost:4200/play/` muestra el selector
 - [x] 2.5 Crear `staticwebapp.config.json` (copiado a la raíz del build vía `assets` de `angular.json`):
@@ -42,17 +42,17 @@
 - [x] 4.1 Crear `scripts/assemble-site.sh <angular-dist> <game-dist> <out>`: copia Angular a `<out>/`, el juego a `<out>/play/` y, si se pasan las variables `API_URL`, `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID` y `AUTH0_AUDIENCE`, escribe `<out>/play/config.json`. Falla si falta `index.html` en alguno de los dos dists. Verificar ejecutándolo sobre los builds locales
 - [x] 4.2 Probar con `npx @azure/static-web-apps-cli start site`: la recarga en `/Adventures/Edit/<id>` funciona, `/play/` sirve el juego, `/play/no-existe.js` da 404 y `/play/config.json` llega con `no-cache`
 - [x] 4.3 [usuario] En la app Auth0 de **desarrollo** del editor, agregar a Allowed Callback/Logout URLs y Web Origins: `http://localhost:4200`, `http://localhost:4200/play/`, `http://localhost:4280`, `http://localhost:4280/play/`; activar Refresh Token Rotation; en la API (`snake-development-api-endpoint`) activar **Allow Offline Access** (sin eso no se emite refresh token)
-- [ ] 4.4 Verificación integrada local: login en `:4200`, "Elegir aventura" abre `/play/` **sin volver a pedir login**, "Jugar aleatoria" arranca, "Ir al editor" lista y guarda aventuras, y el logout cierra ambas
+- [x] 4.4 Verificación integrada local: login en `:4200`, "Elegir aventura" abre `/play/` **sin volver a pedir login**, "Jugar aleatoria" arranca, "Ir al editor" lista y guarda aventuras, y el logout cierra ambas
 - [ ] 4.5 Actualizar `README.md` del monorepo ("Run everything locally": docker compose + `npm run dev` del juego + `npm start`; modo como producción) y `CLAUDE.md` (topología de origen único, proxy, landing); verificar siguiendo el README desde cero
 
 ## 7. Jugar dentro del editor
 
-- [ ] 7.1 [juego] `ManejadorJuego.pausar()` y `VERSION_API` 1.1.0, con prueba; copiar el `.d.ts` nuevo al editor
-- [ ] 7.2 `GamePlayerService` + `components/game-player/`: pantalla completa en el clic, montaje con `EngineLoaderService`, pausa al salir de pantalla completa, destrucción al salir o cambiar de ruta; specs con motor simulado
-- [ ] 7.3 Inicio con dos tarjetas y `components/published-list/` (`GET /adventures` paginado, "Cargar más", "Jugar", aviso en vertical); specs
-- [ ] 7.4 Sesión sin tokens: recarga al volver del historial e interceptor que cierra la sesión local y avisa; specs
-- [ ] 7.5 `assemble-site.sh` sin páginas del juego ni `config.json`, redirecciones de `/play/` en `staticwebapp.config.json`; verificar con el emulador
-- [ ] 7.6 [usuario] Recorrido en `:4200`: aleatoria y una del listado en pantalla completa, Esc → pausa → volver, salir al listado, "atrás" durante el juego, cerrar sesión y retroceder (reemplaza el recorrido de 2.2 y 4.4)
+- [x] 7.1 [juego] `ManejadorJuego.pausar()` y `VERSION_API` 1.1.0, con prueba; copiar el `.d.ts` nuevo al editor
+- [x] 7.2 `GamePlayerService` + `components/game-player/`: pantalla completa en el clic, montaje con `EngineLoaderService`, pausa al salir de pantalla completa, destrucción al salir o cambiar de ruta; specs con motor simulado
+- [x] 7.3 Inicio con dos tarjetas y `components/published-list/` (`GET /adventures` paginado, "Cargar más", "Jugar", aviso en vertical); specs
+- [x] 7.4 Sesión sin tokens: recarga al volver del historial e interceptor que cierra la sesión local y avisa; specs
+- [x] 7.5 `assemble-site.sh` sin páginas del juego ni `config.json`, redirecciones de `/play/` en `staticwebapp.config.json`; verificar con el emulador
+- [x] 7.6 [usuario] Recorrido en `:4200`: aleatoria y una del listado en pantalla completa, Esc → pausa → volver, salir al listado, "atrás" durante el juego, cerrar sesión y retroceder (reemplaza el recorrido de 2.2 y 4.4)
 
 ## 5. Infraestructura en Azure
 

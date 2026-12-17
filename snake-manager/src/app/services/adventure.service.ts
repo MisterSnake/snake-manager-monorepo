@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http'
 import { environment } from '../../environments/environment';
-import { AdventureDto, AdventureUpdate } from '../models/adventureDto';
+import { AdventureDto, AdventurePage, AdventureUpdate } from '../models/adventureDto';
 
 
 @Injectable({
@@ -13,6 +13,10 @@ export class AdventureService {
 
   public  getMyAdventures() {
    return this._http.get<AdventureDto[]>(`${environment.baseUrl}/adventures/mine`);
+  }
+
+  public getPublishedAdventures(page: number, limit = 20) {
+    return this._http.get<AdventurePage>(`${environment.baseUrl}/adventures`, { params: { page, limit } });
   }
 
   public  getAdventure(dbId: string) {
