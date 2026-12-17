@@ -4,6 +4,8 @@
 
 export const environment = {
   production: false,
+  // Served by the game's dev server through the /play proxy.
+  engineUrl: '/play/src/motor/index.js',
   baseUrl: "http://localhost:3000", 
   oauth_domain : "dev-a7qrfvf5.au.auth0.com",
   oauth_client_id :"Pft7PtZHHkjiayZE2W1mw13jcvrOfPn9",//"1vDkx7VGRzS513QJCbNnfOcMljiSQHPu",

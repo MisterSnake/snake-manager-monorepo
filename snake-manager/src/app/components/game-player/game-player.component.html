@@ -1,0 +1,13 @@
+<!-- The player service shows and hides the overlay itself, inside the click that starts a game. -->
+<div #overlay class="game-overlay" hidden>
+  @if (player.state() === 'loading') {
+    <p class="game-loading">Cargando la aventura…</p>
+  }
+  @if (player.state() === 'paused') {
+    <div class="game-toolbar">
+      <button type="button" class="btn btn-success" (click)="player.resume()">Volver a pantalla completa</button>
+      <button type="button" class="btn btn-light" (click)="player.close()">Salir al listado</button>
+    </div>
+  }
+  <div #stage></div>
+</div>

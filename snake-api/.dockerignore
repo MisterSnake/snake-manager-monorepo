@@ -1,0 +1,7 @@
+node_modules
+.env
+.env.*
+.vscode
+website
+scripts/
+routes/route.rest

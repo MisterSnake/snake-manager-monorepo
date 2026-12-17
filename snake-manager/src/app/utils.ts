@@ -42,3 +42,10 @@ export function bool(value: unknown): boolean | null {
 export function isSet(value: unknown): boolean {
     return value !== undefined && value !== null;
 }
+
+/** A configuration stored as text may carry comments and trailing commas, which the game accepts. */
+export function parseJsonWithComments(text: string): unknown {
+  // Strings are matched first and kept, so their content is never treated as a comment.
+  const withoutComments = text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, string: string | undefined) => string ?? '');
+  return JSON.parse(withoutComments.replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (_, string: string | undefined) => string ?? ''));
+}

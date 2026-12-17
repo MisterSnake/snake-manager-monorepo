@@ -18,6 +18,8 @@ PORT=3000
 # Optional: comma-separated Auth0 client ids allowed to call the API
 # (editor + game selector). Unset accepts any client of the tenant.
 # OAUTH_ALLOWED_CLIENTS=<editor client id>,<game client id>
+# Optional: comma-separated origins allowed by CORS. Unset allows any origin.
+# CORS_ORIGINS=http://localhost:4200
 ```
 
 For production use the production database and `OAUTH_AUDIENCE=https://snake-test-api-endpoint`.
@@ -31,9 +33,30 @@ npm start       # node app.js
 
 Expect `Connected to database` and `Server Started on port 3000`. If MongoDB isn't reachable, the process exits with "Database connection error".
 
+## Docker
+
+From the repository root, start MongoDB and the API together on `http://localhost:3000` (needs `snake-api/.env`):
+
+```
+docker compose up -d --build
+curl http://localhost:3000/health      # {"status":"ok","db":"connected"}
+docker compose logs -f api
+docker compose down                    # add -v to also delete the data
+```
+
+Compose overrides `DATABASE_URL` and `PORT` from `.env`, so the container always uses the local Mongo. If port 3000 or 27017 is taken, set `API_PORT` or `MONGO_PORT`.
+
+To build only the API image (configured entirely with environment variables, runs as the `node` user, never contains `.env`):
+
+```
+docker build -t snake-api snake-api
+```
+
 ## Endpoints
 
-All routes need `Authorization: Bearer <Auth0 access token>`; no token or a bad one returns a JSON 401.
+`GET /health` needs no token and returns `{ "status": "ok", "db": "connected" | "connecting" | "disconnected" }`.
+
+All `/adventures` routes need `Authorization: Bearer <Auth0 access token>`; no token or a bad one returns a JSON 401.
 
 | Method | Path | Description |
 |---|---|---|
@@ -55,4 +78,4 @@ node scripts/reassign-adventure-owner.js <old-sub> <new-sub> [--dry-run]
 
 ## Deployment
 
-`.deployment` sets `SCM_DO_BUILD_DURING_DEPLOYMENT=true` (Azure App Service). Run the collection rename before deploying a version that uses the `Adventure` model.
+The API ships as the container image built from `Dockerfile`. Run the collection rename before deploying a version that uses the `Adventure` model.

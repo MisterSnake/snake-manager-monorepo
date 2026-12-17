@@ -1,0 +1,56 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'snake-manager/**'
+      - 'scripts/assemble-site.sh'
+  repository_dispatch:
+    types: [game-released]
+  workflow_dispatch:
+    inputs:
+      game_tag:
+        description: Game release to publish (empty = latest)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: snake-manager/package-lock.json
+      - run: npm ci
+        working-directory: snake-manager
+      - run: npm run build
+        working-directory: snake-manager
+      # Any failure up to the upload leaves the published site as it was.
+      - name: Download the game release
+        env:
+          GH_TOKEN: ${{ secrets.GAME_REPO_TOKEN }}
+          # Passed through the environment, never pasted into the script.
+          TAG: ${{ github.event.client_payload.tag || inputs.game_tag }}
+        run: |
+          gh release download ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY_OWNER/snake-game" \
+            --pattern snake-game-dist.zip --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/snake-game-dist.zip" -d "$RUNNER_TEMP/game"
+      - name: Assemble the site
+        run: scripts/assemble-site.sh snake-manager/dist/snake-manager/browser "$RUNNER_TEMP/game" site
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.SWA_DEPLOYMENT_TOKEN }}
+          action: upload
+          app_location: site
+          skip_app_build: true
+          skip_api_build: true

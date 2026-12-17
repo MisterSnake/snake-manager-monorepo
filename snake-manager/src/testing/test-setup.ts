@@ -12,7 +12,7 @@ import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { AuthService } from '../app/services/auth.service';
 
-/** Shared TestBed setup for component specs. */
+/** Shared TestBed setup for component specs. Override AuthService to test a signed-in state. */
 export const testImports = [
   CommonModule,
   FormsModule,

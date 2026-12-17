@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      manager: ${{ steps.filter.outputs.manager }}
+      api: ${{ steps.filter.outputs.api }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            manager:
+              - 'snake-manager/**'
+              - '.github/workflows/ci.yml'
+            api:
+              - 'snake-api/**'
+              - '.github/workflows/ci.yml'
+
+  manager:
+    needs: changes
+    if: needs.changes.outputs.manager == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: snake-manager
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: snake-manager/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  api:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t snake-api snake-api
+      - name: Start the API
+        # The Auth0 values are fake: /health needs no token.
+        run: >
+          docker run -d --name snake-api --network host
+          -e DATABASE_URL=mongodb://localhost:27017/snakeDb
+          -e OAUTH_DOMAIN=ci.example.com
+          -e OAUTH_AUDIENCE=https://ci.example.com/api
+          snake-api
+      - name: Check /health
+        run: |
+          for attempt in $(seq 30); do
+            body=$(curl -fsS http://localhost:3000/health) && echo "$body" | grep -q '"db":"connected"' && exit 0
+            sleep 2
+          done
+          docker logs snake-api
+          exit 1

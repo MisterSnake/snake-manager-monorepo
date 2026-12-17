@@ -23,6 +23,11 @@ export class AuthService {
     });
   }
 
+  /** Forgets the local session without leaving the app. */
+  clearSession() {
+    this.auth0.logout({ openUrl: false }).subscribe();
+  }
+
   logout() {
     this.auth0.logout({ logoutParams: { returnTo: window.location.origin } });
   }

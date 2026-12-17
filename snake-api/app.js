@@ -3,7 +3,9 @@ const express = require('express');
 const cors = require('cors')
 const mongoose = require('mongoose');
 const app = express();
-app.use(cors())
+// CORS_ORIGINS (comma-separated) restricts cross-origin callers; unset allows any origin.
+const corsOrigins = process.env.CORS_ORIGINS?.split(',').map(origin => origin.trim()).filter(Boolean)
+app.use(cors(corsOrigins?.length ? { origin: corsOrigins } : {}))
 
 mongoose.connect(process.env.DATABASE_URL)
     .catch(err => {
@@ -15,6 +17,15 @@ const db = mongoose.connection;
 db.on('error', (error) => console.error(error));
 db.once('open', () => console.log('Connected to database'));
 app.use(express.json())
+
+// Unauthenticated, for platform probes and smoke tests. Always 200 while the process is up.
+app.get('/health', (req, res) => {
+    const { connected, connecting } = mongoose.ConnectionStates;
+    const state = db.readyState === connected ? 'connected'
+        : db.readyState === connecting ? 'connecting'
+        : 'disconnected';
+    res.json({ status: 'ok', db: state });
+});
 
 const adventureRouter = require('./routes/adventures')
 

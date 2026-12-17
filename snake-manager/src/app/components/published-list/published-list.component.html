@@ -1,0 +1,30 @@
+<h2 class="h4 mt-4 mb-3">Aventuras publicadas</h2>
+
+<div class="row row-cols-1 row-cols-md-3 g-3">
+  @for (adventure of adventures(); track adventure._id) {
+    <div class="col">
+      <div class="card h-100 text-start">
+        <div class="card-body">
+          <h3 class="h5 card-title">{{ adventure.name }}</h3>
+          <p class="card-text">{{ adventure.description || 'Sin descripción' }}</p>
+        </div>
+        <div class="card-footer">
+          <button type="button" class="btn btn-success play-button" (click)="play(adventure)">Jugar</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+@if (loading()) {
+  <p class="mt-3">Cargando…</p>
+} @else if (failed()) {
+  <div class="alert alert-warning mt-3">
+    No se pudo cargar el listado.
+    <button type="button" class="btn btn-link" (click)="loadMore()">Reintentar</button>
+  </div>
+} @else if (adventures().length === 0) {
+  <p>Todavía no hay aventuras publicadas.</p>
+} @else if (hasMore()) {
+  <button type="button" class="btn btn-outline-success my-3" (click)="loadMore()">Cargar más</button>
+}
