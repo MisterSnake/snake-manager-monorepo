@@ -4,12 +4,15 @@ import { AdventureDto } from '../../models/adventureDto';
 import { AdventureService } from '../../services/adventure.service';
 import { GamePlayerService } from '../../services/game-player.service';
 import { parseJsonWithComments } from '../../utils';
+import { MapThumbnailComponent } from '../map-thumbnail/map-thumbnail.component';
 
 /** Published adventures, ready to play. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MapThumbnailComponent],
   selector: 'app-published-list',
   templateUrl: './published-list.component.html',
+  styleUrls: ['./published-list.component.css'],
 })
 export class PublishedListComponent {
   private adventureService = inject(AdventureService);

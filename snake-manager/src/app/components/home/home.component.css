@@ -1,7 +1,297 @@
-h1{
-    padding-bottom: 2rem;
+/* The theme background goes on the page itself, not on body, so the editor keeps its white background. */
+:host {
+  position: relative;
+  display: block;
+  min-height: calc(100dvh - 3.75rem);
+  overflow: hidden;
+  padding: 2rem 0 3rem;
+  background: #f3eee6;
+  color: var(--sb-ink);
 }
 
-.big-text{
-    font-size: 1.5rem;
+/* Fixed to the window so the shapes keep their size however long the page is; the nav bar sits above it. */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 30% 45% at 40% 38%, #fff4d2 0%, rgba(255, 244, 210, 0) 100%),
+    radial-gradient(ellipse 25% 40% at 57% 8%, #fde2c6 0%, rgba(253, 226, 198, 0) 100%),
+    radial-gradient(ellipse 30% 40% at 82% 50%, #e6d2ef 0%, rgba(230, 210, 239, 0) 100%),
+    radial-gradient(ellipse 35% 45% at 100% 90%, #fbcadb 0%, rgba(251, 202, 219, 0) 100%),
+    radial-gradient(ellipse 35% 35% at 38% 100%, #d2e4ec 0%, rgba(210, 228, 236, 0) 100%),
+    radial-gradient(ellipse 30% 60% at 0% 60%, #b8ecd9 0%, rgba(184, 236, 217, 0) 100%),
+    linear-gradient(90deg, #c2f1dc 0%, #dcf1d8 22%, #fbf0d6 42%, #f9dccf 62%, #f2d2e2 80%, #e9d6f0 100%);
+}
+
+.bg-shapes {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.decor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.decor-item {
+  position: absolute;
+  height: auto;
+  aspect-ratio: 1;
+  opacity: 0.85;
+}
+
+/* Wider than Bootstrap's container on large screens, so the feature cards show more of their art. */
+.content {
+  position: relative;
+  z-index: 1;
+  max-width: 1680px;
+}
+
+/*
+ * Proportions taken from the mockup, all relative to the logo's width (the same clamp as
+ * brand-logo's hero size): the panel starts at the middle of the letters, is a little wider
+ * than the logo, and the tagline sits right under the letters, almost as wide as the logo.
+ */
+.hero {
+  --logo-w: clamp(18rem, 62vw, 52rem);
+  --logo-h: calc(var(--logo-w) * 0.1575);
+  --overlap: calc(var(--logo-h) * 0.5);
+  margin: 0 auto 2.5rem;
+}
+
+.hero h1 {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 calc(-1 * var(--overlap));
+}
+
+.hero-panel {
+  position: relative;
+  width: min(100%, calc(var(--logo-w) * 1.09));
+  margin: 0 auto;
+  padding: calc(var(--overlap) - var(--logo-h) * 0.08) 1.25rem calc(var(--logo-h) * 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0.4rem 1.2rem rgba(31, 26, 51, 0.08);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.tagline {
+  margin: 0;
+  font-size: max(0.95rem, calc(var(--logo-w) * 0.0318));
+  font-weight: 400;
+  line-height: 1.3;
+  color: #232937;
+}
+
+.hero-decor {
+  position: absolute;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.hero-decor--sparkle {
+  left: -1.6rem;
+  top: 30%;
+  width: 1.4rem;
+}
+
+.hero-decor--apple {
+  left: -1.4rem;
+  bottom: -1.2rem;
+  width: 3.2rem;
+  transform: rotate(-16deg);
+}
+
+.hero-decor--blob {
+  right: -1.6rem;
+  bottom: -1.1rem;
+  width: 3.2rem;
+  transform: scaleX(-1) rotate(-12deg);
+}
+
+.hero-decor--blob-small {
+  right: -2.4rem;
+  top: 12%;
+  width: 1.6rem;
+  transform: rotate(20deg);
+}
+
+@media (max-width: 575.98px) {
+  .hero-decor {
+    display: none;
+  }
+}
+
+.sign-in {
+  font-size: 1.3rem;
+  padding: 0.75rem 2rem;
+  text-transform: none;
+}
+
+/*
+ * Feature cards, following the mockup: a layered frame (dark line, glossy band, darker band, dark line,
+ * light inner glow) around a coloured panel, the illustration on one side fading into it.
+ * Each card sets the colours through the --fc-* variables.
+ */
+.feature-card {
+  --fc-edge: #2f716c;
+  --fc-frame: linear-gradient(180deg, #c2f9d2 0%, #aaf0b4 35%, #9fe6ab 100%);
+  --fc-band: #58b983;
+  --fc-panel-edge: #1e7972;
+  --fc-panel: linear-gradient(90deg, #4ba78e 0%, #44a08e 50%, #3e9092 100%);
+  --fc-glow-line: rgba(160, 225, 220, 0.75);
+  --fc-glow: rgba(170, 230, 225, 0.45);
+  --fc-icon: #a9f0c2;
+  --fc-icon-edge: #1f6f5f;
+  --fc-text-edge: #1f5f55;
+  --fc-text-shadow: rgba(20, 70, 60, 0.45);
+  --fc-zoom: 122%;
+  display: block;
+  padding: 9px;
+  border: 2px solid var(--fc-edge);
+  border-radius: 1.4rem;
+  background: var(--fc-frame);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    var(--sb-shadow);
+}
+
+.feature-card--editor {
+  --fc-edge: #84548e;
+  --fc-frame: linear-gradient(180deg, #fbe4a0 0%, #f6db8c 40%, #eec478 100%);
+  --fc-band: #c9945f;
+  --fc-panel-edge: #7d4e70;
+  --fc-panel: linear-gradient(90deg, #7a58a8 0%, #714ca0 50%, #6f489c 100%);
+  --fc-glow-line: rgba(200, 160, 230, 0.75);
+  --fc-glow: rgba(190, 150, 225, 0.45);
+  --fc-icon: #f8d98e;
+  --fc-icon-edge: #5a2f6e;
+  --fc-text-edge: #43205a;
+  --fc-text-shadow: rgba(40, 15, 60, 0.5);
+  --fc-zoom: 135%;
+}
+
+.feature-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 2px solid var(--fc-panel-edge);
+  border-radius: 0.85rem;
+  /* The band between the glossy frame and the panel's dark line. */
+  box-shadow: 0 0 0 3px var(--fc-band);
+  background:
+    radial-gradient(ellipse 60% 70% at 72% 40%, rgba(255, 255, 255, 0.1), transparent 70%),
+    var(--fc-panel);
+}
+
+/* The light inner glow sits above the illustration. */
+.feature-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--fc-glow-line),
+    inset 0 0 0.6rem 0.15rem var(--fc-glow);
+  pointer-events: none;
+}
+
+.scene {
+  position: relative;
+  min-height: 14rem;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 86%, transparent);
+  mask-image: linear-gradient(180deg, #000 86%, transparent);
+}
+
+/* Zoomed in so the illustration's own edge stays out of view. */
+.scene img {
+  position: absolute;
+  inset: calc((100% - var(--fc-zoom)) / 2);
+  width: var(--fc-zoom);
+  height: var(--fc-zoom);
+  object-fit: cover;
+}
+
+@media (min-width: 992px) {
+  .feature-panel {
+    flex-direction: row;
+  }
+
+  .scene {
+    /* Half the card, at the illustration's own 4:3 shape so little of it is cropped. */
+    flex: 0 0 50%;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+    /* Soft on every side, so the illustration melts into the panel; longer on the right. */
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent 0%, #000 9%, #000 84%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 13%, #000 87%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent 0%, #000 9%, #000 84%, transparent 100%),
+      linear-gradient(180deg, transparent 0%, #000 13%, #000 87%, transparent 100%);
+    mask-composite: intersect;
+  }
+}
+
+.feature-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  text-align: center;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+@media (min-width: 992px) {
+  .feature-body {
+    padding-left: 0.5rem;
+  }
+}
+
+.feature-icon {
+  font-size: 2.6rem;
+  color: var(--fc-icon);
+  -webkit-text-stroke: 1.5px var(--fc-icon-edge);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.2));
+}
+
+.feature-title {
+  margin: 0;
+  color: #fff;
+  font-family: var(--sb-font-display);
+  font-size: clamp(1.3rem, 1.8vw, 1.75rem);
+  font-weight: 400;
+  line-height: 1.15;
+  -webkit-text-stroke: 0.05em var(--fc-text-edge);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 3px var(--fc-text-shadow);
+}
+
+.feature-text {
+  margin-bottom: 0;
+  color: #fff;
+  font-size: 1.05rem;
+  text-shadow: 0 1px 2px var(--fc-text-shadow);
+}
+
+.feature-body .sb-btn {
+  margin-top: 0.4rem;
 }

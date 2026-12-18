@@ -1,5 +1,170 @@
 /* You can add global styles to this file, and also import other style files */
 
+/* "Snake vs. Blight" theme tokens. They paint nothing by themselves, so the editor pages keep their look. */
+:root {
+  --sb-green: #4caf2a;
+  --sb-green-dark: #2f7d17;
+  --sb-green-light: #8ad94f;
+  --sb-purple: #8a4fd0;
+  --sb-purple-dark: #5c2e98;
+  --sb-purple-light: #c9a8f0;
+  --sb-gold: #f5b82e;
+  --sb-red: #e2412f;
+  --sb-ink: #1f1a33;
+  --sb-ink-soft: #4a4366;
+  --sb-slate: #2b3245;
+  --sb-radius: 1.25rem;
+  --sb-radius-sm: 0.75rem;
+  --sb-shadow: 0 0.5rem 1.25rem rgba(31, 26, 51, 0.18);
+  --sb-shadow-sm: 0 0.25rem 0.5rem rgba(31, 26, 51, 0.15);
+  --sb-font-display: 'Lilita One', system-ui, sans-serif;
+}
+
+/* Space between the nav bar and the editor pages; the home page paints its background edge to edge. */
+.app-content {
+  padding-top: 1.5rem;
+}
+
+.app-content:has(> app-home) {
+  padding: 0;
+}
+
+/*
+ * Chunky game-style button, shared by the home page and the published list. From the outside in:
+ * a coloured halo, a dark outline, a light gloss band on top, a vertical gradient body, a light bevel
+ * line over a darker ledge at the bottom, a faint inner rim and two gloss dots; light text with a thin outline.
+ * Each colour modifier sets the --sb-btn-* variables.
+ */
+.sb-btn {
+  --sb-btn-gloss: #9fe98a;
+  --sb-btn-top: #75d37b;
+  --sb-btn-bottom: #3ba775;
+  --sb-btn-bevel: #52b585;
+  --sb-btn-ledge: #2a896b;
+  --sb-btn-edge: #1f6e52;
+  --sb-btn-halo: #a3f0ad;
+  --sb-btn-text: #f6fdf2;
+  --sb-btn-text-edge: #1d5e45;
+  --sb-btn-halo-shadow: 0 0 0 3px var(--sb-btn-halo);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.45rem 1.75rem 0.6rem;
+  border: 2px solid var(--sb-btn-edge);
+  border-radius: 0.65rem;
+  background: linear-gradient(180deg, var(--sb-btn-top), var(--sb-btn-bottom));
+  color: var(--sb-btn-text);
+  font-family: var(--sb-font-display);
+  font-size: 1.35rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.08em var(--sb-btn-text-edge);
+  paint-order: stroke fill;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    inset 0 3px 0 var(--sb-btn-gloss),
+    inset 0 -4px 0 var(--sb-btn-ledge),
+    inset 0 -5px 0 var(--sb-btn-bevel),
+    var(--sb-btn-halo-shadow),
+    0 0.25rem 0.6rem rgba(31, 26, 51, 0.22);
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.1s ease;
+}
+
+/* Faint inner rim, and the gloss dots in the top corners. */
+.sb-btn::before,
+.sb-btn::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.sb-btn::before {
+  inset: 4px 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: calc(0.65rem - 4px);
+}
+
+.sb-btn::after {
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle 3px at 9px 7px, rgba(255, 255, 255, 0.9) 60%, transparent 100%),
+    radial-gradient(circle 2.5px at calc(100% - 9px) 7px, rgba(255, 255, 255, 0.75) 60%, transparent 100%);
+}
+
+/* Icons: the same thin outline as the text, and a shadow that falls downward. */
+.sb-btn .fas::before,
+.sb-btn .fab::before {
+  -webkit-text-stroke: 0.1em var(--sb-btn-text-edge);
+  paint-order: stroke fill;
+}
+
+.sb-btn .fas,
+.sb-btn .fab {
+  filter: drop-shadow(0 1.5px 0.5px rgba(0, 0, 0, 0.3));
+}
+
+.sb-btn:hover {
+  color: var(--sb-btn-text);
+  filter: brightness(1.06);
+}
+
+.sb-btn:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 3px 0 var(--sb-btn-gloss),
+    inset 0 -2px 0 var(--sb-btn-ledge),
+    inset 0 -3px 0 var(--sb-btn-bevel),
+    var(--sb-btn-halo-shadow),
+    0 0.1rem 0.3rem rgba(31, 26, 51, 0.22);
+}
+
+.sb-btn:focus-visible {
+  outline: 3px solid var(--sb-ink);
+  outline-offset: 5px;
+}
+
+.sb-btn--block {
+  display: flex;
+  width: 100%;
+}
+
+/* Without the halo, as on the published list's cards. */
+.sb-btn--no-halo {
+  --sb-btn-halo-shadow: 0 0 0 0 transparent;
+}
+
+.sb-btn--green {
+  --sb-btn-gloss: #9fe98a;
+  --sb-btn-top: #75d37b;
+  --sb-btn-bottom: #3ba775;
+  --sb-btn-bevel: #52b585;
+  --sb-btn-ledge: #2a896b;
+  --sb-btn-edge: #1f6e52;
+  --sb-btn-halo: #a3f0ad;
+  --sb-btn-text: #f6fdf2;
+  --sb-btn-text-edge: #1d5e45;
+}
+
+.sb-btn--purple {
+  --sb-btn-gloss: #e4a3f5;
+  --sb-btn-top: #c27cde;
+  --sb-btn-bottom: #8a55bd;
+  --sb-btn-bevel: #9a69cc;
+  --sb-btn-ledge: #6b41a5;
+  --sb-btn-edge: #57307f;
+  --sb-btn-halo: #f8d98e;
+  --sb-btn-text: #f8e0b0;
+  --sb-btn-text-edge: #4c2456;
+}
+
 .col-sm-1 {
     min-width: 80px;
   }
