@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Trabajo en curso (leer primero)
 
-**Newest change: `openspec/changes/editor-play-and-map-test/`** (Play in the adventure list, single-map test, keeping unknown configuration keys). Branch `features/editor-map-list-new-functionalities`. Follow its `checklist.md` (it spans the private game repo) and continue with `/opsx apply editor-play-and-map-test`.
+**Specs:** the behaviour of Play in the adventure list, the single-map test and the configuration round trip is in `openspec/specs/` (change archived in `openspec/changes/archive/2026-12-18-editor-play-and-map-test/`).
 
 Hay un change activo de OpenSpec: **`openspec/changes/integrate-deployment-cicd/`** (landing autenticada, despliegue en Azure con SWA Free + Container Apps, ejecución local y CI/CD con GitHub Actions). Rama: `features/monorepo-deployment`.
 
-- El orden de trabajo entre este repo y el repo privado del juego está en `openspec/changes/integrate-deployment-cicd/checklist.md`. Empezar por la primera casilla sin marcar. **La etapa A (migración del juego a ES modules + Vite) va primero** y vive en `../snake-game/Hipersnake 19/openspec/changes/migrate-esm-vite/`.
+- El orden de trabajo entre este repo y el repo privado del juego está en `openspec/changes/integrate-deployment-cicd/checklist.md`. Empezar por la primera casilla sin marcar. **La etapa A (migración del juego a ES modules + Vite) va primero** y vive en `../snake-game/Hipersnake 19/openspec/changes/archive/2026-12-18-migrate-esm-vite/`.
 - Para continuar en este repo: `/opsx apply integrate-deployment-cicd`. El diseño está en `design.md` y los requisitos en `specs/`.
 - Marcar `- [x]` en `tasks.md` y en `checklist.md` apenas se complete y verifique cada tarea. Las tareas `[usuario]` las hace el usuario: dar los comandos y esperar su confirmación.
 - Este repo es público: no copiar aquí código ni detalles internos del juego.

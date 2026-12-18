@@ -22,5 +22,5 @@ End-to-end order of work. Each line points to the detailed task.
 - [x] 7. Local integration and [user] walk-through with both dev servers (M group 5)
 
 ## Stage 4: release
-- [ ] 8. [user] Merge G to `main`: the release `game-<n>` with engine 1.2.0 triggers `deploy-web` in this repo; check `/play/engine/snake-engine.js` reports 1.2.0 in production
-- [ ] 9. [user] Merge M to `main` (after step 8, so production never runs map tests against 1.1.0) and check Play and Test in production
+- [x] 8. [user] Merge G to `main`: the release `game-<n>` with engine 1.2.0 triggers `deploy-web` in this repo; check `/play/engine/snake-engine.js` reports 1.2.0 in production
+- [x] 9. [user] Merge M to `main` (after step 8, so production never runs map tests against 1.1.0) and check Play and Test in production
