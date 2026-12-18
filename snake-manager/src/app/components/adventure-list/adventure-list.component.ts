@@ -1,5 +1,5 @@
 import { Component, ElementRef, AfterViewChecked, ChangeDetectionStrategy, computed, signal, viewChild, inject } from '@angular/core';
-import { AdventureService } from '../../services/adventure.service';
+import { AdventureService, loadPlayableConfiguration } from '../../services/adventure.service';
 import { Adventure } from '../../models/adventure';
 import { AdventureDto } from '../../models/adventureDto';
 import { AdventureListElementComponent} from '../adventure-list-element/adventure-list-element.component';
@@ -8,6 +8,7 @@ import { ModalDirective } from 'ngx-bootstrap/modal';
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { AdventurePreviewComponent } from '../adventure-preview/adventure-preview.component';
 import { ToastrService } from 'ngx-toastr';
+import { GamePlayerService } from '../../services/game-player.service';
 
 
 
@@ -21,6 +22,7 @@ import { ToastrService } from 'ngx-toastr';
 export class AdventureListComponent implements AfterViewChecked  {
   private adventureService = inject(AdventureService);
   private _toastr = inject(ToastrService);
+  private player = inject(GamePlayerService);
 
 
   private readonly myScrollContainer = viewChild.required<ElementRef>('scrollMe');
@@ -71,8 +73,17 @@ export class AdventureListComponent implements AfterViewChecked  {
   }
 
   // Adventures are mutated in place by their editors; publish a new array so the list re-renders.
-  private refreshList(): void {
+  protected refreshList(): void {
     this.adventures.update(list => [...list]);
+  }
+
+  /** Stays on the list: the player opens on top of it. Must run within the click (full screen). */
+  play(adventure: Adventure){
+    const dbId = adventure.dbId;
+    if(dbId === null){
+      return;
+    }
+    void this.player.play(() => loadPlayableConfiguration(this.adventureService, dbId));
   }
 
   deleteAdventure(adventure : Adventure){

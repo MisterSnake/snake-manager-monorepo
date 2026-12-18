@@ -4,6 +4,7 @@ import { MapParameters } from 'src/app/models/mapParameters';
 import { FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
+import { hasKeys } from 'src/app/utils';
 
 import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
@@ -34,20 +35,6 @@ export class OnDieParametersComponent {
   buttonsInitialOption = eSelectButton.No;
   readonly selectedOptionQuantities = signal<eSelectButton>(this.buttonsInitialOption);
   readonly selectedOptionList = signal<eSelectButton>(this.buttonsInitialOption);
-
-   _onDieParameters: OnDieParameters | null = null;
-   get onDieParameters(): OnDieParameters{
-     if(this._onDieParameters === null){
-       this._onDieParameters = new OnDieParameters();
-       this.mapParameters().onDieParameters = this._onDieParameters;
-     }
-     return this._onDieParameters;
-   }
-
-   set onDieParameters(value:OnDieParameters | null ){
-      this._onDieParameters = value;
-      this.mapParameters().onDieParameters = this._onDieParameters;
-  }
 
   private _defineResetRequiredItemListCheckbox : FormControl<boolean> | null = null;
   get defineResetRequiredItemListCheckbox(): FormControl<boolean>{
@@ -135,16 +122,18 @@ export class OnDieParametersComponent {
 
 saveForm(save: boolean){
   if(save){
-    if(!this.defineResetRequiredItemQuantities() && !this.defineResetRequiredItemList()){
-      this.onDieParameters = null;
+    const mapParameters = this.mapParameters();
+    const defineQuantities = this.defineResetRequiredItemQuantities();
+    const defineList = this.defineResetRequiredItemList();
+    // the section goes away with its last value, unless it holds keys the editor does not model
+    if(!defineQuantities && !defineList && !hasKeys(mapParameters.onDieParameters?.extra ?? {})){
+      mapParameters.onDieParameters = null;
       return;
     }
-    if(this.defineResetRequiredItemQuantities()){
-      this.onDieParameters.resetRequiredItemsQuantity = this.selectedOptionQuantities() === eSelectButton.Yes;
-    }
-    if(this.defineResetRequiredItemList()){
-      this.onDieParameters.resetItemList = this.selectedOptionList() === eSelectButton.Yes;
-    }
+    // the loaded object is edited, not replaced, so it keeps those keys
+    const onDie = mapParameters.onDieParameters ??= new OnDieParameters();
+    onDie.resetRequiredItemsQuantity = defineQuantities ? this.selectedOptionQuantities() === eSelectButton.Yes : null;
+    onDie.resetItemList = defineList ? this.selectedOptionList() === eSelectButton.Yes : null;
   }else{
     this.loadParameters();
   }

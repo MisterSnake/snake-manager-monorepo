@@ -1,6 +1,8 @@
 import { MapParameters } from './mapParameters';
 import {ISnakeParams} from './../interfaces/snakeParams'
-import { JsonObject, asRecord, isSet, str } from '../utils'
+import { JsonObject, asRecord, isSet, str, unknownKeys, withUnknownKeys } from '../utils'
+
+const OWNED_KEYS = ['name', 'general', 'desktop', 'mobile'];
 
 export class GlobalMap implements ISnakeParams {
 
@@ -11,11 +13,13 @@ export class GlobalMap implements ISnakeParams {
     parametersGeneral   : MapParameters | null = null;
     parametersMobile    : MapParameters | null = null;
     parametersDesktop   : MapParameters | null = null;
+    extra: JsonObject = {};
 
     constructor(private _id: number ){
     }
     loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
+        this.extra = unknownKeys(c, OWNED_KEYS);
         if(isSet(c.general)){
             this.parametersGeneral =  new MapParameters();
             this.parametersGeneral.loadConfiguration(c.general);
@@ -54,7 +58,7 @@ export class GlobalMap implements ISnakeParams {
                 returnValue.mobile = params;
             }
         }
-        return  returnValue;
+        return withUnknownKeys(returnValue, this.extra);
     }
 
 

@@ -34,6 +34,8 @@ Every model that is loaded from a JSON object keeps `extra: JsonObject`, the loa
 - Models that today return `null` when nothing is set ("no section") return the `extra` object instead when it is not empty.
 - `clone()` methods (`FruitData`, `EnemyData`) copy `extra`, so the board tools keep each fruit's and enemy's unknown keys. Objects created from scratch by the editor start with an empty `extra`.
 - Where two models read the same JSON object, one of them owns the record. `MapParameters` owns the map section record, including `walls`, `snake`, `fruit_list` and `dimensions`, which it delegates to `WallParameters`/`Dimensions`. `GlobalAdventure` also keeps the unknown keys of `general_configurations` itself, besides `general`/`desktop`/`mobile`.
+- Editor components that used to replace a loaded object with a new one keep its `extra`: the on-die editor now edits the loaded section, the dimension editors (adventure and board) copy `extra`, and a fruit range cropped by a resize copies it too.
+- A removed snake takes its unknown keys with it. The snake's tail is rebuilt from its cells, so keys inside tail turns are not kept (only those of `snake` and `snake.head`).
 - Key order: modelled keys first, unknown keys after. JSON key order has no meaning to the engine, and configurations without unknown keys serialize exactly as before.
 
 Alternatives considered:
@@ -90,7 +92,7 @@ The Test button sits in `map-list-element` next to delete, and is shown under th
 
 ### D7. Adventure list: Play and badge
 
-`adventure-list-element` gets a Play button (only in the normal row state, like edit and delete) and a badge. The badge gets its own `published` boolean input, because the preview sets `adventure.ready` in place: an input holding the same `Adventure` object would not refresh an OnPush element, but a changed boolean does. Play fetches the configuration with `getAdventure(dbId)` inside `play()`'s loader, as `PublishedListComponent` does, so it always plays what is stored on the server.
+`adventure-list-element` gets a Play button (only in the normal row state, like edit and delete) and a badge. The badge gets its own `published` boolean input, because the preview sets `adventure.ready` in place: an input holding the same `Adventure` object would not refresh an OnPush element, but a changed boolean does. The list's template only runs again if something tells it to, so the preview also emits an event after a successful save, which the list handles. The row also takes a `saved` input (it has a `dbId`), which gates Play and the badge. Play fetches the configuration with `getAdventure(dbId)` inside `play()`'s loader, as `PublishedListComponent` does, so it always plays what is stored on the server.
 
 ## Risks / Trade-offs
 

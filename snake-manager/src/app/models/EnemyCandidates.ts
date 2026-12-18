@@ -13,14 +13,7 @@ export class EnemyCandidates implements ISnakeParams{
     getSnakeParams(): object[] {
         const returnList: object[] = [] 
         for(const enemy of this.enemyList){
-            returnList.push(
-                {
-                    x: enemy.coordinates.j
-                    ,y: enemy.coordinates.i
-                    ,direction: enemy.direction.toString()
-                    ,difficulty_use: true
-                }
-            )
+            returnList.push({ ...enemy.getSnakeParams(), difficulty_use: true })
         }
         return returnList;
     }

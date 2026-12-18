@@ -11,6 +11,9 @@
             [isDeleting] = "isDeleting()"
             [isCreating] = "!enableAdd()"
             [isSelected] = "adventure.id === selectedAdventure()?.id"
+            [saved] = "adventure.dbId !== null"
+            [published] = "adventure.ready"
+            (playAdventureEvent) = play($event)
             (deleteAdventureEvent) = deleteAdventure($event)
             (editAdventureEvent) = editAdventureParameters($event)
             (selectAdventureEvent) = selectAdventure($event)
@@ -37,6 +40,7 @@
       <app-adventure-preview
         [adventure] = "selected"
         (editAdventureEvent) = editAdventure($event)
+        (savedAdventureEvent) = refreshList()
       ></app-adventure-preview>
     </div>
   </div>

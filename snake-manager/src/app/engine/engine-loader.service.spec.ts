@@ -26,11 +26,13 @@ describe('EngineLoaderService', () => {
     const first = service.load();
     expect(service.load()).toBe(first);
     await expect(first).resolves.toBe(engine);
+    expect(service.apiVersion).toBe('1.2.0');
     expect(importer).toHaveBeenCalledExactlyOnceWith(environment.engineUrl);
   });
 
   it('rejects another major version and warns', async () => {
     importer.mockResolvedValue({ VERSION_API: '2.0.0' });
+    expect(service.apiVersion).toBeNull();
     await expect(service.load()).rejects.toMatchObject({ name: 'EngineLoadError', reason: 'incompatible' });
     expect(toastr.warning).toHaveBeenCalled();
   });

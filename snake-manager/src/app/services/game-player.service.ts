@@ -63,7 +63,7 @@ export class GamePlayerService {
       }
       if (!(error instanceof EngineLoadError)) { // the loader already warned
         console.error(error);
-        this.toastr.error('No se pudo iniciar la aventura.', 'Error');
+        this.toastr.error('The adventure could not be started.', 'Error');
       }
       this.close();
     }

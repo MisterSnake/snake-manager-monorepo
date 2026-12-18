@@ -1,7 +1,10 @@
 import { Coordinates } from './coordinates';
 import { eDirection } from '../enums/eDirection';
 import { eEnemyType } from '../enums/eEnemyType';
-import { asRecord, num, str } from '../utils';
+import { JsonObject, asRecord, num, str, unknownKeys, withUnknownKeys } from '../utils';
+
+// `difficulty_use` is written by EnemyCandidates.
+const OWNED_KEYS = ['x', 'y', 'direction', 'difficulty_use'];
 
 /** An enemy placed on the board. Every field is required: an incomplete enemy is never built. */
 export class EnemyData {
@@ -9,6 +12,7 @@ export class EnemyData {
     coordinates: Coordinates
     direction: eDirection
     enemyType: eEnemyType
+    extra: JsonObject = {}
 
     constructor(i: number, j: number, direction: eDirection, enemyType: eEnemyType){
         this.direction = direction
@@ -26,18 +30,20 @@ export class EnemyData {
         if(i === null || j === null || direction === null){
             return null
         }
-        return new EnemyData(i, j, direction, enemyType)
+        return Object.assign(new EnemyData(i, j, direction, enemyType), { extra: unknownKeys(configurationObject, OWNED_KEYS) })
     }
 
     clone(): EnemyData {
-        return new EnemyData(this.coordinates.i, this.coordinates.j, this.direction, this.enemyType)
+        const copy = new EnemyData(this.coordinates.i, this.coordinates.j, this.direction, this.enemyType)
+        copy.extra = structuredClone(this.extra)
+        return copy
     }
 
-    getSnakeParams(): object {
-        return {
+    getSnakeParams(): JsonObject {
+        return withUnknownKeys({
             x: this.coordinates.j,
             y: this.coordinates.i,
             direction: this.direction.toString()
-        }
+        }, this.extra)
     }
 }

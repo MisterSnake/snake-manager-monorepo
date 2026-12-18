@@ -17,6 +17,11 @@ export class AdventureListElementComponent {
   readonly isDeleting = input.required<boolean>();
   readonly isCreating = input.required<boolean>();
   readonly isSelected = input.required<boolean>();
+  // Inputs of their own: both change on the same Adventure object, which alone would not refresh this view.
+  /** The server has it, so it can be played. */
+  readonly saved = input.required<boolean>();
+  readonly published = input.required<boolean>();
+  readonly playAdventureEvent = output<Adventure>();
   readonly deleteAdventureEvent = output<Adventure>();
   readonly selectAdventureEvent = output<Adventure>();
   readonly cancelCreateAdventureEvent = output<Adventure>();
@@ -24,6 +29,10 @@ export class AdventureListElementComponent {
   readonly editAdventureEvent = output<Adventure>();
 
 
+
+  playAdventure(){
+    this.playAdventureEvent.emit(this.adventure());
+  }
 
   deleteAdventure(){
     this.deleteAdventureEvent.emit(this.adventure());

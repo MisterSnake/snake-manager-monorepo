@@ -32,4 +32,16 @@ describe('BoardComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('keeps the unknown keys of dimensions defined without walls', () => {
+    const parameters = new MapParameters();
+    parameters.loadConfiguration({ dimensions: { size_x: 30, size_y: 20, wrap: true } });
+    fixture.componentRef.setInput('parameters', parameters);
+    fixture.detectChanges();
+    component.generateDimensions();
+
+    component.saveForm(true);
+
+    expect(parameters.getSnakeParams()).toEqual({ dimensions: { size_x: 30, size_y: 20, wrap: true } });
+  });
 });

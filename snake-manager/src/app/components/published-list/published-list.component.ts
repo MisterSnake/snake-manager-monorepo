@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
 import { AdventureDto } from '../../models/adventureDto';
-import { AdventureService } from '../../services/adventure.service';
+import { AdventureService, loadPlayableConfiguration } from '../../services/adventure.service';
 import { GamePlayerService } from '../../services/game-player.service';
-import { parseJsonWithComments } from '../../utils';
 import { MapThumbnailComponent } from '../map-thumbnail/map-thumbnail.component';
 
 /** Published adventures, ready to play. */
@@ -50,9 +48,6 @@ export class PublishedListComponent {
   }
 
   play(adventure: AdventureDto) {
-    void this.player.play(async () => {
-      const { configuration } = await firstValueFrom(this.adventureService.getAdventure(adventure._id));
-      return typeof configuration === 'string' ? parseJsonWithComments(configuration) : configuration;
-    });
+    void this.player.play(() => loadPlayableConfiguration(this.adventureService, adventure._id));
   }
 }

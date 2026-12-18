@@ -1,15 +1,19 @@
 import { ISnakeParams} from './../interfaces/snakeParams'
-import { JsonObject, asRecord, bool } from '../utils'
+import { JsonObject, asRecord, bool, hasKeys, unknownKeys, withUnknownKeys } from '../utils'
+
+const OWNED_KEYS = ['reset_required_items_quantity', 'reset_item_list'];
 
 export class OnDieParameters implements ISnakeParams{
 
     
     resetRequiredItemsQuantity: boolean | null =  null;
     resetItemList: boolean | null = null;
-    
+    extra: JsonObject = {};
+
 
     loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
+        this.extra = unknownKeys(configurationObject, OWNED_KEYS);
         const resetRequiredItemsQuantity = bool(c.reset_required_items_quantity);
         if(resetRequiredItemsQuantity !== null){
             this.resetRequiredItemsQuantity = resetRequiredItemsQuantity;
@@ -31,7 +35,7 @@ export class OnDieParameters implements ISnakeParams{
             params.reset_item_list = this.resetItemList;
             hasParameters = true;
         }
-        return  hasParameters? params: null;
+        return  hasParameters || hasKeys(this.extra) ? withUnknownKeys(params, this.extra) : null;
     }
 
 

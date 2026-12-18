@@ -31,4 +31,16 @@ describe('EditAdventureParametersComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('keeps the unknown keys of the dimensions it saves over', () => {
+    const parameters = new AdventureGlobalParameters();
+    parameters.loadConfiguration({ dimensions: { size_x: 30, size_y: 20, wrap: true } });
+    fixture.componentRef.setInput('globalParameters', parameters);
+    component.defineDimensions.set(true);
+    component.dimensionX.set(40);
+
+    component.saveChanges();
+
+    expect(parameters.getSnakeParams()).toEqual({ dimensions: { size_x: 40, size_y: 20, wrap: true } });
+  });
 });

@@ -20,6 +20,8 @@ export class AdventurePreviewComponent {
 
   readonly adventure = input.required<Adventure>();
   readonly editAdventureEvent = output<Adventure>();
+  /** The adventure was changed in place after the server accepted it. */
+  readonly savedAdventureEvent = output<Adventure>();
 
   // The form fields restart from the adventure whenever a different one is selected.
   readonly adventureName = linkedSignal(() => this.adventure().name);
@@ -57,6 +59,7 @@ export class AdventurePreviewComponent {
         adventure.description = description;
         adventure.ready = ready;
         this.changesMade.set(false);
+        this.savedAdventureEvent.emit(adventure);
       },
       error: () => this._toastr.error('Your changes could not be saved. Please try again.', 'Save failed')
     });

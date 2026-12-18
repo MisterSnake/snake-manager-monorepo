@@ -9,7 +9,7 @@ End-to-end order of work. Each line points to the detailed task.
 **Resuming in a new session:** read this file, find the first unticked box, open the `tasks.md` of the repo it names and continue with `/opsx apply <change>` in that repo. Tick the box here and in `tasks.md` when each step is done and verified.
 
 ## Stage 1: editor work that needs no engine change (M)
-- [ ] 1. Unknown keys survive load and save (M group 1)
+- [x] 1. Unknown keys survive load and save (M group 1)
 - [ ] 2. Adventure list: Play and Published/Draft badge (M group 2)
 
 ## Stage 2: engine 1.2.0 (G)

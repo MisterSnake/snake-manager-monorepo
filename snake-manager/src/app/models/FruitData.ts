@@ -2,7 +2,9 @@ import { Guid } from 'guid-typescript';
 import { IPresentableObject } from '../interfaces/presentableObject';
 import { ISnakeParams } from '../interfaces/snakeParams';
 import { MapRange } from './MapRange';
-import { JsonObject, asRecord, num } from '../utils';
+import { JsonObject, asRecord, num, unknownKeys, withUnknownKeys } from '../utils';
+
+const OWNED_KEYS = ['x', 'y'];
 
 export class FruitData implements ISnakeParams, IPresentableObject{
 
@@ -10,6 +12,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
     jRange: MapRange | null = null
     iPoint: number | null = null
     jPoint: number | null = null
+    extra: JsonObject = {}
     readonly id: string;
     get usePoint(): boolean{ 
         return this.iPoint !== null && this.jPoint !== null
@@ -85,8 +88,9 @@ export class FruitData implements ISnakeParams, IPresentableObject{
             id: this.id,
             iPoint: this.iPoint,
             jPoint: this.jPoint,
-            iRange: this.iRange === null ? null : Object.assign(new MapRange(), this.iRange),
-            jRange: this.jRange === null ? null : Object.assign(new MapRange(), this.jRange)
+            iRange: this.iRange === null ? null : Object.assign(new MapRange(), this.iRange, { extra: structuredClone(this.iRange.extra) }),
+            jRange: this.jRange === null ? null : Object.assign(new MapRange(), this.jRange, { extra: structuredClone(this.jRange.extra) }),
+            extra: structuredClone(this.extra)
         })
     }
 
@@ -119,7 +123,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         if(range.from !== null && range.from === to){
             return { point: to, range: null }
         }
-        return { point: null, range: new MapRange(range.from, to) }
+        return { point: null, range: Object.assign(new MapRange(range.from, to), { extra: structuredClone(range.extra) }) }
     }
 
     getSnakeParams(): JsonObject {
@@ -136,8 +140,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         }else if(this.jPoint !== null){
             returnValue.x =  this.jPoint
         }
-        // Add the rest of the fruit configuration here.
-        return returnValue;
+        return withUnknownKeys(returnValue, this.extra);
     }
 
     getDisplayText(): string {
@@ -171,6 +174,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         const c = asRecord(configurationObject)
         this.iRange = null
         this.jRange = null
+        this.extra = unknownKeys(configurationObject, OWNED_KEYS)
         this.jPoint = num(c.x)
         if(this.jPoint === null && typeof c.x === 'object'){
             const jRange = new MapRange() 

@@ -26,6 +26,12 @@ export class EngineLoaderService {
   private importEngine = inject(ENGINE_IMPORTER);
   private toastr = inject(ToastrService);
   private engine: Promise<SnakeEngine> | null = null;
+  private version: string | null = null;
+
+  /** `VERSION_API` of the loaded engine; null until it has loaded. */
+  get apiVersion(): string | null {
+    return this.version;
+  }
 
   load(): Promise<SnakeEngine> {
     this.engine ??= this.fetchEngine().catch((error: EngineLoadError) => {
@@ -48,6 +54,7 @@ export class EngineLoaderService {
       throw new EngineLoadError('incompatible',
         `Incompatible game engine version ${version ?? 'unknown'} (expected ${ENGINE_API_MAJOR}.x).`);
     }
+    this.version = version ?? null;
     return engine as SnakeEngine;
   }
 }
