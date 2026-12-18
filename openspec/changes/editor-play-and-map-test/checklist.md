@@ -13,12 +13,12 @@ End-to-end order of work. Each line points to the detailed task.
 - [ ] 2. Adventure list: Play and Published/Draft badge (M group 2)
 
 ## Stage 2: engine 1.2.0 (G)
-- [ ] 3. `mapa` sets the starting difficulty; `singleMap`; `globalVariables`, with their tests (G groups 1–3)
-- [ ] 4. Performance A/B green, `VERSION_API` 1.2.0, `snake-engine.d.ts` and docs (G group 4)
+- [x] 3. `mapa` sets the starting difficulty; `singleMap`; `globalVariables`, with their tests (G groups 1–3)
+- [x] 4. `VERSION_API` 1.2.0, `snake-engine.d.ts` and docs (G group 4)
 
 ## Stage 3: map test (M + G)
-- [ ] 5. Engine types copied and player options (M group 3); needs step 4
-- [ ] 6. Test configuration, variable scanner, dialog and Test button (M group 4)
+- [x] 5. Engine types copied and player options (M group 3); needs step 4
+- [x] 6. Test configuration, variable scanner, dialog and Test button (M group 4)
 - [ ] 7. Local integration and [user] walk-through with both dev servers (M group 5)
 
 ## Stage 4: release

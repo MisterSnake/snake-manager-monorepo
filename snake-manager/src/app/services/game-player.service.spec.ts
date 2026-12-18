@@ -2,12 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { EngineLoaderService } from '../engine/engine-loader.service';
+import type { OpcionesJuego } from '../engine/snake-engine';
 import { GamePlayerService } from './game-player.service';
 
 describe('GamePlayerService', () => {
   const game = { destruir: vi.fn(), pausar: vi.fn() };
   const engine = { montarJuego: vi.fn(() => game) };
-  const toastr = { error: vi.fn() };
+  const toastr = { error: vi.fn(), warning: vi.fn() };
+  let apiVersion: string;
   let fullscreenElement: Element | null;
   let overlay: HTMLElement;
   let stage: HTMLElement;
@@ -16,6 +18,7 @@ describe('GamePlayerService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fullscreenElement = null;
+    apiVersion = '1.2.0';
     Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => fullscreenElement });
     document.exitFullscreen = vi.fn(async () => { fullscreenElement = null; });
     overlay = document.createElement('div');
@@ -25,7 +28,7 @@ describe('GamePlayerService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', children: [] }]),
-        { provide: EngineLoaderService, useValue: { load: async () => engine } },
+        { provide: EngineLoaderService, useValue: { load: async () => engine, get apiVersion() { return apiVersion; } } },
         { provide: ToastrService, useValue: toastr },
       ],
     });
@@ -79,5 +82,27 @@ describe('GamePlayerService', () => {
     await player.play(async () => { throw new Error('404'); });
     expect(toastr.error).toHaveBeenCalled();
     expect(player.state()).toBe('closed');
+  });
+
+  it('closes by itself when a single-map game ends', async () => {
+    await player.play(async () => ({}), { mapa: 2, singleMap: true });
+    const [, , options] = engine.montarJuego.mock.lastCall as unknown as [unknown, unknown, OpcionesJuego];
+    expect(options).toMatchObject({ mapa: 2, singleMap: true });
+
+    options.alTerminar!({ victoria: true, puntaje: 1, nivel: 3 });
+
+    expect(game.destruir).toHaveBeenCalled();
+    expect(player.state()).toBe('closed');
+  });
+
+  it('warns instead of starting a single-map game on an engine older than 1.2', async () => {
+    apiVersion = '1.1.0';
+
+    await player.play(async () => ({}), { mapa: 2, singleMap: true });
+
+    expect(engine.montarJuego).not.toHaveBeenCalled();
+    expect(toastr.warning).toHaveBeenCalled();
+    expect(player.state()).toBe('closed');
+    expect(overlay.hidden).toBe(true);
   });
 });

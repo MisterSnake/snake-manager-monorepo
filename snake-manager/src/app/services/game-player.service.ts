@@ -2,10 +2,13 @@ import { Injectable, inject, signal } from '@angular/core';
 import { NavigationStart, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { filter } from 'rxjs';
-import type { ManejadorJuego } from '../engine/snake-engine';
+import type { ManejadorJuego, OpcionesJuego } from '../engine/snake-engine';
 import { EngineLoadError, EngineLoaderService } from '../engine/engine-loader.service';
 
 export type PlayerState = 'closed' | 'loading' | 'playing' | 'paused';
+
+/** First engine minor version (of the supported major) with single-map games. */
+const SINGLE_MAP_MINOR = 2;
 
 /**
  * Plays one game at a time on top of the application, using the elements that
@@ -37,9 +40,10 @@ export class GamePlayerService {
 
   /**
    * Call it straight from a click: the browser only grants full screen then.
-   * Without `loadConfiguration` the adventure is random.
+   * Without `loadConfiguration` the adventure is random. With `options.singleMap` the player closes by itself once
+   * the game ends.
    */
-  async play(loadConfiguration?: () => Promise<unknown>): Promise<void> {
+  async play(loadConfiguration?: () => Promise<unknown>, options?: OpcionesJuego): Promise<void> {
     if (this.current() !== 'closed' || this.overlay === null || this.stage === null) {
       return;
     }
@@ -54,7 +58,18 @@ export class GamePlayerService {
       if (session !== this.session) {
         return;
       }
-      this.game = engine.montarJuego(this.stage, configuration);
+      if (options?.singleMap && !this.supportsSingleMap()) {
+        // an older engine ignores the option and would carry on into the next maps
+        this.toastr.warning('The game engine does not support map tests yet.', 'Game engine');
+        this.close();
+        return;
+      }
+      if (options === undefined) {
+        this.game = engine.montarJuego(this.stage, configuration);
+      } else {
+        this.game = engine.montarJuego(this.stage, configuration,
+          options.singleMap ? { ...options, alTerminar: () => this.close() } : options);
+      }
       // Without full screen (refused, unsupported or left while loading) the exit button must show.
       this.current.set(document.fullscreenElement ? 'playing' : 'paused');
     } catch (error) {
@@ -67,6 +82,10 @@ export class GamePlayerService {
       }
       this.close();
     }
+  }
+
+  private supportsSingleMap(): boolean {
+    return Number(this.loader.apiVersion?.split('.')[1]) >= SINGLE_MAP_MINOR;
   }
 
   /** Back to full screen; the game stays paused until the player continues. */

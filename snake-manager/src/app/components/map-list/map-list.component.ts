@@ -8,10 +8,11 @@ import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { MapListElementComponent } from '../map-list-element/map-list-element.component';
+import { MapTestDialogComponent } from '../map-test-dialog/map-test-dialog.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalModule, MapListElementComponent],
+  imports: [ModalModule, MapListElementComponent, MapTestDialogComponent],
   selector: 'app-map-list',
   templateUrl: './map-list.component.html',
   styleUrls: ['./map-list.component.css']
@@ -46,10 +47,15 @@ export class MapListComponent {
   readonly selectedMapName = computed(() => this.selectedMap()?.mapName ?? '');
 
   readonly childModal = viewChild.required<ModalDirective>('childModalMap');
+  private readonly testDialog = viewChild.required(MapTestDialogComponent);
 
   selectMap(map: GlobalMap){
     this.selectedMap.set(map);
     this.eventSelectMap.emit(map);
+  }
+
+  testMap(map: GlobalMap){
+    this.testDialog().open(this.globalAdventure(), map);
   }
 
   createMap(){

@@ -28,6 +28,7 @@ export class MapListElementComponent {
  
   readonly selectMapEvent = output<GlobalMap>();
   readonly deleteMapEvent = output<GlobalMap>();
+  readonly testMapEvent = output<GlobalMap>();
   readonly cancelCreateMapEvent = output<GlobalMap>();
   readonly finishCreateMapEvent = output<GlobalMap>();
   readonly reorderMap = output<{
@@ -56,6 +57,10 @@ export class MapListElementComponent {
 
   deleteMap(){
     this.deleteMapEvent.emit(this.mapParameters());
+  }
+
+  testMap(){
+    this.testMapEvent.emit(this.mapParameters());
   }
 
   finishCreateMap(){
