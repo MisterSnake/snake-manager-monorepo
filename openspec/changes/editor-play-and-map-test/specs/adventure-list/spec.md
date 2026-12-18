@@ -1,0 +1,40 @@
+# Spec Delta
+
+## Purpose
+
+The editor's list of the signed-in author's own adventures: what it shows about each adventure and what the author can do from it, including playing an adventure in the in-app player.
+
+## ADDED Requirements
+
+### Requirement: Publication status in the list
+Each saved adventure in the editor's adventure list SHALL show whether it is published or a draft, from its `ready` flag, and the label MUST follow the flag after the author changes it.
+
+#### Scenario: Published and draft adventures
+- **WHEN** the list shows an adventure with `ready: true` and another with `ready: false`
+- **THEN** the first shows a "Published" badge and the second a "Draft" badge
+
+#### Scenario: Publishing from the preview
+- **WHEN** the author publishes a draft from the adventure preview and the update succeeds
+- **THEN** that adventure's badge in the list changes to "Published" without reloading the page
+
+### Requirement: Play an adventure from the list
+Each saved adventure in the editor's adventure list SHALL offer a Play button that starts that adventure, from its first map, in the in-app full-screen player, with the configuration currently stored on the server. Drafts MUST be playable by their owner.
+
+#### Scenario: Playing a draft
+- **WHEN** the author clicks Play on a draft adventure
+- **THEN** the player opens in full screen and starts that adventure from its first map
+
+#### Scenario: Adventure being created or deleted
+- **WHEN** an adventure is still being named (not saved yet) or a delete confirmation is open
+- **THEN** no Play button is offered
+
+#### Scenario: Engine or adventure cannot be loaded
+- **WHEN** the engine or the adventure's configuration fails to load after Play
+- **THEN** the player closes, a warning is shown, and the list stays as it was
+
+### Requirement: Returning to the list after playing
+Leaving a game started from the adventure list SHALL return the author to the same list, in the same state (same selection and scroll position), without a page navigation.
+
+#### Scenario: Closing the game
+- **WHEN** the author closes the player of a game started from the list
+- **THEN** the adventure list is shown again with the same adventure selected
