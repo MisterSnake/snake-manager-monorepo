@@ -197,8 +197,13 @@ export class EnemyTool implements BoardTool {
   }
 
   save(definitions: EnemyDefinitions): void {
+    // enemies placed by a template are not on the board: they stay as they were
+    const normalTemplated = definitions.normalEnemyList?.templatedEntries ?? [];
+    const erraticTemplated = definitions.erraticEnemyList?.templatedEntries ?? [];
     definitions.normalEnemyList = new EnemyCandidates(eEnemyType.normal);
     definitions.erraticEnemyList = new EnemyCandidates(eEnemyType.erratic);
+    definitions.normalEnemyList.templatedEntries = normalTemplated;
+    definitions.erraticEnemyList.templatedEntries = erraticTemplated;
     definitions.normalEnemyList.enemyList = this.list.filter(x => x.enemyType === eEnemyType.normal).map(e => e.clone());
     definitions.erraticEnemyList.enemyList = this.list.filter(x => x.enemyType === eEnemyType.erratic).map(e => e.clone());
   }

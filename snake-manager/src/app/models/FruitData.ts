@@ -2,7 +2,7 @@ import { Guid } from 'guid-typescript';
 import { IPresentableObject } from '../interfaces/presentableObject';
 import { ISnakeParams } from '../interfaces/snakeParams';
 import { MapRange } from './MapRange';
-import { JsonObject, asRecord, num, unknownKeys, withUnknownKeys } from '../utils';
+import { JsonObject, asRecord, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 
 const OWNED_KEYS = ['x', 'y'];
 
@@ -13,6 +13,8 @@ export class FruitData implements ISnakeParams, IPresentableObject{
     iPoint: number | null = null
     jPoint: number | null = null
     extra: JsonObject = {}
+    /** `x` or `y` holding a template use, saved unchanged (that axis reads as free). */
+    templated: JsonObject = {}
     readonly id: string;
     get usePoint(): boolean{ 
         return this.iPoint !== null && this.jPoint !== null
@@ -88,10 +90,15 @@ export class FruitData implements ISnakeParams, IPresentableObject{
             id: this.id,
             iPoint: this.iPoint,
             jPoint: this.jPoint,
-            iRange: this.iRange === null ? null : Object.assign(new MapRange(), this.iRange, { extra: structuredClone(this.iRange.extra) }),
-            jRange: this.jRange === null ? null : Object.assign(new MapRange(), this.jRange, { extra: structuredClone(this.jRange.extra) }),
-            extra: structuredClone(this.extra)
+            iRange: FruitData.cloneRange(this.iRange),
+            jRange: FruitData.cloneRange(this.jRange),
+            extra: structuredClone(this.extra),
+            templated: structuredClone(this.templated)
         })
+    }
+
+    private static cloneRange(range: MapRange | null): MapRange | null {
+        return range === null ? null : Object.assign(new MapRange(), range, { extra: structuredClone(range.extra), templated: structuredClone(range.templated) })
     }
 
     /**
@@ -123,7 +130,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         if(range.from !== null && range.from === to){
             return { point: to, range: null }
         }
-        return { point: null, range: Object.assign(new MapRange(range.from, to), { extra: structuredClone(range.extra) }) }
+        return { point: null, range: Object.assign(new MapRange(range.from, to), { extra: structuredClone(range.extra), templated: structuredClone(range.templated) }) }
     }
 
     getSnakeParams(): JsonObject {
@@ -140,7 +147,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         }else if(this.jPoint !== null){
             returnValue.x =  this.jPoint
         }
-        return withUnknownKeys(returnValue, this.extra);
+        return withUnknownKeys(withTemplated(returnValue, this.templated), this.extra);
     }
 
     getDisplayText(): string {
@@ -175,8 +182,9 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         this.iRange = null
         this.jRange = null
         this.extra = unknownKeys(configurationObject, OWNED_KEYS)
+        this.templated = templatedKeys(configurationObject, OWNED_KEYS)
         this.jPoint = num(c.x)
-        if(this.jPoint === null && typeof c.x === 'object'){
+        if(this.jPoint === null && typeof c.x === 'object' && this.templated.x === undefined){
             const jRange = new MapRange() 
             jRange.loadConfiguration(c.x)
             if(jRange.valid){
@@ -184,7 +192,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
             }
         }
         this.iPoint = num(c.y)
-        if(this.iPoint === null && typeof c.y === 'object'){
+        if(this.iPoint === null && typeof c.y === 'object' && this.templated.y === undefined){
             const iRange = new MapRange() 
             iRange.loadConfiguration(c.y)
             if(iRange.valid){

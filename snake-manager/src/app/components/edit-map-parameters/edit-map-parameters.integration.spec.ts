@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MapParameters } from '../../models/mapParameters';
 import { testImports, testProviders } from '../../../testing/test-setup';
 import { EditMapParametersComponent } from './edit-map-parameters.component';
+import { By } from '@angular/platform-browser';
+import { SectionParametersComponent } from '../section-parameters/section-parameters.component';
 
 /** Renders the editor with its real children (no NO_ERRORS_SCHEMA), as the app does. */
 describe('EditMapParametersComponent with real children', () => {
@@ -50,7 +52,8 @@ describe('EditMapParametersComponent with real children', () => {
   });
 
   it('shows a validation message when a value is cleared and hides it when fixed', async () => {
-    const fruit = component.fruitRequiredFormGroup.controls.inputFixed;
+    const section = fixture.debugElement.query(By.directive(SectionParametersComponent)).componentInstance as SectionParametersComponent;
+    const fruit = section.form.controls.fruitRequiredGroup.controls.inputFixed;
     if (!fruit) {
       throw new Error('loading a fixed fruit-required value should create inputFixed');
     }
@@ -63,5 +66,24 @@ describe('EditMapParametersComponent with real children', () => {
     fruit.setValue(10);
     await settle();
     expect(alerts()).toEqual([]);
+  });
+
+  it('shows templated values read-only with a badge and saves them unchanged', async () => {
+    const params = new MapParameters();
+    const configuration = {
+      game_speed: { template: 'speed' }, fruit_required: { template: 'required' }, simultaneous_fruits: 2,
+      on_die: { base_template: 'soft' }
+    };
+    params.loadConfiguration(configuration);
+    fixture.componentRef.setInput('mapParameters', params);
+    await settle();
+
+    const badges = Array.from(el.querySelectorAll('.templated-badge')).map(b => b.textContent);
+    expect(badges).toEqual(['Set by template "speed"', 'Set by template "required"', 'Set by template "soft"']);
+    expect(el.querySelector('#define_game_speed_map_general')).toBeNull();
+    expect(el.querySelector('#defineFruitRequiredCheckbox_map_general')).toBeNull();
+
+    component.saveChanges();
+    expect(params.getSnakeParams()).toEqual(configuration);
   });
 });

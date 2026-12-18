@@ -6,15 +6,15 @@
 
 ## 1. Templates are never lost (no engine change needed)
 
-- [ ] 1.1 Shared guard in `utils.ts` that recognises a template use (`template`, `base_template`, `t_complement`, `t_random_order`) and a `TemplateUse` model (name, parameters, overrides, base flag) that loads and saves it verbatim (design D4); verify with unit tests in `utils.spec.ts` covering the four forms and that the saved value deep-equals the loaded one
-- [ ] 1.2 Every existing model checks the guard before its `num` / `bool` / `str` reads and keeps a templated value raw, saved unchanged; verify with round-trip specs in `globalAdventure.spec.ts` for both scenarios of "Template references in modelled keys are kept" and for a templated value in each model (`game_speed`, `fruit_required`, `dimensions`, an enemy's `direction`, a fruit's `x`)
-- [ ] 1.3 A field with a raw templated value is shown read-only with a "set by template" badge in its current editor; verify with component specs for the number editor and the quantity editor
-- [ ] 1.4 Update the MODIFIED round-trip scenarios in `globalAdventure.spec.ts` (graphics next to edited keys, `appearance` and `future_option` globally); verify `npm test` passes and the existing snapshot is unchanged
+- [x] 1.1 Shared guard in `utils.ts` that recognises a template use (`template`, `base_template`, `t_complement`, `t_random_order`) and a `TemplateUse` model (name, parameters, overrides, base flag) that loads and saves it verbatim (design D4); verify with unit tests in `utils.spec.ts` covering the four forms and that the saved value deep-equals the loaded one
+- [x] 1.2 Every existing model checks the guard before its `num` / `bool` / `str` reads and keeps a templated value raw, saved unchanged; verify with round-trip specs in `globalAdventure.spec.ts` for both scenarios of "Template references in modelled keys are kept" and for a templated value in each model (`game_speed`, `fruit_required`, `dimensions`, an enemy's `direction`, a fruit's `x`)
+- [x] 1.3 A field with a raw templated value is shown read-only with a "set by template" badge in its current editor; verify with component specs for the number editor and the quantity editor
+- [x] 1.4 Update the MODIFIED round-trip scenarios in `globalAdventure.spec.ts` (graphics next to edited keys, `appearance` and `future_option` globally); verify `npm test` passes and the existing snapshot is unchanged
 
 ## 2. One parameter-section model
 
-- [ ] 2.1 Extract `SectionParameters` from `MapParameters` and `AdventureGlobalParameters` (design D5): shared keys in the base, `difficulty`/`lives`/`finish_game_when` only global, `walls` and what depends on it only per map, each class with its own `OWNED_KEYS`; verify the round-trip snapshot is unchanged and `npm test` passes
-- [ ] 2.2 Shared section editor component used by `edit-adventure-parameters` and `edit-map-parameters`, showing each field only at the scopes of spec `game-parameters`; verify with specs for the global and the map scope (fields present and absent) and `walls.component.behavior.spec.ts` still passing
+- [x] 2.1 Extract `SectionParameters` from `MapParameters` and `AdventureGlobalParameters` (design D5): shared keys in the base, `difficulty`/`lives`/`finish_game_when` only global, `walls` and what depends on it only per map, each class with its own `OWNED_KEYS`; verify the round-trip snapshot is unchanged and `npm test` passes
+- [x] 2.2 Shared section editor component used by `edit-adventure-parameters` and `edit-map-parameters`, showing each field only at the scopes of spec `game-parameters`; verify with specs for the global and the map scope (fields present and absent) and `walls.component.behavior.spec.ts` still passing
 
 ## 3. Scalar parameters (spec `game-parameters`)
 
@@ -46,7 +46,7 @@
 
 ## 7. Item behaviour (spec `item-behaviour`)
 
-- [ ] 7.1 Models for `on_put`, `on_eat`, `enable_repeat` and the queue mode, added to the fruit item's `OWNED_KEYS`; verify every scenario of the spec at model level, including defaults left out of the saved item
+- [ ] 7.1 Models for `on_put`, `on_eat`, `enable_repeat` and the queue mode, added to the fruit item's `OWNED_KEYS`; verify every scenario of the spec at model level, including defaults left out of the saved item; switch the round-trip spec "keeps graphics next to edited keys" from editing the item's position to editing its score
 - [ ] 7.2 Item behaviour editor in `fruit-list-detail` (effects, repetition with one trigger at a time, actions, queue mode only with a condition, warning for `continue_with_secuency: false`); verify with component specs and that `walls.component.behavior.spec.ts` still passes ("Item edits keep the item's place and position")
 - [ ] 7.3 Update `CLAUDE.md` (models and component communication) for items, strategies, actions and conditions; verify the text matches the code
 

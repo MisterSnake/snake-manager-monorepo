@@ -16,6 +16,7 @@ import { AccordionModule } from 'ngx-bootstrap/accordion';
 import { AdventurePreviewComponent } from '../adventure-preview/adventure-preview.component';
 import { JsonViewerComponent } from '../json-viewer/json-viewer.component';
 import { MapEditorComponent } from '../map-editor/map-editor.component';
+import { EditAdventureParametersComponent } from '../edit-adventure-parameters/edit-adventure-parameters.component';
 
 
 type AdventureTabKey = 'general' | 'desktop' | 'mobile';
@@ -30,7 +31,7 @@ interface AdventureTab {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccordionModule, AdventurePreviewComponent, JsonViewerComponent, MapEditorComponent],
+  imports: [AccordionModule, AdventurePreviewComponent, EditAdventureParametersComponent, JsonViewerComponent, MapEditorComponent],
   selector: 'app-edit-adventure',
   templateUrl: './edit-adventure.component.html',
   styleUrls: ['./edit-adventure.component.css']

@@ -1,7 +1,7 @@
 import { AdventureGlobalParameters } from './adventureGlobalParameters'
 import { GlobalMap } from './globalMap';
 import {ISnakeParams} from './../interfaces/snakeParams'
-import { JsonObject, asRecord, hasKeys, isSet, unknownKeys, withUnknownKeys } from '../utils'
+import { JsonObject, asRecord, hasKeys, isSet, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
 
 const OWNED_KEYS = ['general_configurations', 'custom_maps'];
 const DEVICE_OWNED_KEYS = ['general', 'desktop', 'mobile'];
@@ -15,12 +15,15 @@ export class GlobalAdventure implements ISnakeParams{
     public desktopGlobalConfiguration: AdventureGlobalParameters | null = null;
     public mapList: GlobalMap[] | null = null;
     extra: JsonObject = {};
+    /** `custom_maps` holding a template use (for example a shuffled map list), saved unchanged while no map is added. */
+    templated: JsonObject = {};
     private generalConfigurationsExtra: JsonObject = {};
 
     loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         const generalConfigurations = asRecord(c.general_configurations);
         this.extra = unknownKeys(c, OWNED_KEYS);
+        this.templated = templatedKeys(c, ['custom_maps']);
         this.generalConfigurationsExtra = unknownKeys(generalConfigurations, DEVICE_OWNED_KEYS);
         if(isSet(generalConfigurations.general)){
             this.generalGlobalConfiguration = new AdventureGlobalParameters();
@@ -77,7 +80,8 @@ export class GlobalAdventure implements ISnakeParams{
                 returnValue.custom_maps = mapList;
             }
         }
-        return withUnknownKeys(returnValue, this.extra);
+        const templated = returnValue.custom_maps === undefined ? this.templated : {};
+        return withUnknownKeys(withTemplated(returnValue, templated), this.extra);
     }
 
 

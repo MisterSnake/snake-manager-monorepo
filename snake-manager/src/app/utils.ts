@@ -61,6 +61,41 @@ export function hasKeys(record: JsonObject): boolean {
     return Object.keys(record).length > 0;
 }
 
+// ---------- Template uses ----------
+// The game replaces an object holding one of these keys before it reads the configuration, so any key may hold one.
+// Where the editor does not offer templates, a model keeps the value raw in `templated` and saves it unchanged.
+
+/** The keys that make an object a template use, in the order the editor looks for them. */
+export const TEMPLATE_USE_KEYS = ['template', 'base_template', 't_complement', 't_random_order'] as const;
+export type TemplateUseKey = typeof TEMPLATE_USE_KEYS[number];
+
+/** True when the value is an object the game replaces through a template (`template`, `base_template`, `t_complement` or `t_random_order`). */
+export function isTemplateUse(value: unknown): value is JsonObject {
+    return isRecord(value) && TEMPLATE_USE_KEYS.some(key => key in value);
+}
+
+/** A deep copy of the record's entries, among `keys`, whose value is a template use. Not an object: no keys. */
+export function templatedKeys(record: unknown, keys: readonly string[]): JsonObject {
+    const templated = Object.entries(asRecord(record)).filter(([key, value]) => keys.includes(key) && isTemplateUse(value));
+    return structuredClone(Object.fromEntries(templated));
+}
+
+/**
+ * What a model built, with its templated keys on top: a templated key is shown read-only, so the raw value is what
+ * the author last chose. An editor that replaces it with a literal deletes the key from `templated` first.
+ */
+export function withTemplated(built: JsonObject, templated: JsonObject): JsonObject {
+    return { ...built, ...structuredClone(templated) };
+}
+
+/** True when the value is, or holds at any depth, a template use. */
+export function containsTemplateUse(value: unknown): boolean {
+    if (Array.isArray(value)) {
+        return value.some(containsTemplateUse);
+    }
+    return isTemplateUse(value) || (isRecord(value) && Object.values(value).some(containsTemplateUse));
+}
+
 /** A configuration stored as text may carry comments and trailing commas, which the game accepts. */
 export function parseJsonWithComments(text: string): unknown {
   // Strings are matched first and kept, so their content is never treated as a comment.

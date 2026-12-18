@@ -99,7 +99,7 @@ describe('models keep the keys they do not model', () => {
       finish_game_when: { quantity_maps: 1, b: 1 }, game_speed: 1, difficulty: 1, dimensions: { size_x: 1 }, a: 1
     });
 
-    Object.assign(parameters, { winAt: null, speed: null, difficulty: null, dimensions: null });
+    Object.assign(parameters, { winAt: null, gameSpeed: null, difficulty: null, dimensions: null });
     expect(parameters.getSnakeParams()).toEqual({ finish_game_when: { b: 1 }, a: 1 });
   });
 });

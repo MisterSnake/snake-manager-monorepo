@@ -1,159 +1,17 @@
 <h3>{{title()}} Config</h3>
 <p>{{description()}}</p>
 
-
-<form #adventureParametersForm="ngForm" >
+<form [formGroup]="parametersForm">
   <div class="card card-body bg-light snake-panel">
-
-
-
-    <div class="row">
-      <div class="col-sm-3" >
-        <!--<label class="checkbox-inline"><input type="checkbox" [(ngModel)]=defineDifficulty name="defineDifficultyCheckbox" />Difficulty:</label>-->
-        <div class="form-check form-switch">
-          <input type="checkbox" class="form-check-input" id="defineWinAtCheckbox_{{key()}}" name="defineWinAtCheckbox" [ngModel]="defineWinAt()" (ngModelChange)="edit(defineWinAt, $event)" >
-          <label class="form-check-label"   for="defineWinAtCheckbox_{{key()}}">Maps to complete:</label>
-        </div>
-      </div>
-      @if (defineWinAt()) {
-        <!--  <div class="col-sm-1" >
-        <input #difficultyInput="ngModel" name="difficultyInput" class="form-control" type="number" appMinValidator=$difficultyValidations.min appMaxValidator=$difficultyValidations.max  min="{{difficultyValidations.min}}" max="{{difficultyValidations.max}}" step="1" required [(ngModel)]=difficulty   [ngModelOptions]="{updateOn: 'blur'}" />
-      </div>
-      <div class="col-sm-1">
-      </div>
-      <div class="col-sm-7">
-        <app-number-validation-messages
-          [inputForm] =adventureParametersForm
-          [inputs] = "difficultyValidations"
-        ></app-number-validation-messages>
-      </div>-->
-      <div class="col-sm-1" >
-        <span class="d-inline-block">{{winAt()}}</span>
-      </div>
-      <div class="col-sm-4" >
-        <input type="range"  class="form-range" name="winAtInput" [ngModel]="winAt()" (ngModelChange)="edit(winAt, $event)" min="{{winAtValidations.min}}" max="{{winAtValidations.max}}">
-      </div>
-    } @else {
-      <div class="col-sm-2" >
-        <span class="d-inline-block">Not defined</span>
-      </div>
-    }
-    <div class="col-sm-1" >
-    </div>
-
+    <app-section-parameters
+      [section]="globalParameters()"
+      [scope]="'global'"
+      [key]="key()"
+      [hostGroup]="parametersForm"
+      [events]="eventSave$"
+    ></app-section-parameters>
   </div>
-
-
-
-
-
-
-  <div class="row">
-    <div class="col-sm-3" >
-      <!--<label class="checkbox-inline"><input type="checkbox" [(ngModel)]=defineDifficulty name="defineDifficultyCheckbox" />Difficulty:</label>-->
-      <div class="form-check form-switch">
-        <input type="checkbox" class="form-check-input" id="defineDifficultyCheckbox_{{key()}}" name="defineDifficultyCheckbox" [ngModel]="defineDifficulty()" (ngModelChange)="edit(defineDifficulty, $event)" >
-        <label class="form-check-label"   for="defineDifficultyCheckbox_{{key()}}">Difficulty:</label>
-      </div>
-    </div>
-    @if (defineDifficulty()) {
-      <!--  <div class="col-sm-1" >
-      <input #difficultyInput="ngModel" name="difficultyInput" class="form-control" type="number" appMinValidator=$difficultyValidations.min appMaxValidator=$difficultyValidations.max  min="{{difficultyValidations.min}}" max="{{difficultyValidations.max}}" step="1" required [(ngModel)]=difficulty   [ngModelOptions]="{updateOn: 'blur'}" />
-    </div>
-    <div class="col-sm-1">
-    </div>
-    <div class="col-sm-7">
-      <app-number-validation-messages
-        [inputForm] =adventureParametersForm
-        [inputs] = "difficultyValidations"
-      ></app-number-validation-messages>
-    </div>-->
-    <div class="col-sm-1" >
-      <span class="d-inline-block">{{difficulty()}}</span>
-    </div>
-    <div class="col-sm-4" >
-      <input type="range"  class="form-range" name="difficultyInput" [ngModel]="difficulty()" (ngModelChange)="edit(difficulty, $event)" min="{{difficultyValidations.min}}" max="{{difficultyValidations.max}}">
-    </div>
-  } @else {
-    <div class="col-sm-2" >
-      <span class="d-inline-block">Not defined</span>
-    </div>
-  }
-  <div class="col-sm-1" >
-  </div>
-
-</div>
-
-
-
-
-
-<div class="mb-3 row">
-  <div class="col-sm-3" >
-    <!--<label class="checkbox-inline"><input type="checkbox" [(ngModel)]=defineSpeed name="defineSpeedCheckbox" />Global Speed:</label>-->
-    <div class="form-check form-switch">
-      <input type="checkbox" class="form-check-input" id="defineSpeedCheckbox_{{key()}}" name="defineSpeedCheckbox" [ngModel]="defineSpeed()" (ngModelChange)="edit(defineSpeed, $event)">
-      <label class="form-check-label"   for="defineSpeedCheckbox_{{key()}}">Global Speed:</label>
-    </div>
-  </div>
-  @if (defineSpeed()) {
-    <div class="col-sm-1">
-      <span class="d-inline-block">{{speed()}}</span>
-    </div>
-    <div class="col-sm-4">
-      <input type="range"  class="form-range" name="speedInput" [ngModel]="speed()" (ngModelChange)="edit(speed, $event)" min="{{speedValidations.min}}" max="{{speedValidations.max}}">
-    </div>
-    <!-- <div class="col-sm-2" >
-    <input #speedInput="ngModel" name="speedInput" class="form-control" type="number" appMinValidator=$speedValidations.min appMaxValidator=$speedValidations.max  min="{{speedValidations.min}}" max="{{speedValidations.max}}" step="1" required [(ngModel)]=speed   [ngModelOptions]="{updateOn: 'blur'}" />
-  </div>
-  <div class="col-sm-7">
-    <app-number-validation-messages
-      [inputForm] =adventureParametersForm
-      [inputs] = "speedValidations"
-    ></app-number-validation-messages>
-  </div>-->
-} @else {
-  <div class="col-sm-2" >
-    <span class="d-inline-block">Not defined</span>
-  </div>
-}
-<div class="col-sm-1" >
-</div>
-</div>
-
-<div class="mb-3 row">
-  <div class="col-sm-3" >
-    <div class="form-check form-switch">
-      <input type="checkbox" class="form-check-input" id="defineDimensionsCheckbox_{{key()}}" name="defineDimensionsCheckbox" [ngModel]="defineDimensions()" (ngModelChange)="edit(defineDimensions, $event)">
-      <label class="form-check-label"   for="defineDimensionsCheckbox_{{key()}}">Board Dimensions:</label>
-    </div>
-
-    <!-- <label class="checkbox-inline"><input type="checkbox" class="form-check-input" [(ngModel)]=defineDimensions name="defineDimensionsCheckbox"/>Board Dimensions:</label>-->
-  </div>
-  @if (defineDimensions()) {
-    <div class="col-sm-2" >
-      <label for="inputDimensionX">X</label>
-      <input id="inputDimensionX" name="inputDimensionX" class="form-control" type="number" appMinValidator="20" appMaxValidator="100" required min="20" max="100" step="1" [ngModel]="dimensionX()" (ngModelChange)="edit(dimensionX, $event)" />
-    </div>
-    <div class="col-sm-2">
-      <label for="inputDimensionY">Y</label>
-      <input id="inputDimensionY" name="inputDimensionY" class="form-control" type="number" appMinValidator="20" appMaxValidator="100" required min="20" max="100" step="1" [ngModel]="dimensionY()" (ngModelChange)="edit(dimensionY, $event)" />
-    </div>
-    <div class="col-sm-5">
-      <app-number-validation-messages
-        [inputForm] =adventureParametersForm.form
-        [inputs] ="[dimensionXValidations, dimensionYValidations]"
-      ></app-number-validation-messages>
-    </div>
-  } @else {
-    <div class="col-sm-2" >
-      <span class="d-inline-block">Not defined</span>
-    </div>
-  }
-</div>
-</div>
 </form>
 
-<button [style.visibility]=" parametersEdited() && (adventureParametersForm.dirty || adventureParametersForm.touched) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
-<button [style.visibility]=" parametersEdited() && (adventureParametersForm.valid && (adventureParametersForm.dirty || adventureParametersForm.touched)) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>
-
+<button [style.visibility]="(parametersForm.dirty || parametersForm.touched) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
+<button [style.visibility]="(parametersForm.valid && (parametersForm.dirty || parametersForm.touched)) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>

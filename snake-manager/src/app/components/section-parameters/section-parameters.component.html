@@ -1,0 +1,179 @@
+<div [formGroup]="form">
+  @for (field of numberFields(); track field.key) {
+    <div class="mb-3 row number-field" [attr.data-key]="field.key">
+      @if (field.template(section()); as template) {
+        <div class="col-sm-3">{{field.label}}:</div>
+        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+      } @else {
+        <ng-container [formGroup]="numberGroup(field)">
+          <div class="col-sm-3">
+            <div class="form-check form-switch">
+              <input type="checkbox" class="form-check-input" #defineInput id="define_{{field.key}}_{{key()}}" formControlName="define"
+                (change)="setNumberDefined(field, defineInput.checked)">
+              <label class="form-check-label" for="define_{{field.key}}_{{key()}}">{{field.label}}:</label>
+            </div>
+          </div>
+          @if (numberDefined()[field.key]) {
+            <div class="col-sm-1">
+              <span class="d-inline-block">{{numberGroup(field).controls.value.value}}</span>
+            </div>
+            <div class="col-sm-4">
+              <input type="range" class="form-range" formControlName="value" [attr.aria-label]="field.label" [min]="field.min" [max]="field.max">
+            </div>
+          } @else {
+            <div class="col-sm-2">
+              <span class="d-inline-block">Not defined</span>
+            </div>
+          }
+        </ng-container>
+      }
+    </div>
+  }
+
+  @if (scope() === 'global') {
+    <div class="mb-3 row dimensions-field">
+      @if (section().dimensionsTemplate; as template) {
+        <div class="col-sm-3">Board dimensions:</div>
+        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+      } @else {
+        <div class="col-sm-3">
+          <div class="form-check form-switch">
+            <input type="checkbox" class="form-check-input" #defineDimensionsInput id="defineDimensions_{{key()}}" formControlName="defineDimensions"
+              (change)="setDefineDimensions(defineDimensionsInput.checked)">
+            <label class="form-check-label" for="defineDimensions_{{key()}}">Board dimensions:</label>
+          </div>
+        </div>
+        @if (defineDimensions()) {
+          <ng-container formGroupName="dimensions">
+            <div class="col-sm-2">
+              <label for="inputDimensionX_{{key()}}">X</label>
+              <input id="inputDimensionX_{{key()}}" formControlName="inputDimensionX" class="form-control" type="number" step="1" min="20" max="100" />
+            </div>
+            <div class="col-sm-2">
+              <label for="inputDimensionY_{{key()}}">Y</label>
+              <input id="inputDimensionY_{{key()}}" formControlName="inputDimensionY" class="form-control" type="number" step="1" min="15" max="100" />
+            </div>
+          </ng-container>
+          <div class="col-sm-5">
+            <app-number-validation-messages [inputForm]="form.controls.dimensions" [inputs]="dimensionValidations"></app-number-validation-messages>
+          </div>
+        } @else {
+          <div class="col-sm-2">
+            <span class="d-inline-block">Not defined</span>
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <div class="card">
+    @if (templated()['fruit_required']; as template) {
+      <div class="card-header"><div class="row">
+        <div class="col-sm-3">Fruit required:</div>
+        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+      </div></div>
+    } @else {
+      <div class="card-header">
+        <div class="row">
+          <div class="col-sm-3">
+            <div class="form-check form-switch">
+              <input type="checkbox" class="form-check-input" #defineFruitRequiredInput id="defineFruitRequiredCheckbox_{{key()}}" formControlName="defineFruitRequired"
+                (change)="defineFruitRequired.set(defineFruitRequiredInput.checked)">
+              <label class="form-check-label" for="defineFruitRequiredCheckbox_{{key()}}">Fruit required:</label>
+            </div>
+          </div>
+          @if (!defineFruitRequired()) {
+            <div class="col-sm-4"><span class="d-inline-block">Not defined</span></div>
+          }
+        </div>
+      </div>
+      @if (defineFruitRequired()) {
+        <div class="card-body">
+          <app-range-details
+            [conditionalInput]="form.controls.fruitRequiredGroup"
+            [events]="eventSave$"
+            [buttonOptionList]="fruitButtonOptionList"
+            [defaultSelection]="fruitDefaultOption"
+            [key]="key()+'_fruitRequired'"
+            [valueName]="'Fruit Required'"
+            [rangeQuantity]="fruitRequired"
+          ></app-range-details>
+        </div>
+      }
+    }
+  </div>
+
+  <div class="card">
+    @if (templated()['simultaneous_fruits']; as template) {
+      <div class="card-header"><div class="row">
+        <div class="col-sm-3">Simultaneous fruit:</div>
+        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+      </div></div>
+    } @else {
+      <div class="card-header">
+        <div class="row">
+          <div class="col-sm-3">
+            <div class="form-check form-switch">
+              <input type="checkbox" class="form-check-input" #defineSimultaneousInput id="defineSimultaneousFruitCheckbox_{{key()}}" formControlName="defineSimultaneousFruit"
+                (change)="defineSimultaneousFruit.set(defineSimultaneousInput.checked)">
+              <label class="form-check-label" for="defineSimultaneousFruitCheckbox_{{key()}}">Simultaneous fruit:</label>
+            </div>
+          </div>
+          @if (!defineSimultaneousFruit()) {
+            <div class="col-sm-4"><span class="d-inline-block">Not defined</span></div>
+          }
+        </div>
+      </div>
+      @if (defineSimultaneousFruit()) {
+        <div class="card-body">
+          <app-range-details
+            [conditionalInput]="form.controls.simultaneousFruitGroup"
+            [events]="eventSave$"
+            [buttonOptionList]="fruitButtonOptionList"
+            [defaultSelection]="fruitDefaultOption"
+            [key]="key()+'_simultaneousFruit'"
+            [valueName]="'Simultaneous Fruit'"
+            [rangeQuantity]="simultaneousFruit"
+          ></app-range-details>
+        </div>
+      }
+    }
+  </div>
+
+  @if (templated()['enemy_details']; as template) {
+    <div class="row"><div class="col-sm-3">Enemies:</div><div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div></div>
+  } @else {
+    <app-enemy-quantities
+      [key]="key()+'_q'"
+      [events]="eventSave$"
+      [enemyQuantitiesInput]="form.controls.enemyQuantities"
+      [section]="section()"
+      [enemyQuantities]="enemyDefinitions"
+      [eventSyncObservable]="eventSync$"
+    ></app-enemy-quantities>
+  }
+
+  @if (templated()['on_die']; as template) {
+    <div class="row"><div class="col-sm-3">On die:</div><div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div></div>
+  } @else {
+    <app-on-die-parameters
+      [key]="key()+'_onDie'"
+      [events]="eventSave$"
+      [inputsOnDie]="form.controls.onDie"
+      [section]="section()"
+    ></app-on-die-parameters>
+  }
+
+  @if (mapSection(); as map) {
+    @for (boardKey of templatedBoard(); track boardKey) {
+      <div class="row"><div class="col-sm-3">{{boardKey}}:</div><div class="col-sm-8"><app-templated-badge [value]="templated()[boardKey]"></app-templated-badge></div></div>
+    }
+    <app-board
+      [key]="key()+'_board'"
+      [inputGroup]="form.controls.board"
+      [parameters]="map"
+      [events]="eventSave$"
+      (eventActivate)="syncEnemyQuantities($event)"
+    ></app-board>
+  }
+</div>

@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, DestroyRef, computed, effect, input
 import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { FormGroup, NonNullableFormBuilder } from '@angular/forms';
 import { EnemyDefinitions } from 'src/app/models/enemyDefinitions';
-import { MapParameters } from 'src/app/models/mapParameters';
+import { SectionParameters } from 'src/app/models/sectionParameters';
 import { Quantity } from 'src/app/models/quantity';
 import { Observable, Subject } from 'rxjs';
 import { EventBusService } from 'src/app/services/event-bus.service';
@@ -32,7 +32,7 @@ export class EnemyQuantitiesComponent {
 
    readonly key = input.required<string>();
    readonly enemyQuantitiesInput = input.required<FormGroup<EnemyQuantitiesControls>>();
-   readonly mapParameters = input.required<MapParameters>();
+   readonly section = input.required<SectionParameters>();
    readonly enemyQuantities = input.required<EnemyDefinitions>();
 
    readonly syncQuantities = signal(false);
@@ -136,10 +136,10 @@ export class EnemyQuantitiesComponent {
     }
     this.enemyNormalRange.set(normalRange);
     this.enemyErraticRange.set(erraticRange);
-    const mapParameters = this.mapParameters();
-    if(mapParameters.enemyDefinitions !== null && mapParameters.enemyDefinitions.defineEnemyCandidates){
-      this.normalEnemyListQuantity.set(mapParameters.enemyDefinitions.normalEnemyCandidatesQuantities);
-      this.erraticEnemyListQuantity.set(mapParameters.enemyDefinitions.erraticEnemyCandidatesQuantities);
+    const section = this.section();
+    if(section.enemyDefinitions !== null && section.enemyDefinitions.defineEnemyCandidates){
+      this.normalEnemyListQuantity.set(section.enemyDefinitions.normalEnemyCandidatesQuantities);
+      this.erraticEnemyListQuantity.set(section.enemyDefinitions.erraticEnemyCandidatesQuantities);
       this.buttonOptionList.set(this.buttonOptionListWithSync);
     }else{
       this.normalEnemyListQuantity.set(0);

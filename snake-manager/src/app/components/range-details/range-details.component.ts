@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
 import { Quantity } from 'src/app/models/quantity';
 import { FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms';
@@ -8,6 +8,8 @@ import { Observable } from 'rxjs';
 import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
+import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
+import { hasKeys } from 'src/app/utils';
 
 /** The controls this component adds to the `conditionalInput` group it receives, depending on the selected option. */
 export interface RangeControls {
@@ -18,7 +20,7 @@ export interface RangeControls {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent],
+  imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, TemplatedBadgeComponent],
   selector: 'app-range-details',
   templateUrl: './range-details.component.html',
   styleUrls: ['./range-details.component.css']
@@ -44,6 +46,12 @@ export class RangeDetailsComponent {
   readonly listQuantity = input<number>(0);
 
   enumSelectButton = eSelectButton;
+
+  /** The quantity as saved when a bound comes from a template: it is shown read-only and kept unchanged. */
+  readonly templatedValue = computed(() => {
+    const quantity = this.rangeQuantity();
+    return hasKeys(quantity.templated) ? quantity.getSnakeParams() : null;
+  });
 
   private _minValueValidations :NumericValidationParameters | null = null;
   get minValueValidations(): NumericValidationParameters{ 
@@ -161,6 +169,9 @@ export class RangeDetailsComponent {
 
   saveChanges(){
     const rangeQuantity = this.rangeQuantity();
+    if(this.templatedValue() !== null){
+      return;
+    }
     switch(this.selectedOption()){
       case  eSelectButton.Fixed:
         rangeQuantity.value1 = this.fixedValue;

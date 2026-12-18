@@ -9,7 +9,7 @@ End-to-end order of work. Each line points to the detailed task.
 **Resuming in a new session:** read this file, find the first unticked box, open the `tasks.md` of the repo it names and continue with `/opsx apply <change>` in that repo. Tick the box here and in `tasks.md` when each step is done and verified.
 
 ## Stage 1: editor work that needs no engine change (M)
-- [ ] 1. Templates are never lost, and one parameter-section model (M groups 1–2)
+- [x] 1. Templates are never lost, and one parameter-section model (M groups 1–2)
 - [ ] 2. Scalars, placement failure strategies, variables and events (M groups 3–5)
 - [ ] 3. Conditions and item behaviour (M groups 6–7)
 
