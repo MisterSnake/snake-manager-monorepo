@@ -4,11 +4,13 @@ import { RouterLink } from '@angular/router';
 import { EngineLoaderService } from '../../engine/engine-loader.service';
 import { AuthService } from '../../services/auth.service';
 import { GamePlayerService } from '../../services/game-player.service';
+import { BrandLogoComponent } from '../brand-logo/brand-logo.component';
 import { PublishedListComponent } from '../published-list/published-list.component';
+import { SbSpritesComponent } from '../sb-sprites/sb-sprites.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PublishedListComponent],
+  imports: [RouterLink, PublishedListComponent, BrandLogoComponent, SbSpritesComponent],
   selector: 'app-home',
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css']

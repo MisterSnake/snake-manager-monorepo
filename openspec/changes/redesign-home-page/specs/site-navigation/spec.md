@@ -7,7 +7,7 @@ Barra de navegación común a todas las páginas del Snake Manager: identifica e
 ## ADDED Requirements
 
 ### Requirement: Barra común con la identidad del sitio
-Todas las páginas SHALL mostrar la misma barra de navegación, con el aspecto del tema "Snake vs. Blight" (fondo oscuro en degradado y la marca "Snake vs. Blight" como logotipo tipográfico, sin imágenes externas). La marca MUST llevar a la página de inicio. El título del documento SHALL ser "Snake vs. Blight".
+Todas las páginas SHALL mostrar la misma barra de navegación, con el aspecto del tema "Snake vs. Blight" (fondo oscuro en degradado y la marca "Snake vs. Blight" como logotipo, una imagen del mismo origen con ese texto alternativo). La marca MUST llevar a la página de inicio. El título del documento SHALL ser "Snake vs. Blight".
 
 #### Scenario: Marca en el editor
 - **WHEN** un usuario abre una página del editor (`/Adventures`)

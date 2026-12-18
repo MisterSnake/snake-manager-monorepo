@@ -10,6 +10,8 @@
   color: #fff;
   text-align: center;
   margin-top: 40vh;
+  font-family: var(--sb-font-display);
+  font-size: 1.5rem;
 }
 
 .game-toolbar {
@@ -19,6 +21,12 @@
   transform: translateX(-50%);
   z-index: 10; /* above the engine's popup */
   display: flex;
-  gap: .5rem;
+  gap: 1rem;
   white-space: nowrap;
+}
+
+/* Smaller than on the home page, so both fit over the game on a landscape phone. */
+.game-toolbar .sb-btn {
+  font-size: clamp(0.85rem, 1.6vw, 1.15rem);
+  padding: 0.55em 1.1em;
 }

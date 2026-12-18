@@ -1,30 +1,45 @@
-<h2 class="h4 mt-4 mb-3">Aventuras publicadas</h2>
+<h2 class="list-title">
+  <span class="title-decor" aria-hidden="true">
+    <svg class="ornament ornament--sparkle-sm" focusable="false"><use href="#sb-sparkle"/></svg>
+    <svg class="ornament ornament--block ornament--tilt-l" focusable="false" style="color: #e98fb0"><use href="#sb-block"/></svg>
+    <svg class="ornament ornament--sparkle" focusable="false"><use href="#sb-sparkle"/></svg>
+    <svg class="ornament ornament--apple ornament--tilt-l" focusable="false"><use href="#sb-apple"/></svg>
+  </span>
+  <span class="list-title-text">Published Adventures</span>
+  <span class="title-decor title-decor--end" aria-hidden="true">
+    <svg class="ornament ornament--apple ornament--mirror" focusable="false"><use href="#sb-apple"/></svg>
+    <svg class="ornament ornament--sparkle" focusable="false"><use href="#sb-sparkle"/></svg>
+    <svg class="ornament ornament--block ornament--tilt-r" focusable="false" style="color: #f0a95a"><use href="#sb-block"/></svg>
+    <svg class="ornament ornament--sparkle-sm" focusable="false"><use href="#sb-sparkle"/></svg>
+  </span>
+</h2>
 
-<div class="row row-cols-1 row-cols-md-3 g-3">
-  @for (adventure of adventures(); track adventure._id) {
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-4 text-start">
+  @for (adventure of adventures(); track adventure._id; let even = $even, index = $index) {
     <div class="col">
-      <div class="card h-100 text-start">
-        <div class="card-body">
-          <h3 class="h5 card-title">{{ adventure.name }}</h3>
-          <p class="card-text">{{ adventure.description || 'Sin descripción' }}</p>
+      <article class="adventure-card h-100" [class.adventure-card--green]="even" [class.adventure-card--purple]="!even">
+        <app-map-thumbnail [variant]="even ? 'green' : 'purple'" [pattern]="index"></app-map-thumbnail>
+        <div class="adventure-body">
+          <h3 class="adventure-name">{{ adventure.name }}</h3>
+          <p class="adventure-description" [class.empty]="!adventure.description">{{ adventure.description || 'No description' }}</p>
+          <button type="button" class="sb-btn sb-btn--green sb-btn--block sb-btn--no-halo play-button" (click)="play(adventure)">
+            <span class="fas fa-play" aria-hidden="true"></span> PLAY
+          </button>
         </div>
-        <div class="card-footer">
-          <button type="button" class="btn btn-success play-button" (click)="play(adventure)">Jugar</button>
-        </div>
-      </div>
+      </article>
     </div>
   }
 </div>
 
 @if (loading()) {
-  <p class="mt-3">Cargando…</p>
+  <p class="status">Loading…</p>
 } @else if (failed()) {
-  <div class="alert alert-warning mt-3">
-    No se pudo cargar el listado.
-    <button type="button" class="btn btn-link" (click)="loadMore()">Reintentar</button>
+  <div class="alert alert-warning mt-4">
+    Couldn't load the list.
+    <button type="button" class="btn btn-link" (click)="loadMore()">Retry</button>
   </div>
 } @else if (adventures().length === 0) {
-  <p>Todavía no hay aventuras publicadas.</p>
+  <p class="status">No published adventures yet.</p>
 } @else if (hasMore()) {
-  <button type="button" class="btn btn-outline-success my-3" (click)="loadMore()">Cargar más</button>
+  <button type="button" class="sb-btn sb-btn--purple mt-4" (click)="loadMore()">Load more</button>
 }

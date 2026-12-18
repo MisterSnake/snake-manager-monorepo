@@ -41,7 +41,7 @@ Mockup de referencia (no se copia al repo; describe la intención):
 **Non-Goals:**
 - Miniaturas reales de mapas (dependen de `crearPreview` o de un cambio en la API).
 - Arte definitivo, animaciones y modo oscuro.
-- i18n y traducción de las páginas del editor (siguen como están, incluido el "Cargando la aventura…" del reproductor).
+- i18n y traducción de las páginas del editor (siguen como están). Excepción: el reproductor (`game-player`) pasa a inglés y a los botones `.sb-btn`, porque se abre desde la página de inicio: "Loading adventure…", "Back to full screen" y "Exit to list".
 
 ## Decisions
 
@@ -59,13 +59,16 @@ Una fuente redondeada y gruesa (propuesta: **Lilita One**, licencia OFL, un solo
 - *Por qué:* cumple `font-src 'self'` sin tocar la CSP, y el build la empaqueta con hash.
 - *Alternativas:* Google Fonts (bloqueado por la CSP y añade un tercero); Fredoka (variable, más pesada; buena opción si Lilita no convence).
 
-### 4. Logotipo tipográfico como componente `app-brand-logo`
+### 4. Logotipo como componente `app-brand-logo`
+> Actualización: el logotipo ya es arte definitivo, `src/assets/title.webp` (Inicio) y `title-small.webp` (barra), recortado y en WebP, con `alt="Snake vs. Blight"`. Lo que sigue describe la primera versión tipográfica.
+
 Componente standalone pequeño que pinta "SNAKE" (verde), "vs." (dorado) y "BLIGHT" (lila) con la fuente de titulares, contorno grueso (`-webkit-text-stroke` + `paint-order: stroke fill`) y sombra. Input `size: 'nav' | 'hero'`. Lo usan la barra y la página de inicio. El texto accesible es "Snake vs. Blight" (el `h1` en Inicio).
 - *Por qué componente y no SVG `<text>`:* el texto HTML se adapta al ancho y sigue siendo texto real para lectores y buscadores; cambiarlo luego por un `<img>`/SVG del logotipo definitivo solo toca este componente.
 
 ### 5. Ilustraciones y decoraciones como sprite SVG en línea
+> Actualización: `sb-apple` y `sb-blob` muestran ya arte definitivo (`src/assets/apple.webp` y `blight.webp`, 192 px con transparencia) mediante un `<image>` dentro del `<symbol>`, así que todos los `<use>` existentes lo heredan. `sb-block` se redibujó como cubo de gelatina (caras degradadas, bisel claro, brillo y contorno redondeado) y sigue pintando con `currentColor`. `sb-snake-seg` se quitó al pasar las miniaturas a imágenes.
 Un componente `app-sb-sprites` sin lógica, colocado una vez en `HomeComponent`, define en un `<svg>` oculto los `<symbol>` reutilizables: `sb-apple`, `sb-sparkle`, `sb-blob` (criatura blight), `sb-block` (cubo en perspectiva) y `sb-snake-seg`. Las escenas se montan con `<svg><use href="#sb-..."/></svg>`:
-- **Tarjeta aleatoria:** degradado de césped, varios `sb-block` de colores, una serpiente hecha de segmentos y manzanas.
+- **Tarjetas destacadas:** usan ya el arte definitivo, `src/assets/serpent-random-adventure.webp` (con transparencia) y `src/assets/editor-grid.webp`, en WebP de 1152 px de ancho, como `<img alt="">` que se funde con su panel mediante `mask-image`. Las dos comparten estructura (`.feature-panel`) y cada una fija sus colores (marco, panel, icono, zoom) con variables `--fc-*`: verde azulado con marco menta y morado con marco dorado.
 - **Tarjeta editor:** cuadrícula de plano (`repeating-linear-gradient` sobre azul), algunos `sb-block` y los iconos de Font Awesome lápiz y regla.
 - **Fondo:** una capa absoluta `aria-hidden="true"` con manzanas, destellos y blobs en posiciones fijas; oculta por debajo de `md`.
 
@@ -74,6 +77,8 @@ Todos los SVG decorativos llevan `aria-hidden="true"` y `focusable="false"`.
 - *Por qué solo en Inicio:* evita cargar el sprite en el editor. Si `site-navigation` necesitara un icono del sprite, se movería a `AppComponent`.
 
 ### 6. Miniatura genérica como componente `app-map-thumbnail`
+> Actualización: la miniatura muestra ya una de cuatro imágenes genéricas (`src/assets/placeholder-map1..4.webp`, 800 px), elegida por `pattern % 4` y ampliada un 30 % sobre el tablero; `variant` solo tiñe el borde. La tarjeta del listado alterna un marco menta o lila con colores medidos del mockup. Lo que sigue describe la primera versión en SVG.
+
 Componente con input `variant: 'green' | 'purple'` que pinta un tablero (cuadrícula con `background-image`) y unos pocos bloques, manzanas y una serpiente en posiciones fijas tomadas de una pequeña tabla de patrones elegida por `index % patrones`. El listado alterna `variant` por índice (`$even`).
 - Sin la insignia "Map #n" del mockup: no hay un dato que mostrar ahí sin `configuration`. Se añadirá con la miniatura real.
 - *Por qué componente:* cuando exista `crearPreview`, este componente pasa a recibir el `_id` o la definición y dibujar en un `<canvas>` vía `EngineLoaderService`, sin tocar el listado.

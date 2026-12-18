@@ -1,31 +1,95 @@
-<div class="container text-center">
-  <h1>Snake Manager</h1>
-  <p class="big-text">Play Snake adventures, or design your own maps in the editor.</p>
+<app-sb-sprites></app-sb-sprites>
+
+<!-- Pastel background: gradient in CSS plus translucent angular shapes, fixed behind the page. -->
+<div class="bg" aria-hidden="true">
+  <svg class="bg-shapes" viewBox="0 0 2576 1449" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <g fill="#fff">
+      <polygon points="0,93 733,242 519,582 205,400 0,225" fill-opacity=".38"/>
+      <polygon points="519,0 628,0 565,293 388,354" fill-opacity=".42"/>
+      <polygon points="220,371 585,470 519,582 86,819" fill-opacity=".3"/>
+      <polygon points="0,480 35,466 130,670 0,735" fill-opacity=".22"/>
+      <polygon points="519,582 1290,725 993,1208 585,1030" fill-opacity=".12"/>
+      <polygon points="139,963 993,1208 380,1449 335,1449" fill-opacity=".42"/>
+      <polygon points="985,290 1435,222 1285,725" fill-opacity=".18"/>
+      <polygon points="1398,215 1820,0 1945,345" fill-opacity=".16"/>
+      <polygon points="1612,321 2268,156 2517,807 2110,676" fill-opacity=".38"/>
+      <polygon points="2006,374 2290,0 2576,0 2576,280 2233,487" fill-opacity=".42"/>
+      <polygon points="1975,852 2436,1036 1890,1449 1650,1449" fill="#fff6ea" fill-opacity=".55"/>
+      <polygon points="2098,1020 2361,914 2371,1192 2205,1165" fill="#fff6e4" fill-opacity=".5"/>
+      <polygon points="2120,1198 2576,1145 2576,1449 2050,1449" fill-opacity=".3"/>
+    </g>
+  </svg>
+</div>
+
+<!-- Background decorations: hidden from screen readers and on narrow screens. -->
+<div class="decor d-none d-md-block" aria-hidden="true">
+  <svg class="decor-item" style="top: 6%; left: 4%; width: 3.5rem; transform: rotate(-14deg)" focusable="false"><use href="#sb-apple"/></svg>
+  <svg class="decor-item" style="top: 3%; left: 22%; width: 1.75rem; transform: rotate(12deg)" focusable="false"><use href="#sb-sparkle"/></svg>
+  <svg class="decor-item" style="top: 12%; right: 6%; width: 4.5rem; transform: scaleX(-1) rotate(10deg)" focusable="false"><use href="#sb-blob"/></svg>
+  <svg class="decor-item" style="top: 4%; right: 24%; width: 1.5rem" focusable="false"><use href="#sb-sparkle"/></svg>
+  <svg class="decor-item" style="top: 38%; left: 2%; width: 4rem; transform: rotate(-18deg)" focusable="false"><use href="#sb-blob"/></svg>
+  <svg class="decor-item" style="top: 46%; right: 2.5%; width: 3rem; transform: scaleX(-1) rotate(-8deg)" focusable="false"><use href="#sb-apple"/></svg>
+  <svg class="decor-item" style="top: 70%; left: 5%; width: 2rem" focusable="false"><use href="#sb-sparkle"/></svg>
+  <svg class="decor-item" style="top: 80%; right: 5%; width: 2.25rem; transform: rotate(-10deg)" focusable="false"><use href="#sb-sparkle"/></svg>
+</div>
+
+<div class="container content text-center">
+  <header class="hero">
+    <h1><app-brand-logo size="hero"></app-brand-logo></h1>
+    <!-- The logo overlaps the top of this panel. -->
+    <div class="hero-panel">
+      <p class="tagline">Play Snake adventures, or design your own maps in the editor.</p>
+      <svg class="hero-decor hero-decor--sparkle" aria-hidden="true" focusable="false"><use href="#sb-sparkle"/></svg>
+      <svg class="hero-decor hero-decor--apple" aria-hidden="true" focusable="false"><use href="#sb-apple"/></svg>
+      <svg class="hero-decor hero-decor--blob" aria-hidden="true" focusable="false"><use href="#sb-blob"/></svg>
+      <svg class="hero-decor hero-decor--blob-small" aria-hidden="true" focusable="false"><use href="#sb-blob"/></svg>
+    </div>
+  </header>
 
   @if (isAuthenticated() === false) {
-    <button type="button" class="btn btn-primary btn-lg" (click)="auth.login()">
-      <span class="fab fa-google"></span> Iniciar sesión con Google
+    <button type="button" class="sb-btn sb-btn--purple sign-in" (click)="auth.login()">
+      <span class="fab fa-google" aria-hidden="true"></span> Sign in with Google
     </button>
   } @else if (isAuthenticated()) {
-    <p class="alert alert-warning rotate-notice">Gira el dispositivo a horizontal para jugar.</p>
-    <div class="row row-cols-1 row-cols-md-2 g-4">
+    <p class="alert alert-warning rotate-notice">Rotate your device to landscape to play.</p>
+
+    <div class="row row-cols-1 row-cols-md-2 g-4 text-start">
       <div class="col">
-        <button type="button" class="card h-100 w-100 play-button" (click)="player.play()">
-          <span class="card-body w-100">
-            <span class="fas fa-shuffle fa-2x mb-3 d-block"></span>
-            <span class="h5 card-title">Jugar aventura aleatoria</span>
-          </span>
-        </button>
+        <section class="feature-card feature-card--play h-100" aria-labelledby="random-title">
+          <div class="feature-panel">
+            <div class="scene scene--play">
+              <img src="assets/serpent-random-adventure.webp" alt="" width="1152" height="864" decoding="async">
+            </div>
+            <div class="feature-body">
+              <span class="feature-icon fas fa-shuffle" aria-hidden="true"></span>
+              <h2 id="random-title" class="feature-title">Play Random Adventure</h2>
+              <p class="feature-text">Dive into a random map right away!</p>
+              <button type="button" class="sb-btn sb-btn--green sb-btn--block play-button" (click)="player.play()">
+                <span class="fas fa-play" aria-hidden="true"></span> PLAY
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
       <div class="col">
-        <a class="card h-100 text-decoration-none" routerLink="/Adventures">
-          <div class="card-body">
-            <span class="fas fa-pen-to-square fa-2x mb-3"></span>
-            <h2 class="h5 card-title">Ir al editor</h2>
+        <section class="feature-card feature-card--editor h-100" aria-labelledby="editor-title">
+          <div class="feature-panel">
+            <div class="scene scene--editor">
+              <img src="assets/editor-grid.webp" alt="" width="1152" height="864" decoding="async">
+            </div>
+            <div class="feature-body">
+              <span class="feature-icon fas fa-pen-to-square" aria-hidden="true"></span>
+              <h2 id="editor-title" class="feature-title">Go to Editor</h2>
+              <p class="feature-text">Design, build &amp; publish your own custom maps!</p>
+              <a class="sb-btn sb-btn--purple sb-btn--block" routerLink="/Adventures">
+                <span class="fas fa-wrench" aria-hidden="true"></span> OPEN EDITOR
+              </a>
+            </div>
           </div>
-        </a>
+        </section>
       </div>
     </div>
+
     <app-published-list></app-published-list>
   }
 </div>
