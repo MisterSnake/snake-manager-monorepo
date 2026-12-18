@@ -16,8 +16,9 @@
 ## 2. Adventure list: Play and publication badge
 
 - [x] 2.1 `GamePlayerService`: toast text in English; `EngineLoaderService` exposes the loaded `VERSION_API`; verify existing specs pass and the new getter is covered
-- [ ] 2.2 `adventure-list-element`: `published` input and a "Published"/"Draft" badge; a Play button in the normal row state that emits `playAdventureEvent`; `adventure-list` passes `[published]="adventure.ready"`, and the badge updates after publishing from the preview (design D7); verify with a spec for both badges and a manual check of publishing
-- [ ] 2.3 `adventure-list.play()` calls `GamePlayerService.play()` with a loader that fetches `getAdventure(dbId)` (and parses text configurations like `PublishedListComponent`); verify with a spec using a stubbed player that Play calls `play()` once for a draft, that no Play button shows while creating or deleting, and manually that closing the game returns to the same list with the same selection
+- [x] 2.2 `adventure-list-element`: `published` input and a "Published"/"Draft" badge; a Play button in the normal row state that emits `playAdventureEvent`; `adventure-list` passes `[published]="adventure.ready"`, and the badge updates after publishing from the preview (design D7); verify with a spec for both badges and a manual check of publishing
+- [x] 2.3 `adventure-list.play()` calls `GamePlayerService.play()` with a loader that fetches `getAdventure(dbId)` (and parses text configurations like `PublishedListComponent`); verify with a spec using a stubbed player that Play calls `play()` once for a draft, that no Play button shows while creating or deleting, and manually that closing the game returns to the same list with the same selection
+- [x] 2.4 Game player: a "Return to list" button once an adventure started from a list is cleared; verify with the service and component specs
 
 ## 3. Engine 1.2.0 contract
 
@@ -35,7 +36,7 @@
 ## 5. Integration
 
 - [x] 5.1 Full check with the game's dev server (`npm run dev` in the game repo with the engine change, `npm start` here): `npm test`, `npm run lint` and `npm run build` pass
-- [ ] 5.2 [user] Walk-through at `:4200`, using a hand-written adventure with `on_start`/`conditions` and a global variable: edit it and check the JSON keeps them; Play from the adventure list (draft and published; badge after publishing); Test map 2 as level 2 and as level 3 (level shown on screen), with a variable value that changes what appears; clear the map (the player closes back at the map list), lose all lives (same), close mid-test; reopen the dialog (values reset)
+- [x] 5.2 [user] Walk-through at `:4200`, using a hand-written adventure with `on_start`/`conditions` and a global variable: edit it and check the JSON keeps them; Play from the adventure list (draft and published; badge after publishing); Test map 2 as level 2 and as level 3 (level shown on screen), with a variable value that changes what appears; clear the map (the player closes back at the map list), lose all lives (same), close mid-test; reopen the dialog (values reset)
 
 ## Workflow follow-up
 

@@ -10,7 +10,7 @@ End-to-end order of work. Each line points to the detailed task.
 
 ## Stage 1: editor work that needs no engine change (M)
 - [x] 1. Unknown keys survive load and save (M group 1)
-- [ ] 2. Adventure list: Play and Published/Draft badge (M group 2)
+- [x] 2. Adventure list: Play and Published/Draft badge (M group 2)
 
 ## Stage 2: engine 1.2.0 (G)
 - [x] 3. `mapa` sets the starting difficulty; `singleMap`; `globalVariables`, with their tests (G groups 1–3)
@@ -19,7 +19,7 @@ End-to-end order of work. Each line points to the detailed task.
 ## Stage 3: map test (M + G)
 - [x] 5. Engine types copied and player options (M group 3); needs step 4
 - [x] 6. Test configuration, variable scanner, dialog and Test button (M group 4)
-- [ ] 7. Local integration and [user] walk-through with both dev servers (M group 5)
+- [x] 7. Local integration and [user] walk-through with both dev servers (M group 5)
 
 ## Stage 4: release
 - [ ] 8. [user] Merge G to `main`: the release `game-<n>` with engine 1.2.0 triggers `deploy-web` in this repo; check `/play/engine/snake-engine.js` reports 1.2.0 in production

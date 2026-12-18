@@ -3,13 +3,15 @@
   @if (player.state() === 'loading') {
     <p class="game-loading">Loading adventure…</p>
   }
-  @if (player.state() === 'paused') {
+  @if (player.state() === 'paused' || player.cleared()) {
     <div class="game-toolbar">
-      <button type="button" class="sb-btn sb-btn--green" (click)="player.resume()">
-        <span class="fas fa-expand" aria-hidden="true"></span> Back to full screen
-      </button>
+      @if (player.state() === 'paused') {
+        <button type="button" class="sb-btn sb-btn--green" (click)="player.resume()">
+          <span class="fas fa-expand" aria-hidden="true"></span> Back to full screen
+        </button>
+      }
       <button type="button" class="sb-btn sb-btn--purple" (click)="player.close()">
-        <span class="fas fa-arrow-left" aria-hidden="true"></span> Exit to list
+        <span class="fas fa-arrow-left" aria-hidden="true"></span> {{ player.cleared() ? 'Return to list' : 'Exit to list' }}
       </button>
     </div>
   }

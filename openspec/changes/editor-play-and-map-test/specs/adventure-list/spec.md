@@ -38,3 +38,14 @@ Leaving a game started from the adventure list SHALL return the author to the sa
 #### Scenario: Closing the game
 - **WHEN** the author closes the player of a game started from the list
 - **THEN** the adventure list is shown again with the same adventure selected
+
+### Requirement: Offering the return when an adventure is cleared
+When the player completes an adventure started from a list (the author's or the published one), the game window SHALL show a "Return to list" button over the game. Losing SHALL NOT show it, and a random adventure does not have it.
+
+#### Scenario: Adventure cleared
+- **WHEN** the player completes the last map of an adventure started from a list
+- **THEN** a "Return to list" button appears, and clicking it closes the game and shows the same list
+
+#### Scenario: Game lost
+- **WHEN** the player loses every life
+- **THEN** no "Return to list" button appears and the game restarts as before

@@ -22,6 +22,10 @@ export class GamePlayerService {
   private readonly current = signal<PlayerState>('closed');
   readonly state = this.current.asReadonly();
 
+  private readonly adventureCleared = signal(false);
+  /** True once the loaded adventure on screen has been completed; the player then offers to return to the list. */
+  readonly cleared = this.adventureCleared.asReadonly();
+
   private overlay: HTMLElement | null = null;
   private stage: HTMLElement | null = null;
   private game: ManejadorJuego | null = null;
@@ -64,11 +68,13 @@ export class GamePlayerService {
         this.close();
         return;
       }
-      if (options === undefined) {
-        this.game = engine.montarJuego(this.stage, configuration);
-      } else {
+      if (options?.singleMap) {
+        this.game = engine.montarJuego(this.stage, configuration, { ...options, alTerminar: () => this.close() });
+      } else if (loadConfiguration !== undefined) {
         this.game = engine.montarJuego(this.stage, configuration,
-          options.singleMap ? { ...options, alTerminar: () => this.close() } : options);
+          { ...options, alTerminar: ({ victoria }) => { if (victoria) { this.adventureCleared.set(true); } } });
+      } else {
+        this.game = engine.montarJuego(this.stage, configuration);
       }
       // Without full screen (refused, unsupported or left while loading) the exit button must show.
       this.current.set(document.fullscreenElement ? 'playing' : 'paused');
@@ -100,6 +106,7 @@ export class GamePlayerService {
     }
     this.session++;
     this.current.set('closed');
+    this.adventureCleared.set(false);
     this.game?.destruir();
     this.game = null;
     if (this.overlay !== null) {

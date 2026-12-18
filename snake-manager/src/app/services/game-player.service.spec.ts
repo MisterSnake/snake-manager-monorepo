@@ -45,7 +45,7 @@ describe('GamePlayerService', () => {
     expect(overlay.requestFullscreen).toHaveBeenCalled();
     expect(overlay.hidden).toBe(false);
     await playing;
-    expect(engine.montarJuego).toHaveBeenCalledWith(stage, { name: 'a' });
+    expect(engine.montarJuego).toHaveBeenCalledWith(stage, { name: 'a' }, { alTerminar: expect.any(Function) });
     expect(player.state()).toBe('playing');
   });
 
@@ -104,5 +104,20 @@ describe('GamePlayerService', () => {
     expect(toastr.warning).toHaveBeenCalled();
     expect(player.state()).toBe('closed');
     expect(overlay.hidden).toBe(true);
+  });
+
+  it('offers to return once a loaded adventure is cleared, not when it is lost', async () => {
+    await player.play(async () => ({}));
+    const [, , options] = engine.montarJuego.mock.lastCall as unknown as [unknown, unknown, OpcionesJuego];
+
+    options.alTerminar!({ victoria: false, puntaje: 1, nivel: 1 });
+    expect(player.cleared()).toBe(false);
+
+    options.alTerminar!({ victoria: true, puntaje: 1, nivel: 3 });
+    expect(player.cleared()).toBe(true);
+    expect(player.state()).not.toBe('closed'); // the final message stays on screen
+
+    player.close();
+    expect(player.cleared()).toBe(false);
   });
 });
