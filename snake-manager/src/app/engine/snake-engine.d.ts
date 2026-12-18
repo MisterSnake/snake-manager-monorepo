@@ -13,8 +13,18 @@ export interface ResultadoJuego {
 }
 
 export interface OpcionesJuego {
-  /** Starting map (1 = first). */
+  /** Starting map (1 = first); it also sets that level's difficulty. */
   mapa?: number;
+  /**
+   * Plays only the level given by `mapa` (or 1): clearing it wins, losing every life loses. The game does not
+   * restart, and `alTerminar` is called once the player dismisses the final message (not when it appears).
+   */
+  singleMap?: boolean;
+  /**
+   * Values the global variables (`global_condition_name`) start with instead of 0/false, also after a restart.
+   * Unused names are ignored; a value of the wrong type is ignored with a console warning.
+   */
+  globalVariables?: Record<string, number | boolean>;
   alTerminar?: (resultado: ResultadoJuego) => void;
 }
 

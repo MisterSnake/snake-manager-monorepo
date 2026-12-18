@@ -57,7 +57,8 @@ export class EditAdventureParametersComponent {
     globalParameters.winAt = this.defineWinAt() ? this.winAt(): null;
     globalParameters.difficulty = this.defineDifficulty() ? this.difficulty(): null;
     globalParameters.speed = this.defineSpeed() ? this.speed(): null;
-    globalParameters.dimensions = this.defineDimensions() ? new Dimensions(this.dimensionX(),this.dimensionY()) : null;
+    const extra = globalParameters.dimensions?.extra ?? {};
+    globalParameters.dimensions = this.defineDimensions() ? Object.assign(new Dimensions(this.dimensionX(),this.dimensionY()), { extra }) : null;
     this._eventBus.emit( new EmitEvent(eEmitEvent.updateJson, null));
   }
 

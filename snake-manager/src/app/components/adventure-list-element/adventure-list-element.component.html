@@ -18,10 +18,16 @@
       <div class="row">
         <div class="col-8">
           <span class="item-name d-inline-block">{{adventure().name}}</span>
+          @if (saved()) {
+            <span class="badge ms-2" [class]="published() ? 'text-bg-success' : 'text-bg-secondary'">{{published() ? 'Published' : 'Draft'}}</span>
+          }
         </div>
         <div class="col-4 ms-auto">
           <button class="float-end btn btn-info btn-xs ms-2"  routerLink="/Adventures/Edit/{{adventure().dbId}}"><i class="fas fa-edit "></i></button>
           <button class="float-end btn btn-danger btn-xs" (click)=deleteAdventure()><i class="fas fa-trash"></i></button>
+          @if (saved()) {
+            <button type="button" class="float-end btn btn-success btn-xs me-2 play-button" title="Play" aria-label="Play" (click)=playAdventure()><i class="fas fa-play"></i></button>
+          }
         </div>
       </div>
     </li>

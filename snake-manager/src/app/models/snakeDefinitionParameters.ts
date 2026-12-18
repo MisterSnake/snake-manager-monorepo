@@ -1,6 +1,10 @@
 import { ISnakeParams } from '../interfaces/snakeParams'
 import { Coordinates } from 'src/app/models/coordinates';
-import { asRecord, isRecord, num } from '../utils';
+import { JsonObject, asRecord, hasKeys, isRecord, num, unknownKeys, withUnknownKeys } from '../utils';
+
+const OWNED_KEYS = ['head', 'tail'];
+// The tail is rebuilt from the snake's cells, so its turns cannot keep other keys.
+const HEAD_OWNED_KEYS = ['x', 'y', 'direction'];
 
 
 export class SnakeDefinitionParameters implements ISnakeParams{
@@ -9,8 +13,15 @@ export class SnakeDefinitionParameters implements ISnakeParams{
     
     // Empty when no snake is defined.
     private _snake: Coordinates[] = []
+    private extra: JsonObject = {}
+    private headExtra: JsonObject = {}
 
     set snake(value: Coordinates[] | null){
+        // a removed snake takes its keys with it
+        if(this.hasSnakeDefined && !value?.length){
+            this.extra = {}
+            this.headExtra = {}
+        }
         this._snake = value === null ? [] : [...value]
     }
 
@@ -40,7 +51,7 @@ export class SnakeDefinitionParameters implements ISnakeParams{
 
     getSnakeParams(): object | null {
         if(!this.hasSnakeDefined){
-            return null;
+            return hasKeys(this.extra) ? withUnknownKeys({}, this.extra) : null;
         }
         const snakeHead = this._snake[0]
         let previousI = snakeHead.i
@@ -85,10 +96,10 @@ export class SnakeDefinitionParameters implements ISnakeParams{
                 changes.push({x:this._snake[this._snake.length - 1].j}) 
             }
         }
-        return  {
-            head: {x: snakeHead.j, y:snakeHead.i, direction: this.getSnakeDirection(snakeHead,changes[0])},
+        return withUnknownKeys({
+            head: withUnknownKeys({x: snakeHead.j, y:snakeHead.i, direction: this.getSnakeDirection(snakeHead,changes[0])}, this.headExtra),
             tail: changes   
-        }
+        }, this.extra)
     }
 
     // With no change at all (a straight snake ending at its last cell) the direction falls back to the y rule with
@@ -132,6 +143,8 @@ loadConfiguration(configurationObject: unknown): void {
     this._snake = []
     const snake = asRecord(c.snake)
     const head = asRecord(snake.head)
+    this.extra = unknownKeys(snake, OWNED_KEYS)
+    this.headExtra = unknownKeys(head, HEAD_OWNED_KEYS)
     const headI = num(head.y)
     const headJ = num(head.x)
     if(headI === null || headJ === null){

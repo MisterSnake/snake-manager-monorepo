@@ -32,4 +32,22 @@ describe('MapListElementComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  const testButton = () => fixture.nativeElement.querySelector('.test-button') as HTMLButtonElement | null;
+
+  it('asks to test the map', () => {
+    const tested = vi.fn();
+    component.testMapEvent.subscribe(tested);
+
+    testButton()!.click();
+
+    expect(tested).toHaveBeenCalledOnce();
+  });
+
+  it('offers no Test button while a map is being created, deleted or reordered', () => {
+    fixture.componentRef.setInput('enableDelete', false);
+    fixture.detectChanges();
+
+    expect(testButton()).toBeNull();
+  });
 });

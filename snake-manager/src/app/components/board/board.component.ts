@@ -203,6 +203,7 @@ export class BoardComponent {
     if(save){
       const parameters = this.parameters();
       this.eventSave.next(true);
+      const dimensionsExtra = parameters.dimensions?.extra ?? {};
       parameters.dimensions = null;
       parameters.walls = null;
       if(this.defineBoardParameters()){
@@ -210,7 +211,7 @@ export class BoardComponent {
           parameters.walls = this.wallsParameters();
           parameters.walls.setDimensions(this.dimensionX, this.dimensionY);
         }else if (this.selectedOptionBoard() === eSelectButton.DefineOnlyDimensions && this.dimensionX !== null && this.dimensionY !== null){
-          parameters.dimensions =  this.dimensions;
+          parameters.dimensions = Object.assign(this.dimensions, { extra: dimensionsExtra });
         }
       }
     }else{

@@ -1,12 +1,15 @@
 import { IPresentableObject } from '../interfaces/presentableObject';
 import { ISnakeParams } from '../interfaces/snakeParams';
-import { JsonObject, asRecord, num } from '../utils';
+import { JsonObject, asRecord, hasKeys, num, unknownKeys, withUnknownKeys } from '../utils';
+
+const OWNED_KEYS = ['from', 'to'];
 
 export class MapRange implements ISnakeParams, IPresentableObject{
     
     from: number | null =  null
     to: number | null = null
     valid = false
+    extra: JsonObject = {}
     
     constructor(from: number | null = null, to: number | null = null){
         this.from = from
@@ -29,12 +32,14 @@ export class MapRange implements ISnakeParams, IPresentableObject{
         if(this.to !== null ){
             returnObject.to = this.to
         }
-        return this.from !== this.to ? returnObject : this.from
+        // a plain number cannot carry other keys
+        return this.from !== this.to || hasKeys(this.extra) ? withUnknownKeys(returnObject, this.extra) : this.from
     }
     
     loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject)
         this.valid = false
+        this.extra = unknownKeys(configurationObject, OWNED_KEYS)
         const from = num(c.from)
         if(from !== null){
             this.from = from

@@ -16,6 +16,7 @@ import { eEmitEvent } from '../../enums/eEmitEvent';
 import { eSelectButton } from '../../enums/eSelectButton';
 import { EventBusService } from '../../services/event-bus.service';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
+import { FruitListComponent } from '../fruit-list/fruit-list.component';
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
 
 import { WallsComponent } from './walls.component';
@@ -202,6 +203,29 @@ describe('WallsComponent behavior', () => {
     ...(enemyDefinitions.normalEnemyList?.enemyList ?? []),
     ...(enemyDefinitions.erraticEnemyList?.enemyList ?? [])
   ].map(e => [e.coordinates.i, e.coordinates.j, e.direction, e.enemyType]);
+
+  // ---------- keys the editor does not model ----------
+
+  it('keeps the unknown keys of fruits and enemies when another fruit is moved and the map is saved', () => {
+    const fruit = (x: number, extra: object) => {
+      const data = new FruitData();
+      data.loadConfiguration({ x, y: 1, ...extra });
+      return data;
+    };
+    const enemy = EnemyData.fromConfiguration({ x: 3, y: 3, direction: 'up', speed: 3 }, eEnemyType.normal)!;
+    create({ fruits: [fruit(1, { color: 'red' }), fruit(2, {})], enemies: [enemy] });
+    selectTool(eSelectButton.Fruits);
+    const list = fixture.debugElement.query(By.directive(FruitListComponent)).componentInstance as FruitListComponent;
+    const [first, second] = list.fruitList();
+
+    list.changeFruitOrder(second.id, first.id);
+    fixture.detectChanges();
+    save();
+
+    expect(walls.fruitList.map(f => f.getSnakeParams())).toEqual([{ x: 2, y: 1 }, { x: 1, y: 1, color: 'red' }]);
+    expect(enemyDefinitions.normalEnemyList!.getSnakeParams()).toEqual(
+      [{ x: 3, y: 3, direction: 'up', difficulty_use: true, speed: 3 }]);
+  });
 
   // ---------- walls ----------
 

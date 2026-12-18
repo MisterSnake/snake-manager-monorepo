@@ -1,8 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http'
+import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { parseJsonWithComments } from '../utils';
 import { AdventureDto, AdventurePage, AdventureUpdate } from '../models/adventureDto';
 
+
+/** An adventure's stored configuration as the game takes it: an old one may be saved as text. */
+export async function loadPlayableConfiguration(service: AdventureService, dbId: string): Promise<unknown> {
+  const { configuration } = await firstValueFrom(service.getAdventure(dbId));
+  return typeof configuration === 'string' ? parseJsonWithComments(configuration) : configuration;
+}
 
 @Injectable({
   providedIn: 'root' 

@@ -1,16 +1,20 @@
 import { ISnakeParams } from '../interfaces/snakeParams';
-import { JsonObject, asRecord, bool, num } from '../utils';
+import { JsonObject, asRecord, bool, hasKeys, num, unknownKeys, withUnknownKeys } from '../utils';
+
+const OWNED_KEYS = ['min', 'max', '_editor'];
 
 export class Quantity implements ISnakeParams{
     
     value1 : number | null = null;
     value2 : number | null = null;
     boardSync = false;
+    extra: JsonObject = {};
 
     /** A fixed number, or `{min, max}` (either may be missing) plus the editor-only `_editor.board_sync`. */
     loadConfiguration(configurationObject: unknown): void {
         this.value1 = null;
         this.value2 = null;
+        this.extra = unknownKeys(configurationObject, OWNED_KEYS);
         if(typeof configurationObject === 'number'){
             this.value1 = configurationObject;
             this.value2 = configurationObject;
@@ -27,9 +31,10 @@ export class Quantity implements ISnakeParams{
 
     getSnakeParams(): object| number | null {
         if((typeof this.value1 !== 'number' || isNaN(this.value1)) && (typeof this.value2 !== 'number'|| isNaN(this.value2))){
-            return null;
+            return hasKeys(this.extra) ? withUnknownKeys({}, this.extra) : null;
         }
-        if(typeof this.value1 === 'number' &&  !isNaN(this.value1) && this.value1 === this.value2 && !this.boardSync){
+        // a plain number cannot carry other keys
+        if(typeof this.value1 === 'number' &&  !isNaN(this.value1) && this.value1 === this.value2 && !this.boardSync && !hasKeys(this.extra)){
             return this.value1;
         }
         const returnValue: JsonObject = {};
@@ -42,7 +47,7 @@ export class Quantity implements ISnakeParams{
         if(this.boardSync){
             returnValue._editor = {board_sync : true};
         }
-        return returnValue;
+        return withUnknownKeys(returnValue, this.extra);
     }
 
 

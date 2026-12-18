@@ -2,7 +2,11 @@ import { ISnakeParams } from '../interfaces/snakeParams';
 import { Quantity } from './quantity';
 import { eEnemyType } from '../enums/eEnemyType';
 import { EnemyCandidates } from './EnemyCandidates';
-import { JsonObject, asRecord, isSet } from '../utils';
+import { JsonObject, asRecord, hasKeys, isSet, unknownKeys, withUnknownKeys } from '../utils';
+
+const OWNED_KEYS = ['quantities', 'enemy_definitions'];
+// Both `quantities` and `enemy_definitions` have one key per enemy type.
+const TYPE_KEYS = ['normal', 'erratic'];
 
 export class EnemyDefinitions implements ISnakeParams {
 
@@ -23,12 +27,18 @@ export class EnemyDefinitions implements ISnakeParams {
     erraticEnemy: Quantity | null = null;
     normalEnemyList : EnemyCandidates | null = null
     erraticEnemyList : EnemyCandidates | null = null
+    extra: JsonObject = {}
+    private quantitiesExtra: JsonObject = {}
+    private definitionsExtra: JsonObject = {}
 
     loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         this.defineEnemyQuantities = false;
         this.normalEnemy =  null; 
         this.erraticEnemy= null;
+        this.extra = unknownKeys(c, OWNED_KEYS);
+        this.quantitiesExtra = unknownKeys(c.quantities, TYPE_KEYS);
+        this.definitionsExtra = unknownKeys(c.enemy_definitions, TYPE_KEYS);
 
         if(isSet(c.quantities)){
             this.defineEnemyQuantities = true;
@@ -81,11 +91,11 @@ export class EnemyDefinitions implements ISnakeParams {
         }
 
         if(this.defineEnemyQuantities){
-            returnJson.quantities = quantityReturnJson;
+            returnJson.quantities = withUnknownKeys(quantityReturnJson, this.quantitiesExtra);
         }
-        if(this.defineEnemyCandidates){
-            returnJson.enemy_definitions = enemyDefinitionsJson;
+        if(this.defineEnemyCandidates || hasKeys(this.definitionsExtra)){
+            returnJson.enemy_definitions = withUnknownKeys(enemyDefinitionsJson, this.definitionsExtra);
         }
-        return this.defineEnemyQuantities ||  this.defineEnemyCandidates ? returnJson: null;
+        return hasKeys(returnJson) || hasKeys(this.extra) ? withUnknownKeys(returnJson, this.extra) : null;
     }
 }

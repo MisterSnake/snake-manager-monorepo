@@ -2,10 +2,13 @@ import { Injectable, inject, signal } from '@angular/core';
 import { NavigationStart, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { filter } from 'rxjs';
-import type { ManejadorJuego } from '../engine/snake-engine';
+import type { ManejadorJuego, OpcionesJuego } from '../engine/snake-engine';
 import { EngineLoadError, EngineLoaderService } from '../engine/engine-loader.service';
 
 export type PlayerState = 'closed' | 'loading' | 'playing' | 'paused';
+
+/** First engine minor version (of the supported major) with single-map games. */
+const SINGLE_MAP_MINOR = 2;
 
 /**
  * Plays one game at a time on top of the application, using the elements that
@@ -18,6 +21,10 @@ export class GamePlayerService {
 
   private readonly current = signal<PlayerState>('closed');
   readonly state = this.current.asReadonly();
+
+  private readonly adventureCleared = signal(false);
+  /** True once the loaded adventure on screen has been completed; the player then offers to return to the list. */
+  readonly cleared = this.adventureCleared.asReadonly();
 
   private overlay: HTMLElement | null = null;
   private stage: HTMLElement | null = null;
@@ -37,9 +44,10 @@ export class GamePlayerService {
 
   /**
    * Call it straight from a click: the browser only grants full screen then.
-   * Without `loadConfiguration` the adventure is random.
+   * Without `loadConfiguration` the adventure is random. With `options.singleMap` the player closes by itself once
+   * the game ends.
    */
-  async play(loadConfiguration?: () => Promise<unknown>): Promise<void> {
+  async play(loadConfiguration?: () => Promise<unknown>, options?: OpcionesJuego): Promise<void> {
     if (this.current() !== 'closed' || this.overlay === null || this.stage === null) {
       return;
     }
@@ -54,7 +62,20 @@ export class GamePlayerService {
       if (session !== this.session) {
         return;
       }
-      this.game = engine.montarJuego(this.stage, configuration);
+      if (options?.singleMap && !this.supportsSingleMap()) {
+        // an older engine ignores the option and would carry on into the next maps
+        this.toastr.warning('The game engine does not support map tests yet.', 'Game engine');
+        this.close();
+        return;
+      }
+      if (options?.singleMap) {
+        this.game = engine.montarJuego(this.stage, configuration, { ...options, alTerminar: () => this.close() });
+      } else if (loadConfiguration !== undefined) {
+        this.game = engine.montarJuego(this.stage, configuration,
+          { ...options, alTerminar: ({ victoria }) => { if (victoria) { this.adventureCleared.set(true); } } });
+      } else {
+        this.game = engine.montarJuego(this.stage, configuration);
+      }
       // Without full screen (refused, unsupported or left while loading) the exit button must show.
       this.current.set(document.fullscreenElement ? 'playing' : 'paused');
     } catch (error) {
@@ -63,10 +84,14 @@ export class GamePlayerService {
       }
       if (!(error instanceof EngineLoadError)) { // the loader already warned
         console.error(error);
-        this.toastr.error('No se pudo iniciar la aventura.', 'Error');
+        this.toastr.error('The adventure could not be started.', 'Error');
       }
       this.close();
     }
+  }
+
+  private supportsSingleMap(): boolean {
+    return Number(this.loader.apiVersion?.split('.')[1]) >= SINGLE_MAP_MINOR;
   }
 
   /** Back to full screen; the game stays paused until the player continues. */
@@ -81,6 +106,7 @@ export class GamePlayerService {
     }
     this.session++;
     this.current.set('closed');
+    this.adventureCleared.set(false);
     this.game?.destruir();
     this.game = null;
     if (this.overlay !== null) {

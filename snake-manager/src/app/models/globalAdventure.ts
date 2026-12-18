@@ -1,7 +1,10 @@
 import { AdventureGlobalParameters } from './adventureGlobalParameters'
 import { GlobalMap } from './globalMap';
 import {ISnakeParams} from './../interfaces/snakeParams'
-import { JsonObject, asRecord, isSet } from '../utils'
+import { JsonObject, asRecord, hasKeys, isSet, unknownKeys, withUnknownKeys } from '../utils'
+
+const OWNED_KEYS = ['general_configurations', 'custom_maps'];
+const DEVICE_OWNED_KEYS = ['general', 'desktop', 'mobile'];
 
 
 export class GlobalAdventure implements ISnakeParams{ 
@@ -11,10 +14,14 @@ export class GlobalAdventure implements ISnakeParams{
     public mobileGlobalConfiguration: AdventureGlobalParameters | null = null;
     public desktopGlobalConfiguration: AdventureGlobalParameters | null = null;
     public mapList: GlobalMap[] | null = null;
+    extra: JsonObject = {};
+    private generalConfigurationsExtra: JsonObject = {};
 
     loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         const generalConfigurations = asRecord(c.general_configurations);
+        this.extra = unknownKeys(c, OWNED_KEYS);
+        this.generalConfigurationsExtra = unknownKeys(generalConfigurations, DEVICE_OWNED_KEYS);
         if(isSet(generalConfigurations.general)){
             this.generalGlobalConfiguration = new AdventureGlobalParameters();
             this.generalGlobalConfiguration.loadConfiguration(generalConfigurations.general);
@@ -58,8 +65,8 @@ export class GlobalAdventure implements ISnakeParams{
         if(mobileSettings !== null){
             generalConfigurations.mobile = mobileSettings;
         }
-        if(Object.keys(generalConfigurations).length > 0){
-            returnValue.general_configurations = generalConfigurations;
+        if(hasKeys(generalConfigurations) || hasKeys(this.generalConfigurationsExtra)){
+            returnValue.general_configurations = withUnknownKeys(generalConfigurations, this.generalConfigurationsExtra);
         }
         if(this.mapList !== null){
             const mapList: object[] = [];
@@ -70,7 +77,7 @@ export class GlobalAdventure implements ISnakeParams{
                 returnValue.custom_maps = mapList;
             }
         }
-        return returnValue;
+        return withUnknownKeys(returnValue, this.extra);
     }
 
 

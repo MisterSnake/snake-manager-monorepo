@@ -1,10 +1,14 @@
 import {ISnakeParams} from './../interfaces/snakeParams'
-import { JsonObject, asRecord, isSet, num } from '../utils'
+import { JsonObject, asRecord, hasKeys, isSet, num, unknownKeys, withUnknownKeys } from '../utils'
 import { OnDieParameters } from './onDieParameters';
 import { Dimensions } from './dimensions';
 import { EnemyDefinitions } from './enemyDefinitions';
 import { Quantity } from './quantity';
 import { WallParameters } from './wallsParameters';
+
+// The whole map section, including the keys WallParameters and Dimensions read for it.
+const OWNED_KEYS = ['game_speed', 'simultaneous_fruits', 'fruit_required', 'on_die', 'walls', 'snake', 'fruit_list',
+    'dimensions', 'enemy_details'];
 
 export class MapParameters implements ISnakeParams {
 
@@ -16,9 +20,11 @@ export class MapParameters implements ISnakeParams {
     dimensions: Dimensions | null = null; 
     enemyDefinitions: EnemyDefinitions | null = null; 
     walls: WallParameters | null = null;
+    extra: JsonObject = {};
 
     loadConfiguration(configurationObject: unknown): void {  
         const c = asRecord(configurationObject);
+        this.extra = unknownKeys(c, OWNED_KEYS);
         const gameSpeed = num(c.game_speed);
         if(gameSpeed !== null){
             this.gameSpeed = gameSpeed;
@@ -100,7 +106,7 @@ export class MapParameters implements ISnakeParams {
                 hasParameters = true;
             }
         }
-        return hasParameters? param: null;
+        return hasParameters || hasKeys(this.extra) ? withUnknownKeys(param, this.extra) : null;
     }
 
 

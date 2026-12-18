@@ -43,6 +43,24 @@ export function isSet(value: unknown): boolean {
     return value !== undefined && value !== null;
 }
 
+// ---------- Keys the editor does not model ----------
+// Each model keeps them in `extra` when it loads, and merges them back when it saves (see OWNED_KEYS in the models).
+
+/** A deep copy of the record without the keys the model owns (reads or writes). Not an object: no keys. */
+export function unknownKeys(record: unknown, ownedKeys: readonly string[]): JsonObject {
+    const unknown = Object.entries(asRecord(record)).filter(([key]) => !ownedKeys.includes(key));
+    return structuredClone(Object.fromEntries(unknown));
+}
+
+/** What a model built, plus the keys it does not model (`extra` never holds an owned key). */
+export function withUnknownKeys(built: JsonObject, extra: JsonObject): JsonObject {
+    return { ...built, ...structuredClone(extra) };
+}
+
+export function hasKeys(record: JsonObject): boolean {
+    return Object.keys(record).length > 0;
+}
+
 /** A configuration stored as text may carry comments and trailing commas, which the game accepts. */
 export function parseJsonWithComments(text: string): unknown {
   // Strings are matched first and kept, so their content is never treated as a comment.

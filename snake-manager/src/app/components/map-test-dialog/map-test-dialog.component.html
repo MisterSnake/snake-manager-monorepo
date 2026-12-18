@@ -1,0 +1,48 @@
+<div bsModal class="modal fade" tabindex="-1" role="dialog" aria-labelledby="map-test-title">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      @if (test(); as test) {
+        <div class="modal-header">
+          <h4 id="map-test-title" class="modal-title">Test {{ test.mapName }}</h4>
+          <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
+        </div>
+        @for (opening of [test.opening]; track opening) {
+        <div class="modal-body">
+          <label class="form-label" for="map-test-level">Play as level</label>
+          <select id="map-test-level" class="form-select" aria-describedby="map-test-level-note" #level (change)="setLevel(level.value)">
+            @for (option of test.levels; track option) {
+              <option [value]="option" [selected]="option === test.level">{{ option }}</option>
+            }
+          </select>
+          <div id="map-test-level-note" class="form-text mb-3">Changing the level can change how difficult the map is.</div>
+
+          <button type="button" class="btn btn-primary btn-lg w-100 accept-button" (click)="accept()">Accept</button>
+
+          @if (test.variables.length > 0) {
+            <fieldset class="small mt-3">
+              <legend class="fs-6 text-muted">Test-only values</legend>
+              @for (variable of test.variables; track variable.name) {
+                @if (variable.type === 'number') {
+                  <div class="row mb-1 align-items-center">
+                    <label class="col-7" [for]="'map-test-' + variable.name">{{ variable.name }}</label>
+                    <div class="col-5">
+                      <input #number type="number" class="form-control form-control-sm" [id]="'map-test-' + variable.name"
+                        [value]="variable.value" (input)="setValue(variable.name, toNumber(number.value))" />
+                    </div>
+                  </div>
+                } @else {
+                  <div class="form-check mb-1">
+                    <input #flag type="checkbox" class="form-check-input" [id]="'map-test-' + variable.name"
+                      [checked]="variable.value === true" (change)="setValue(variable.name, flag.checked)" />
+                    <label class="form-check-label" [for]="'map-test-' + variable.name">{{ variable.name }}</label>
+                  </div>
+                }
+              }
+            </fieldset>
+          }
+        </div>
+        }
+      }
+    </div>
+  </div>
+</div>
