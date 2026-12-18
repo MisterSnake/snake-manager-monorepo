@@ -1,19 +1,27 @@
 schema: spec-driven
 
 context: |
-  Language: es
-  All artifacts must be written in es.
-  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Language: English.
+  All OpenSpec artifacts (proposal, design, specs, tasks, checklists) MUST be written in English.
+  All code, identifiers, code comments, UI text, commit messages and documentation MUST be written in English.
+  When an existing artifact or file is still in Spanish, write new or edited parts in English; translate the rest only when a task asks for it.
 
-  Proyecto: monorepo público (github.com/MisterSnake/snake-manager-monorepo) con dos proyectos npm independientes:
-  - snake-api/: Express 5 + Mongoose 9 (Node >= 22). Guarda "adventures" en MongoDB. Auth0 (express-jwt + JWKS), todas las rutas autenticadas.
-  - snake-manager/: Angular 22 standalone, zoneless, signals, OnPush, TypeScript 6 estricto, Vitest, ESLint. Editor de aventuras. Auth0 con @auth0/auth0-angular.
-  Proyecto hermano privado: snake-game (github.com/MisterSnake/snake-game, carpeta local ../snake-game/Hipersnake 19), el motor del juego en el navegador.
-  El repo es PÚBLICO: no documentar aquí detalles internos del motor (archivos, clases, ofuscado); solo su contrato público.
-  Ver CLAUDE.md en la raíz para convenciones de código.
+  Project: public monorepo (github.com/MisterSnake/snake-manager-monorepo) with two independent npm projects:
+  - snake-api/: Express 5 + Mongoose 9 (Node >= 22). Stores "adventures" in MongoDB. Auth0 (express-jwt + JWKS); every route is authenticated.
+  - snake-manager/: Angular 22 standalone, zoneless, signals, OnPush, strict TypeScript 6, Vitest, ESLint. The adventure editor. Auth0 through @auth0/auth0-angular.
+  Private sibling project: snake-game (github.com/MisterSnake/snake-game, local folder ../snake-game/Hipersnake 19), the browser game engine.
+  This repo is PUBLIC: do not document the engine's internals here (files, classes, obfuscation); only its public contract.
+  See CLAUDE.md at the root for code conventions.
 
 rules:
+  proposal:
+    - Write in English.
+  design:
+    - Write in English.
+  specs:
+    - Write in English.
   tasks:
-    - Cada tarea indica cómo se verifica (comando, test o comportamiento observable).
-    - Las tareas manuales que debe hacer el usuario (Azure, Auth0, GitHub secrets, PATs) se marcan con el prefijo [usuario].
-    - Marcar la casilla ([x]) apenas se completa y verifica cada tarea.
+    - Write in English.
+    - Each task states how it is verified (command, test or observable behaviour).
+    - Manual tasks the user must do (Azure, Auth0, GitHub secrets, PATs) are prefixed with [user] (older tasks use [usuario], which means the same).
+    - Tick the box ([x]) as soon as each task is completed and verified.
