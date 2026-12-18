@@ -22,11 +22,11 @@ Todas las páginas SHALL mostrar la misma barra de navegación, con el aspecto d
 - **THEN** la pestaña muestra "Snake vs. Blight"
 
 ### Requirement: Enlaces con pestaña activa
-La barra SHALL ofrecer los enlaces "Home" y "Adventures", y MUST resaltar el enlace de la sección en la que está el usuario.
+La barra SHALL ofrecer los enlaces "Home" y "Editor" (este lleva a `/Adventures`), y MUST resaltar el enlace de la sección en la que está el usuario.
 
 #### Scenario: Sección activa
 - **WHEN** el usuario está en `/Adventures` o en una página dentro del editor
-- **THEN** "Adventures" aparece resaltado y "Home" no
+- **THEN** "Editor" aparece resaltado y "Home" no
 
 ### Requirement: Usuario y acciones de sesión
 Con sesión iniciada, la barra SHALL mostrar un chip con el avatar y el nombre del usuario, y un botón "Log out". Sin sesión SHALL mostrar "Sign in with Google" y MUST NOT mostrar el chip. Si el usuario no tiene avatar, el chip MUST mostrar un icono genérico en su lugar.

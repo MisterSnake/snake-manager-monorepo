@@ -17,25 +17,25 @@
 
 ## 3. Barra de navegación (spec site-navigation)
 
-- [ ] 3.1 Reescribir `nav-bar.component.html/.css`: degradado pizarra→morado, `<app-brand-logo size="nav">` enlazado a `/Home`, enlaces "Home" y "Adventures" con `routerLinkActive` (Home exacto y también activo en `/`), y colapso Bootstrap conservado (decisión 7); verificar a mano que la pestaña activa cambia al navegar y que a 375 px el menú se pliega y se despliega
+- [x] 3.1 Reescribir `nav-bar.component.html/.css`: degradado pizarra→morado, `<app-brand-logo size="nav">` enlazado a `/Home`, enlaces "Home" y "Editor" (a `/Adventures`) con `routerLinkActive` (Home exacto y también activo en `/`), y colapso Bootstrap conservado (decisión 7); verificar a mano que la pestaña activa cambia al navegar y que a 375 px el menú se pliega y se despliega
 - [x] 3.2 Chip de usuario con `user$`: avatar `picture` con `referrerpolicy="no-referrer"` o icono `fa-user`, y el nombre; "Log out" con contorno; "Sign in with Google" sin sesión. Añadir specs en `nav-bar.component.spec.ts` (sobrescribiendo el stub de `AuthService`) para: con sesión y foto, con sesión sin foto y sin sesión; verificar que `npm test` pasa
 
 ## 4. Página de inicio (spec landing-auth)
 
-- [ ] 4.1 Reescribir `home.component.html/.css`: fondo en degradado a sangre en `:host` (decisión 8), capa de decoraciones `aria-hidden` oculta por debajo de `md`, `<app-sb-sprites>`, `h1` con `<app-brand-logo size="hero">` y el lema en inglés; ajustar el `<br/>` de `app.component.html` si deja una franja blanca sobre el fondo; verificar a mano en escritorio y teléfono que el editor conserva su fondo blanco
+- [x] 4.1 Reescribir `home.component.html/.css`: fondo en degradado a sangre en `:host` (decisión 8), capa de decoraciones `aria-hidden` oculta por debajo de `md`, `<app-sb-sprites>`, `h1` con `<app-brand-logo size="hero">` y el lema en inglés; ajustar el `<br/>` de `app.component.html` si deja una franja blanca sobre el fondo; verificar a mano en escritorio y teléfono que el editor conserva su fondo blanco
 - [x] 4.2 Estado sin sesión: solo el encabezado y el botón `.sb-btn` "Sign in with Google"; actualizar `home.component.spec.ts` al texto nuevo y comprobar que no hay tarjetas; verificar que `npm test` pasa
-- [ ] 4.3 Estado con sesión: tarjetas "Play Random Adventure" (escena SVG, icono `fa-shuffle`, botón "PLAY" con `.sb-btn--green .play-button` que llama a `player.play()` directamente) y "Go to Editor" (plano, icono `fa-pen-to-square`, botón "OPEN EDITOR" como enlace `routerLink="/Adventures"`), lado a lado desde `md` y apiladas debajo; aviso "Rotate your device to landscape to play."; añadir un spec que compruebe que con sesión aparecen ambas tarjetas y que "PLAY" llama a `GamePlayerService.play`; verificar que `npm test` pasa y, a mano, que un solo clic abre el juego en pantalla completa
+- [x] 4.3 Estado con sesión: tarjetas "Play Random Adventure" (escena SVG, icono `fa-shuffle`, botón "PLAY" con `.sb-btn--green .play-button` que llama a `player.play()` directamente) y "Go to Editor" (plano, icono `fa-pen-to-square`, botón "OPEN EDITOR" como enlace `routerLink="/Adventures"`), lado a lado desde `md` y apiladas debajo; aviso "Rotate your device to landscape to play."; añadir un spec que compruebe que con sesión aparecen ambas tarjetas y que "PLAY" llama a `GamePlayerService.play`; verificar que `npm test` pasa y, a mano, que un solo clic abre el juego en pantalla completa
 
 ## 5. Listado de publicadas (spec landing-auth)
 
-- [ ] 5.1 Reescribir `published-list.component.html` (y crear su `.css`): título "Published Adventures" con decoraciones, rejilla `row-cols-1 row-cols-sm-2 row-cols-xl-4`, tarjeta con `<app-map-thumbnail>` alternando `variant` por `$even`, nombre, descripción o "No description" y botón "PLAY" (`.sb-btn--green .play-button`); verificar a mano 1, 2 y 4 columnas en los tres anchos
+- [x] 5.1 Reescribir `published-list.component.html` (y crear su `.css`): título "Published Adventures" con decoraciones, rejilla `row-cols-1 row-cols-sm-2 row-cols-xl-4`, tarjeta con `<app-map-thumbnail>` alternando `variant` por `$even`, nombre, descripción o "No description" y botón "PLAY" (`.sb-btn--green .play-button`); verificar a mano 1, 2 y 4 columnas en los tres anchos
 - [x] 5.2 Pasar a inglés los estados del listado ("Loading…", "Couldn't load the list." + "Retry", "No published adventures yet.", "Load more") y actualizar `published-list.component.spec.ts` (`click('PLAY')`), añadiendo un caso para "No description"; verificar que `npm test` pasa
 
 ## 6. Comprobación conjunta
 
 - [x] 6.1 `npm run lint`, `npm test` y `npm run build` pasan sin errores
-- [ ] 6.2 Con `npm start` y el juego en `:5173`: revisar Inicio sin y con sesión, el listado, y el editor bajo la barra nueva en Chrome y Firefox (y Safari iOS si está a mano); en teléfono vertical se ve el aviso de girar y no hay botones "PLAY"; en la pestaña Red solo se descargan el logotipo, las ilustraciones de las tarjetas, la manzana, la criatura "blight" y las miniaturas genéricas (WebP, mismo origen) y los avatares
-- [ ] 6.3 Contraste AA del lema, las descripciones y los enlaces de la barra (comprobador de contraste de las DevTools); corregir variables del tema si alguno falla
+- [x] 6.2 Con `npm start` y el juego en `:5173`: revisar Inicio sin y con sesión, el listado, y el editor bajo la barra nueva en Chrome y Firefox (y Safari iOS si está a mano); en teléfono vertical se ve el aviso de girar y no hay botones "PLAY"; en la pestaña Red solo se descargan el logotipo, las ilustraciones de las tarjetas, la manzana, la criatura "blight" y las miniaturas genéricas (WebP, mismo origen) y los avatares
+- [x] 6.3 Contraste AA del lema, las descripciones y los enlaces de la barra (comprobador de contraste de las DevTools); corregir variables del tema si alguno falla
 - [x] 6.4 Actualizar CLAUDE.md (la sección de la página de inicio: nombre "Snake vs. Blight", componentes `brand-logo`, `sb-sprites` y `map-thumbnail` como sustitutos del arte, y que la miniatura pasará a `crearPreview`); verificar que no menciona detalles internos del juego
 
 ## Workflow follow-up
