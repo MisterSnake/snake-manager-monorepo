@@ -1,0 +1,41 @@
+<div class="templatable-value d-flex align-items-center gap-2 flex-wrap">
+  @if (label()) {
+    <label for="{{key()}}_mode" class="small">{{label()}}</label>
+  }
+  @if (mode() === 'raw') {
+    <span class="badge text-bg-secondary">Saved unchanged</span>
+  } @else {
+    <select class="form-select form-select-sm w-auto" id="{{key()}}_mode" #modeSelect (change)="setMode(modeSelect.value)">
+      <option value="unset" [selected]="mode() === 'unset'">Not set</option>
+      <option value="exact" [selected]="mode() === 'exact'">Exact</option>
+      @if (rangeKeys() !== null) {
+        <option value="range" [selected]="mode() === 'range'">Range</option>
+      }
+      @if (options().length > 0 || mode() === 'template') {
+        <option value="template" [selected]="mode() === 'template'">From a template</option>
+      }
+    </select>
+    @switch (mode()) {
+      @case ('exact') {
+        <input type="number" class="form-control form-control-sm w-auto" id="{{key()}}_value" #exactInput [value]="exact()" (change)="setExact(exactInput.value)">
+      }
+      @case ('range') {
+        @if (rangeKeys(); as keys) {
+          <input type="number" class="form-control form-control-sm w-auto" id="{{key()}}_{{keys[0]}}" #fromInput [placeholder]="keys[0]" [value]="rangeEnd(0) ?? ''" (change)="setRangeEnd(0, fromInput.value)">
+          <input type="number" class="form-control form-control-sm w-auto" id="{{key()}}_{{keys[1]}}" #toInput [placeholder]="keys[1]" [value]="rangeEnd(1) ?? ''" (change)="setRangeEnd(1, toInput.value)">
+        }
+      }
+      @case ('template') {
+        <select class="form-select form-select-sm w-auto" id="{{key()}}_template" #templateSelect (change)="setTemplate(templateSelect.value)">
+          @for (option of options(); track option.name) {
+            <option [value]="option.name" [selected]="option.name === templateName()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
+          }
+          @if (templateName() !== null && !options().some(o => o.name === templateName())) {
+            <option [value]="templateName()" selected>{{templateName()}} (not found here)</option>
+          }
+        </select>
+        <app-template-preview [value]="value()" [kind]="valueKind()"></app-template-preview>
+      }
+    }
+  }
+</div>

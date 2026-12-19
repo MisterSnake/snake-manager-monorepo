@@ -25,6 +25,9 @@
             [title] = "keyValue[1].title"
             [description] = "keyValue[1].description"
             [key] = "'map_'+keyValue[0]"
+            [fallbacks] = "fallbacks()[keyValue[0]]"
+            [mapIndex] = "selectedMapIndex()"
+            [device] = "deviceOf(keyValue[0])"
           ></app-edit-map-parameters>
         }
       }

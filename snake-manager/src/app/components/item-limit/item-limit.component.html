@@ -1,0 +1,51 @@
+<div class="card item-limit" [formGroup]="form">
+  <div class="card-header">
+    <div class="row">
+      @if (template(); as template) {
+        <div class="col-sm-3">Item limit:</div>
+        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+      } @else {
+        <div class="col-sm-3">
+          <div class="form-check form-switch">
+            <input type="checkbox" class="form-check-input" #defineInput id="defineItemLimit_{{key()}}" formControlName="define"
+              (change)="setDefined(defineInput.checked)">
+            <label class="form-check-label" for="defineItemLimit_{{key()}}">Item limit:</label>
+          </div>
+        </div>
+        @if (!defined()) {
+          <div class="col-sm-4"><span class="d-inline-block">Not defined</span></div>
+        }
+      }
+    </div>
+  </div>
+  @if (defined() && template() === undefined) {
+    <div class="card-body">
+      <div class="row align-items-center">
+        <div class="col-sm-6">
+          @for (option of modes; track option.mode) {
+            <div class="form-check form-check-inline">
+              <input type="radio" class="form-check-input" id="itemLimit_{{option.mode}}_{{key()}}"
+                formControlName="mode" [value]="option.mode" (change)="setMode(option.mode)">
+              <label class="form-check-label" for="itemLimit_{{option.mode}}_{{key()}}">{{option.label}}</label>
+            </div>
+          }
+        </div>
+        @if (mode() === 'maximum') {
+          <div class="col-sm-2">
+            <input id="itemLimitMaximum_{{key()}}" formControlName="maximum" class="form-control" type="number" step="1" min="1"
+              aria-label="Maximum items">
+          </div>
+        }
+        <div class="col-sm-3">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="itemLimitWeight_{{key()}}" formControlName="useWeight">
+            <label class="form-check-label" for="itemLimitWeight_{{key()}}" title="Each item counts its weight instead of 1">Count by weight</label>
+          </div>
+        </div>
+      </div>
+      @if (mode() === 'maximum') {
+        <app-number-validation-messages [inputForm]="form" [inputs]="maximumValidation"></app-number-validation-messages>
+      }
+    </div>
+  }
+</div>

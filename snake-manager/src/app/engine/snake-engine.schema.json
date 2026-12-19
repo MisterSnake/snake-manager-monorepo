@@ -1,0 +1,419 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "snake-engine.schema.json",
+  "title": "HiperSnake adventure configuration (resolved)",
+  "description": "A configuration after template resolution (resolverConfiguracion): template keys are gone. Objects allow keys the engine does not read. README_CONFIGURACION.md is the human reference; keep both in sync.",
+  "x-engine-api": "1.3.0",
+  "$ref": "#/$defs/adventure",
+  "$defs": {
+    "adventure": {
+      "type": "object",
+      "properties": {
+        "general_configurations": {
+          "type": "object",
+          "properties": {
+            "general": { "$ref": "#/$defs/global_section" },
+            "desktop": { "$ref": "#/$defs/global_section" },
+            "mobile": { "$ref": "#/$defs/global_section" }
+          }
+        },
+        "custom_maps": { "type": "array", "items": { "$ref": "#/$defs/custom_map" } }
+      }
+    },
+    "custom_map": {
+      "type": "object",
+      "properties": {
+        "general": { "$ref": "#/$defs/map_section" },
+        "desktop": { "$ref": "#/$defs/map_section" },
+        "mobile": { "$ref": "#/$defs/map_section" }
+      }
+    },
+    "shared_section": {
+      "description": "Keys read both from the global sections and from a map's sections.",
+      "type": "object",
+      "properties": {
+        "define_templates": { "$ref": "#/$defs/template_definitions" },
+        "game_speed": { "type": "integer", "minimum": 0, "maximum": 43 },
+        "dimensions": { "$ref": "#/$defs/dimensions" },
+        "snake": { "$ref": "#/$defs/snake" },
+        "enemy_details": { "$ref": "#/$defs/enemy_details" },
+        "fruit_required": { "$ref": "#/$defs/quantity" },
+        "simultaneous_fruits": { "$ref": "#/$defs/quantity" },
+        "limit_item_quantity": { "$ref": "#/$defs/item_limit" },
+        "default_strategy_item_fail": { "$ref": "#/$defs/fail_strategy_list" },
+        "on_start": { "$ref": "#/$defs/map_event" },
+        "on_finish": { "$ref": "#/$defs/map_event" },
+        "on_die": { "$ref": "#/$defs/on_die" },
+        "appearance": { "$ref": "#/$defs/appearance" }
+      }
+    },
+    "global_section": {
+      "description": "general_configurations.general, .desktop or .mobile: the shared keys plus the game-only ones. Board keys (walls, snake head and tail, enemy definitions, fruit_list) are only read in a map.",
+      "allOf": [{ "$ref": "#/$defs/shared_section" }],
+      "type": "object",
+      "properties": {
+        "difficulty": { "type": "integer", "minimum": 1 },
+        "lives": { "type": "integer", "minimum": 1 },
+        "finish_game_when": { "$ref": "#/$defs/finish_game_when" }
+      }
+    },
+    "map_section": {
+      "description": "custom_maps[i].general, .desktop or .mobile: the shared keys plus the board.",
+      "allOf": [{ "$ref": "#/$defs/shared_section" }],
+      "type": "object",
+      "properties": {
+        "walls": { "$ref": "#/$defs/walls" },
+        "fruit_list": { "type": "array", "items": { "$ref": "#/$defs/fruit_item" } }
+      }
+    },
+    "finish_game_when": {
+      "type": "object",
+      "properties": { "quantity_maps": { "type": "integer", "minimum": 1 } }
+    },
+    "dimensions": {
+      "type": "object",
+      "required": ["size_x", "size_y"],
+      "properties": {
+        "size_x": { "type": "integer", "minimum": 1 },
+        "size_y": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "quantity": {
+      "description": "An exact amount, or bounds for what the generator decides.",
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        {
+          "type": "object",
+          "properties": {
+            "min": { "type": "integer", "minimum": 0 },
+            "max": { "type": "integer", "minimum": 0 }
+          },
+          "anyOf": [{ "required": ["min"] }, { "required": ["max"] }]
+        }
+      ]
+    },
+    "walls": {
+      "description": "Rows (walls[y][x]): 1 is a wall, 0 a free cell. Every row has the same length.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "array", "minItems": 1, "items": { "enum": [0, 1] } }
+    },
+    "direction": { "enum": ["up", "down", "left", "right"] },
+    "cell": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "snake": {
+      "type": "object",
+      "properties": {
+        "size": { "type": "integer", "minimum": 1 },
+        "head": { "$ref": "#/$defs/snake_head" },
+        "tail": {
+          "description": "Break points from the head; each changes only x or only y.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": { "type": "integer", "minimum": 0 },
+              "y": { "type": "integer", "minimum": 0 }
+            },
+            "anyOf": [{ "required": ["x"] }, { "required": ["y"] }]
+          }
+        }
+      }
+    },
+    "snake_head": {
+      "allOf": [{ "$ref": "#/$defs/cell" }],
+      "type": "object",
+      "required": ["direction"],
+      "properties": { "direction": { "$ref": "#/$defs/direction" } }
+    },
+    "enemy_details": {
+      "type": "object",
+      "properties": {
+        "quantities": { "$ref": "#/$defs/enemy_quantities" },
+        "enemy_definitions": {
+          "type": "object",
+          "properties": {
+            "normal": { "type": "array", "items": { "$ref": "#/$defs/enemy_definition" } },
+            "erratic": { "type": "array", "items": { "$ref": "#/$defs/enemy_definition" } }
+          }
+        }
+      }
+    },
+    "enemy_quantities": {
+      "type": "object",
+      "properties": {
+        "normal": { "$ref": "#/$defs/quantity" },
+        "erratic": { "$ref": "#/$defs/quantity" }
+      }
+    },
+    "enemy_definition": {
+      "allOf": [{ "$ref": "#/$defs/cell" }],
+      "type": "object",
+      "required": ["direction"],
+      "properties": {
+        "direction": { "$ref": "#/$defs/direction" },
+        "difficulty_use": { "type": "boolean" }
+      }
+    },
+    "item_limit": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "max": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "boolean" }] },
+            "use_weight": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "axis_position": {
+      "description": "A fixed coordinate, or an inclusive range (from 0 and to the edge when left out).",
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        {
+          "type": "object",
+          "properties": {
+            "from": { "type": "integer", "minimum": 0 },
+            "to": { "type": "integer", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "fruit_item": {
+      "type": "object",
+      "properties": {
+        "x": { "$ref": "#/$defs/axis_position" },
+        "y": { "$ref": "#/$defs/axis_position" },
+        "on_put": { "$ref": "#/$defs/on_put" },
+        "on_eat": { "$ref": "#/$defs/on_eat" },
+        "conditions": { "$ref": "#/$defs/item_conditions" },
+        "fail": { "$ref": "#/$defs/fail_strategy_list" },
+        "graphic": { "$ref": "#/$defs/graphic" }
+      }
+    },
+    "amount_setting": {
+      "description": "true: the engine default; false: none; a number: that amount.",
+      "oneOf": [{ "type": "boolean" }, { "type": "number" }]
+    },
+    "on_put": {
+      "type": "object",
+      "properties": {
+        "discount_item": { "$ref": "#/$defs/amount_setting" },
+        "set_conditions": { "$ref": "#/$defs/action_list" },
+        "enable_repeat": { "$ref": "#/$defs/enable_repeat" }
+      }
+    },
+    "on_eat": {
+      "type": "object",
+      "properties": {
+        "add_score": { "$ref": "#/$defs/amount_setting" },
+        "add_to_fruit_count": { "$ref": "#/$defs/amount_setting" },
+        "grow_snake": { "$ref": "#/$defs/amount_setting" },
+        "remove_item": { "type": "boolean" },
+        "continue_with_secuency": { "type": "boolean" },
+        "set_conditions": { "$ref": "#/$defs/action_list" },
+        "enable_repeat": { "$ref": "#/$defs/enable_repeat" }
+      }
+    },
+    "enable_repeat": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "quantity": { "type": "integer", "minimum": 1 },
+            "delay": { "type": "integer", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "item_conditions": {
+      "description": "A condition, which may also hold the item's queue mode.",
+      "allOf": [{ "$ref": "#/$defs/condition" }],
+      "if": { "type": "object" },
+      "then": { "type": "object", "properties": { "use_item_list_secuency": { "$ref": "#/$defs/queue_mode" } } }
+    },
+    "queue_mode": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "wait_for_conditions": { "type": "boolean" },
+            "put_as_next_secuency_item": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "fail_strategy_list": {
+      "oneOf": [
+        { "$ref": "#/$defs/fail_strategy" },
+        { "type": "array", "items": { "$ref": "#/$defs/fail_strategy" } }
+      ]
+    },
+    "fail_strategy": {
+      "type": "object",
+      "properties": {
+        "expand": { "oneOf": [{ "type": "boolean" }, { "type": "integer", "minimum": 0 }] },
+        "retry": { "oneOf": [{ "type": "boolean" }, { "type": "integer", "minimum": 0 }] },
+        "margin": { "$ref": "#/$defs/margin" },
+        "margin_oponents": { "$ref": "#/$defs/margin" },
+        "margin_snake": { "$ref": "#/$defs/margin" },
+        "margin_items": { "$ref": "#/$defs/margin" },
+        "margin_variation": { "$ref": "#/$defs/margin" },
+        "margin_variation_oponents": { "$ref": "#/$defs/margin" },
+        "margin_variation_snake": { "$ref": "#/$defs/margin" },
+        "margin_variation_items": { "$ref": "#/$defs/margin" },
+        "ignore": { "$ref": "#/$defs/give_up_options" },
+        "another": { "$ref": "#/$defs/give_up_options" }
+      }
+    },
+    "margin": { "type": "number", "minimum": 0 },
+    "give_up_options": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "postpone": { "oneOf": [{ "type": "boolean" }, { "type": "integer", "minimum": 0 }] },
+            "times": { "type": "integer", "minimum": 1 },
+            "take_effects": {
+              "oneOf": [
+                { "type": "boolean" },
+                { "type": "object", "properties": { "discount_fruit": { "type": "boolean" } } }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "map_event": {
+      "type": "object",
+      "properties": { "set_conditions": { "$ref": "#/$defs/action_list" } }
+    },
+    "on_die": {
+      "allOf": [{ "$ref": "#/$defs/map_event" }],
+      "type": "object",
+      "properties": {
+        "reset_required_items_quantity": { "type": "boolean" },
+        "reset_item_list": { "type": "boolean" }
+      }
+    },
+    "variable_reference": {
+      "description": "Exactly one scope key: the whole game, the current map or the current life.",
+      "type": "object",
+      "properties": {
+        "global_condition_name": { "type": "string", "minLength": 1 },
+        "map_condition_name": { "type": "string", "minLength": 1 },
+        "life_condition_name": { "type": "string", "minLength": 1 }
+      },
+      "oneOf": [
+        { "required": ["global_condition_name"] },
+        { "required": ["map_condition_name"] },
+        { "required": ["life_condition_name"] }
+      ]
+    },
+    "action_list": {
+      "oneOf": [
+        { "$ref": "#/$defs/action" },
+        { "type": "array", "items": { "$ref": "#/$defs/action" } }
+      ]
+    },
+    "action": {
+      "allOf": [{ "$ref": "#/$defs/variable_reference" }],
+      "type": "object",
+      "required": ["set_value"],
+      "properties": {
+        "set_value": {
+          "oneOf": [
+            { "type": "boolean" },
+            { "type": "number" },
+            {
+              "type": "object",
+              "properties": {
+                "add": { "type": "number" },
+                "subtract": { "type": "number" },
+                "multiply": { "type": "number" }
+              },
+              "anyOf": [{ "required": ["add"] }, { "required": ["subtract"] }, { "required": ["multiply"] }]
+            }
+          ]
+        },
+        "repeat": { "oneOf": [{ "type": "boolean" }, { "type": "integer", "minimum": 1 }] }
+      }
+    },
+    "condition": {
+      "description": "true/false, a variable that is true, or one operator.",
+      "oneOf": [
+        { "type": "boolean" },
+        { "$ref": "#/$defs/variable_reference" },
+        { "type": "object", "required": ["is_not_true"], "properties": { "is_not_true": { "$ref": "#/$defs/condition" } } },
+        { "type": "object", "required": ["and"], "properties": { "and": { "type": "array", "items": { "$ref": "#/$defs/condition" } } } },
+        { "type": "object", "required": ["or"], "properties": { "or": { "type": "array", "items": { "$ref": "#/$defs/condition" } } } },
+        { "type": "object", "required": ["secuency"], "properties": { "secuency": { "type": "array", "items": { "$ref": "#/$defs/condition" } } } },
+        { "type": "object", "required": ["compare_equal"], "properties": { "compare_equal": { "type": "array", "items": { "$ref": "#/$defs/numeric_expression" } } } },
+        {
+          "type": "object",
+          "required": ["verify_range"],
+          "properties": {
+            "verify_range": {
+              "type": "object",
+              "required": ["value"],
+              "properties": {
+                "value": {
+                  "oneOf": [
+                    { "$ref": "#/$defs/numeric_expression" },
+                    { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/numeric_expression" } }
+                  ]
+                },
+                "min": { "type": "number" },
+                "max": { "type": "number" }
+              },
+              "anyOf": [{ "required": ["min"] }, { "required": ["max"] }]
+            }
+          }
+        }
+      ]
+    },
+    "numeric_expression": {
+      "oneOf": [
+        { "type": "number" },
+        { "$ref": "#/$defs/variable_reference" },
+        { "type": "object", "required": ["add"], "properties": { "add": { "type": "array", "items": { "$ref": "#/$defs/numeric_expression" } } } },
+        { "type": "object", "required": ["multiply"], "properties": { "multiply": { "type": "array", "items": { "$ref": "#/$defs/numeric_expression" } } } },
+        { "type": "object", "required": ["minus"], "properties": { "minus": { "$ref": "#/$defs/numeric_expression" } } }
+      ]
+    },
+    "template_definitions": {
+      "oneOf": [
+        { "$ref": "#/$defs/template_definition" },
+        { "type": "array", "items": { "$ref": "#/$defs/template_definition" } }
+      ]
+    },
+    "template_definition": {
+      "description": "Kept for documentation and the editor's template library: a resolved configuration no longer holds definitions. The engine reads only template_name and template_value.",
+      "type": "object",
+      "required": ["template_name", "template_value"],
+      "properties": {
+        "template_name": { "type": "string", "minLength": 1 },
+        "template_value": true
+      }
+    },
+    "appearance": {
+      "description": "Graphics (README_GRAFICAS.md), loosely typed here.",
+      "type": "object"
+    },
+    "graphic": {
+      "description": "An item's own graphic: a graphic element name or {entity, on_eat} (README_GRAFICAS.md).",
+      "oneOf": [{ "type": "string" }, { "type": "object" }]
+    }
+  }
+}

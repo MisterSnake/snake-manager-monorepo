@@ -2,7 +2,8 @@ import { ISnakeParams } from '../interfaces/snakeParams'
 import { Coordinates } from 'src/app/models/coordinates';
 import { JsonObject, asRecord, containsTemplateUse, hasKeys, isRecord, isTemplateUse, num, unknownKeys, withUnknownKeys } from '../utils';
 
-const OWNED_KEYS = ['head', 'tail'];
+// `size` belongs to the section (SectionParameters), which adds it to what this class builds.
+const OWNED_KEYS = ['head', 'tail', 'size'];
 // The tail is rebuilt from the snake's cells, so its turns cannot keep other keys.
 const HEAD_OWNED_KEYS = ['x', 'y', 'direction'];
 
@@ -41,6 +42,11 @@ export class SnakeDefinitionParameters implements ISnakeParams{
     /** True when the snake comes from a template (see `_templated`). */
     get templated(): boolean {
         return this._templated !== null
+    }
+
+    /** The `snake` kept as loaded because it uses a template, or null. */
+    get templatedValue(): JsonObject | null {
+        return this._templated === null ? null : structuredClone(this._templated)
     }
 
 

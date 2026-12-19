@@ -12,7 +12,7 @@ This change makes the editor cover the engine's whole **game** configuration, le
 - **Item behaviour:** each fruit-list item gets `on_put` (`discount_item`, `enable_repeat`, `set_conditions`), `on_eat` (`add_score`, `add_to_fruit_count`, `grow_snake`, `remove_item`, `continue_with_secuency`, `set_conditions`, `enable_repeat`), its queue mode (`conditions.use_item_list_secuency`) and its own placement failure strategies (`fail`).
 - **Placement failure policies:** `default_strategy_item_fail` per map (and globally), with search strategies (`retry`, `expand`, margins and margin variations) and give-up strategies (`ignore` / `another` with `postpone`, `times`, `take_effects`).
 - **Events and variables:** `on_start`, `on_finish` and the actions of `on_die`, all through an action editor for `set_conditions` (scope, `set_value`, `repeat`). A variable registry suggests the names already used in the adventure, by scope.
-- **Conditions:** a visual builder for the engine's boolean condition tree (`and`, `or`, `secuency`, `is_true`, `is_not_true`, `compare_equal`, `verify_range`, variables) and its numeric expressions (`add`, `multiply`, `minus`, variables).
+- **Conditions:** a visual builder for the engine's boolean condition tree (`and`, `or`, `secuency`, `is_not_true`, `compare_equal`, `verify_range`, variables) and its numeric expressions (`add`, `multiply`, `minus`, variables).
 - **Templates, only where they help authors:**
   - placement failure policies;
   - item archetypes (an item built from a template, with parameters and overrides);

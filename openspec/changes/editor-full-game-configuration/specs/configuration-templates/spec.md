@@ -35,6 +35,11 @@ Failure strategies and lists, fruit-list items, condition nodes, actions and act
 - **WHEN** the author bases a condition node on a template
 - **THEN** only condition templates are listed
 
+#### Scenario: Combining templates
+- **WHEN** the author bases an item on "golden" and then chooses "heavy" in "Combine with another template"
+- **THEN** the saved item is `{t_complement: [{template: 'golden'}, {template: 'heavy'}], ...own keys}`, the dialog explains that a later template replaces the values an earlier one also sets and that the item's own values always win, and the order can be changed
+- **AND** with one template left the item is saved as `{template: ...}` again, and a `t_complement` list holding anything but plain template uses is kept unchanged and shown read-only
+
 #### Scenario: Visibility
 - **WHEN** a template is defined in map 2's general section
 - **THEN** it is not offered in map 3 nor in the global sections

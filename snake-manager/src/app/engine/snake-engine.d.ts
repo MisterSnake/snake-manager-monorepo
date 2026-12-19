@@ -1,6 +1,7 @@
 // Public contract of the game engine (/play/engine/snake-engine.js), copied from the game's release.
 // Do not edit by hand: when the major VERSION_API changes, copy the new file and update
-// ENGINE_API_MAJOR in engine-loader.service.ts.
+// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.3.0; snake-engine.schema.json is copied from the
+// same release.
 
 export declare const VERSION_API: string;
 
@@ -51,6 +52,40 @@ export interface ManejadorPreview {
   actualizar(definicionGrafica: unknown): void;
   destruir(): void;
 }
+
+/** The device whose sections are resolved. */
+export type Dispositivo = 'desktop' | 'mobile';
+
+export interface OpcionesResolucion {
+  /** Map to resolve (1 = first). Default 1. */
+  mapa?: number;
+  /** Default 'desktop'. */
+  dispositivo?: Dispositivo;
+  /** Shuffle `t_random_order` lists as a game does. Default false: the written order is kept. */
+  ordenAleatorio?: boolean;
+}
+
+/** The sections of one level that the device reads, with templates applied. A section that is not an object is left out. */
+export interface SeccionesResueltas {
+  general?: Record<string, unknown>;
+  desktop?: Record<string, unknown>;
+  mobile?: Record<string, unknown>;
+}
+
+export interface ConfiguracionResuelta {
+  general_configurations: SeccionesResueltas;
+  /** Null when the adventure has no such map; an entry that is not an object gives no sections. */
+  custom_map: SeccionesResueltas | null;
+}
+
+/**
+ * Resolves templates (`template`, `base_template`, parameters, overrides, `t_repeat`, `t_complement`,
+ * `t_random_order`) as a game starting map `mapa` on that device does, without a game: it touches neither the engine's
+ * state nor the document, and does not modify its input. The result has no `define_templates` and validates against
+ * `snake-engine.schema.json` (published next to this file; its `x-engine-api` keyword holds the API version).
+ * Since API 1.3.0.
+ */
+export declare function resolverConfiguracion(configuracion: unknown, opciones?: OpcionesResolucion): ConfiguracionResuelta;
 
 /** Not implemented yet: throws Error('crearPreview no implementado'). */
 export declare function crearPreview(canvas: HTMLCanvasElement, definicionGrafica: unknown, opciones?: OpcionesPreview): ManejadorPreview;

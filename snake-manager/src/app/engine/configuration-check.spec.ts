@@ -1,0 +1,89 @@
+import { TestBed } from '@angular/core/testing';
+import { AdventureContext } from '../variables/adventure-context';
+import { checkConfiguration, sectionPath } from './configuration-check';
+import { ConfigurationTools, EngineLoaderService } from './engine-loader.service';
+import { SchemaValidator } from './schema-validator';
+import schema from './snake-engine.schema.json';
+import { ConfiguracionResuelta, OpcionesResolucion } from './snake-engine';
+import { asRecord } from '../utils';
+
+/** A stand-in for the engine's resolver: the sections as written, for the device asked (no templates involved here). */
+function fakeResolve(configuration: unknown, options: OpcionesResolucion = {}): ConfiguracionResuelta {
+  const device = options.dispositivo ?? 'desktop';
+  const pick = (level: unknown) => Object.fromEntries(['general', device].filter(key => asRecord(level)[key] !== undefined)
+    .map(key => [key, asRecord(asRecord(level)[key])]));
+  const maps = asRecord(configuration)['custom_maps'];
+  const map = Array.isArray(maps) ? maps[(options.mapa ?? 1) - 1] : undefined;
+  return { general_configurations: pick(asRecord(configuration)['general_configurations']), custom_map: map === undefined ? null : pick(map) };
+}
+
+const tools: ConfigurationTools = { resolve: fakeResolve, validator: new SchemaValidator(schema) };
+
+describe('checkConfiguration', () => {
+  it('reports a negative margin in the map section that holds it (spec: Invalid value)', () => {
+    const configuration = {
+      general_configurations: { general: { lives: 3 } },
+      custom_maps: [{ general: { game_speed: 5 } }, { desktop: { default_strategy_item_fail: { retry: 2, margin: -1 } } }]
+    };
+
+    expect(checkConfiguration(configuration, tools)).toEqual([
+      { section: 'custom_maps[1].desktop', path: '/default_strategy_item_fail/margin', message: 'must be at least 0' }
+    ]);
+  });
+
+  it('checks every device and reports a global problem once', () => {
+    const configuration = {
+      general_configurations: { general: { lives: 0 }, mobile: { game_speed: 99 } },
+      custom_maps: [{}, {}]
+    };
+
+    expect(checkConfiguration(configuration, tools)).toEqual([
+      { section: 'general_configurations.general', path: '/lives', message: 'must be at least 1' },
+      { section: 'general_configurations.mobile', path: '/game_speed', message: 'must be at most 43' }
+    ]);
+  });
+
+  it('checks typed template bodies as partial values', () => {
+    const configuration = {
+      custom_maps: [{
+        general: {
+          define_templates: [
+            { template_name: 'golden', template_value: { on_eat: { add_score: { template_parameter: 'points' } }, y: -2 }, _editor: { kind: 'fruit_item' } },
+            { template_name: 'free', template_value: { anything: true } },
+            { template_name: 'odd', template_value: 1, _editor: { kind: 'not_a_kind' } }
+          ]
+        }
+      }]
+    };
+
+    expect(checkConfiguration(configuration, tools)).toEqual([
+      { section: 'custom_maps[0].general', template: 'golden', path: '/y', message: 'is not one of the allowed forms' }
+    ]);
+  });
+
+  it('names sections as the problems do', () => {
+    expect(sectionPath(null, 'desktop')).toBe('general_configurations.desktop');
+    expect(sectionPath(2, 'general')).toBe('custom_maps[2].general');
+  });
+});
+
+describe('AdventureContext.check', () => {
+  function context(loaded: ConfigurationTools | null) {
+    TestBed.configureTestingModule({
+      providers: [AdventureContext, { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(loaded) } }]
+    });
+    return TestBed.inject(AdventureContext);
+  }
+
+  it('keeps the problems the engine finds', async () => {
+    const adventure = context(tools);
+    await adventure.check({ general_configurations: { general: { lives: 0 } } });
+    expect(adventure.problems().map(problem => problem.path)).toEqual(['/lives']);
+  });
+
+  it('finds none without the engine tools (degraded mode)', async () => {
+    const adventure = context(null);
+    await adventure.check({ general_configurations: { general: { lives: 0 } } });
+    expect(adventure.problems()).toEqual([]);
+  });
+});

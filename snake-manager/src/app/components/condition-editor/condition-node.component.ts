@@ -1,0 +1,145 @@
+import { JsonPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { TemplateUse, editableUse } from 'src/app/models/templateUse';
+import { SectionContext } from '../section-parameters/section-context';
+import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
+import { VARIABLE_SCOPES } from 'src/app/models/action';
+import { CONDITION_KINDS, Condition, NumericExpression } from 'src/app/models/condition';
+import { isTemplateUse } from 'src/app/utils';
+import { VariableSuggestion } from '../action-list/action-list.component';
+import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
+import { NumericNodeComponent } from './numeric-node.component';
+
+/**
+ * One node of a condition tree, edited in place; its children are nodes of their own. It re-renders when `revision`
+ * changes, since the model objects are mutable. The parent node removes and reorders it.
+ */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [JsonPipe, TemplatedBadgeComponent, NumericNodeComponent, ConditionNodeComponent, TemplateUseEditorComponent],
+  selector: 'app-condition-node',
+  templateUrl: './condition-node.component.html'
+})
+export class ConditionNodeComponent {
+  readonly node = input.required<Condition>();
+  /** The prefix of this node's element ids. */
+  readonly path = input.required<string>();
+  readonly revision = input(0);
+  readonly suggestions = input<readonly VariableSuggestion[]>([]);
+  readonly changed = output<void>();
+
+  private readonly context = inject(SectionContext, { optional: true });
+  /** The condition templates this node can be based on. */
+  readonly templateOptions = computed(() => this.context?.templatesOfKind('condition') ?? []);
+  /** The node's template use, when it is based on a template the editor can edit. */
+  readonly templateUse = computed(() => { this.revision(); const n = this.node(); return n.kind === 'raw' ? editableUse(n.raw) : null; });
+
+  readonly kinds = CONDITION_KINDS;
+  readonly scopes = VARIABLE_SCOPES;
+
+  /** Yes/no variables of the node's scope; number ones are not suggested. */
+  readonly names = computed(() => {
+    this.revision();
+    const scope = this.node().scope;
+    return this.suggestions().filter(suggestion => suggestion.scope === scope && suggestion.type !== 'number');
+  });
+
+  isTemplateUse(value: unknown): boolean {
+    return isTemplateUse(value);
+  }
+
+  useChanged(use: TemplateUse): void {
+    this.node().raw = use.getSnakeParams();
+    this.changed.emit();
+  }
+
+  setKind(kind: string): void {
+    if (kind === 'template') {
+      const node = this.node();
+      node.children = [];
+      node.numbers = [];
+      node.kind = 'raw';
+      node.raw = { template: this.templateOptions()[0]?.name ?? '' };
+      this.changed.emit();
+      return;
+    }
+    const found = CONDITION_KINDS.find(option => option.kind === kind);
+    if (found !== undefined) {
+      this.node().setKind(found.kind);
+    }
+    this.changed.emit();
+  }
+
+  setScope(scope: string): void {
+    const found = VARIABLE_SCOPES.find(option => option.scope === scope);
+    if (found !== undefined) {
+      this.node().scope = found.scope;
+    }
+    this.changed.emit();
+  }
+
+  setName(name: string): void {
+    this.node().name = name.trim();
+    this.changed.emit();
+  }
+
+  addChild(): void {
+    this.node().add(Condition.of('variable'));
+    this.changed.emit();
+  }
+
+  removeChild(index: number): void {
+    const node = this.node();
+    node.children = node.children.filter((_, i) => i !== index);
+    this.changed.emit();
+  }
+
+  moveChild(index: number, offset: number): void {
+    const node = this.node();
+    node.children = moved(node.children, index, offset);
+    this.changed.emit();
+  }
+
+  addNumber(): void {
+    const node = this.node();
+    node.addNumber(node.kind === 'verify_range' ? Object.assign(new NumericExpression(), { kind: 'variable' }) : NumericExpression.number());
+    if (node.kind === 'verify_range') {
+      node.valueIsList = true;
+    }
+    this.changed.emit();
+  }
+
+  removeNumber(index: number): void {
+    const node = this.node();
+    node.numbers = node.numbers.filter((_, i) => i !== index);
+    this.changed.emit();
+  }
+
+  moveNumber(index: number, offset: number): void {
+    const node = this.node();
+    node.numbers = moved(node.numbers, index, offset);
+    this.changed.emit();
+  }
+
+  /** Sets a bound; an empty field clears it. */
+  setBound(bound: 'min' | 'max', input: HTMLInputElement): void {
+    const node = this.node();
+    const value = Number(input.value);
+    if (input.value.trim() === '') {
+      node[bound] = null;
+    } else if (Number.isFinite(value)) {
+      node[bound] = value;
+    }
+    input.value = node[bound] === null ? '' : String(node[bound]);
+    this.changed.emit();
+  }
+}
+
+function moved<T>(list: readonly T[], index: number, offset: number): T[] {
+  const copy = [...list];
+  const target = index + offset;
+  if (target >= 0 && target < copy.length) {
+    [copy[index], copy[target]] = [copy[target], copy[index]];
+  }
+  return copy;
+}

@@ -10,6 +10,13 @@ export enum eFruitMode {
   Range = 2
 }
 
+/** Flags of a highlighted cell (see FruitTool.highlight): in the selected item, and the sides on its outline. */
+export const HIGHLIGHT_IN = 1;
+export const HIGHLIGHT_TOP = 2;
+export const HIGHLIGHT_RIGHT = 4;
+export const HIGHLIGHT_BOTTOM = 8;
+export const HIGHLIGHT_LEFT = 16;
+
 /** Places fruit positions: single cells or probable ranges. The fruit list below the board edits the same list. */
 export class FruitTool implements BoardTool {
   mode = eFruitMode.Point;
@@ -23,6 +30,13 @@ export class FruitTool implements BoardTool {
   pointCounts: number[][] = [];
   /** How many fruit ranges cover each cell. */
   rangeCounts: number[][] = [];
+  /** The item selected in the fruit list, if it is still in the list. */
+  selected: FruitData | null = null;
+  /**
+   * The cells of the selected item's point or region, highlighted on the board: 0 for a cell outside it, else
+   * `HIGHLIGHT_IN` plus the `HIGHLIGHT_*` sides on the region's outline (all four for a point).
+   */
+  highlight: number[][] = [];
 
   readonly reducedSelection = false;
 
@@ -89,6 +103,7 @@ export class FruitTool implements BoardTool {
       // reset, or a Save or resize would bring back cancelled fruits or the previous map's
       this.clear();
       this.clearCounts();
+      this.drawHighlight();
     }
   }
 
@@ -113,15 +128,62 @@ export class FruitTool implements BoardTool {
   draw(): void {
     this.clearCounts();
     for (const fruit of this.list) {
-      if (fruit.iPoint !== null && fruit.jPoint !== null) {
-        this.pointCounts[fruit.iPoint][fruit.jPoint] += 1;
-      } else if (!fruit.freeRange) {
-        this.countRange(
-          fruit.fromI ?? 0,
-          fruit.toI ?? this.board.dimY - 1,
-          fruit.fromJ ?? 0,
-          fruit.toJ ?? this.board.dimX - 1
-        );
+      const place = this.placeOf(fruit);
+      if (place?.kind === 'point') {
+        this.pointCounts[place.i][place.j] += fruit.repeat ?? 1;
+      } else if (place?.kind === 'range') {
+        this.countRange(place.fromI, place.toI, place.fromJ, place.toJ);
+      }
+    }
+    this.drawHighlight();
+  }
+
+  /** Selects an item of the list (null: none), to highlight its point or region. */
+  select(fruit: FruitData | null): void {
+    this.selected = fruit;
+    this.drawHighlight();
+  }
+
+  /**
+   * Where an item is drawn: one cell, a region (a free axis spans the board), or nowhere (free on both axes). A
+   * template-based item is drawn where the engine puts it, on the axes it leaves free.
+   */
+  private placeOf(fruit: FruitData): { kind: 'point'; i: number; j: number } | { kind: 'range'; fromI: number; toI: number; fromJ: number; toJ: number } | null {
+    const i = fruit.iPoint ?? (fruit.iRange === null ? fruit.resolvedI : null);
+    const j = fruit.jPoint ?? (fruit.jRange === null ? fruit.resolvedJ : null);
+    if (i !== null && j !== null && i < this.board.dimY && j < this.board.dimX) {
+      return { kind: 'point', i, j };
+    }
+    if (fruit.freeRange) {
+      return null;
+    }
+    return { kind: 'range', fromI: fruit.fromI ?? 0, toI: fruit.toI ?? this.board.dimY - 1, fromJ: fruit.fromJ ?? 0, toJ: fruit.toJ ?? this.board.dimX - 1 };
+  }
+
+  /** Marks the cells of the selected item; nothing when it is no longer in the list (a Cancel or reload replaces the items). */
+  private drawHighlight(): void {
+    const inside = this.board.matrix(0).map(row => row.map(() => false));
+    this.highlight = this.board.matrix(0);
+    if (this.selected === null || !this.list.includes(this.selected)) {
+      return;
+    }
+    const place = this.placeOf(this.selected);
+    if (place?.kind === 'point') {
+      inside[place.i][place.j] = true;
+    } else if (place?.kind === 'range') {
+      this.forEachCellInRange(place.fromI, place.toI, place.fromJ, place.toJ, (i, j) => {
+        inside[i][j] = true;
+      });
+    }
+    // a side is on the outline when the cell next to it, as drawn (a wrapped region is split at the board's edges), is outside
+    const isIn = (i: number, j: number) => inside[i]?.[j] === true;
+    for (let i = 0; i < inside.length; i++) {
+      for (let j = 0; j < inside[i].length; j++) {
+        if (inside[i][j]) {
+          this.highlight[i][j] = HIGHLIGHT_IN
+            | (isIn(i - 1, j) ? 0 : HIGHLIGHT_TOP) | (isIn(i, j + 1) ? 0 : HIGHLIGHT_RIGHT)
+            | (isIn(i + 1, j) ? 0 : HIGHLIGHT_BOTTOM) | (isIn(i, j - 1) ? 0 : HIGHLIGHT_LEFT);
+        }
       }
     }
   }

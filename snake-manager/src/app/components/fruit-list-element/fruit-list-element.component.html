@@ -10,10 +10,22 @@
                 <li (click)=selectFruit() role="button" tabindex="0" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
                     <div class="row">
                         <div class="col-6">
-                            <span class="item-name d-inline-block">{{fruit().getDisplayText()}}</span>
+                            @if (name(); as name) {
+                                <span class="item-name d-inline-block fw-semibold">{{name}}</span>
+                                <span class="item-position small ms-1" [class.text-body-secondary]="!isSelected()">{{position()}}</span>
+                            } @else {
+                                <span class="item-name d-inline-block">{{position()}}</span>
+                            }
+                            @for (base of fruit().bases; track base; let first = $first) {
+                                <span class="badge text-bg-info ms-1 archetype-badge">{{first ? '' : '+ '}}{{base.name}}</span>
+                            }
+                            @if (fruit().repeat; as repeat) {
+                                <span class="badge text-bg-secondary ms-1 repeat-badge">×{{repeat}}</span>
+                            }
                         </div>
-                        <div class="col-2 ms-auto">
-                            <button class="float-end btn btn-danger btn-sm" (click)=deleteFruit()><i class="fas fa-trash"></i></button>
+                        <div class="col-auto ms-auto d-flex gap-1">
+                            <button type="button" class="btn btn-sm" [class.btn-outline-primary]="!isSelected()" [class.btn-light]="isSelected()" id="item_{{fruit().id}}_edit" aria-label="Edit the item" title="Edit the item" (click)="editFruit()"><i class="fas fa-pen"></i></button>
+                            <button type="button" class="btn btn-danger btn-sm" aria-label="Delete the item" title="Delete the item" (click)=deleteFruit()><i class="fas fa-trash"></i></button>
                         </div>
                     </div>
                 </li>

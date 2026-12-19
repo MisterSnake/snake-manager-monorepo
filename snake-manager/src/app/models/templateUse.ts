@@ -71,3 +71,9 @@ export class TemplateUse {
 function without(record: JsonObject, key: string): JsonObject {
     return structuredClone(Object.fromEntries(Object.entries(record).filter(([k]) => k !== key)));
 }
+
+/** The use the editor can edit in place of a kept value: a `template` use naming its template; else null (kept read-only). */
+export function editableUse(value: unknown): TemplateUse | null {
+    const use = TemplateUse.fromConfiguration(value);
+    return use !== null && use.form === 'template' && use.name !== null ? use : null;
+}

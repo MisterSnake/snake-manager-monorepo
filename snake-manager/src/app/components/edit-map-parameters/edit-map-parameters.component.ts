@@ -6,6 +6,8 @@ import { EventBusService } from 'src/app/services/event-bus.service';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 import { SectionHostControls, SectionParametersComponent } from '../section-parameters/section-parameters.component';
+import { SectionDevice } from 'src/app/engine/configuration-check';
+import { SectionFallback } from '../section-parameters/section-context';
 
 /** One of a map's sections (general, desktop or mobile): the shared section editor in map scope, with Save/Cancel. */
 @Component({
@@ -25,6 +27,12 @@ export class EditMapParametersComponent {
   readonly title = input.required<string>();
   readonly description = input.required<string>();
   readonly key = input.required<string>();
+  /** The sections the game reads after this one (see SectionParametersComponent). */
+  readonly fallbacks = input<readonly SectionFallback[]>([]);
+  /** Which of the level's sections it edits. */
+  readonly device = input<SectionDevice>('general');
+  /** The map's index in `custom_maps`, for the names of its map variables. */
+  readonly mapIndex = input<number | null>(null);
 
   /** The section editor adds its controls here. */
   readonly mapParameterForm = this._formBuilder.group<SectionHostControls>({});

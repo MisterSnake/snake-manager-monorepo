@@ -1,7 +1,8 @@
-import { eDirection } from '../enums/eDirection';
+﻿import { eDirection } from '../enums/eDirection';
 import { Coordinates } from './coordinates';
 import { FruitData } from './FruitData';
 import { GlobalAdventure } from './globalAdventure';
+import { ItemOnEat } from './itemBehaviour';
 import { WallParameters } from './wallsParameters';
 
 /**
@@ -83,7 +84,7 @@ describe('GlobalAdventure keys the editor does not model', () => {
   }
 
   it('keeps map events and conditions, with the edited value', () => {
-    const fruit = { x: 1, y: 2, on_eat: { set_conditions: [] }, conditions: { is_true: 'door' } };
+    const fruit = { x: 1, y: 2, on_eat: { set_conditions: [] }, conditions: { is_not_true: 'door' } };
     const adventure = load({ custom_maps: [{ general: { game_speed: 9, on_start: onStart, walls: grid(), fruit_list: [fruit] } }] });
 
     adventure.mapList![0].parametersGeneral!.gameSpeed = 20;
@@ -98,12 +99,13 @@ describe('GlobalAdventure keys the editor does not model', () => {
     const map = adventure.mapList![0].parametersGeneral!;
 
     map.gameSpeed = 20;
-    // the item is edited in place, as the fruit list editor does
-    const walls = map.walls!;
-    walls.fruitList = walls.fruitList.map(item => Object.assign(item.clone(), { jPoint: 4 }));
+    // the item's score is edited in place, as the item panel does
+    const [item] = map.walls!.fruitList;
+    item.onEat ??= new ItemOnEat();
+    item.onEat.addScore = 30;
 
     expect(save(adventure).custom_maps![0].general).toEqual({
-      game_speed: 20, appearance, walls: grid(), fruit_list: [{ ...fruit, x: 4 }]
+      game_speed: 20, appearance, walls: grid(), fruit_list: [{ ...fruit, on_eat: { add_score: 30 } }]
     });
   });
 

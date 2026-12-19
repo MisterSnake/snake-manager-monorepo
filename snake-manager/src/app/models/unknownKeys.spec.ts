@@ -47,8 +47,8 @@ describe('models keep the keys they do not model', () => {
 
   it('FruitData, also in clones and cropped copies', () => {
     const fruit = new FruitData();
-    fruit.loadConfiguration({ x: { from: 1, to: 8, a: 1 }, y: 2, on_eat: {} });
-    const saved = { x: { from: 1, to: 8, a: 1 }, y: 2, on_eat: {} };
+    fruit.loadConfiguration({ x: { from: 1, to: 8, a: 1 }, y: 2, graphic: {} });
+    const saved = { x: { from: 1, to: 8, a: 1 }, y: 2, graphic: {} };
 
     expect(fruit.clone().getSnakeParams()).toEqual(saved);
     expect(fruit.croppedTo(5, 5)!.getSnakeParams()).toEqual({ ...saved, x: { from: 1, to: 4, a: 1 } });

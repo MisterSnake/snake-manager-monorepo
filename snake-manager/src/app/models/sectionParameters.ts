@@ -1,12 +1,20 @@
 import { ISnakeParams } from '../interfaces/snakeParams';
-import { JsonObject, asRecord, hasKeys, isSet, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { JsonObject, TEMPLATE_USE_KEYS, asRecord, hasKeys, isRecord, isSet, isTemplateUse, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { MapEvent } from './action';
 import { Dimensions } from './dimensions';
 import { EnemyDefinitions } from './enemyDefinitions';
+import { FailStrategyList, isFailStrategyValue } from './failStrategy';
+import { ItemLimit } from './itemLimit';
 import { OnDieParameters } from './onDieParameters';
 import { Quantity } from './quantity';
+import { TemplateLibrary } from './templateLibrary';
+import { TemplateUse } from './templateUse';
 
 /** The keys a section reads at both levels: the adventure's global sections and each map's sections. */
-export const SECTION_OWNED_KEYS: readonly string[] = ['game_speed', 'dimensions', 'fruit_required', 'simultaneous_fruits', 'on_die', 'enemy_details'];
+export const SECTION_OWNED_KEYS: readonly string[] = [
+    'game_speed', 'dimensions', 'snake', 'fruit_required', 'simultaneous_fruits', 'limit_item_quantity', 'default_strategy_item_fail',
+    'on_start', 'on_finish', 'on_die', 'enemy_details', 'define_templates', 'template'
+];
 
 /**
  * The parameters every section holds, global (`general_configurations.general|desktop|mobile`) or per map: the game
@@ -17,13 +25,36 @@ export abstract class SectionParameters implements ISnakeParams {
     gameSpeed: number | null = null;
     simultaneousFruit: Quantity | null = null;
     fruitRequired: Quantity | null = null;
+    /** `limit_item_quantity`; null when unset. */
+    itemLimit: ItemLimit | null = null;
+    /** `default_strategy_item_fail`: what the game tries when an item cannot be placed; null when unset. */
+    failStrategies: FailStrategyList | null = null;
+    /** The map events: when a map starts (`on_start`) and when it is cleared (`on_finish`). */
+    onStart: MapEvent | null = null;
+    onFinish: MapEvent | null = null;
     onDieParameters: OnDieParameters | null = null;
     dimensions: Dimensions | null = null;
+    /** The snake's starting length (`snake.size`). */
+    snakeSize: number | null = null;
     /** In a global section only its quantities are edited; enemy definitions are kept as loaded. */
     enemyDefinitions: EnemyDefinitions | null = null;
+    /** `define_templates`: the templates defined in this section; null when it defines none. */
+    templates: TemplateLibrary | null = null;
+    /**
+     * `template`: the section is based on a template (a map profile), and its own keys override the template's. Only a
+     * `template` use naming its template is read; any other form is kept raw.
+     */
+    profile: TemplateUse | null = null;
     extra: JsonObject = {};
     /** Owned keys holding a template use, saved unchanged and shown as set by a template. */
     templated: JsonObject = {};
+    /** A template use held by `snake.size`, saved unchanged. */
+    private snakeSizeTemplated: unknown = undefined;
+    /**
+     * The rest of a plain `snake` object (its keys other than `size`), as loaded. Saved unchanged where nothing else
+     * builds the snake (see `keepsSnakeRest`).
+     */
+    private snakeRest: JsonObject | null = null;
 
     /** Every key this section reads or writes: the shared ones and its own. */
     protected abstract ownedKeys(): readonly string[];
@@ -40,6 +71,19 @@ export abstract class SectionParameters implements ISnakeParams {
     /** The raw keys to save on top of what the section built. */
     protected templatedToSave(): JsonObject {
         return this.templated;
+    }
+
+    /**
+     * True when the snake's keys other than `size` are saved as loaded; false when the subclass builds the snake
+     * itself (a map with a board drawn in the editor).
+     */
+    protected keepsSnakeRest(): boolean {
+        return true;
+    }
+
+    /** The template use the whole `snake` is replaced by, if any. */
+    protected wholeSnakeTemplate(): unknown {
+        return this.templated.snake;
     }
 
     /** Whether `dimensions` is read (a map with a wall grid takes its size from the grid). */
@@ -59,6 +103,8 @@ export abstract class SectionParameters implements ISnakeParams {
             this.simultaneousFruit = new Quantity();
             this.simultaneousFruit.loadConfiguration(c.simultaneous_fruits);
         }
+        this.onStart = this.loadEvent(c, 'on_start');
+        this.onFinish = this.loadEvent(c, 'on_finish');
         if(this.isReadable(c, 'on_die')){
             this.onDieParameters = new OnDieParameters();
             this.onDieParameters.loadConfiguration(c.on_die);
@@ -75,7 +121,62 @@ export abstract class SectionParameters implements ISnakeParams {
             this.enemyDefinitions = new EnemyDefinitions();
             this.enemyDefinitions.loadConfiguration(c.enemy_details);
         }
+        if(this.isReadable(c, 'limit_item_quantity')){
+            if(ItemLimit.canRead(c.limit_item_quantity)){
+                this.itemLimit = new ItemLimit();
+                this.itemLimit.loadConfiguration(c.limit_item_quantity);
+            }else{
+                // a template use inside it, or a value the game does not read: kept as it is
+                this.templated.limit_item_quantity = structuredClone(c.limit_item_quantity);
+            }
+        }
+        if(this.isReadable(c, 'default_strategy_item_fail')){
+            if(isFailStrategyValue(c.default_strategy_item_fail)){
+                this.failStrategies = FailStrategyList.from(c.default_strategy_item_fail);
+            }else{
+                this.templated.default_strategy_item_fail = structuredClone(c.default_strategy_item_fail);
+            }
+        }
+        this.loadSnakeSize(c.snake);
+        if(isSet(c.define_templates)){
+            this.templates = TemplateLibrary.from(c.define_templates);
+        }
+        if(isSet(c.template)){
+            const profile = TemplateUse.fromConfiguration({ template: c.template });
+            if(profile !== null && profile.name !== null){
+                this.profile = profile;
+            }else{
+                this.templated.template = structuredClone(c.template);
+            }
+        }
         this.loadSection(c);
+    }
+
+    /** An event object; any other value is kept raw. */
+    private loadEvent(c: JsonObject, key: 'on_start' | 'on_finish'): MapEvent | null {
+        if(!this.isReadable(c, key)){
+            return null;
+        }
+        if(!isRecord(c[key])){
+            this.templated[key] = structuredClone(c[key]);
+            return null;
+        }
+        const event = new MapEvent();
+        event.loadConfiguration(c[key]);
+        return event;
+    }
+
+    /** Reads `snake.size` from a plain `snake` object; a snake replaced by a template is not read. */
+    private loadSnakeSize(snake: unknown): void {
+        if(!isRecord(snake) || TEMPLATE_USE_KEYS.some(key => key in snake)){
+            return;
+        }
+        this.snakeRest = unknownKeys(snake, ['size']);
+        if(isTemplateUse(snake.size)){
+            this.snakeSizeTemplated = structuredClone(snake.size);
+        }else{
+            this.snakeSize = num(snake.size);
+        }
     }
 
     getSnakeParams(): JsonObject | null {
@@ -91,22 +192,61 @@ export abstract class SectionParameters implements ISnakeParams {
         if(fruitRequired !== null){
             param.fruit_required = fruitRequired;
         }
+        if(this.itemLimit !== null){
+            param.limit_item_quantity = this.itemLimit.getSnakeParams();
+        }
+        const failStrategies = this.failStrategies?.getSnakeParams() ?? null;
+        if(failStrategies !== null){
+            param.default_strategy_item_fail = failStrategies;
+        }
         if(this.dimensions !== null){
             param.dimensions = this.dimensions.getSnakeParams();
+        }
+        const onStart = this.onStart?.getSnakeParams() ?? null;
+        if(onStart !== null){
+            param.on_start = onStart;
+        }
+        const onFinish = this.onFinish?.getSnakeParams() ?? null;
+        if(onFinish !== null){
+            param.on_finish = onFinish;
         }
         if(this.onDieParameters !== null){
             // an empty `on_die` has always been written as null
             param.on_die = this.onDieParameters.getSnakeParams();
+        }
+        const templates = this.templates?.getSnakeParams() ?? null;
+        if(templates !== null){
+            param.define_templates = templates;
+        }
+        if(this.profile !== null){
+            param.template = this.profile.getSnakeParams().template;
         }
         const enemyDetails = this.enemyDefinitions?.getSnakeParams() ?? null;
         if(enemyDetails !== null){
             param.enemy_details = enemyDetails;
         }
         this.saveSection(param);
-        const templated = this.templatedToSave();
-        return hasKeys(param) || hasKeys(this.extra) || hasKeys(templated)
-            ? withUnknownKeys(withTemplated(param, templated), this.extra)
-            : null;
+        const result = withUnknownKeys(withTemplated(param, this.templatedToSave()), this.extra);
+        this.saveSnakeSize(result);
+        return hasKeys(result) ? result : null;
+    }
+
+    /**
+     * Puts `size` into the saved `snake`: the one the subclass built, or the loaded one's other keys. A snake replaced
+     * by a template is left as it is. A snake left with no keys is dropped.
+     */
+    private saveSnakeSize(result: JsonObject): void {
+        const snake = result.snake ?? (this.keepsSnakeRest() ? this.snakeRest : null) ?? {};
+        if(!isRecord(snake) || TEMPLATE_USE_KEYS.some(key => key in snake)){
+            return;
+        }
+        const size = this.snakeSizeTemplated ?? this.snakeSize ?? undefined;
+        const withSize: JsonObject = { ...unknownKeys(snake, ['size']), ...(size === undefined ? {} : { size: structuredClone(size) }) };
+        if(hasKeys(withSize)){
+            result.snake = withSize;
+        }else{
+            delete result.snake;
+        }
     }
 
     /** True when the key holds a template use the editor keeps unchanged (shown as set by a template). */
@@ -120,6 +260,11 @@ export abstract class SectionParameters implements ISnakeParams {
             return this.templated.dimensions;
         }
         return this.dimensions !== null && hasKeys(this.dimensions.templated) ? this.dimensions.getSnakeParams() : undefined;
+    }
+
+    /** The template use behind the snake's size (the whole `snake` or its `size`), if any. */
+    get snakeSizeTemplate(): unknown {
+        return this.snakeSizeTemplated ?? this.wholeSnakeTemplate();
     }
 
     /** True when the key is set and not kept raw. */

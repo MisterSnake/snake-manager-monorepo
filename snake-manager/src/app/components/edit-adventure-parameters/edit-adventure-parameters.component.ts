@@ -6,6 +6,8 @@ import { EventBusService } from './../../services/event-bus.service';
 import { eEmitEvent } from './../../enums/eEmitEvent';
 import { EmitEvent } from './../../models/EmitEvent';
 import { SectionHostControls, SectionParametersComponent } from '../section-parameters/section-parameters.component';
+import { SectionDevice } from 'src/app/engine/configuration-check';
+import { SectionFallback } from '../section-parameters/section-context';
 
 /** One of the adventure's global sections (general, desktop or mobile): the shared section editor in global scope. */
 @Component({
@@ -24,6 +26,10 @@ export class EditAdventureParametersComponent {
   readonly title = input.required<string>();
   readonly description = input.required<string>();
   readonly key = input.required<string>();
+  /** The sections the game reads after this one (see SectionParametersComponent). */
+  readonly fallbacks = input<readonly SectionFallback[]>([]);
+  /** Which of the level's sections it edits. */
+  readonly device = input<SectionDevice>('general');
 
   /** The section editor adds its controls here. */
   readonly parametersForm = this._formBuilder.group<SectionHostControls>({});

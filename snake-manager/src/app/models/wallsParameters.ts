@@ -48,6 +48,16 @@ export class WallParameters implements ISnakeParams{
         return this._fruitListObject?.shuffle ?? false
     }
 
+    set shuffleFruitList(value: boolean) {
+        if(this._fruitListObject === null){
+            if(!value){
+                return
+            }
+            this._fruitListObject = new FruitList()
+        }
+        this._fruitListObject.shuffle = value
+    }
+
     private _walls: number[][] | null = null;
     /** A copy of the grid; empty when no walls are defined (see `hasWallsDefined`). */
     get walls(): number[][]{
@@ -65,6 +75,11 @@ export class WallParameters implements ISnakeParams{
             }
             this._dimensionX = value[i].length
         }
+    }
+
+    /** The `snake` kept as loaded because it uses a template (see SnakeDefinitionParameters), or null. */
+    get templatedSnake(): JsonObject | null {
+        return this._snakeObject?.templatedValue ?? null
     }
 
     get hasSnakeDefined(){

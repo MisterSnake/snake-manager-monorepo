@@ -2,7 +2,7 @@ import { JsonObject, asRecord, hasKeys, num, templatedKeys, unknownKeys, withTem
 import { SECTION_OWNED_KEYS, SectionParameters } from './sectionParameters';
 
 // Keys the game only reads from the global sections.
-const GLOBAL_OWNED_KEYS = ['finish_game_when', 'difficulty'];
+const GLOBAL_OWNED_KEYS = ['finish_game_when', 'difficulty', 'lives'];
 const FINISH_OWNED_KEYS = ['quantity_maps'];
 
 /** A global section (`general_configurations.general|desktop|mobile`): the shared keys plus the game-only ones. */
@@ -11,6 +11,8 @@ export class AdventureGlobalParameters extends SectionParameters {
     enabled = true;
     winAt: number | null = null;
     difficulty: number | null = null;
+    /** The game's lives; when unset the game derives them from the difficulty. */
+    lives: number | null = null;
     private finishExtra: JsonObject = {};
     private finishTemplated: JsonObject = {};
 
@@ -30,6 +32,10 @@ export class AdventureGlobalParameters extends SectionParameters {
         if(difficulty !== null){
             this.difficulty = difficulty;
         }
+        const lives = num(c.lives);
+        if(lives !== null){
+            this.lives = lives;
+        }
     }
 
     protected saveSection(param: JsonObject): void {
@@ -39,6 +45,9 @@ export class AdventureGlobalParameters extends SectionParameters {
         }
         if(this.difficulty !== null){
             param.difficulty  = this.difficulty;
+        }
+        if(this.lives !== null){
+            param.lives = this.lives;
         }
     }
 

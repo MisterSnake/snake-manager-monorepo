@@ -1,0 +1,70 @@
+import { asRecord, isRecord, str } from '../utils';
+import { ConfigurationTools } from './engine-loader.service';
+
+/** The sections of a configuration, by device. */
+export type SectionDevice = 'general' | 'desktop' | 'mobile';
+
+/** A problem the game would find, in one section: `general_configurations.general`, `custom_maps[0].desktop`, ... */
+export interface ConfigurationProblem {
+  section: string;
+  /** A JSON pointer inside the section (or inside a template body), such as `/default_strategy_item_fail/margin`. */
+  path: string;
+  message: string;
+  /** For a template body: the template's name. */
+  template?: string;
+}
+
+/** The path of a section, as `ConfigurationProblem.section` names it. */
+export function sectionPath(mapIndex: number | null, device: SectionDevice): string {
+  return mapIndex === null ? `general_configurations.${device}` : `custom_maps[${mapIndex}].${device}`;
+}
+
+const DEVICES: readonly ('desktop' | 'mobile')[] = ['desktop', 'mobile'];
+
+/**
+ * Checks a configuration against the engine's schema: every map resolved by the engine for both devices (each section
+ * against `global_section` or `map_section`), and the body of every template whose `_editor.kind` names a schema node
+ * type, as a partial value. Problems never block saving: the editor shows them next to the fields.
+ */
+export function checkConfiguration(configuration: unknown, tools: ConfigurationTools): ConfigurationProblem[] {
+  const problems = new Map<string, ConfigurationProblem>();
+  const add = (problem: ConfigurationProblem) => problems.set(`${problem.section}|${problem.template ?? ''}|${problem.path}|${problem.message}`, problem);
+  const root = asRecord(configuration);
+  const maps = Array.isArray(root['custom_maps']) ? root['custom_maps'].length : 0;
+
+  for (let map = 1; map <= Math.max(1, maps); map++) {
+    for (const device of DEVICES) {
+      const resolved = tools.resolve(configuration, { mapa: map, dispositivo: device });
+      for (const [key, section] of Object.entries(resolved.general_configurations)) {
+        for (const problem of tools.validator.validate('global_section', section)) {
+          add({ section: `general_configurations.${key}`, ...problem });
+        }
+      }
+      for (const [key, section] of Object.entries(resolved.custom_map ?? {})) {
+        for (const problem of tools.validator.validate('map_section', section)) {
+          add({ section: `custom_maps[${map - 1}].${key}`, ...problem });
+        }
+      }
+    }
+  }
+
+  const sections: [string, unknown][] = [
+    ...(['general', 'desktop', 'mobile'] as const).map((device): [string, unknown] => [sectionPath(null, device), asRecord(root['general_configurations'])[device]]),
+    ...(Array.isArray(root['custom_maps']) ? root['custom_maps'] : []).flatMap((map: unknown, index: number) =>
+      (['general', 'desktop', 'mobile'] as const).map((device): [string, unknown] => [sectionPath(index, device), asRecord(map)[device]]))
+  ];
+  for (const [section, value] of sections) {
+    const definitions = asRecord(value)['define_templates'];
+    for (const definition of Array.isArray(definitions) ? definitions : [definitions]) {
+      const record = asRecord(definition);
+      const kind = str(asRecord(record['_editor'])['kind']);
+      const name = str(record['template_name']);
+      if (kind !== null && name !== null && isRecord(definition) && tools.validator.hasDefinition(kind)) {
+        for (const problem of tools.validator.validate(kind, record['template_value'], { partial: true })) {
+          add({ section, template: name, ...problem });
+        }
+      }
+    }
+  }
+  return [...problems.values()];
+}

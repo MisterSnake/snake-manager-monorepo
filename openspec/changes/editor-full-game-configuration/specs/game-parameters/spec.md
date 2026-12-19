@@ -18,11 +18,15 @@ The adventure's global sections (general, desktop, mobile) SHALL offer `lives`, 
 - **THEN** there is no lives field
 
 ### Requirement: Snake size
-Global and map sections SHALL offer `snake.size`, the snake's starting length, a whole number of at least 1. On a map with walls and a snake drawn on the board, setting it MUST keep the drawn head and tail.
+Global and map sections SHALL offer `snake.size`, the snake's starting length, a whole number of at least 1. The engine ignores the size where a snake is drawn on the board, because it starts the snake as drawn: while a map section has a snake drawn on its board, or on the board of the map's general section it falls back to, the size MUST be shown read-only as the drawn length, and a size already saved there MUST be kept unchanged with the drawn head and tail.
 
 #### Scenario: Size next to a drawn snake
-- **WHEN** a map has a snake drawn on the board and the author sets size 6
-- **THEN** the saved `snake` holds `size: 6` and the same `head` and `tail` as before
+- **WHEN** a map's general section has size 6 saved and a snake 4 cells long is drawn on its board
+- **THEN** the size field shows 4 read-only, and the saved `snake` still holds `size: 6` and the drawn `head` and `tail`
+
+#### Scenario: Snake removed from the board
+- **WHEN** the author removes the drawn snake
+- **THEN** the size field can be set again
 
 ### Requirement: Item limit
 Global and map sections SHALL offer `limit_item_quantity` with the engine's forms: no limit, an automatic limit, a maximum number, and the "count by weight" option.

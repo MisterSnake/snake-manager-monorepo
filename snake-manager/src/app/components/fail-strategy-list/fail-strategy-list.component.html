@@ -1,0 +1,212 @@
+@let rowList = rows();
+<div class="d-flex align-items-start gap-2 mb-2">
+  <p class="form-text m-0 strategies-intro">When the game cannot put an item where it should go (the cell is taken or too close to something), it tries these strategies in order, from the first, until one works. A <strong>search</strong> looks for another free cell; a <strong>give-up</strong> decides what happens to the item instead.</p>
+  <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle flex-shrink-0 help-toggle" id="{{key()}}_help" [class.active]="helpOpen()"
+    [attr.aria-expanded]="helpOpen()" attr.aria-controls="{{key()}}_helpPanel" aria-label="How these strategies work" title="How these strategies work"
+    (click)="helpOpen.set(!helpOpen())">?</button>
+</div>
+@if (helpOpen()) {
+  <div class="card card-body small mb-2 strategies-help" id="{{key()}}_helpPanel">
+    <h6>The list</h6>
+    <p>The strategies are tried in order. A search that finds a cell places the item there and the list stops. If the list runs out without a cell, the item is <strong>discarded</strong>: it is not placed, no other item is placed in its stead, and it does not count as eaten (unless the last strategy is a give-up with "Count it as eaten").</p>
+
+    <h6>Where: the cells one search tries</h6>
+    <table class="table table-sm table-bordered w-auto mb-2">
+      <thead><tr><th scope="col"></th><th scope="col">Only its own cell or region</th><th scope="col">Grown by N cells</th><th scope="col">Anywhere</th></tr></thead>
+      <tbody>
+        <tr><th scope="row" class="fw-normal">Item with a fixed cell</th><td>That one cell</td><td>The rings of cells around it, up to N steps away</td><td>Rings around it until the board is covered</td></tr>
+        <tr><th scope="row" class="fw-normal">Item with a range</th><td>Every cell of the range</td><td>The range, then rings around it</td><td>The range, then rings until the board is covered</td></tr>
+        <tr><th scope="row" class="fw-normal">Item with no position</th><td colspan="3">Random cells over the whole board, whatever is chosen</td></tr>
+      </tbody>
+    </table>
+
+    <h6>If none is free</h6>
+    <p><strong>Go to the next strategy</strong> moves on at once. <strong>Try again</strong> runs the same search again on each of the next turns (or every turn, forever, so the strategies after it are never used). Each try starts over: the full distance and the first cell again. It is useful because the board changes between turns: the snake and the enemies move and items get eaten, so a cell that was too close may be fine later. For an item with a fixed cell and "Only its own cell", trying again is the only way to wait for its cell to become free.</p>
+
+    <h6>Distance to keep</h6>
+    <p>The nearest enemy, snake head or item must be at least this many cells away from the cell. It is counted along the cell's row and column only; the snake's head counts only when it is coming towards the cell, and an enemy only when it moves along that row or column. A distance of 1 or 0 checks nothing: the cell only has to be empty. An empty box uses the game's value for that box alone: 6 from enemies and 0 from the snake and items.</p>
+
+    <h6>Lowered by, per rejected cell</h6>
+    <p>Within one search, each cell rejected for being too close lowers the distance for the next cell tried. For example, with a distance of 6 lowered by 1, the first cell needs 6, the second 5, and from the sixth cell on any empty cell is accepted. 0 keeps it strict for every cell; a large value gives up the distance after one or two rejections. It only matters when the search tries several cells: with "Only its own cell" on an item with a fixed cell there is a single cell, so it has no effect. The next search, such as a try again on a later turn, starts at the full distance again.</p>
+
+    <h6>Give up</h6>
+    <p><strong>Discard it</strong> drops the item; <strong>Discard it and place the next one</strong> also places the next item waiting in the queue instead.
+      <strong>Postpone it first</strong> puts the item back in the queue of items waiting to be placed, at the front or some places back (queue places, not turns), to be tried again later; after being postponed "At most" times it is discarded, and with no limit it is never discarded.
+      <strong>Count it as eaten when discarded</strong> counts its fruits towards the fruits needed to clear the map, without score or growth.</p>
+  </div>
+}
+<ol class="list-group list-group-numbered fail-strategy-list">
+  @for (strategy of rowList; track strategy; let i = $index; let first = $first; let last = $last) {
+    @let id = key() + '_' + i;
+    <li class="list-group-item fail-strategy d-flex gap-2" [attr.data-kind]="strategy.kind">
+      <div class="flex-grow-1" style="min-width: 0">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        @if (isSearch(strategy)) {
+          <strong>Search</strong>
+          <label for="{{id}}_expandMode">Where</label>
+          <select class="form-select form-select-sm w-auto" id="{{id}}_expandMode" #expandSelect (change)="setExpandMode(strategy, expandSelect.value)">
+            <option value="off" [selected]="countMode(strategy.expand) === 'off'">Only its own cell or region</option>
+            <option value="count" [selected]="countMode(strategy.expand) === 'count'">Its cell or region, grown by (cells)</option>
+            <option value="unlimited" [selected]="countMode(strategy.expand) === 'unlimited'">Anywhere (grow without limit)</option>
+          </select>
+          @if (countMode(strategy.expand) === 'count') {
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_expand" #expand min="1" step="1"
+              aria-label="Cells to grow" [value]="strategy.expand" (change)="setExpand(strategy, expand)">
+          }
+          <label for="{{id}}_retryMode">If none is free</label>
+          <select class="form-select form-select-sm w-auto" id="{{id}}_retryMode" #retrySelect (change)="setRetryMode(strategy, retrySelect.value)">
+            <option value="off" [selected]="countMode(strategy.retry) === 'off'">Go to the next strategy</option>
+            <option value="count" [selected]="countMode(strategy.retry) === 'count'">Try again for (turns)</option>
+            <option value="unlimited" [selected]="countMode(strategy.retry) === 'unlimited'">Try again every turn, forever</option>
+          </select>
+          @if (countMode(strategy.retry) === 'count') {
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_retry" #retry min="1" step="1"
+              aria-label="Turns to try again" [value]="strategy.retry" (change)="setRetry(strategy, retry)">
+          }
+        } @else if (isGiveUp(strategy)) {
+          <strong>Give up</strong>
+          <select class="form-select form-select-sm w-auto" id="{{id}}_giveUp" #giveUpSelect aria-label="What to do with the item"
+            (change)="setPlaceNext(strategy, giveUpSelect.value === 'another')">
+            <option value="ignore" [selected]="!strategy.placeNext">Discard it</option>
+            <option value="another" [selected]="strategy.placeNext">Discard it and place the next one</option>
+          </select>
+          <label for="{{id}}_postponeMode">Postpone it first</label>
+          <select class="form-select form-select-sm w-auto" id="{{id}}_postponeMode" #postponeSelect (change)="setPostponeMode(strategy, postponeSelect.value)">
+            <option value="off" [selected]="postponeMode(strategy) === 'off'">No</option>
+            <option value="front" [selected]="postponeMode(strategy) === 'front'">To the front of the queue</option>
+            <option value="places" [selected]="postponeMode(strategy) === 'places'">Some places back in the queue</option>
+          </select>
+          @if (postponeMode(strategy) === 'places') {
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_postpone" #postpone min="1" step="1"
+              aria-label="Places back" [value]="strategy.postpone" (change)="setPostponePlaces(strategy, postpone)">
+          }
+          @if (postponeMode(strategy) !== 'off') {
+            <label for="{{id}}_times">At most (times)</label>
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_times" #times min="1" step="1"
+              placeholder="no limit" [value]="strategy.times ?? ''" (change)="setTimes(strategy, times)">
+          }
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="{{id}}_takeEffects" #takeEffects [checked]="strategy.takeEffects"
+              (change)="setTakeEffects(strategy, takeEffects.checked)">
+            <label class="form-check-label" for="{{id}}_takeEffects">Count it as eaten when discarded</label>
+          </div>
+        } @else {
+          @if (useOf(strategy); as use) {
+            <app-template-use-editor class="flex-grow-1" [use]="use" [options]="templateOptions()" [key]="id + '_use'" kind="fail_strategy"
+              [overrideKeys]="strategyKeys" (changed)="useChanged(strategy, use)"></app-template-use-editor>
+          } @else if (isTemplateUse(strategy)) {
+            <app-templated-badge [value]="strategy.value"></app-templated-badge>
+          } @else {
+            <span class="text-body-secondary">Not editable here, saved unchanged:</span> <code>{{strategy.describe()}}</code>
+          }
+        }
+        <div class="ms-auto btn-group btn-group-sm">
+          <button type="button" class="btn btn-outline-secondary" [disabled]="first" (click)="move(strategy, -1)" aria-label="Move up" title="Move up"><i class="fas fa-arrow-up"></i></button>
+          <button type="button" class="btn btn-outline-secondary" [disabled]="last" (click)="move(strategy, 1)" aria-label="Move down" title="Move down"><i class="fas fa-arrow-down"></i></button>
+          <button type="button" class="btn btn-outline-danger" id="{{id}}_remove" (click)="remove(strategy)" aria-label="Remove" title="Remove"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+      @if (isSearch(strategy)) {
+        <p class="form-text mb-0 strategy-explanation">{{explainSearch(strategy, isLast(i))}}</p>
+      } @else if (isGiveUp(strategy)) {
+        <p class="form-text mb-0 strategy-explanation">{{explainGiveUp(strategy)}}</p>
+      }
+      @if (isSearch(strategy)) {
+        <div class="margins mt-2">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-semibold">Distance to keep</span>
+            <div class="form-check form-check-inline mb-0">
+              <input type="radio" class="form-check-input" id="{{id}}_oneMargin" name="{{id}}_margins" [checked]="!strategy.separateMargins"
+                (change)="setSeparateMargins(strategy, false)">
+              <label class="form-check-label" for="{{id}}_oneMargin">The same from enemies, the snake and items</label>
+            </div>
+            <div class="form-check form-check-inline mb-0">
+              <input type="radio" class="form-check-input" id="{{id}}_separateMargins" name="{{id}}_margins" [checked]="strategy.separateMargins"
+                (change)="setSeparateMargins(strategy, true)">
+              <label class="form-check-label" for="{{id}}_separateMargins">A different one for each</label>
+            </div>
+          </div>
+          <table class="table table-sm table-borderless align-middle w-auto mb-0 mt-1 margins-table">
+            @if (strategy.separateMargins) {
+              <thead>
+                <tr>
+                  <th scope="col"></th>
+                  @for (column of separateMarginColumns; track column.label) {
+                    <th scope="col" class="fw-normal text-body-secondary">{{column.label}}</th>
+                  }
+                </tr>
+              </thead>
+            }
+            <tbody>
+              <tr>
+                <th scope="row" class="fw-normal">Minimum distance (cells)</th>
+                @if (strategy.separateMargins) {
+                  @for (column of separateMarginColumns; track column.label) {
+                    <td>
+                      <input type="number" class="form-control form-control-sm margin-input" id="{{id}}_{{column.margin.key}}" #separateMargin min="0" step="1"
+                        [attr.aria-label]="column.label + ': minimum distance'" [class.is-invalid]="invalid(i, column.margin.json)" placeholder="{{column.margin.byDefault}} (default)"
+                        [value]="strategy.separate[column.margin.key] ?? ''" (change)="setSeparateMargin(strategy, column.margin.key, separateMargin)">
+                    </td>
+                  }
+                } @else {
+                  <td>
+                    <input type="number" class="form-control form-control-sm margin-input" id="{{id}}_margin" #margin min="0" step="1" aria-label="Minimum distance"
+                      [class.is-invalid]="invalid(i, 'margin')" placeholder="default" title="Empty: 6 from enemies, 0 from the snake and items" [value]="strategy.margin ?? ''" (change)="setMargin(strategy, 'margin', margin)">
+                  </td>
+                }
+              </tr>
+              <tr>
+                <th scope="row" class="fw-normal">Lowered by, per rejected cell</th>
+                @if (strategy.separateMargins) {
+                  @for (column of separateMarginColumns; track column.label) {
+                    <td>
+                      <input type="number" class="form-control form-control-sm margin-input" id="{{id}}_{{column.reduction.key}}" #separateReduction min="0" step="1"
+                        [attr.aria-label]="column.label + ': lowered by, per rejected cell'" [class.is-invalid]="invalid(i, column.reduction.json)" placeholder="{{column.reduction.byDefault}} (default)"
+                        [value]="strategy.separate[column.reduction.key] ?? ''" (change)="setSeparateMargin(strategy, column.reduction.key, separateReduction)">
+                    </td>
+                  }
+                } @else {
+                  <td>
+                    <input type="number" class="form-control form-control-sm margin-input" id="{{id}}_marginVariation" #marginVariation min="0" step="1"
+                      aria-label="Lowered by, per rejected cell" [class.is-invalid]="invalid(i, 'margin_variation')" placeholder="1 (default)"
+                      [value]="strategy.marginVariation ?? ''" (change)="setMargin(strategy, 'marginVariation', marginVariation)">
+                  </td>
+                }
+              </tr>
+            </tbody>
+          </table>
+          <p class="form-text mb-0 margins-help">The nearest enemy, snake head or item must be at least this many cells away; each cell rejected in a search lowers it for the next one. An empty box uses the game's value (in grey). The <strong>?</strong> above explains more.</p>
+        </div>
+      }
+      @for (problem of rowProblems(i); track problem.key + problem.message) {
+        <div class="form-text text-danger field-problem">{{problem.key || 'This strategy'}}: {{problem.message}}</div>
+      }
+      </div>
+    </li>
+  }
+</ol>
+
+@if (rowList.length === 0) {
+  @if (inherited(); as inherited) {
+    <div class="inherited-strategies text-body-secondary">
+      <p class="mb-1">None set: {{inherited.source}} applies.</p>
+      <ol class="mb-1">
+        @for (strategy of inherited.strategies; track $index) {
+          <li class="inherited-strategy">{{strategy.describe()}}</li>
+        }
+      </ol>
+    </div>
+  } @else {
+    <p class="text-body-secondary">None set.</p>
+  }
+}
+
+@if (!single() || rowList.length === 0) {
+  <div class="btn-group btn-group-sm mt-2">
+    <button type="button" class="btn btn-outline-primary" id="{{key()}}_addSearch" (click)="addSearch()">Add a search</button>
+    <button type="button" class="btn btn-outline-primary" id="{{key()}}_addGiveUp" (click)="addGiveUp()">Add a give-up</button>
+    @if (templateOptions().length > 0) {
+      <button type="button" class="btn btn-outline-primary" id="{{key()}}_addTemplate" (click)="addFromTemplate()">Add from a template</button>
+    }
+  </div>
+}

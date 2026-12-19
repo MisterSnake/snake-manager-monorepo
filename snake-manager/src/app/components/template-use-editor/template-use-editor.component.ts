@@ -1,0 +1,122 @@
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { TemplateUse } from 'src/app/models/templateUse';
+import { TemplateOption } from 'src/app/variables/template-registry';
+import { TemplatePreviewComponent } from '../template-preview/template-preview.component';
+
+/** A typed field value: a number, true or false, a list or object written as JSON, or else text; empty is none. */
+export function parseFieldValue(text: string): unknown {
+  const trimmed = text.trim();
+  if (trimmed === '') {
+    return undefined;
+  }
+  if (trimmed === 'true' || trimmed === 'false') {
+    return trimmed === 'true';
+  }
+  if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+    return Number(trimmed);
+  }
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      return JSON.parse(trimmed) as unknown;
+    } catch {
+      return trimmed;
+    }
+  }
+  return trimmed;
+}
+
+export function formatFieldValue(value: unknown): string {
+  return value === undefined ? '' : typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+/**
+ * Edits a value based on a template, in place: which template (among those of its type visible from here), a field per
+ * parameter of that template (empty: its default), and top-level overrides. Shows what it resolves to.
+ */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TemplatePreviewComponent],
+  selector: 'app-template-use-editor',
+  templateUrl: './template-use-editor.component.html'
+})
+export class TemplateUseEditorComponent {
+  readonly use = input.required<TemplateUse>();
+  readonly options = input.required<readonly TemplateOption[]>();
+  /** Prefix of the element ids. */
+  readonly key = input.required<string>();
+  /** The templates' type, for the preview. */
+  readonly kind = input<string | null>(null);
+  /** The top-level keys that can be overridden; none: overrides are not offered. */
+  readonly overrideKeys = input<readonly string[]>([]);
+  readonly changed = output<void>();
+  /** The label of a button that stops using the template (null: no button); it emits `removed`. */
+  readonly removeLabel = input<string | null>(null);
+  /** What the value keeps once it stops using the template, shown when hovering the button. */
+  readonly removeHint = input('');
+  readonly removed = output<void>();
+
+  /** Bumped on every edit (the use is edited in place). */
+  private readonly revision = signal(0);
+  readonly snapshot = computed(() => { this.revision(); return this.use().getSnakeParams(); });
+  readonly name = computed(() => { this.revision(); return this.use().name; });
+  readonly selected = computed(() => this.options().find(option => option.name === this.name()) ?? null);
+  readonly missing = computed(() => this.name() !== null && this.selected() === null);
+  readonly overrides = computed(() => { this.revision(); return Object.entries(this.use().overrides); });
+  readonly freeOverrideKeys = computed(() => { this.revision(); return this.overrideKeys().filter(key => !(key in this.use().overrides)); });
+  readonly format = formatFieldValue;
+
+  parameterValue(name: string): string {
+    this.revision();
+    return formatFieldValue(this.use().parameters[name]);
+  }
+
+  setTemplate(name: string): void {
+    const use = this.use();
+    use.name = name;
+    // parameters of another template mean nothing here
+    const parameters = this.options().find(option => option.name === name)?.parameters.map(parameter => parameter.name) ?? [];
+    use.parameters = Object.fromEntries(Object.entries(use.parameters).filter(([key]) => parameters.includes(key)));
+    this.edited();
+  }
+
+  setParameter(name: string, text: string): void {
+    const use = this.use();
+    const value = parseFieldValue(text);
+    if (value === undefined) {
+      delete use.parameters[name];
+    } else {
+      use.parameters[name] = value;
+      use.withParameters = true;
+    }
+    if (Object.keys(use.parameters).length === 0 && value === undefined) {
+      use.withParameters = false;
+    }
+    this.edited();
+  }
+
+  setOverride(key: string, text: string): void {
+    const value = parseFieldValue(text);
+    if (value === undefined) {
+      delete this.use().overrides[key];
+    } else {
+      this.use().overrides[key] = value;
+    }
+    this.edited();
+  }
+
+  addOverride(key: string, text: string): void {
+    if (key !== '' && parseFieldValue(text) !== undefined) {
+      this.setOverride(key, text);
+    }
+  }
+
+  removeOverride(key: string): void {
+    delete this.use().overrides[key];
+    this.edited();
+  }
+
+  private edited(): void {
+    this.revision.update(n => n + 1);
+    this.changed.emit();
+  }
+}

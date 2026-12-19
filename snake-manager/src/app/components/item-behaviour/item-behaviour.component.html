@@ -1,0 +1,123 @@
+@let id = key();
+<div class="item-behaviour">
+  <h6>When it is eaten</h6>
+  @if (templatedEvent('on_eat'); as template) {
+    <app-templated-badge [value]="template"></app-templated-badge>
+  } @else {
+    @for (amount of eatAmounts; track amount.field) {
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1" [attr.data-key]="amount.key">
+        <label class="item-field-label" for="{{id}}_{{amount.key}}_mode">{{amount.label}}</label>
+        @if (templatedField('eat', amount.key); as template) {
+          <app-templated-badge [value]="template"></app-templated-badge>
+        } @else {
+          @let value = eatAmount(amount.field);
+          <select class="form-select form-select-sm w-auto" id="{{id}}_{{amount.key}}_mode" #modeSelect (change)="setEatAmountMode(amount.field, modeSelect.value)">
+            <option value="default" [selected]="amountMode(value) === 'default'">Game default</option>
+            <option value="none" [selected]="amountMode(value) === 'none'">None</option>
+            <option value="number" [selected]="amountMode(value) === 'number'">A number</option>
+          </select>
+          @if (amountMode(value) === 'number') {
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_{{amount.key}}" #amountInput [attr.aria-label]="amount.label"
+              [value]="value" (change)="setEatAmount(amount.field, amountInput)">
+          }
+        }
+      </div>
+    }
+    <div class="form-check">
+      <input type="checkbox" class="form-check-input" id="{{id}}_stays" [checked]="staysOnBoard()" [disabled]="templatedField('eat', 'remove_item') !== undefined"
+        #staysInput (change)="setStaysOnBoard(staysInput.checked)">
+      <label class="form-check-label" for="{{id}}_stays">It stays on the board</label>
+    </div>
+    <div class="form-check">
+      <input type="checkbox" class="form-check-input" id="{{id}}_placesNext" [checked]="placesNext()" [disabled]="templatedField('eat', 'continue_with_secuency') !== undefined"
+        #nextInput (change)="setPlacesNext(nextInput.checked)">
+      <label class="form-check-label" for="{{id}}_placesNext">Eating it places the next item of the queue</label>
+    </div>
+    @if (!placesNext()) {
+      <div class="form-text text-warning places-next-warning">The next item does not appear: if this item brings the required fruits to 0, the map is not cleared.</div>
+    }
+    <div class="mt-2">
+      <span class="item-field-label">Actions</span>
+      @if (templatedField('eat', 'set_conditions'); as template) {
+        <app-templated-badge [value]="template"></app-templated-badge>
+      } @else {
+        <app-action-list [list]="actions('eat')" [key]="id + '_eatActions'" [suggestions]="suggestions()" (changed)="changed.emit()"></app-action-list>
+      }
+    </div>
+  }
+
+  <h6 class="mt-3">When it is placed</h6>
+  @if (templatedEvent('on_put'); as template) {
+    <app-templated-badge [value]="template"></app-templated-badge>
+  } @else {
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1" data-key="discount_item">
+      <label class="item-field-label" for="{{id}}_discount_item_mode">Weight for the item limit</label>
+      @if (templatedField('put', 'discount_item'); as template) {
+        <app-templated-badge [value]="template"></app-templated-badge>
+      } @else {
+        @let value = weight();
+        <select class="form-select form-select-sm w-auto" id="{{id}}_discount_item_mode" #weightSelect (change)="setWeightMode(weightSelect.value)">
+          <option value="default" [selected]="amountMode(value) === 'default'">Game default (1)</option>
+          <option value="none" [selected]="amountMode(value) === 'none'">Does not count</option>
+          <option value="number" [selected]="amountMode(value) === 'number'">A number</option>
+        </select>
+        @if (amountMode(value) === 'number') {
+          <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_discount_item" #weightInput aria-label="Weight"
+            [value]="value" (change)="setWeight(weightInput)">
+        }
+      }
+    </div>
+    <div class="mt-2">
+      <span class="item-field-label">Actions</span>
+      @if (templatedField('put', 'set_conditions'); as template) {
+        <app-templated-badge [value]="template"></app-templated-badge>
+      } @else {
+        <app-action-list [list]="actions('put')" [key]="id + '_putActions'" [suggestions]="suggestions()" (changed)="changed.emit()"></app-action-list>
+      }
+    </div>
+  }
+
+  <h6 class="mt-3">Repetition</h6>
+  @if (templatedRepeat(); as template) {
+    <app-templated-badge [value]="template"></app-templated-badge>
+  } @else if (templatedEvent('on_put') === undefined && templatedEvent('on_eat') === undefined) {
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <select class="form-select form-select-sm w-auto" id="{{id}}_repeat" #triggerSelect aria-label="Repeat" (change)="setRepeatTrigger(triggerSelect.value)">
+        <option value="none" [selected]="repeatTrigger() === 'none'">It does not repeat</option>
+        <option value="put" [selected]="repeatTrigger() === 'put'">It repeats each time it is placed</option>
+        <option value="eat" [selected]="repeatTrigger() === 'eat'">It repeats each time it is eaten</option>
+      </select>
+      @if (repeat(); as current) {
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" id="{{id}}_repeatLimited" [checked]="current.quantity !== null" #limitedInput (change)="setRepeatLimited(limitedInput.checked)">
+          <label class="form-check-label" for="{{id}}_repeatLimited">At most</label>
+        </div>
+        @if (current.quantity !== null) {
+          <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_repeatQuantity" min="1" step="1" #quantityInput aria-label="Times"
+            [value]="current.quantity" (change)="setRepeatQuantity(quantityInput)"> <span>times</span>
+        }
+        <select class="form-select form-select-sm w-auto" id="{{id}}_repeatWhere" #whereSelect aria-label="Where it goes back" (change)="setRepeatAtPosition(whereSelect.value === 'position')">
+          <option value="end" [selected]="current.delay === null">at the end of the queue</option>
+          <option value="position" [selected]="current.delay !== null">at a queue position</option>
+        </select>
+        @if (current.delay !== null) {
+          <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_repeatDelay" min="0" step="1" #delayInput aria-label="Queue position (0: next)"
+            [value]="current.delay" (change)="setRepeatDelay(delayInput)">
+        }
+      }
+    </div>
+  }
+
+  @if (queueModeOffered()) {
+    <h6 class="mt-3">How it uses the item queue</h6>
+    @if (queueMode() === null) {
+      <span class="text-body-secondary queue-mode-kept">Not editable here, saved unchanged.</span>
+    } @else {
+      <select class="form-select form-select-sm" id="{{id}}_queueMode" #queueSelect aria-label="Queue mode" (change)="setQueueMode(queueSelect.value)">
+        @for (option of queueModes; track option.mode) {
+          <option [value]="option.mode" [selected]="queueMode() === option.mode">{{option.label}}</option>
+        }
+      </select>
+    }
+  }
+</div>

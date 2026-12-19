@@ -1,20 +1,23 @@
 import { TestBed } from '@angular/core/testing';
 import { ToastrService } from 'ngx-toastr';
 import { environment } from '../../environments/environment';
-import { ENGINE_IMPORTER, EngineLoaderService } from './engine-loader.service';
+import { ENGINE_IMPORTER, EngineLoaderService, SCHEMA_FETCHER, schemaUrl } from './engine-loader.service';
 
 describe('EngineLoaderService', () => {
   const engine = { VERSION_API: '1.2.0' };
   const importer = vi.fn<(url: string) => Promise<unknown>>();
   const toastr = { warning: vi.fn() };
+  const fetchSchema = vi.fn<(url: string) => Promise<unknown>>();
   let service: EngineLoaderService;
 
   beforeEach(() => {
     importer.mockReset();
     toastr.warning.mockReset();
+    fetchSchema.mockReset();
     TestBed.configureTestingModule({
       providers: [
         { provide: ENGINE_IMPORTER, useValue: importer },
+        { provide: SCHEMA_FETCHER, useValue: fetchSchema },
         { provide: ToastrService, useValue: toastr },
       ],
     });
@@ -42,5 +45,60 @@ describe('EngineLoaderService', () => {
     await expect(service.load()).rejects.toMatchObject({ reason: 'unavailable' });
     expect(toastr.warning).toHaveBeenCalled();
     await expect(service.load()).resolves.toBe(engine);
+  });
+
+  describe('configuration tools', () => {
+    const schema = { $defs: { number_node: { type: 'number', minimum: 0 } } };
+    const resolver = vi.fn();
+
+    it('gives the resolver and a validator with engine 1.3.0', async () => {
+      importer.mockResolvedValue({ VERSION_API: '1.3.0', resolverConfiguracion: resolver });
+      fetchSchema.mockResolvedValue(schema);
+
+      const tools = await service.loadConfigurationTools();
+
+      expect(tools?.resolve).toBe(resolver);
+      expect(tools?.validator.validate('number_node', -1)).toEqual([{ path: '', message: 'must be at least 0' }]);
+      expect(fetchSchema).toHaveBeenCalledExactlyOnceWith(schemaUrl(environment.engineUrl));
+      expect(toastr.warning).not.toHaveBeenCalled();
+      expect(service.loadConfigurationTools()).toBe(service.loadConfigurationTools());
+    });
+
+    it('is unavailable with engine 1.2.0, warning once (spec: Engine unavailable)', async () => {
+      importer.mockResolvedValue(engine);
+
+      expect(await service.loadConfigurationTools()).toBeNull();
+      expect(await service.loadConfigurationTools()).toBeNull();
+
+      expect(fetchSchema).not.toHaveBeenCalled();
+      expect(toastr.warning).toHaveBeenCalledOnce();
+      expect(toastr.warning.mock.calls[0][0]).toContain('need game engine 1.3.0 or later (this one is 1.2.0)');
+      // the game itself still loads
+      await expect(service.load()).resolves.toBe(engine);
+    });
+
+    it('is unavailable without an engine or a schema, warning once each session (spec: Engine unavailable)', async () => {
+      importer.mockRejectedValue(new TypeError('Failed to fetch'));
+      expect(await service.loadConfigurationTools()).toBeNull();
+      expect(toastr.warning).toHaveBeenCalledOnce();
+      expect(toastr.warning.mock.calls[0][0]).toContain('The game engine could not be loaded.');
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: ENGINE_IMPORTER, useValue: () => Promise.resolve({ VERSION_API: '1.3.0', resolverConfiguracion: resolver }) },
+          { provide: SCHEMA_FETCHER, useValue: () => Promise.reject(new Error('HTTP 404')) },
+          { provide: ToastrService, useValue: toastr },
+        ],
+      });
+      toastr.warning.mockReset();
+      expect(await TestBed.inject(EngineLoaderService).loadConfigurationTools()).toBeNull();
+      expect(toastr.warning.mock.calls[0][0]).toContain('The configuration schema could not be loaded.');
+    });
+
+    it('finds the schema next to the engine', () => {
+      expect(schemaUrl('/play/engine/snake-engine.js')).toBe('/play/engine/snake-engine.schema.json');
+      expect(schemaUrl('/play/src/motor/index.js')).toBe('/play/src/motor/snake-engine.schema.json');
+    });
   });
 });

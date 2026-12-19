@@ -3,6 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { EditAdventureParametersComponent } from './edit-adventure-parameters.component';
 import { AdventureGlobalParameters } from '../../models/adventureGlobalParameters';
+import { GlobalAdventure } from '../../models/globalAdventure';
+import { By } from '@angular/platform-browser';
+import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
+import { eSelectButton } from '../../enums/eSelectButton';
 
 describe('EditAdventureParametersComponent', () => {
   let component: EditAdventureParametersComponent;
@@ -72,6 +76,34 @@ describe('EditAdventureParametersComponent', () => {
     component.saveChanges();
 
     expect(parameters.getSnakeParams()).toEqual({ dimensions: { size_x: 40, size_y: 20, wrap: true } });
+  });
+
+  it('saves fruit required set in the global general section (spec: Global fruit required)', () => {
+    const adventure = new GlobalAdventure();
+    adventure.loadConfiguration({});
+    adventure.generalGlobalConfiguration = new AdventureGlobalParameters();
+    show(adventure.generalGlobalConfiguration);
+
+    el.querySelector<HTMLInputElement>('#defineFruitRequiredCheckbox_test')!.click();
+    fixture.detectChanges();
+    const range = fixture.debugElement.queryAll(By.directive(DropDownButtonComponent))
+      .map(d => d.componentInstance as DropDownButtonComponent)
+      .find(d => d.key() === 'test_fruitRequired');
+    range!.eventSelectButton.emit(eSelectButton.Fixed);
+    fixture.detectChanges();
+    type('app-range-details input[formControlName="inputFixed"]', '15');
+    component.saveChanges();
+
+    expect(adventure.getSnakeParams()).toEqual({ general_configurations: { general: { fruit_required: 15 } } });
+  });
+
+  it('offers no board, snake position, enemy position or fruit list (spec: Board keys stay per map)', () => {
+    load({ fruit_required: 3, enemy_details: { quantities: { normal: 2 } } });
+
+    expect(el.querySelector('app-enemy-quantities')).not.toBeNull();
+    for (const boardEditor of ['app-board', 'app-walls', 'app-fruit-list', 'table']) {
+      expect(el.querySelector(boardEditor)).toBeNull();
+    }
   });
 
   it('shows templated fields read-only with a badge and saves them unchanged', () => {

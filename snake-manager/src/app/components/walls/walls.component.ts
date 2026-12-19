@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, OnDestroy, ChangeDetectionStrategy, effect, input, untracked, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, OnDestroy, ChangeDetectionStrategy, effect, input, output, untracked, inject } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { Observable, Subscription } from 'rxjs';
@@ -18,6 +18,10 @@ import { EnemyTool, eEnemyStage } from './tools/enemy-tool';
 import { FruitTool, eFruitMode } from './tools/fruit-tool';
 import { SnakeTool, eSnakeStage } from './tools/snake-tool';
 import { WallsTool, eWallTool } from './tools/walls-tool';
+import { AdventureContext } from 'src/app/variables/adventure-context';
+import { SectionContext } from '../section-parameters/section-context';
+import { resolveAt } from 'src/app/engine/template-preview';
+import { asRecord } from 'src/app/utils';
 
 /**
  * The board editor of a map: walls, the snake, enemies and fruits. Each of these is an editing tool
@@ -37,6 +41,10 @@ import { WallsTool, eWallTool } from './tools/walls-tool';
 })
 export class WallsComponent implements OnInit, OnDestroy {
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly adventure = inject(AdventureContext, { optional: true });
+  private readonly section = inject(SectionContext, { optional: true });
+  /** The fruit list is saved as `{t_random_order: [...]}`: shuffled every time the map starts. */
+  shuffle = false;
 
   readonly key = input.required<string>();
   /** Updated in place by a resize. */
@@ -47,6 +55,9 @@ export class WallsComponent implements OnInit, OnDestroy {
   /** true: Save, false: Cancel. */
   readonly eventSave = input.required<Observable<boolean>>();
   readonly eventResize = input.required<Observable<Dimensions>>();
+  /** The length of the snake on the board (0 for none), sent on load and whenever it changes. */
+  readonly snakeLength = output<number>();
+  private sentSnakeLength: number | null = null;
 
   protected readonly eSelectButton = eSelectButton;
   protected readonly eSize = eSize;
@@ -161,9 +172,44 @@ export class WallsComponent implements OnInit, OnDestroy {
     this.markAsEdited();
   }
 
-  /** The fruit list changed a fruit or removed one. */
+  /** The fruit list removed, reordered or edited an item: an edit, so a resize starts from it. */
   updateFromList(): void {
+    this.markAsEdited();
     this.fruits.draw();
+    void this.resolveTemplateItems();
+  }
+
+  setShuffle(shuffle: boolean): void {
+    this.shuffle = shuffle;
+    this.markAsEdited();
+  }
+
+  /**
+   * Finds where the engine puts each template-based item (an archetype, or a position from a template), so the board
+   * draws it there. Uses the templates as last saved; without engine 1.3.0 such items are listed but not drawn.
+   */
+  private async resolveTemplateItems(): Promise<void> {
+    const items = this.fruits.list.filter(fruit => fruit.bases.length > 0 || 't_complement' in fruit.templated || 'x' in fruit.templated || 'y' in fruit.templated);
+    if (items.length === 0 || this.adventure === null) {
+      return;
+    }
+    const tools = await this.adventure.tools();
+    if (tools === null) {
+      return;
+    }
+    const place = this.section?.place() ?? { mapIndex: null, device: 'general' as const };
+    const configuration = this.adventure.configuration();
+    for (const item of items) {
+      try {
+        const resolved = asRecord(resolveAt(configuration, item.getSnakeParams(), place, tools)[0]?.value);
+        item.resolvedJ = typeof resolved['x'] === 'number' ? resolved['x'] : null;
+        item.resolvedI = typeof resolved['y'] === 'number' ? resolved['y'] : null;
+      } catch {
+        item.resolvedI = item.resolvedJ = null;
+      }
+    }
+    this.fruits.draw();
+    this.changeDetector.markForCheck();
   }
 
   saveForm(save: boolean): void {
@@ -175,6 +221,7 @@ export class WallsComponent implements OnInit, OnDestroy {
     params.walls = this.board.display;
     params.snake = this.snake.list.map(c => new Coordinates(c.i, c.j));
     params.fruitList = this.fruits.list.map(f => f.clone());
+    params.shuffleFruitList = this.shuffle;
     this.enemies.save(this.enemyDefinitionsParameters());
   }
 
@@ -194,11 +241,22 @@ export class WallsComponent implements OnInit, OnDestroy {
     this.enemies.resize();
     this.fruits.resize();
     this.editedSinceResize = false;
+    this.sendSnakeLength();
+  }
+
+  /** A snake that is only a head is not kept (see SnakeTool.deactivate), so it counts as none. */
+  private sendSnakeLength(): void {
+    const length = this.snake.stage === eSnakeStage.Segments ? this.snake.list.length : 0;
+    if (length !== this.sentSnakeLength) {
+      this.sentSnakeLength = length;
+      this.snakeLength.emit(length);
+    }
   }
 
   private markAsEdited(): void {
     this.editedSinceResize = true;
     this.inputGroup().markAsTouched();
+    this.sendSnakeLength();
   }
 
   /** Load the map into the board and the tools. Also how Cancel discards unsaved edits. */
@@ -215,6 +273,9 @@ export class WallsComponent implements OnInit, OnDestroy {
       this.snake.load(params.hasSnakeDefined ? params.snake : null);
       this.enemies.load(this.enemyDefinitionsParameters());
       this.fruits.load(params.hasFruitListDefined ? params.fruitList : null);
+      this.shuffle = params.shuffleFruitList;
+      void this.resolveTemplateItems();
+      this.sendSnakeLength();
     } else {
       // a new map: start from an empty board of the map's size
       this.walls.load([]);

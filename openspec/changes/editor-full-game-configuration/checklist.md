@@ -10,17 +10,17 @@ End-to-end order of work. Each line points to the detailed task.
 
 ## Stage 1: editor work that needs no engine change (M)
 - [x] 1. Templates are never lost, and one parameter-section model (M groups 1–2)
-- [ ] 2. Scalars, placement failure strategies, variables and events (M groups 3–5)
-- [ ] 3. Conditions and item behaviour (M groups 6–7)
+- [x] 2. Scalars, placement failure strategies, variables and events (M groups 3–5)
+- [x] 3. Conditions and item behaviour (M groups 6–7)
 
 ## Stage 2: engine 1.3.0 (G)
-- [ ] 4. Create the companion change in the game repo (`/opsx propose` there): JSON Schema of the game configuration with one `$defs` entry per node type (graphics may stay loosely typed), a pure template resolver per device and map in the public API, `VERSION_API` 1.3.0, the schema and `.d.ts` published with the release
-- [ ] 5. Implement and test it in G; the schema validates the engine's own example configurations
+- [x] 4. Create the companion change in the game repo (`/opsx propose` there): JSON Schema of the game configuration with one `$defs` entry per node type (graphics may stay loosely typed), a pure template resolver per device and map in the public API, `VERSION_API` 1.3.0, the schema and `.d.ts` published with the release
+- [x] 5. Implement and test it in G; the schema validates the engine's own example configurations
 
 ## Stage 3: templates and validation (M + G)
-- [ ] 6. Engine 1.3.0 contract in the editor (M group 8); needs step 5
-- [ ] 7. Templates (M group 9)
-- [ ] 8. Local integration and [user] walk-through with both dev servers (M group 10)
+- [x] 6. Engine 1.3.0 contract in the editor (M group 8); needs step 5
+- [x] 7. Templates (M group 9)
+- [x] 8. Local integration and [user] walk-through with both dev servers (M group 10)
 
 ## Stage 4: release
 - [ ] 9. [user] Merge G to `main`: the release with engine 1.3.0 triggers `deploy-web` in this repo; check `/play/engine/snake-engine.js` reports 1.3.0 and the schema is served in production

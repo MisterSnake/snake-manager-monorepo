@@ -4,7 +4,6 @@ import { SectionParameters } from 'src/app/models/sectionParameters';
 import { FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
-import { hasKeys } from 'src/app/utils';
 
 import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
@@ -125,9 +124,10 @@ saveForm(save: boolean){
     const section = this.section();
     const defineQuantities = this.defineResetRequiredItemQuantities();
     const defineList = this.defineResetRequiredItemList();
-    // the section goes away with its last value, unless it holds keys the editor does not model or templated values
+    // the section goes away with its last value, unless it holds actions, keys the editor does not model or templated
+    // values (the section editor writes the actions after this)
     const onDieParameters = section.onDieParameters;
-    if(!defineQuantities && !defineList && !hasKeys(onDieParameters?.extra ?? {}) && !hasKeys(onDieParameters?.templated ?? {})){
+    if(!defineQuantities && !defineList && !(onDieParameters?.holdsMore ?? false)){
       section.onDieParameters = null;
       return;
     }

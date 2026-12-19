@@ -593,4 +593,56 @@ describe('WallsComponent behavior', () => {
       expect(board()[1]).toBe('.#........');
     });
   });
+
+  describe('items on the board', () => {
+    const highlighted = () => Array.from(fixture.nativeElement.querySelectorAll('td.selected-item') as NodeListOf<HTMLElement>)
+      .map(td => { const tr = td.parentElement as HTMLElement; return [Array.from(tr.parentElement!.children).indexOf(tr), Array.from(tr.children).indexOf(td)]; });
+    const selectRow = (index: number) => {
+      fire(fixture.nativeElement.querySelectorAll('app-fruit-list-element li')[index] as HTMLElement, 'click');
+    };
+
+    it('highlights the point or the region of the item selected in the list', () => {
+      create({ fruits: [new FruitData(2, 3), new FruitData(5, 1, true, 6, 2)] });
+      expect(highlighted()).toEqual([]);
+
+      selectRow(0);
+      expect(highlighted()).toEqual([[2, 3]]);
+      expect(cell(2, 3).className).toMatch(/outline-top.*outline-right.*outline-bottom.*outline-left/);
+      selectRow(1);
+      expect(highlighted()).toEqual([[5, 1], [5, 2], [6, 1], [6, 2]]);
+      // thick only on the region's outline: the top-left cell has its top and left sides, not the inner ones
+      const sides = (i: number, j: number) => ['top', 'right', 'bottom', 'left'].filter(side => cell(i, j).classList.contains('outline-' + side));
+      expect(sides(5, 1)).toEqual(['top', 'left']);
+      expect(sides(6, 2)).toEqual(['right', 'bottom']);
+
+      // a Cancel replaces the items: the old selection is no longer drawn
+      save$.next(false);
+      fixture.detectChanges();
+      expect(highlighted()).toEqual([]);
+    });
+
+    it('shows a tiny count on a cell holding more than one point item, and none for regions', () => {
+      const copies = new FruitData(4, 4);
+      copies.repeat = 3;
+      create({ fruits: [new FruitData(1, 1), new FruitData(1, 1), new FruitData(2, 2), copies, new FruitData(1, 1, true, 2, 2)] });
+      const count = (i: number, j: number) => cell(i, j).querySelector('.item-count')?.textContent ?? null;
+
+      expect(count(1, 1)).toBe('2');
+      expect(count(2, 2)).toBeNull();
+      expect(count(4, 4)).toBe('3');
+      expect(count(1, 2)).toBeNull();
+    });
+
+    it('shows an item by its name, with its position next to it, and by its position without one', () => {
+      const named = new FruitData(2, 3);
+      named.name = 'Golden apple';
+      create({ fruits: [named, new FruitData(4, 5)] });
+      const rows = Array.from(fixture.nativeElement.querySelectorAll('app-fruit-list-element li') as NodeListOf<HTMLElement>);
+
+      expect(rows[0].querySelector('.item-name')?.textContent?.trim()).toBe('Golden apple');
+      expect(rows[0].querySelector('.item-position')?.textContent?.trim()).toBe(named.getDisplayText());
+      expect(rows[1].querySelector('.item-name')?.textContent?.trim()).toBe(new FruitData(4, 5).getDisplayText());
+      expect(rows[1].querySelector('.item-position')).toBeNull();
+    });
+  });
 });

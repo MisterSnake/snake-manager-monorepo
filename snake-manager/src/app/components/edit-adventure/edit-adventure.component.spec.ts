@@ -6,6 +6,10 @@ import { vi } from 'vitest';
 
 import { EditAdventureComponent } from './edit-adventure.component';
 import { AdventureService } from 'src/app/services/adventure.service';
+import { EngineLoaderService } from 'src/app/engine/engine-loader.service';
+
+/** No engine in these specs: the configuration check finds nothing (degraded mode). */
+const noEngine = { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } };
 
 describe('EditAdventureComponent', () => {
   let component: EditAdventureComponent;
@@ -14,7 +18,7 @@ describe('EditAdventureComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EditAdventureComponent, ...testImports],
-      providers: testProviders,
+      providers: [...testProviders, noEngine],
       schemas: testSchemas
     })
     .compileComponents();
@@ -41,6 +45,7 @@ describe('EditAdventureComponent load and save', () => {
     TestBed.configureTestingModule({
       imports: [EditAdventureComponent, ...testImports],
       providers: [
+        noEngine,
         ...testProviders,
         { provide: AdventureService, useValue: adventureService },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'abc' })) } },

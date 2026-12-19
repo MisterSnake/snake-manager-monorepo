@@ -1,0 +1,57 @@
+@let n = node();
+@let id = path();
+<div class="numeric-node d-flex flex-wrap align-items-start gap-2" [attr.data-kind]="n.kind">
+  <select class="form-select form-select-sm w-auto" id="{{id}}_type" #kindSelect aria-label="Number kind" (change)="setKind(kindSelect.value)">
+    @if (n.kind === 'raw') {
+      <option value="raw" selected disabled>Custom value</option>
+    }
+    @for (option of kinds; track option.kind) {
+      <option [value]="option.kind" [selected]="n.kind === option.kind">{{option.label}}</option>
+    }
+  </select>
+  @switch (n.kind) {
+    @case ('number') {
+      <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_number" #numberInput aria-label="Number"
+        [value]="n.value" (change)="setNumber(numberInput)">
+    }
+    @case ('variable') {
+      <select class="form-select form-select-sm w-auto" id="{{id}}_scope" #scopeSelect aria-label="Variable scope" (change)="setScope(scopeSelect.value)">
+        @for (option of scopes; track option.scope) {
+          <option [value]="option.scope" [selected]="n.scope === option.scope">{{option.label}}</option>
+        }
+      </select>
+      <input type="text" class="form-control form-control-sm w-auto" id="{{id}}_name" #nameInput placeholder="variable" aria-label="Variable name"
+        [value]="n.name" [attr.list]="id + '_names'" (change)="setName(nameInput.value)">
+      <datalist id="{{id}}_names">
+        @for (suggestion of names(); track suggestion.name) {
+          <option [value]="suggestion.name"></option>
+        }
+      </datalist>
+    }
+    @case ('raw') {
+      @if (isTemplateUse(n.raw)) {
+        <app-templated-badge [value]="n.raw"></app-templated-badge>
+      } @else {
+        <code class="raw-node">{{n.raw | json}}</code>
+      }
+    }
+    @default {
+      <div class="numeric-terms border-start ps-2 w-100">
+        @for (term of n.terms; track term; let i = $index) {
+          <div class="d-flex align-items-start gap-1 mb-1">
+            <app-numeric-node class="flex-grow-1" [node]="term" [path]="id + '_t' + i" [revision]="revision()" [suggestions]="suggestions()"
+              (changed)="changed.emit()"></app-numeric-node>
+            @if (n.kind !== 'minus') {
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_t{{i}}_up" [disabled]="i === 0" (click)="moveTerm(i, -1)" title="Move up" aria-label="Move up"><i class="fas fa-arrow-up"></i></button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_t{{i}}_down" [disabled]="i === n.terms.length - 1" (click)="moveTerm(i, 1)" title="Move down" aria-label="Move down"><i class="fas fa-arrow-down"></i></button>
+              <button type="button" class="btn btn-outline-danger btn-sm" id="{{id}}_t{{i}}_remove" (click)="removeTerm(i)" title="Remove" aria-label="Remove"><i class="fas fa-trash"></i></button>
+            }
+          </div>
+        }
+        @if (n.kind !== 'minus') {
+          <button type="button" class="btn btn-outline-primary btn-sm" id="{{id}}_addTerm" (click)="addTerm()">Add a number</button>
+        }
+      </div>
+    }
+  }
+</div>

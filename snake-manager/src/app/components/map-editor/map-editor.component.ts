@@ -1,7 +1,10 @@
-import { Component, ChangeDetectionStrategy, input, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, signal } from '@angular/core';
 import { GlobalMap } from 'src/app/models/globalMap';
 import { GlobalAdventure } from 'src/app/models/globalAdventure';
 import { MapParameters } from 'src/app/models/mapParameters';
+import { SectionParameters } from 'src/app/models/sectionParameters';
+import { SectionDevice } from 'src/app/engine/configuration-check';
+import { SectionFallback } from '../section-parameters/section-context';
 
 import { EditMapParametersComponent } from '../edit-map-parameters/edit-map-parameters.component';
 import { MapListComponent } from '../map-list/map-list.component';
@@ -69,6 +72,38 @@ export class MapEditorComponent {
 
     // The tab objects are mutated in place; a new array is published after each change so the view refreshes.
     readonly tabsArray = signal<[MapTabKey, MapTab][]>(Array.from(this.tabsInformation.entries()));
+
+  /** The section a map tab edits (the list tab edits none). */
+  deviceOf(tab: MapTabKey): SectionDevice {
+    return tab === 'list' ? 'general' : tab;
+  }
+
+  /** The selected map's index in the adventure's map list (and so in the saved `custom_maps`). */
+  readonly selectedMapIndex = computed(() => {
+    this.tabsArray();
+    const map = this.selectedMap();
+    const index = map === null ? -1 : (this.globalAdventure().mapList ?? []).indexOf(map);
+    return index < 0 ? null : index;
+  });
+
+  /**
+   * For each tab, the sections the game reads after it: map device → map general → adventure device → adventure
+   * general. Computed once per change, so each section editor keeps the same array.
+   */
+  readonly fallbacks = computed((): Record<MapTabKey, readonly SectionFallback[]> => {
+    this.tabsArray();
+    const global = this.globalAdventure();
+    const mapGeneral = this.selectedMap()?.parametersGeneral ?? this.tab('general').mapParameters;
+    const adventureGeneral: [string, SectionParameters | null] = ["the adventure's general section", global.generalGlobalConfiguration];
+    const present = (sections: [string, SectionParameters | null][]): SectionFallback[] =>
+      sections.flatMap(([source, section]) => section === null ? [] : [{ source, section }]);
+    return {
+      list: [],
+      general: present([adventureGeneral]),
+      desktop: present([["the map's general section", mapGeneral], ["the adventure's desktop section", global.desktopGlobalConfiguration], adventureGeneral]),
+      mobile: present([["the map's general section", mapGeneral], ["the adventure's mobile section", global.mobileGlobalConfiguration], adventureGeneral])
+    };
+  });
 
   /** Every key is set when the map is built. */
   private tab(key: MapTabKey): MapTab {

@@ -1,0 +1,47 @@
+@if (model(); as model) {
+  <div class="template-body" [attr.data-kind]="body().kind">
+    @switch (model.kind) {
+      @case ('fail_strategy') {
+        <app-fail-strategy-list [list]="model.list" [key]="key() + '_fail'" [single]="true" (changed)="emit()"></app-fail-strategy-list>
+      }
+      @case ('fail_strategy_list') {
+        <app-fail-strategy-list [list]="model.list" [key]="key() + '_fail'" (changed)="emit()"></app-fail-strategy-list>
+      }
+      @case ('condition') {
+        <app-condition-editor [condition]="model.condition" [key]="key() + '_condition'" [suggestions]="suggestions()" (changed)="emit()"></app-condition-editor>
+      }
+      @case ('action') {
+        <app-action-list [list]="model.list" [key]="key() + '_actions'" [suggestions]="suggestions()" [single]="true" defaultRepeat="place" (changed)="emit()"></app-action-list>
+      }
+      @case ('action_list') {
+        <app-action-list [list]="model.list" [key]="key() + '_actions'" [suggestions]="suggestions()" defaultRepeat="place" (changed)="emit()"></app-action-list>
+      }
+      @case ('fruit_item') {
+        <app-templatable-value [value]="model.x" valueKind="axis_position" [key]="key() + '_x'" label="x" (valueChange)="setItemAxis('x', $event)"></app-templatable-value>
+        <app-templatable-value [value]="model.y" valueKind="axis_position" [key]="key() + '_y'" label="y" (valueChange)="setItemAxis('y', $event)"></app-templatable-value>
+        <h6 class="mt-2">Condition to appear</h6>
+        @if (model.condition; as condition) {
+          <app-condition-editor [condition]="condition" [key]="key() + '_condition'" [suggestions]="suggestions()" (changed)="emit()"></app-condition-editor>
+          <button type="button" class="btn btn-outline-danger btn-sm mt-1" id="{{key()}}_removeCondition" (click)="removeCondition()">Remove the condition</button>
+        } @else {
+          <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_addCondition" (click)="addCondition()">Add a condition</button>
+        }
+        <div class="mt-2">
+          <app-item-behaviour [fruit]="model.fruit" [key]="key() + '_item'" [suggestions]="suggestions()" (changed)="emit()"></app-item-behaviour>
+        </div>
+        <h6 class="mt-2">When it cannot be placed</h6>
+        <app-fail-strategy-list [list]="model.fail" [key]="key() + '_fail'" (changed)="emit()"></app-fail-strategy-list>
+      }
+      @case ('map_section') {
+        <app-section-parameters [section]="model.section" [scope]="'map'" [key]="key() + '_section'" [hostGroup]="model.host"
+          [events]="model.events" [templateBody]="true"></app-section-parameters>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_applySection" (click)="applySection()">Apply to the template</button>
+      }
+      @case ('value') {
+        <app-templatable-value [value]="model.value" [valueKind]="model.valueKind" [key]="key() + '_value'" (valueChange)="setValue($event)"></app-templatable-value>
+      }
+    }
+  </div>
+} @else {
+  <p class="text-body-secondary small">The editor has no form for this type: the body is saved unchanged.</p>
+}

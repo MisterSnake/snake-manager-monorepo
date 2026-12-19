@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, forwardRef, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Observable, Subject } from 'rxjs';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
@@ -11,17 +11,43 @@ import { Quantity } from 'src/app/models/quantity';
 import { SectionParameters } from 'src/app/models/sectionParameters';
 import { BoardComponent, BoardControls } from '../board/board.component';
 import { EnemyQuantitiesComponent, EnemyQuantitiesControls } from '../enemy-quantities/enemy-quantities.component';
+import { ItemLimitComponent, ItemLimitHostControls } from '../item-limit/item-limit.component';
+import { FailStrategyListComponent } from '../fail-strategy-list/fail-strategy-list.component';
+import { FailStrategyList, inheritStrategies } from 'src/app/models/failStrategy';
+import { ActionList, MapEvent } from 'src/app/models/action';
+import { OnDieParameters } from 'src/app/models/onDieParameters';
+import { ActionListComponent, DefaultRepeat, VariableSuggestion } from '../action-list/action-list.component';
+import { AdventureContext } from 'src/app/variables/adventure-context';
+import { ConfigurationProblem, SectionDevice, sectionPath } from 'src/app/engine/configuration-check';
+import { SectionContext, SectionFallback } from './section-context';
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
 import { OnDieControls, OnDieParametersComponent } from '../on-die-parameters/on-die-parameters.component';
 import { RangeControls, RangeDetailsComponent } from '../range-details/range-details.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
+import { TemplateLibraryComponent } from '../template-library/template-library.component';
+import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
+import { TemplateDefinition, TemplateLibrary } from 'src/app/models/templateLibrary';
+import { TemplateUse, editableUse } from 'src/app/models/templateUse';
+import { TemplateOption, visibleTemplates } from 'src/app/variables/template-registry';
+
+/** The lists a section can base on a template as a whole. */
+const LIST_KEYS = ['default_strategy_item_fail', 'on_start', 'on_finish', 'on_die'] as const;
+type ListKey = typeof LIST_KEYS[number];
 
 /** Where a section lives: the adventure's global sections, or a map's sections. */
 export type SectionScope = 'global' | 'map';
 
+/** The map events and what an action's repeat means when it is left unset in each. */
+export type EventKey = 'on_start' | 'on_finish' | 'on_die';
+export const MAP_EVENTS: readonly { key: EventKey; label: string; defaultRepeat: DefaultRepeat }[] = [
+  { key: 'on_start', label: 'When the map starts', defaultRepeat: 'once' },
+  { key: 'on_finish', label: 'When the map is cleared', defaultRepeat: 'always' },
+  { key: 'on_die', label: 'When a life is lost', defaultRepeat: 'always' }
+];
+
 /** An optional whole number edited with a switch and a slider. */
 export interface NumberField {
-  /** The JSON key, also used in element ids. */
+  /** The JSON key (with `_` for a nested one, such as `snake_size`), also used in element ids. */
   key: string;
   label: string;
   min: number;
@@ -52,10 +78,24 @@ export const NUMBER_FIELDS: readonly NumberField[] = [
     template: section => section.templated['difficulty']
   },
   {
+    // without it the game derives the lives from the difficulty
+    key: 'lives', label: 'Lives', min: 1, max: 20, defaultValue: 3, scopes: ['global'],
+    read: section => asGlobal(section)?.lives ?? null,
+    write: (section, value) => { const global = asGlobal(section); if (global !== null) { global.lives = value; } },
+    template: section => section.templated['lives']
+  },
+  {
     key: 'game_speed', label: 'Game speed', min: 1, max: 30, defaultValue: 20, scopes: ['global', 'map'],
     read: section => section.gameSpeed,
     write: (section, value) => { section.gameSpeed = value; },
     template: section => section.templated['game_speed']
+  },
+  {
+    // `snake.size`: the game ignores it where a snake is drawn on the board (see `drawnSnake`)
+    key: 'snake_size', label: 'Snake size', min: 1, max: 50, defaultValue: 4, scopes: ['global', 'map'],
+    read: section => section.snakeSize,
+    write: (section, value) => { section.snakeSize = value; },
+    template: section => section.snakeSizeTemplate
   }
 ];
 
@@ -78,6 +118,7 @@ export interface SectionControls {
   defineSimultaneousFruit: FormControl<boolean>;
   fruitRequiredGroup: FormGroup<RangeControls>;
   simultaneousFruitGroup: FormGroup<RangeControls>;
+  itemLimit: FormGroup<ItemLimitHostControls>;
   enemyQuantities: FormGroup<EnemyQuantitiesControls>;
   onDie: FormGroup<OnDieControls>;
   board: FormGroup<BoardControls>;
@@ -94,10 +135,11 @@ export interface SectionHostControls {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, BoardComponent, EnemyQuantitiesComponent, NumberValidationMessagesComponent, OnDieParametersComponent,
-    RangeDetailsComponent, TemplatedBadgeComponent],
+  imports: [ReactiveFormsModule, ActionListComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
+    OnDieParametersComponent, RangeDetailsComponent, TemplatedBadgeComponent, forwardRef(() => TemplateLibraryComponent), TemplateUseEditorComponent],
   selector: 'app-section-parameters',
-  templateUrl: './section-parameters.component.html'
+  templateUrl: './section-parameters.component.html',
+  providers: [SectionContext]
 })
 export class SectionParametersComponent {
   private readonly builder = inject(NonNullableFormBuilder);
@@ -108,11 +150,141 @@ export class SectionParametersComponent {
   readonly hostGroup = input.required<FormGroup<SectionHostControls>>();
   /** True saves into the model, false reloads from it. */
   readonly events = input.required<Observable<boolean>>();
+  /** The sections the game reads after this one, in order (for what applies while a value is unset here). */
+  readonly fallbacks = input<readonly SectionFallback[]>([]);
+  /** The map this section belongs to (its index in `custom_maps`); null for a global section. */
+  readonly mapIndex = input<number | null>(null);
+  /** Which of the level's sections it is. */
+  readonly device = input<SectionDevice>('general');
+  /** Edits a map-section template's body: no board, no templates and no profile of its own. */
+  readonly templateBody = input(false);
+  private readonly context = inject(SectionContext);
+  private readonly adventure = inject(AdventureContext, { optional: true });
+
+  /** What the game would reject in this section (and in its templates), as last checked through the engine. */
+  readonly problems = computed(() => {
+    const section = sectionPath(this.scope() === 'map' ? this.mapIndex() : null, this.device());
+    return (this.adventure?.problems() ?? []).filter(problem => problem.section === section);
+  });
+  /** The problems of the section's own `default_strategy_item_fail`, with paths inside it. */
+  readonly failStrategyProblems = computed(() => this.problems()
+    .filter(problem => problem.template === undefined && (problem.path === '/default_strategy_item_fail' || problem.path.startsWith('/default_strategy_item_fail/')))
+    .map(problem => ({ path: problem.path.slice('/default_strategy_item_fail'.length), message: problem.message })));
+
+  /** A problem's place in words: `default_strategy_item_fail › 1 › margin`, or the template's name first. */
+  problemPlace(problem: ConfigurationProblem): string {
+    const place = problem.path.split('/').slice(1).join(' › ');
+    return problem.template === undefined ? place || 'The section' : `Template "${problem.template}"${place ? ' › ' + place : ''}`;
+  }
+
+  /** Where the section is, for the templates it sees and the previews. */
+  readonly place = computed(() => ({ mapIndex: this.scope() === 'map' ? this.mapIndex() : null, device: this.device() }));
+  /** The templates values in this section can use, as last saved. */
+  readonly templateOptions = computed(() =>
+    visibleTemplates(this.adventure?.templates() ?? [], this.place().mapIndex, this.place().device));
+  /** The map-section templates a map section can be based on (a profile). */
+  readonly profileOptions = computed(() => this.templateOptions().filter(option => option.kind === 'map_section'));
+
+  /** A working copy of `define_templates`, written to the section on save. */
+  readonly templates = signal(new TemplateLibrary());
+  /** The names the working copy's templates were loaded with, to rename their uses on save. */
+  private loadedNames = new Map<TemplateDefinition, string>();
+  /** Whole lists based on a template (the section's strategies, each event's actions); null: edited here. */
+  readonly listUses = signal<Record<ListKey, TemplateUse | null>>({ default_strategy_item_fail: null, on_start: null, on_finish: null, on_die: null });
+
+  /** The list templates a whole list can be based on. */
+  listOptions(key: ListKey): TemplateOption[] {
+    return this.templateOptions().filter(option => option.kind === (key === 'default_strategy_item_fail' ? 'fail_strategy_list' : 'action_list'));
+  }
+
+  useListTemplate(key: ListKey): void {
+    const name = this.listOptions(key)[0]?.name;
+    if (name !== undefined) {
+      this.listUses.update(uses => ({ ...uses, [key]: TemplateUse.fromConfiguration({ template: name }) }));
+      this.markEdited();
+    }
+  }
+
+  clearListTemplate(key: ListKey): void {
+    this.listUses.update(uses => ({ ...uses, [key]: null }));
+    this.markEdited();
+  }
+
+  /** The kept value behind a whole list, where the section holds it. */
+  private listTemplate(key: ListKey): unknown {
+    const section = this.section();
+    switch (key) {
+      case 'default_strategy_item_fail': return section.templated['default_strategy_item_fail'];
+      case 'on_start': return section.onStart?.templatedActions;
+      case 'on_finish': return section.onFinish?.templatedActions;
+      case 'on_die': return section.onDieParameters?.templated['set_conditions'];
+    }
+  }
+
+  /** Writes a whole list's template use, or drops the loaded one when the list is edited here again. */
+  private saveListUses(section: SectionParameters): void {
+    const uses = this.listUses();
+    for (const key of LIST_KEYS) {
+      const use = uses[key];
+      const loaded = editableUse(this.listTemplate(key)) !== null;
+      if (use === null && !loaded) {
+        continue;
+      }
+      const value = use?.getSnakeParams();
+      switch (key) {
+        case 'default_strategy_item_fail':
+          if (value === undefined) { delete section.templated['default_strategy_item_fail']; } else { section.templated['default_strategy_item_fail'] = value; section.failStrategies = null; }
+          break;
+        case 'on_start':
+          (section.onStart ??= new MapEvent()).templatedActions = value;
+          break;
+        case 'on_finish':
+          (section.onFinish ??= new MapEvent()).templatedActions = value;
+          break;
+        case 'on_die': {
+          const onDie = section.onDieParameters ??= new OnDieParameters();
+          if (value === undefined) { delete onDie.templated['set_conditions']; } else { onDie.templated['set_conditions'] = value; onDie.actions = null; }
+          break;
+        }
+      }
+    }
+  }
+
+  /** A working copy of the profile (`template`); null: not based on one. */
+  readonly profile = signal<TemplateUse | null>(null);
+
+  /** The variable names to suggest: the adventure's, with map variables only from this map. */
+  readonly variableSuggestions = computed((): readonly VariableSuggestion[] =>
+    (this.adventure?.registry().suggestions(this.mapIndex()) ?? [])
+      .map(variable => ({ scope: variable.scope, name: variable.name, type: variable.type, conflict: variable.conflict })));
 
   readonly numberFields = computed(() => NUMBER_FIELDS.filter(field => field.scopes.includes(this.scope())));
   /** The map section, when this is one (the board is only offered per map). */
   readonly mapSection = computed(() => { const section = this.section(); return section instanceof MapParameters ? section : null; });
   readonly templated = computed(() => this.section().templated);
+  /** The length of the snake on this section's board, as being edited (0 for none). */
+  readonly boardSnakeLength = linkedSignal(() => this.mapSection()?.walls?.snake.length ?? 0);
+  /**
+   * The snake the game starts this map with, when one is drawn: on this section's board, or else (as last saved) on the
+   * board of a map section the game reads after it. The game then starts the snake exactly as drawn and ignores
+   * `snake.size`, so the size field shows the drawn length instead.
+   */
+  readonly drawnSnake = computed((): { length: number; where: string } | null => {
+    if (this.scope() !== 'map' || this.templateBody()) {
+      return null;
+    }
+    const own = this.boardSnakeLength();
+    if (own > 0) {
+      return { length: own, where: 'on the board' };
+    }
+    for (const fallback of this.fallbacks()) {
+      const length = fallback.section instanceof MapParameters ? fallback.section.walls?.snake.length ?? 0 : 0;
+      if (length > 0) {
+        return { length, where: `in ${fallback.source}` };
+      }
+    }
+    return null;
+  });
   /** The board keys that come from a template (or cannot be drawn without a wall grid). */
   readonly templatedBoard = computed(() => ['dimensions', 'walls', 'snake', 'fruit_list'].filter(key => key in this.templated()));
 
@@ -130,6 +302,7 @@ export class SectionParametersComponent {
     defineSimultaneousFruit: this.builder.control(false),
     fruitRequiredGroup: this.builder.group<RangeControls>({}),
     simultaneousFruitGroup: this.builder.group<RangeControls>({}),
+    itemLimit: this.builder.group<ItemLimitHostControls>({}),
     enemyQuantities: this.builder.group<EnemyQuantitiesControls>({}),
     onDie: this.builder.group<OnDieControls>({}),
     board: this.builder.group<BoardControls>({})
@@ -142,6 +315,87 @@ export class SectionParametersComponent {
   readonly defineSimultaneousFruit = signal(false);
 
   readonly dimensionValidations = [this.dimensionXValidations(), this.dimensionYValidations()];
+
+  /** The events offered; a whole `on_die` set by a template is shown by the on-die card instead. */
+  readonly mapEvents = computed(() => MAP_EVENTS.filter(event => event.key !== 'on_die' || this.templated()['on_die'] === undefined));
+  /** Working copies of each event's actions, written to the section on save. */
+  readonly eventActions = signal<Record<EventKey, ActionList>>({ on_start: new ActionList(), on_finish: new ActionList(), on_die: new ActionList() });
+
+  /** A working copy of `default_strategy_item_fail`, written to the section on save. */
+  readonly failStrategies = signal(new FailStrategyList());
+  /** Bumped on every edit of the working copy (its strategies are edited in place). */
+  private readonly failStrategiesEdits = signal(0);
+
+  /** What applies while this section's list is empty. */
+  readonly inheritedStrategies = computed(() =>
+    inheritStrategies(this.fallbacks().map(fallback => ({ source: fallback.source, list: fallback.section.failStrategies }))));
+
+  // The advanced cards (strategies, profile, templates) start collapsed, with a one-line summary in their header. The
+  // strategies card starts open when the section has strategies (its own list or a template), and opens by itself while
+  // the configuration check finds a problem in it. It follows the list as loaded, not each edit, so emptying it while
+  // editing does not collapse it.
+  private readonly failHasProblems = computed(() => this.failStrategyProblems().length > 0);
+  private readonly failHasStrategies = computed(() => this.failStrategies().strategies.length > 0
+    || untracked(() => this.listUses()['default_strategy_item_fail'] !== null)
+    || this.templated()['default_strategy_item_fail'] !== undefined);
+  readonly failOpen = linkedSignal(() => this.failHasStrategies() || this.failHasProblems());
+  readonly profileOpen = signal(false);
+  /** The events card opens by itself while the configuration check finds a problem in an event. */
+  private readonly eventsHaveProblems = computed(() => this.problems()
+    .some(problem => problem.template === undefined && MAP_EVENTS.some(event => problem.path === '/' + event.key || problem.path.startsWith('/' + event.key + '/'))));
+  readonly eventsOpen = linkedSignal(() => this.eventsHaveProblems());
+  readonly templatesOpen = signal(false);
+
+  /** What the strategies card holds, for its collapsed header. */
+  readonly failSummary = computed(() => {
+    this.failStrategiesEdits();
+    const use = this.listUses()['default_strategy_item_fail'];
+    if (use !== null) {
+      return `Template "${use.name ?? ''}"`;
+    }
+    if (this.templated()['default_strategy_item_fail'] !== undefined) {
+      return 'Set by template';
+    }
+    const count = this.failStrategies().strategies.length;
+    if (count > 0) {
+      return `This section's list (${count} ${count === 1 ? 'strategy' : 'strategies'})`;
+    }
+    return `None set: ${this.inheritedStrategies().source} applies`;
+  });
+
+  /** The profile card is shown only when the section uses a profile or there is one to choose. */
+  readonly showProfile = computed(() =>
+    this.profile() !== null || this.templated()['template'] !== undefined || this.profileOptions().length > 0);
+
+  readonly profileSummary = computed(() =>
+    this.profile()?.name ?? (this.templated()['template'] !== undefined ? 'Set by template' : 'None'));
+
+  /** The events that do something, for the collapsed header (the action lists are edited in place). */
+  eventsSummary(): string {
+    const set = this.mapEvents().flatMap(event => {
+      if (this.listUses()[event.key] !== null || this.eventTemplate(event.key) !== undefined) {
+        return [`${event.label}: template`];
+      }
+      const count = this.eventActions()[event.key].actions.length;
+      return count === 0 ? [] : [`${event.label}: ${count} ${count === 1 ? 'action' : 'actions'}`];
+    });
+    return set.length === 0 ? 'None' : set.join('; ');
+  }
+
+  /** How many templates the section defines, for the collapsed header (the library is edited in place). */
+  templatesSummary(): string {
+    const count = this.templates().definitions.length;
+    return count === 0 ? 'None' : `${count} ${count === 1 ? 'template' : 'templates'}`;
+  }
+
+  /** What applies to an item without its own list: this section's list as being edited, then the fallbacks'. */
+  private readonly itemInheritedStrategies = computed(() => {
+    this.failStrategiesEdits();
+    return inheritStrategies([
+      { source: "this map section's list", list: this.failStrategies() },
+      ...this.fallbacks().map(fallback => ({ source: fallback.source, list: fallback.section.failStrategies }))
+    ]);
+  });
 
   fruitButtonOptionList = [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free];
   fruitDefaultOption = eSelectButton.Free;
@@ -166,6 +420,19 @@ export class SectionParametersComponent {
   }
 
   constructor() {
+    effect(() => {
+      const inherited = this.itemInheritedStrategies();
+      untracked(() => this.context.itemInheritedStrategies.set(inherited));
+    });
+    effect(() => {
+      const suggestions = this.variableSuggestions();
+      untracked(() => this.context.variableSuggestions.set(suggestions));
+    });
+    effect(() => {
+      const options = this.templateOptions();
+      const place = this.place();
+      untracked(() => { this.context.templateOptions.set(options); this.context.place.set(place); });
+    });
     effect(onCleanup => {
       const host = this.hostGroup();
       untracked(() => host.setControl('section', this.form));
@@ -231,6 +498,42 @@ export class SectionParametersComponent {
     this.defineFruitRequired.set(section.fruitRequired !== null);
     this.form.controls.defineSimultaneousFruit.setValue(section.simultaneousFruit !== null);
     this.defineSimultaneousFruit.set(section.simultaneousFruit !== null);
+    this.failStrategies.set(section.failStrategies?.clone() ?? new FailStrategyList());
+    const templates = section.templates?.clone() ?? new TemplateLibrary();
+    this.loadedNames = new Map(templates.definitions.map(definition => [definition, definition.name]));
+    this.templates.set(templates);
+    this.listUses.set({
+      default_strategy_item_fail: editableUse(section.templated['default_strategy_item_fail']),
+      on_start: editableUse(section.onStart?.templatedActions),
+      on_finish: editableUse(section.onFinish?.templatedActions),
+      on_die: editableUse(section.onDieParameters?.templated['set_conditions'])
+    });
+    this.profile.set(section.profile === null ? null : TemplateUse.fromConfiguration(section.profile.getSnakeParams()));
+    this.eventActions.set({
+      on_start: section.onStart?.actions?.clone() ?? new ActionList(),
+      on_finish: section.onFinish?.actions?.clone() ?? new ActionList(),
+      on_die: section.onDieParameters?.actions?.clone() ?? new ActionList()
+    });
+  }
+
+  /** The raw value behind an event's actions (the whole event or its `set_conditions`), when a template sets it. */
+  eventTemplate(key: EventKey): unknown {
+    const section = this.section();
+    if (key === 'on_die') {
+      return section.onDieParameters?.templated['set_conditions'];
+    }
+    const event = key === 'on_start' ? section.onStart : section.onFinish;
+    return section.templated[key] ?? event?.templatedActions;
+  }
+
+  /** An edit outside the form controls: shows the Save and Cancel buttons. */
+  markEdited(): void {
+    this.form.markAsTouched();
+  }
+
+  failStrategiesChanged(): void {
+    this.failStrategiesEdits.update(n => n + 1);
+    this.markEdited();
   }
 
   private save(): void {
@@ -252,11 +555,74 @@ export class SectionParametersComponent {
     if (!this.defineSimultaneousFruit()) {
       section.simultaneousFruit = null;
     }
+    this.saveListUses(section);
+    this.saveEvents(section);
+    if (section.templated['default_strategy_item_fail'] === undefined && this.listUses().default_strategy_item_fail === null) {
+      const strategies = this.failStrategies().clone();
+      section.failStrategies = strategies.getSnakeParams() === null ? null : strategies;
+    }
+    this.saveTemplates(section);
+  }
+
+  /** Writes the templates (only the valid ones are saved) and the profile; asks to rename the uses of renamed ones. */
+  private saveTemplates(section: SectionParameters): void {
+    const templates = this.templates();
+    const invalid = templates.invalid();
+    for (const [definition, loadedName] of this.loadedNames) {
+      if (templates.definitions.includes(definition) && !invalid.has(definition) && definition.name !== loadedName) {
+        this.adventure?.renameOnSave({ from: loadedName, to: definition.name, ...this.place() });
+      }
+    }
+    section.templates = templates.getSnakeParams() === null ? null : templates.clone();
+    this.loadedNames = new Map(templates.definitions.map(definition => [definition, definition.name]));
+    const profile = this.profile();
+    section.profile = profile === null || profile.name === null ? null : TemplateUse.fromConfiguration(profile.getSnakeParams());
+  }
+
+  /** Bases the section on a map-section template, or on none. */
+  setProfile(name: string): void {
+    if (name === '') {
+      this.profile.set(null);
+    } else {
+      const use = TemplateUse.fromConfiguration({ template: name });
+      this.profile.set(use);
+    }
+    this.markEdited();
   }
 
   private cancel(): void {
     this.eventSave.next(false);
     this.load();
+  }
+
+  /** Writes the events' actions; an event left with nothing is dropped. Runs after the on-die editor saved. */
+  private saveEvents(section: SectionParameters): void {
+    const actions = this.eventActions();
+    if (this.eventTemplate('on_start') === undefined) {
+      section.onStart = this.withActions(section.onStart, actions.on_start);
+    }
+    if (this.eventTemplate('on_finish') === undefined) {
+      section.onFinish = this.withActions(section.onFinish, actions.on_finish);
+    }
+    if (this.eventTemplate('on_die') === undefined && section.templated['on_die'] === undefined) {
+      const onDieActions = actions.on_die.clone();
+      if (onDieActions.getSnakeParams() !== null) {
+        (section.onDieParameters ??= new OnDieParameters()).actions = onDieActions;
+      } else if (section.onDieParameters !== null) {
+        section.onDieParameters.actions = null;
+        if (section.onDieParameters.getSnakeParams() === null) {
+          section.onDieParameters = null;
+        }
+      }
+    }
+  }
+
+  /** The event (the loaded one, so it keeps its other keys) with the actions, or null when it holds nothing. */
+  private withActions(event: MapEvent | null, list: ActionList): MapEvent | null {
+    const actions = list.clone();
+    const saved = event ?? new MapEvent();
+    saved.actions = actions.getSnakeParams() === null ? null : actions;
+    return saved.getSnakeParams() === null ? null : saved;
   }
 
   /** Edits the loaded object in place, so it keeps the keys the editor does not model. */
