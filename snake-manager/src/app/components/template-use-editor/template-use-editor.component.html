@@ -1,0 +1,56 @@
+<div class="template-use border rounded p-2">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <label for="{{key()}}_template" class="small">Based on template</label>
+    <select class="form-select form-select-sm w-auto" id="{{key()}}_template" #template (change)="setTemplate(template.value)">
+      @if (name() === null) {
+        <option value="" selected disabled>Choose a template</option>
+      }
+      @for (option of options(); track option.name) {
+        <option [value]="option.name" [selected]="option.name === name()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
+      }
+      @if (missing()) {
+        <option [value]="name()" selected>{{name()}} (not found here)</option>
+      }
+    </select>
+    @if (removeLabel(); as label) {
+      <button type="button" class="btn btn-outline-danger btn-sm" id="{{key()}}Remove" [title]="removeHint()" (click)="removed.emit()">{{label}}</button>
+    }
+  </div>
+  @if (missing()) {
+    <div class="form-text text-warning template-missing">No template "{{name()}}" of this type is visible from here. It is saved unchanged.</div>
+  }
+  @if (selected(); as option) {
+    @for (parameter of option.parameters; track parameter.name) {
+      <div class="d-flex align-items-center gap-2 mt-1">
+        <label for="{{key()}}_param_{{parameter.name}}" class="small">{{parameter.name}}</label>
+        <input class="form-control form-control-sm w-auto" id="{{key()}}_param_{{parameter.name}}" #parameterInput
+          [placeholder]="parameter.hasDefault ? 'default' : 'required'" [value]="parameterValue(parameter.name)"
+          (change)="setParameter(parameter.name, parameterInput.value)">
+      </div>
+    }
+  }
+  @if (overrideKeys().length > 0) {
+    @for (entry of overrides(); track entry[0]) {
+      <div class="d-flex align-items-center gap-2 mt-1 template-override">
+        <label for="{{key()}}_override_{{entry[0]}}" class="small">Own {{entry[0]}}</label>
+        <input class="form-control form-control-sm w-auto" id="{{key()}}_override_{{entry[0]}}" #overrideInput [value]="format(entry[1])"
+          (change)="setOverride(entry[0], overrideInput.value)">
+        <button type="button" class="btn btn-outline-danger btn-sm" id="{{key()}}_override_{{entry[0]}}_remove" (click)="removeOverride(entry[0])" aria-label="Remove the override">×</button>
+      </div>
+    }
+    @if (freeOverrideKeys().length > 0) {
+      <div class="d-flex align-items-center gap-2 mt-1">
+        <select class="form-select form-select-sm w-auto" id="{{key()}}_overrideKey" #overrideKey aria-label="Field to override">
+          @for (field of freeOverrideKeys(); track field) {
+            <option [value]="field">{{field}}</option>
+          }
+        </select>
+        <input class="form-control form-control-sm w-auto" id="{{key()}}_overrideValue" #overrideValue placeholder="value" aria-label="Its value">
+        <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_addOverride" (click)="addOverride(overrideKey.value, overrideValue.value); overrideValue.value = ''">Override</button>
+      </div>
+    }
+  }
+  @if (name() !== null) {
+    <app-template-preview class="d-block mt-1" [value]="snapshot()" [kind]="kind()"></app-template-preview>
+  }
+</div>

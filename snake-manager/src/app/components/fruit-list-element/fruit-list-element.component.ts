@@ -14,6 +14,9 @@ export class FruitListElementComponent {
 
   readonly fruit = input.required<FruitData>();
   readonly isSelected = input.required<boolean>();
+  /** The item's name and position, passed in because the item is edited in place (so this row sees the changes). */
+  readonly name = input<string | null>(null);
+  readonly position = input('');
   readonly enableSort = input.required<boolean>();
   readonly eventReorderFruit = output<{
     origin: string;
@@ -21,6 +24,8 @@ export class FruitListElementComponent {
 }>();
   readonly eventSelectFruit = output<FruitData>();
   readonly eventDeleteFruit = output<FruitData>();
+  /** The author asked to edit the item's settings (in the list's edit dialog). */
+  readonly eventEditFruit = output<FruitData>();
 
   readonly draggable_data = computed(() => ({ originFruitId: this.fruit().id }));
 
@@ -44,6 +49,10 @@ export class FruitListElementComponent {
 
   selectFruit(){
     this.eventSelectFruit.emit(this.fruit());
+  }
+
+  editFruit(){
+    this.eventEditFruit.emit(this.fruit());
   }
 
   deleteFruit(){

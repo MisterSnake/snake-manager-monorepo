@@ -1,6 +1,7 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { environment } from '../../environments/environment';
+import { SchemaValidator } from './schema-validator';
 
 export type SnakeEngine = typeof import('./snake-engine');
 
@@ -14,6 +15,32 @@ export class EngineLoadError extends Error {
   }
 }
 
+/** Minor version of the contract that adds `resolverConfiguracion` and publishes `snake-engine.schema.json`. */
+export const CONFIGURATION_TOOLS_MINOR = 3;
+
+/** What the engine gives the editor to work with configurations: its template resolver and its schema. */
+export interface ConfigurationTools {
+  resolve: SnakeEngine['resolverConfiguracion'];
+  validator: SchemaValidator;
+}
+
+/** The schema's URL: next to the engine module (`/play/engine/` in production, the game's sources in development). */
+export function schemaUrl(engineUrl: string): string {
+  return engineUrl.slice(0, engineUrl.lastIndexOf('/') + 1) + 'snake-engine.schema.json';
+}
+
+/** Downloads the schema; a token so tests can replace it. */
+export const SCHEMA_FETCHER = new InjectionToken<(url: string) => Promise<unknown>>('SCHEMA_FETCHER', {
+  providedIn: 'root',
+  factory: () => async (url: string) => {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return response.json() as Promise<unknown>;
+  },
+});
+
 /** Runtime `import()` of the engine; a token so tests can replace it. */
 export const ENGINE_IMPORTER = new InjectionToken<(url: string) => Promise<unknown>>('ENGINE_IMPORTER', {
   providedIn: 'root',
@@ -24,9 +51,13 @@ export const ENGINE_IMPORTER = new InjectionToken<(url: string) => Promise<unkno
 @Injectable({ providedIn: 'root' })
 export class EngineLoaderService {
   private importEngine = inject(ENGINE_IMPORTER);
+  private fetchSchema = inject(SCHEMA_FETCHER);
   private toastr = inject(ToastrService);
   private engine: Promise<SnakeEngine> | null = null;
+  /** `engine`, warning on failure: what `load()` returns. */
+  private loaded: Promise<SnakeEngine> | null = null;
   private version: string | null = null;
+  private tools: Promise<ConfigurationTools | null> | null = null;
 
   /** `VERSION_API` of the loaded engine; null until it has loaded. */
   get apiVersion(): string | null {
@@ -34,9 +65,49 @@ export class EngineLoaderService {
   }
 
   load(): Promise<SnakeEngine> {
-    this.engine ??= this.fetchEngine().catch((error: EngineLoadError) => {
+    this.loaded ??= this.loadEngine().catch((error: unknown) => {
+      this.loaded = null; // allow a later retry
+      if (error instanceof Error) {
+        this.toastr.warning(error.message, 'Game engine');
+      }
+      throw error;
+    });
+    return this.loaded;
+  }
+
+  /**
+   * The template resolver and the schema, from engine 1.3.0 or later. Null when they are not available (no engine,
+   * an older one, or no schema): the editor then keeps loading, editing and saving, without template previews,
+   * template-based items on the board or validation, and says so once. Loaded once per session.
+   */
+  loadConfigurationTools(): Promise<ConfigurationTools | null> {
+    this.tools ??= this.fetchConfigurationTools().catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message : 'The game engine could not be loaded.';
+      this.toastr.warning(`${reason} Template previews and checking the configuration are unavailable.`, 'Game engine');
+      return null;
+    });
+    return this.tools;
+  }
+
+  private async fetchConfigurationTools(): Promise<ConfigurationTools> {
+    const engine = await this.loadEngine();
+    const version = engine.VERSION_API;
+    if (Number(version.split('.')[1]) < CONFIGURATION_TOOLS_MINOR || typeof engine.resolverConfiguracion !== 'function') {
+      throw new Error(`They need game engine 1.${CONFIGURATION_TOOLS_MINOR}.0 or later (this one is ${version}).`);
+    }
+    let schema: unknown;
+    try {
+      schema = await this.fetchSchema(schemaUrl(environment.engineUrl));
+    } catch (cause) {
+      throw new Error('The configuration schema could not be loaded.', { cause });
+    }
+    return { resolve: engine.resolverConfiguracion, validator: new SchemaValidator(schema) };
+  }
+
+  /** The engine, imported once; a failed import is retried on the next call. */
+  private loadEngine(): Promise<SnakeEngine> {
+    this.engine ??= this.fetchEngine().catch((error: unknown) => {
       this.engine = null; // allow a later retry
-      this.toastr.warning(error.message, 'Game engine');
       throw error;
     });
     return this.engine;

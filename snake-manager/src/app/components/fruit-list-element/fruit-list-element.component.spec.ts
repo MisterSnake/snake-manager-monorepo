@@ -29,4 +29,14 @@ describe('FruitListElementComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('shows one badge per template, in the order they are applied', () => {
+    const fruit = new FruitData();
+    fruit.loadConfiguration({ t_complement: [{ template: 'golden' }, { template: 'heavy' }] });
+    fixture.componentRef.setInput('fruit', fruit);
+    fixture.detectChanges();
+
+    const badges = Array.from(fixture.nativeElement.querySelectorAll('.archetype-badge') as NodeListOf<HTMLElement>).map(b => b.textContent?.trim());
+    expect(badges).toEqual(['golden', '+ heavy']);
+  });
 });

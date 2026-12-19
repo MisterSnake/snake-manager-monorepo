@@ -1,10 +1,14 @@
+import { TemplateUse, editableUse } from './templateUse';
 import { Guid } from 'guid-typescript';
 import { IPresentableObject } from '../interfaces/presentableObject';
 import { ISnakeParams } from '../interfaces/snakeParams';
 import { MapRange } from './MapRange';
-import { JsonObject, asRecord, num, unknownKeys, withUnknownKeys } from '../utils';
+import { JsonObject, asRecord, isRecord, isSet, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { FailStrategyList, isFailStrategyValue } from './failStrategy';
+import { Condition } from './condition';
+import { ItemOnEat, ItemOnPut, QueueMode, queueModeValue, readQueueMode } from './itemBehaviour';
 
-const OWNED_KEYS = ['x', 'y'];
+const OWNED_KEYS = ['x', 'y', 'fail', 'conditions', 'on_put', 'on_eat', 'template', 't_repeat', '_editor', 't_complement'];
 
 export class FruitData implements ISnakeParams, IPresentableObject{
 
@@ -13,6 +17,36 @@ export class FruitData implements ISnakeParams, IPresentableObject{
     iPoint: number | null = null
     jPoint: number | null = null
     extra: JsonObject = {}
+    /** Owned keys holding a template use (or a value the editor cannot read), saved unchanged; an axis then reads as free. */
+    templated: JsonObject = {}
+    /** The item's own placement failure strategies (`fail`); null: it uses its map's. */
+    fail: FailStrategyList | null = null
+    /** When the item appears (`conditions`); null: always. */
+    conditions: Condition | null = null
+    /** How the item uses the queue while it has a condition; null when the loaded value cannot be read (kept as is). */
+    queueMode: QueueMode | null = 'skip'
+    /** The loaded `use_item_list_secuency`, saved unchanged while the mode is not edited. */
+    private loadedQueue: unknown = undefined
+    /** When the engine places it, and when the snake eats it; null: nothing set. */
+    onPut: ItemOnPut | null = null
+    onEat: ItemOnEat | null = null
+    /**
+     * The item templates (archetypes) the item is based on, in order: one is saved as `template`, several as
+     * `t_complement` (a later template replaces the keys an earlier one also sets). The item's own keys always win.
+     */
+    bases: TemplateUse[] = []
+    /** `t_repeat`: the game places that many copies of the item; null: one. */
+    repeat: number | null = null
+    /**
+     * The item's name in the editor (`_editor.name`, which the engine ignores), unique in its list; null: the item is
+     * shown by its coordinates.
+     */
+    name: string | null = null
+    /** `_editor`'s other keys. */
+    private editorExtra: JsonObject = {}
+    /** Where the engine puts a template-based item on an axis it leaves free (not saved; see WallsComponent). */
+    resolvedI: number | null = null
+    resolvedJ: number | null = null
     readonly id: string;
     get usePoint(): boolean{ 
         return this.iPoint !== null && this.jPoint !== null
@@ -88,10 +122,27 @@ export class FruitData implements ISnakeParams, IPresentableObject{
             id: this.id,
             iPoint: this.iPoint,
             jPoint: this.jPoint,
-            iRange: this.iRange === null ? null : Object.assign(new MapRange(), this.iRange, { extra: structuredClone(this.iRange.extra) }),
-            jRange: this.jRange === null ? null : Object.assign(new MapRange(), this.jRange, { extra: structuredClone(this.jRange.extra) }),
-            extra: structuredClone(this.extra)
+            iRange: FruitData.cloneRange(this.iRange),
+            jRange: FruitData.cloneRange(this.jRange),
+            extra: structuredClone(this.extra),
+            templated: structuredClone(this.templated),
+            fail: this.fail?.clone() ?? null,
+            conditions: this.conditions?.clone() ?? null,
+            queueMode: this.queueMode,
+            loadedQueue: structuredClone(this.loadedQueue),
+            onPut: this.onPut?.clone() ?? null,
+            onEat: this.onEat?.clone() ?? null,
+            bases: this.bases.flatMap(base => TemplateUse.fromConfiguration(base.getSnakeParams()) ?? []),
+            repeat: this.repeat,
+            name: this.name,
+            editorExtra: structuredClone(this.editorExtra),
+            resolvedI: this.resolvedI,
+            resolvedJ: this.resolvedJ
         })
+    }
+
+    private static cloneRange(range: MapRange | null): MapRange | null {
+        return range === null ? null : Object.assign(new MapRange(), range, { extra: structuredClone(range.extra), templated: structuredClone(range.templated) })
     }
 
     /**
@@ -123,7 +174,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         if(range.from !== null && range.from === to){
             return { point: to, range: null }
         }
-        return { point: null, range: Object.assign(new MapRange(range.from, to), { extra: structuredClone(range.extra) }) }
+        return { point: null, range: Object.assign(new MapRange(range.from, to), { extra: structuredClone(range.extra), templated: structuredClone(range.templated) }) }
     }
 
     getSnakeParams(): JsonObject {
@@ -140,7 +191,42 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         }else if(this.jPoint !== null){
             returnValue.x =  this.jPoint
         }
-        return withUnknownKeys(returnValue, this.extra);
+        const fail = this.fail?.getSnakeParams() ?? null
+        if(fail !== null){
+            returnValue.fail = fail
+        }
+        if(this.conditions !== null){
+            returnValue.conditions = this.conditionsWithQueue(this.conditions.getSnakeParams())
+        }
+        const onPut = this.onPut?.getSnakeParams() ?? null
+        if(onPut !== null){
+            returnValue.on_put = onPut
+        }
+        const onEat = this.onEat?.getSnakeParams() ?? null
+        if(onEat !== null){
+            returnValue.on_eat = onEat
+        }
+        if(this.repeat !== null){
+            returnValue.t_repeat = this.repeat
+        }
+        const editor: JsonObject = { ...this.editorExtra, ...(this.name === null ? {} : { name: this.name }) }
+        if(Object.keys(editor).length > 0){
+            returnValue._editor = editor
+        }
+        if(this.bases.length === 1){
+            return withUnknownKeys(withTemplated({ template: this.bases[0].getSnakeParams().template, ...returnValue }, this.templated), this.extra);
+        }
+        if(this.bases.length > 1){
+            const complement = this.bases.map(base => ({ template: base.getSnakeParams().template }))
+            return withUnknownKeys(withTemplated({ t_complement: complement, ...returnValue }, this.templated), this.extra);
+        }
+        return withUnknownKeys(withTemplated(returnValue, this.templated), this.extra);
+    }
+
+    /** The queue mode is saved inside an object condition; a yes/no condition cannot hold it. */
+    private conditionsWithQueue(conditions: unknown): unknown {
+        const queue = this.queueMode === null || this.queueMode === readQueueMode(this.loadedQueue) ? this.loadedQueue : queueModeValue(this.queueMode)
+        return queue !== undefined && isRecord(conditions) ? { ...conditions, use_item_list_secuency: structuredClone(queue) } : conditions
     }
 
     getDisplayText(): string {
@@ -169,14 +255,94 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         return `x: ${xText}  y: ${yText}`;
     }
 
+    /** Takes the queue mode out of an object condition and reads the rest. */
+    private loadConditions(value: unknown): void {
+        this.conditions = null
+        this.queueMode = 'skip'
+        this.loadedQueue = undefined
+        if(value === undefined || this.templated.conditions !== undefined){
+            return
+        }
+        if(isRecord(value) && value.use_item_list_secuency !== undefined){
+            const { use_item_list_secuency, ...rest } = value
+            this.loadedQueue = structuredClone(use_item_list_secuency)
+            this.queueMode = readQueueMode(use_item_list_secuency)
+            value = rest
+        }
+        this.conditions = Condition.load(value)
+    }
+
+    private loadEvent<T extends ItemOnPut | ItemOnEat>(value: unknown, key: string, event: T): T | null {
+        if(value === undefined || this.templated[key] !== undefined){
+            return null
+        }
+        if(!isRecord(value)){
+            this.templated[key] = structuredClone(value)
+            return null
+        }
+        event.loadConfiguration(value)
+        return event
+    }
+
     /** Each axis is a point (a number), a range (`{from, to}`), or free (missing). */
     loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject)
         this.iRange = null
         this.jRange = null
         this.extra = unknownKeys(configurationObject, OWNED_KEYS)
+        this.templated = templatedKeys(configurationObject, OWNED_KEYS)
+        this.fail = null
+        if(isSet(c.fail) && this.templated.fail === undefined){
+            if(isFailStrategyValue(c.fail)){
+                this.fail = FailStrategyList.from(c.fail)
+            }else{
+                this.templated.fail = structuredClone(c.fail)
+            }
+        }
+        this.loadConditions(c.conditions)
+        this.bases = []
+        if(isSet(c.template) && c.t_complement === undefined){
+            const base = TemplateUse.fromConfiguration({ template: c.template })
+            if(base !== null && base.name !== null){
+                this.bases = [base]
+            }else{
+                this.templated.template = structuredClone(c.template)
+            }
+        }else if(c.t_complement !== undefined){
+            const bases = Array.isArray(c.t_complement) && c.template === undefined ? readBases(c.t_complement) : null
+            if(bases !== null){
+                this.bases = bases
+            }else{
+                // a list the editor cannot read (base_template, plain objects, ...): kept unchanged and shown read-only
+                this.templated.t_complement = structuredClone(c.t_complement)
+                if(c.template !== undefined){
+                    this.templated.template = structuredClone(c.template)
+                }
+            }
+        }
+        this.repeat = null
+        if(isSet(c.t_repeat)){
+            const repeat = num(c.t_repeat)
+            if(repeat !== null && Number.isInteger(repeat) && repeat >= 1){
+                this.repeat = repeat
+            }else{
+                this.templated.t_repeat = structuredClone(c.t_repeat)
+            }
+        }
+        if(c._editor !== undefined && !isRecord(c._editor)){
+            // not an object: kept as loaded (a templated key is saved unchanged)
+            this.templated._editor = structuredClone(c._editor)
+        }
+        const { name, ...editorExtra } = asRecord(c._editor)
+        this.name = typeof name === 'string' && name.trim() !== '' ? name.trim() : null
+        this.editorExtra = structuredClone(editorExtra)
+        if(this.name === null && name !== undefined){
+            this.editorExtra.name = structuredClone(name)
+        }
+        this.onPut = this.loadEvent(c.on_put, 'on_put', new ItemOnPut())
+        this.onEat = this.loadEvent(c.on_eat, 'on_eat', new ItemOnEat())
         this.jPoint = num(c.x)
-        if(this.jPoint === null && typeof c.x === 'object'){
+        if(this.jPoint === null && typeof c.x === 'object' && this.templated.x === undefined){
             const jRange = new MapRange() 
             jRange.loadConfiguration(c.x)
             if(jRange.valid){
@@ -184,7 +350,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
             }
         }
         this.iPoint = num(c.y)
-        if(this.iPoint === null && typeof c.y === 'object'){
+        if(this.iPoint === null && typeof c.y === 'object' && this.templated.y === undefined){
             const iRange = new MapRange() 
             iRange.loadConfiguration(c.y)
             if(iRange.valid){
@@ -193,4 +359,13 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         }
     }
 
+}
+
+/** The templates of a `t_complement` list when each element is a plain `template` use naming its template; else null. */
+function readBases(list: readonly unknown[]): TemplateUse[] | null {
+    const bases = list.map(element => {
+        const use = editableUse(element)
+        return use !== null && Object.keys(use.overrides).length === 0 ? use : null
+    })
+    return bases.length > 0 && bases.every(use => use !== null) ? bases.filter(use => use !== null) : null
 }

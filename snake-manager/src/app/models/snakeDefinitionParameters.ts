@@ -1,8 +1,9 @@
 import { ISnakeParams } from '../interfaces/snakeParams'
 import { Coordinates } from 'src/app/models/coordinates';
-import { JsonObject, asRecord, hasKeys, isRecord, num, unknownKeys, withUnknownKeys } from '../utils';
+import { JsonObject, asRecord, containsTemplateUse, hasKeys, isRecord, isTemplateUse, num, unknownKeys, withUnknownKeys } from '../utils';
 
-const OWNED_KEYS = ['head', 'tail'];
+// `size` belongs to the section (SectionParameters), which adds it to what this class builds.
+const OWNED_KEYS = ['head', 'tail', 'size'];
 // The tail is rebuilt from the snake's cells, so its turns cannot keep other keys.
 const HEAD_OWNED_KEYS = ['x', 'y', 'direction'];
 
@@ -15,6 +16,11 @@ export class SnakeDefinitionParameters implements ISnakeParams{
     private _snake: Coordinates[] = []
     private extra: JsonObject = {}
     private headExtra: JsonObject = {}
+    /**
+     * The `snake` as loaded when it, its head or its tail uses a template: it cannot be traced on the board, so it is
+     * saved unchanged until a snake is drawn.
+     */
+    private _templated: JsonObject | null = null
 
     set snake(value: Coordinates[] | null){
         // a removed snake takes its keys with it
@@ -22,11 +28,25 @@ export class SnakeDefinitionParameters implements ISnakeParams{
             this.extra = {}
             this.headExtra = {}
         }
+        if(value?.length){
+            this._templated = null
+        }
         this._snake = value === null ? [] : [...value]
     }
 
+
     get snake(){
         return [...this._snake]
+    }
+
+    /** True when the snake comes from a template (see `_templated`). */
+    get templated(): boolean {
+        return this._templated !== null
+    }
+
+    /** The `snake` kept as loaded because it uses a template, or null. */
+    get templatedValue(): JsonObject | null {
+        return this._templated === null ? null : structuredClone(this._templated)
     }
 
 
@@ -51,6 +71,9 @@ export class SnakeDefinitionParameters implements ISnakeParams{
 
     getSnakeParams(): object | null {
         if(!this.hasSnakeDefined){
+            if(this._templated !== null){
+                return structuredClone(this._templated)
+            }
             return hasKeys(this.extra) ? withUnknownKeys({}, this.extra) : null;
         }
         const snakeHead = this._snake[0]
@@ -141,8 +164,15 @@ loadConfiguration(configurationObject: unknown): void {
         return
     }
     this._snake = []
+    this._templated = null
     const snake = asRecord(c.snake)
     const head = asRecord(snake.head)
+    if(isTemplateUse(c.snake) || containsTemplateUse([head.x, head.y, head.direction, snake.tail])){
+        this._templated = structuredClone(snake)
+        this.extra = {}
+        this.headExtra = {}
+        return
+    }
     this.extra = unknownKeys(snake, OWNED_KEYS)
     this.headExtra = unknownKeys(head, HEAD_OWNED_KEYS)
     const headI = num(head.y)

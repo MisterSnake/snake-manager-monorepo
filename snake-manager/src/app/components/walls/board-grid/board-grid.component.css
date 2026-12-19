@@ -268,3 +268,37 @@
 
 /**********************************************/
 
+/* the item selected in the fruit list: a red border on its cell or region, thick on the outline and thin inside a
+   region (each outline side adds a line inside the cell's own thin border) */
+.snake-board-cell.selected-item{
+    --outline-top: 0px;
+    --outline-right: 0px;
+    --outline-bottom: 0px;
+    --outline-left: 0px;
+    border-color: #dc3545;
+    box-shadow:
+        inset 0 var(--outline-top) 0 0 #dc3545,
+        inset calc(-1 * var(--outline-right)) 0 0 0 #dc3545,
+        inset 0 calc(-1 * var(--outline-bottom)) 0 0 #dc3545,
+        inset var(--outline-left) 0 0 0 #dc3545;
+}
+.snake-board-cell.selected-item.outline-top{ --outline-top: 2px; }
+.snake-board-cell.selected-item.outline-right{ --outline-right: 2px; }
+.snake-board-cell.selected-item.outline-bottom{ --outline-bottom: 2px; }
+.snake-board-cell.selected-item.outline-left{ --outline-left: 2px; }
+
+/* how many point items share a cell, when more than one */
+.snake-board-cell{
+    position: relative;
+}
+
+.snake-board-cell .item-count{
+    position: absolute;
+    right: 1px;
+    bottom: 0;
+    font-size: 8px;
+    line-height: 1;
+    color: #5c3d00;
+    pointer-events: none;
+}
+

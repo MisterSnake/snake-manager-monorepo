@@ -27,7 +27,7 @@ describe('EnemyQuantitiesComponent', () => {
     fixture.componentRef.setInput('enemyQuantitiesInput', new FormGroup<EnemyQuantitiesControls>({}));
     fixture.componentRef.setInput('events', of(false));
     fixture.componentRef.setInput('eventSyncObservable', of(false));
-    fixture.componentRef.setInput('mapParameters', new MapParameters());
+    fixture.componentRef.setInput('section', new MapParameters());
     fixture.componentRef.setInput('enemyQuantities', new EnemyDefinitions());
     fixture.detectChanges();
   });

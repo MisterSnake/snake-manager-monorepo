@@ -3,7 +3,7 @@ import { Coordinates } from 'src/app/models/coordinates';
 import { SnakeDefinitionParameters } from './snakeDefinitionParameters';
 import { FruitList } from './FruitList';  
 import { FruitData } from './FruitData';
-import { asRecord } from '../utils';
+import { JsonObject, asRecord, isTemplateUse } from '../utils';
 
 
 export class WallParameters implements ISnakeParams{
@@ -34,6 +34,30 @@ export class WallParameters implements ISnakeParams{
         return this._fruitListObject?.fruitList ?? []
     }
 
+    /**
+     * A `fruit_list` that uses a template (other than a plain shuffled list), as loaded: it is saved unchanged while
+     * the board has no fruits.
+     */
+    private _templatedFruitList: JsonObject | null = null
+    get hasTemplatedFruitList(): boolean {
+        return this._templatedFruitList !== null
+    }
+
+    /** True when the fruit list is saved as `{t_random_order: [...]}`: the game shuffles it every time the map starts. */
+    get shuffleFruitList(): boolean {
+        return this._fruitListObject?.shuffle ?? false
+    }
+
+    set shuffleFruitList(value: boolean) {
+        if(this._fruitListObject === null){
+            if(!value){
+                return
+            }
+            this._fruitListObject = new FruitList()
+        }
+        this._fruitListObject.shuffle = value
+    }
+
     private _walls: number[][] | null = null;
     /** A copy of the grid; empty when no walls are defined (see `hasWallsDefined`). */
     get walls(): number[][]{
@@ -51,6 +75,11 @@ export class WallParameters implements ISnakeParams{
             }
             this._dimensionX = value[i].length
         }
+    }
+
+    /** The `snake` kept as loaded because it uses a template (see SnakeDefinitionParameters), or null. */
+    get templatedSnake(): JsonObject | null {
+        return this._snakeObject?.templatedValue ?? null
     }
 
     get hasSnakeDefined(){
@@ -77,8 +106,8 @@ export class WallParameters implements ISnakeParams{
     }
 
     /** The three map keys this class owns; each is null when not defined, so the caller can leave it out. */
-    getSnakeParams(): { walls: number[][] | null, snake: object | number | null, fruit_list: object[] | null } {
-        const returnObject: { walls: number[][] | null, snake: object | number | null, fruit_list: object[] | null } = {walls : null,snake: null, fruit_list: null}
+    getSnakeParams(): { walls: number[][] | null, snake: object | number | null, fruit_list: unknown } {
+        const returnObject: { walls: number[][] | null, snake: object | number | null, fruit_list: unknown } = {walls : null,snake: null, fruit_list: null}
         returnObject.walls = this._walls === null ? null : this.walls;
         if(this._snakeObject !== null){
             const returnSnake = this._snakeObject.getSnakeParams()
@@ -91,6 +120,9 @@ export class WallParameters implements ISnakeParams{
             if(returnFruit !== null){
                 returnObject.fruit_list = returnFruit
             }
+        }
+        if(this._templatedFruitList !== null && this.fruitList.length === 0){
+            returnObject.fruit_list = structuredClone(this._templatedFruitList)
         }
         return returnObject;
     }
@@ -110,9 +142,11 @@ export class WallParameters implements ISnakeParams{
            this._snakeObject = new SnakeDefinitionParameters(this.walls,this.dimensionX,this.dimensionY)
            this._snakeObject.loadConfiguration(c)
         }
-        if(Array.isArray(c.fruit_list)){
+        if(Array.isArray(c.fruit_list) || FruitList.isShuffled(c.fruit_list)){
             this._fruitListObject = new FruitList()
             this._fruitListObject.loadConfiguration(c.fruit_list)
+        }else if(isTemplateUse(c.fruit_list)){
+            this._templatedFruitList = structuredClone(c.fruit_list)
         }
     }
 

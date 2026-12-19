@@ -1,125 +1,19 @@
 <h3>{{title()}}: {{selectedMapName()}} </h3>
 <p>{{description()}}</p>
 
-  
-    <form [formGroup]="mapParameterForm" > 
-     <div class="card card-body bg-light snake-panel">
-        <div class="mb-3 row">
-            <div class="col-sm-3" >
-                <div class="form-check form-switch">
-                    <input type="checkbox" (change)="activateSpeed()" class="form-check-input" id="defineSpeedCheckbox_{{key()}}" formControlName="defineSpeedCheckbox" >
-                    <label class="form-check-label"   for="defineSpeedCheckbox_{{key()}}">Global Speed:</label>
-                </div>
-            </div>
-            @if (defineSpeed) {
-                <div class="col-sm-1">
-                    <span class="d-inline-block">{{speed}}</span>
-                </div>
-                <div class="col-sm-4" formArrayName="conditionalSpeedInput">
-                    @for (inputSpeed of conditionalSpeedInput.controls; track $index; let i = $index) {
-                        <input type="range"  class="form-range" [formControlName]="i"  min="{{speedValidations.min}}" max="{{speedValidations.max}}">
-                    }
-                </div>
-            } @else {
-                <div class="col-sm-2" >
-                    <span class="d-inline-block">Not defined</span>
-                </div>
-            }
-            <div class="col-sm-1" >
-            </div>
-        </div>
-        <div class="card">
-            <div class="card-header">
-                <div class="row">
-                    <div class="col-sm-3">
-                        <div class="form-check form-switch">
-                            <input type="checkbox"  class="form-check-input" id="defineFruitRequiredCheckbox_{{key()}}" formControlName="defineFruitRequiredCheckbox" >
-                            <label class="form-check-label"   for="defineFruitRequiredCheckbox_{{key()}}">Fruit Required:</label>
-                        </div>
-                    </div>
-                    @if (!defineFruitRequired) {
-                        <div class="col-sm-4">
-                            <span class="d-inline-block">Not defined</span>
-                        </div>
-                    }
-                </div>
-            </div>
-            @if (defineFruitRequired) {
-                <div class="card-body">
-                    <app-range-details
-                            [conditionalInput] = fruitRequiredFormGroup 
-                            [events] = eventSave$
-                            [buttonOptionList] = fruitRequiredButtonOptionList
-                            [defaultSelection] = fruitRequiredDefaultOption
-                            [key]="key()+'_fruitRequired'"
-                            [valueName]="'Fruit Required'"
-                            [rangeQuantity] = fruitRequired
-                        >
-                    </app-range-details>
-                </div>
-            }
-        </div>
-
-        <div class="card">
-            <div class="card-header">
-                <div class="row"> 
-                    <div class="col-sm-3">
-                        <div class="form-check form-switch">
-                            <input type="checkbox"  class="form-check-input" id="defineSimultaneousFruitCheckbox_{{key()}}" formControlName="defineSimultaneousFruitCheckbox" >
-                            <label class="form-check-label"   for="defineSimultaneousFruitCheckbox_{{key()}}">Simultaneous Fruit:</label>
-                        </div>
-                    </div>
-                    @if (!defineSimultaneousFruit) {
-                        <div class="col-sm-4">
-                            <span class="d-inline-block">Not defined</span>
-                        </div>
-                    }
-                </div>
-            </div>
-            @if (defineSimultaneousFruit) {
-                <div class="card-body">
-                    <app-range-details
-                            [conditionalInput] = simultaneousFruitFormGroup 
-                            [events] = eventSave$
-                            [buttonOptionList] = simultaneousFruitButtonOptionList
-                            [defaultSelection] = simultaneousFruitDefaultOption
-                            [key]="key()+'_simultaneousFruit'"
-                            [valueName]="'Simultaneous Fruit'"
-                            [rangeQuantity] = simultaneousFruit
-                
-                        >
-                    </app-range-details>
-                </div>
-            }
-        </div>
-        <app-enemy-quantities
-            [key] = "key()+'_q'" 
-            [events] = "eventSave$"
-            [enemyQuantitiesInput] = "conditionalInputEnemyQuantities"
-            [mapParameters] = "mapParameters()"
-            [enemyQuantities] = "enemyDefinitions"
-            [eventSyncObservable] = "eventSync$"
-        >
-        </app-enemy-quantities>
-        <app-on-die-parameters
-            [key] = "key()+'_onDie'" 
-            [events] = "eventSave$"
-            [inputsOnDie] ="inputsOnDie" 
-            [mapParameters] = "mapParameters()"
-        >
-
-        </app-on-die-parameters>
-        <app-board
-            [key] = "key()+'_board'" 
-            [inputGroup] = inputsBoard
-            [parameters] =  mapParameters()
-            [events] = "eventSave$"
-            (eventActivate)="syncEnemyQuantities($event)"
-        >
-        </app-board>
-    </div>
-  </form>
-    <button [style.visibility]=" (mapParameterForm.dirty || mapParameterForm.touched) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
-    <button [style.visibility]="(mapParameterForm.valid && (mapParameterForm.dirty || mapParameterForm.touched)) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>
-
-
+<form [formGroup]="mapParameterForm">
+  <div class="card card-body bg-light snake-panel">
+    <app-section-parameters
+      [section]="mapParameters()"
+      [scope]="'map'"
+      [key]="key()"
+      [hostGroup]="mapParameterForm"
+      [events]="eventSave$"
+      [fallbacks]="fallbacks()"
+      [device]="device()"
+      [mapIndex]="mapIndex()"
+    ></app-section-parameters>
+  </div>
+</form>
+<button [style.visibility]=" (mapParameterForm.dirty || mapParameterForm.touched) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
+<button [style.visibility]="(mapParameterForm.valid && (mapParameterForm.dirty || mapParameterForm.touched)) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>

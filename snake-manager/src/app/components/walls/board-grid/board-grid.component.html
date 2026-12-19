@@ -7,6 +7,7 @@
           @let directions = enemyDirections()[i][j];
           @let points = fruitPoints()[i][j];
           @let ranges = fruitRanges()[i][j];
+          @let highlight = fruitHighlight()[i]?.[j] ?? 0;
           <td class="snake-board-cell"
             (click)="cellClick.emit({ i: i, j: j })"
             (mouseenter)="cellEnter.emit({ i: i, j: j })"
@@ -41,7 +42,15 @@
             [class.qr3]="ranges === 3"
             [class.qr4]="ranges === 4"
             [class.qr5]="ranges >= 5"
-            [class.selected-cell]="selectedCell()?.i === i && selectedCell()?.j === j">
+            [class.selected-cell]="selectedCell()?.i === i && selectedCell()?.j === j"
+            [class.selected-item]="has(highlight, HIGHLIGHT_IN)"
+            [class.outline-top]="has(highlight, HIGHLIGHT_TOP)"
+            [class.outline-right]="has(highlight, HIGHLIGHT_RIGHT)"
+            [class.outline-bottom]="has(highlight, HIGHLIGHT_BOTTOM)"
+            [class.outline-left]="has(highlight, HIGHLIGHT_LEFT)">
+            @if (points > 1) {
+              <span class="item-count" title="{{points}} items on this cell">{{points}}</span>
+            }
           </td>
         }
       </tr>

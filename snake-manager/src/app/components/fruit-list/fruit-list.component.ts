@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input, output, signal, viewChild, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, output, signal, viewChild, inject } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
@@ -8,6 +8,8 @@ import { clearArray } from 'src/app/utils';
 import { JsonPipe } from '@angular/common';
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { FruitListElementComponent } from '../fruit-list-element/fruit-list-element.component';
+import { FruitListDetailComponent } from '../fruit-list-detail/fruit-list-detail.component';
+import { SectionContext } from '../section-parameters/section-context';
 
 
 @Component({
@@ -15,7 +17,7 @@ import { FruitListElementComponent } from '../fruit-list-element/fruit-list-elem
   // parent (walls), and the array reference never changes, so OnPush could not see those edits.
   // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection -- see the comment above
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [JsonPipe, ModalModule, FruitListElementComponent],
+  imports: [JsonPipe, ModalModule, FruitListDetailComponent, FruitListElementComponent],
   selector: 'app-fruit-list',
   templateUrl: './fruit-list.component.html',
   styleUrls: ['./fruit-list.component.css']
@@ -31,6 +33,15 @@ export class FruitListComponent {
   readonly eventSelect = output<FruitData>();
    readonly fruitList = input.required<FruitData[]>();
    readonly inputGroup = input.required<AbstractControl>();
+   /** The list is shuffled every time the map starts (`t_random_order`). */
+   readonly shuffle = input(false);
+   readonly shuffleChange = output<boolean>();
+  /** The section this list belongs to (none when the board is used on its own). */
+  private readonly section = inject(SectionContext, { optional: true });
+  /** The strategies an item without its own uses. */
+  readonly inheritedStrategies = computed(() => this.section?.itemInheritedStrategies() ?? null);
+  /** The variable names to suggest in an item's conditions and actions. */
+  readonly variableSuggestions = computed(() => this.section?.variableSuggestions() ?? []);
 
   readonly selectedFruit = signal<FruitData | null>(null);
   readonly isSorting = signal(false);
@@ -38,10 +49,35 @@ export class FruitListComponent {
  
 
   readonly childModal = viewChild.required<ModalDirective>('childModalFruit');
+  /** The item whose settings are open in the edit dialog. Every edit there is applied to the item at once. */
+  readonly editingFruit = signal<FruitData | null>(null);
+  readonly editModal = viewChild.required<ModalDirective>('editModalFruit');
+
+  /** Opens the item's settings in the edit dialog (and selects it on the board). */
+  openEdit(fruit: FruitData){
+    this.selectFruit(fruit);
+    this.editingFruit.set(fruit);
+    this.editModal().show();
+  }
+
+  /** The names of the list's other items, which `fruit` cannot take. */
+  namesOfOthers(fruit: FruitData): string[] {
+    return this.fruitList().flatMap(other => other !== fruit && other.name !== null ? [other.name] : []);
+  }
+
+  closeEdit(){
+    this.editModal().hide();
+  }
 
   updateFruit(fruit: FruitData)
   {
     this.eventUpdate.emit(fruit);
+  }
+
+  /** The selected item's settings were edited in place: an edit of the map. */
+  editFruit(fruit: FruitData){
+    this.eventUpdate.emit(fruit);
+    this.inputGroup().markAsTouched();
   }
 
   selectFruit(fruit: FruitData){

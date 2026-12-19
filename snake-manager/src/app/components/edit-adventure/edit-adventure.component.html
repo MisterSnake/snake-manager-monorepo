@@ -19,7 +19,7 @@
     }
   </accordion-group>
 
-  <!--<accordion-group  heading="Global parameters (under construction, will be available soon)">
+  <accordion-group heading="Global parameters">
   <h2>Global parameters</h2>
   <p>Global parameters apply to all the game maps. These parameters will be overwritten if there are more specific definitions inside the maps</p>
   <div class="tab">
@@ -37,6 +37,8 @@
             [title] = "keyValue[1].title"
             [description] = "keyValue[1].description"
             [key] = "keyValue[0]"
+            [fallbacks] = "fallbacks()[keyValue[0]]"
+            [device] = "keyValue[0]"
           ></app-edit-adventure-parameters>
         }
       </div>
@@ -45,7 +47,7 @@
 
 
 
-</accordion-group>-->
+</accordion-group>
 <accordion-group heading="Map editor">
   <h2>Map editor</h2>
   @if (globalAdventure(); as globalAdventure) {

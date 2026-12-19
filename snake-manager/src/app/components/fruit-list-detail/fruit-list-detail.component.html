@@ -1,1 +1,112 @@
-<p>fruit-list-detail works!</p>
+<div class="card fruit-list-detail">
+  <div class="card-header">Item settings</div>
+  <div class="card-body">
+    <div class="mb-2 item-name-field">
+      <div class="d-flex align-items-center gap-2">
+        <label for="item_{{fruit().id}}_name" class="small">Name</label>
+        <input type="text" class="form-control form-control-sm w-auto" id="item_{{fruit().id}}_name" #nameInput maxlength="40"
+          placeholder="{{fruit().getDisplayText()}}" [value]="fruit().name ?? ''" [class.is-invalid]="nameTaken()"
+          (input)="nameTaken.set(false)" (change)="setName(nameInput)">
+      </div>
+      @if (nameTaken()) {
+        <div class="form-text text-danger name-taken">Another item of this list has this name: it was not applied.</div>
+      } @else {
+        <div class="form-text">Only for the editor, to tell special items apart in the list. Without a name the item is shown by its position.</div>
+      }
+    </div>
+    @if (keptComplement() !== undefined) {
+      <div class="mb-2 kept-complement">
+        <span class="small">Based on templates</span>
+        <app-templated-badge [value]="{ t_complement: keptComplement() }"></app-templated-badge>
+      </div>
+    } @else {
+      @for (use of bases(); track use; let i = $index; let last = $last) {
+        <div class="d-flex align-items-start gap-1 mb-1 item-base">
+          <app-template-use-editor class="flex-grow-1" [use]="use" [options]="archetypes()" [key]="baseKey(i)" kind="fruit_item"
+            removeLabel="Stop using this template" [removeHint]="bases().length > 1 ? 'The other templates stay' : 'The item keeps only its own values'"
+            (removed)="removeBase(i)" (changed)="baseChanged()"></app-template-use-editor>
+          @if (bases().length > 1) {
+            <div class="btn-group-vertical btn-group-sm">
+              <button type="button" class="btn btn-outline-secondary" id="{{baseKey(i)}}Up" [disabled]="i === 0" (click)="moveBase(i, -1)"
+                aria-label="Apply this template earlier" title="Apply earlier"><i class="fas fa-arrow-up"></i></button>
+              <button type="button" class="btn btn-outline-secondary" id="{{baseKey(i)}}Down" [disabled]="last" (click)="moveBase(i, 1)"
+                aria-label="Apply this template later" title="Apply later"><i class="fas fa-arrow-down"></i></button>
+            </div>
+          }
+        </div>
+      }
+      @if (bases().length > 0) {
+        <p class="small text-body-secondary mb-2 bases-help">
+          @if (bases().length > 1) {
+            Templates are applied from top to bottom: a later template replaces the values an earlier one also sets.
+          }
+          The item's own values below always win over the templates'.
+        </p>
+      }
+      @if (freeArchetypes().length > 0) {
+        <div class="mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <label for="item_{{fruit().id}}_baseNew" class="small">{{bases().length === 0 ? 'Based on template' : 'Combine with another template'}}</label>
+            <select class="form-select form-select-sm w-auto" id="item_{{fruit().id}}_baseNew" #baseNew (change)="addBase(baseNew.value); baseNew.value = ''">
+              <option value="" selected>{{bases().length === 0 ? 'None' : 'Choose a template'}}</option>
+              @for (option of freeArchetypes(); track option.name) {
+                <option [value]="option.name">{{option.name}}</option>
+              }
+            </select>
+          </div>
+          @if (bases().length > 0) {
+            <div class="form-text combine-help">It is applied after the templates above, so its values replace theirs where both set the same one.</div>
+          }
+        </div>
+      }
+    }
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <label for="item_{{fruit().id}}_repeat" class="small">Copies</label>
+      <input type="number" class="form-control form-control-sm w-auto" id="item_{{fruit().id}}_repeat" #repeatInput min="1" step="1"
+        placeholder="1" [value]="repeat() ?? ''" (change)="setRepeat(repeatInput.value)">
+    </div>
+    @if (showPosition()) {
+      <h6>Position</h6>
+      <app-templatable-value [value]="axes().x" valueKind="axis_position" [key]="'item_' + fruit().id + '_x'" label="x" (valueChange)="setAxis('x', $event)"></app-templatable-value>
+      <app-templatable-value [value]="axes().y" valueKind="axis_position" [key]="'item_' + fruit().id + '_y'" label="y" (valueChange)="setAxis('y', $event)"></app-templatable-value>
+    }
+    <h6>Condition to appear</h6>
+    @if (templatedConditions() !== undefined) {
+      <app-templated-badge [value]="templatedConditions()"></app-templated-badge>
+    } @else if (condition(); as current) {
+      <app-condition-editor
+        [condition]="current"
+        [key]="'item_' + fruit().id + '_condition'"
+        [suggestions]="suggestions()"
+        [startCollapsed]="!conditionIsNew()"
+        (changed)="conditionChanged(current)"
+      ></app-condition-editor>
+      <button type="button" class="btn btn-outline-danger btn-sm mt-1" id="item_{{fruit().id}}_removeCondition" (click)="removeCondition()">Remove the condition</button>
+    } @else {
+      <p class="text-body-secondary mb-1">No condition: it can always appear.</p>
+      <button type="button" class="btn btn-outline-primary btn-sm" id="item_{{fruit().id}}_addCondition" (click)="addCondition()">Add a condition</button>
+    }
+
+    <div class="mt-3">
+      <app-item-behaviour
+        [fruit]="fruit()"
+        [key]="'item_' + fruit().id"
+        [suggestions]="suggestions()"
+        [queueModeOffered]="queueModeOffered()"
+        (changed)="changed.emit()"
+      ></app-item-behaviour>
+    </div>
+
+    <h6 class="mt-3">When it cannot be placed</h6>
+    @if (failStrategies(); as list) {
+      <app-fail-strategy-list
+        [list]="list"
+        [key]="'item_' + fruit().id + '_fail'"
+        [inherited]="inheritedStrategies()"
+        (changed)="failStrategiesChanged(list)"
+      ></app-fail-strategy-list>
+    } @else {
+      <app-templated-badge [value]="templatedFail()"></app-templated-badge>
+    }
+  </div>
+</div>

@@ -5,19 +5,62 @@
     Fruit List
   </div>
   <div class="card-body fruit-container">
+    <div class="form-check form-switch mb-2">
+      <input class="form-check-input" type="checkbox" role="switch" id="fruitList_shuffle" #shuffleSwitch [checked]="shuffle()"
+        (change)="shuffleChange.emit(shuffleSwitch.checked)">
+      <label class="form-check-label" for="fruitList_shuffle">Shuffle the items every time the map starts</label>
+    </div>
+    @if (shuffle()) {
+      <p class="small text-body-secondary order-not-meaningful">The order below is not meaningful: the game shuffles it.</p>
+    }
     <div class="mb-3" >
       <ul class="list-group">
         @for (fruit of fruitList(); track fruit; let i = $index) {
           <app-fruit-list-element
             [fruit] = "fruit"
             [isSelected] = "selectedFruit() !== null && fruit === selectedFruit()"
+            [name] = "fruit.name"
+            [position] = "fruit.getDisplayText()"
             [enableSort] = "!isDeleting()"
             (eventDeleteFruit) = deleteFruit($event)
             (eventSelectFruit) = selectFruit($event)
+            (eventEditFruit) = "openEdit($event)"
             (eventReorderFruit) = "changeFruitOrder($event.origin,$event.destination )"
           ></app-fruit-list-element>
         }
       </ul>
+    </div>
+  </div>
+</div>
+
+<div bsModal #editModalFruit="bs-modal" class="modal fade" tabindex="-1"
+  role="dialog" aria-labelledby="fruit-edit-title"
+  (onHidden)="editingFruit.set(null)">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 id="fruit-edit-title" class="modal-title">Edit item {{ editingFruit()?.name ?? editingFruit()?.getDisplayText() }}</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeEdit()"></button>
+      </div>
+      <div class="modal-body">
+        @if (editingFruit(); as fruit) {
+          <!-- a Cancel or a reload replaces the items: an item no longer in the list is not shown -->
+          @if (fruitList().includes(fruit)) {
+            <app-fruit-list-detail
+              [fruit]="fruit"
+              [inheritedStrategies]="inheritedStrategies()"
+              [suggestions]="variableSuggestions()"
+              [takenNames]="namesOfOthers(fruit)"
+              (changed)="editFruit(fruit)"
+            ></app-fruit-list-detail>
+          } @else {
+            <p class="text-body-secondary item-gone">This item is no longer in the list.</p>
+          }
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="fruitEdit_done" (click)="closeEdit()">Done</button>
+      </div>
     </div>
   </div>
 </div>

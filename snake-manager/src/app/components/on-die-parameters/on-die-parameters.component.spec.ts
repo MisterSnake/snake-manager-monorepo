@@ -26,7 +26,7 @@ describe('OnDieParametersComponent', () => {
     fixture.componentRef.setInput('key', 'test');
     fixture.componentRef.setInput('inputsOnDie', new FormGroup<OnDieControls>({}));
     fixture.componentRef.setInput('events', of(false));
-    fixture.componentRef.setInput('mapParameters', new MapParameters());
+    fixture.componentRef.setInput('section', new MapParameters());
     fixture.detectChanges();
   });
 
@@ -37,7 +37,7 @@ describe('OnDieParametersComponent', () => {
   it('saves into the loaded section, keeping the keys it does not model', () => {
     const parameters = new MapParameters();
     parameters.loadConfiguration({ on_die: { reset_item_list: true, message: 'x' } });
-    fixture.componentRef.setInput('mapParameters', parameters);
+    fixture.componentRef.setInput('section', parameters);
     fixture.detectChanges();
 
     component.changeOptionList(eSelectButton.No);

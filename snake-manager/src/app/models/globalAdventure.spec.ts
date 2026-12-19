@@ -1,4 +1,9 @@
+﻿import { eDirection } from '../enums/eDirection';
+import { Coordinates } from './coordinates';
+import { FruitData } from './FruitData';
 import { GlobalAdventure } from './globalAdventure';
+import { ItemOnEat } from './itemBehaviour';
+import { WallParameters } from './wallsParameters';
 
 /**
  * Load then save, with no edits in between. The snapshot was recorded before the JSON boundary moved from `any` to
@@ -79,7 +84,7 @@ describe('GlobalAdventure keys the editor does not model', () => {
   }
 
   it('keeps map events and conditions, with the edited value', () => {
-    const fruit = { x: 1, y: 2, on_eat: { set_conditions: [] }, conditions: { is_true: 'door' } };
+    const fruit = { x: 1, y: 2, on_eat: { set_conditions: [] }, conditions: { is_not_true: 'door' } };
     const adventure = load({ custom_maps: [{ general: { game_speed: 9, on_start: onStart, walls: grid(), fruit_list: [fruit] } }] });
 
     adventure.mapList![0].parametersGeneral!.gameSpeed = 20;
@@ -87,8 +92,25 @@ describe('GlobalAdventure keys the editor does not model', () => {
     expect(save(adventure).custom_maps![0].general).toEqual({ game_speed: 20, on_start: onStart, walls: grid(), fruit_list: [fruit] });
   });
 
-  it('keeps global keys, with the edited value', () => {
-    const general = { difficulty: 1, lives: 2, define_templates: { bonus: { add: [1, 2] } } };
+  it('keeps graphics next to edited keys (spec: Graphics next to edited keys)', () => {
+    const appearance = { snake: { color: 'green' } };
+    const fruit = { x: 1, y: 2, graphic: { sprite: 'apple' } };
+    const adventure = load({ custom_maps: [{ general: { game_speed: 9, appearance, walls: grid(), fruit_list: [fruit] } }] });
+    const map = adventure.mapList![0].parametersGeneral!;
+
+    map.gameSpeed = 20;
+    // the item's score is edited in place, as the item panel does
+    const [item] = map.walls!.fruitList;
+    item.onEat ??= new ItemOnEat();
+    item.onEat.addScore = 30;
+
+    expect(save(adventure).custom_maps![0].general).toEqual({
+      game_speed: 20, appearance, walls: grid(), fruit_list: [{ ...fruit, on_eat: { add_score: 30 } }]
+    });
+  });
+
+  it('keeps global keys, with the edited value (spec: Global keys)', () => {
+    const general = { difficulty: 1, appearance: { background: 'night' }, future_option: { a: [1, 2] } };
     const adventure = load({ general_configurations: { general, unknown_device: { a: 1 } } });
 
     adventure.generalGlobalConfiguration!.difficulty = 3;
@@ -153,6 +175,96 @@ describe('GlobalAdventure keys the editor does not model', () => {
     adventure.mapList![0].parametersGeneral!.fruitRequired = null;
 
     expect(save(adventure).custom_maps![0].general).toEqual({ game_speed: 9, a: 1 });
+  });
+
+  it('saves template uses in modelled keys unchanged, in every model', () => {
+    const t = (name: string) => ({ template: name });
+    const configuration = {
+      general_configurations: {
+        general: { game_speed: t('speed'), difficulty: 1, dimensions: { size_x: t('width'), size_y: 20 }, finish_game_when: { quantity_maps: t('maps') } },
+        desktop: { finish_game_when: { base_template: 'finish' } }
+      },
+      custom_maps: [{
+        name: t('title'),
+        general: {
+          fruit_required: t('required'),
+          simultaneous_fruits: { min: 1, max: t('most') },
+          on_die: { reset_item_list: t('reset') },
+          walls: grid(),
+          snake: { head: { x: 1, y: t('row') }, tail: [{ x: 3 }] },
+          fruit_list: [{ x: t('column'), y: 2 }, { x: { from: 1, to: t('end') }, y: 0 }, { template: { template_name: 'golden', points: 50 }, x: 7 }],
+          enemy_details: {
+            quantities: { normal: t('enemies'), erratic: { min: t('few') } },
+            enemy_definitions: {
+              normal: [{ x: 2, y: 3, direction: t('facing'), difficulty_use: true }, { x: t('column'), y: 1, direction: 'up' }],
+              erratic: t('erratic')
+            }
+          }
+        },
+        desktop: { dimensions: t('size'), enemy_details: t('details') },
+        mobile: { game_speed: { t_complement: [t('speed')], a: 1 }, fruit_list: { t_random_order: [{ x: 1, y: 1 }] } }
+      }, {
+        general: { walls: t('grid'), snake: { head: { x: 1, y: 1 } }, fruit_list: t('items') }
+      }, {
+        general: { walls: grid(), fruit_list: t('items'), snake: t('snake') }
+      }]
+    };
+
+    expect(save(load(configuration))).toEqual(configuration);
+    expect(save(load({ custom_maps: { t_random_order: [{ name: 'a' }] } }))).toEqual({ custom_maps: { t_random_order: [{ name: 'a' }] } });
+  });
+
+  it('keeps a templated game speed when another value is edited (spec: Templated game speed)', () => {
+    const adventure = load({ custom_maps: [{ general: { game_speed: { template: 'speed' }, fruit_required: 3 } }] });
+    const map = adventure.mapList![0].parametersGeneral!;
+
+    map.fruitRequired!.value1 = map.fruitRequired!.value2 = 8;
+
+    expect(map.isTemplated('game_speed')).toBe(true);
+    expect(save(adventure).custom_maps![0].general).toEqual({ game_speed: { template: 'speed' }, fruit_required: 8 });
+  });
+
+  it('keeps a templated enemy direction when another enemy moves (spec: Templated value in a nested model)', () => {
+    const adventure = load({
+      custom_maps: [{
+        general: {
+          walls: grid(),
+          enemy_details: { enemy_definitions: { normal: [{ x: 1, y: 1, direction: { template: 'facing' } }, { x: 3, y: 3, direction: 'up' }] } }
+        }
+      }]
+    });
+    const enemies = adventure.mapList![0].parametersGeneral!.enemyDefinitions!.normalEnemyList!.enemyList;
+
+    enemies[1].coordinates = new Coordinates(4, 2);
+    // selecting the enemy on the board shows its direction again: the template stays
+    enemies[0].direction = eDirection.up;
+
+    expect(save(adventure).custom_maps![0].general!.enemy_details).toEqual({
+      enemy_definitions: { normal: [{ x: 1, y: 1, direction: { template: 'facing' }, difficulty_use: true }, { x: 2, y: 4, direction: 'up', difficulty_use: true }] }
+    });
+  });
+
+  it('replaces a template with what the author draws', () => {
+    const adventure = load({ custom_maps: [{ general: { walls: grid(), fruit_list: { template: 'items' }, snake: { template: 'snake' } } }] });
+    const walls = adventure.mapList![0].parametersGeneral!.walls!;
+
+    walls.fruitList = [];
+    expect(save(adventure).custom_maps![0].general).toMatchObject({ fruit_list: { template: 'items' }, snake: { template: 'snake' } });
+
+    walls.fruitList = [new FruitData(1, 1)];
+    walls.snake = [new Coordinates(1, 1)];
+    expect(save(adventure).custom_maps![0].general).toMatchObject({ fruit_list: [{ x: 1, y: 1 }], snake: { head: { x: 1, y: 1 } } });
+  });
+
+  it('keeps board keys of a section without walls until a board is created there', () => {
+    const adventure = load({ custom_maps: [{ mobile: { fruit_list: [{ x: 1, y: 1 }], snake: { template: 'snake' } } }] });
+    const mobile = adventure.mapList![0].parametersMobile!;
+    expect(save(adventure).custom_maps![0].mobile).toEqual({ fruit_list: [{ x: 1, y: 1 }], snake: { template: 'snake' } });
+
+    mobile.walls = new WallParameters();
+    mobile.walls.walls = grid();
+
+    expect(save(adventure).custom_maps![0].mobile).toEqual({ walls: grid() });
   });
 
   it('does not share objects with the loaded configuration', () => {

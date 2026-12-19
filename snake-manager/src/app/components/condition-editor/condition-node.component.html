@@ -1,0 +1,83 @@
+@let n = node();
+@let id = path();
+<div class="condition-node" [attr.data-kind]="n.kind">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <select class="form-select form-select-sm w-auto" id="{{id}}_type" #kindSelect aria-label="Condition kind" (change)="setKind(kindSelect.value)">
+      @if (n.kind === 'raw' && templateUse() === null) {
+        <option value="raw" selected disabled>Custom value</option>
+      }
+      @for (option of kinds; track option.kind) {
+        <option [value]="option.kind" [selected]="n.kind === option.kind">{{option.label}}</option>
+      }
+      @if (templateOptions().length > 0 || templateUse() !== null) {
+        <option value="template" [selected]="templateUse() !== null">Based on template</option>
+      }
+    </select>
+    @if (n.kind === 'variable') {
+      <select class="form-select form-select-sm w-auto" id="{{id}}_scope" #scopeSelect aria-label="Variable scope" (change)="setScope(scopeSelect.value)">
+        @for (option of scopes; track option.scope) {
+          <option [value]="option.scope" [selected]="n.scope === option.scope">{{option.label}}</option>
+        }
+      </select>
+      <input type="text" class="form-control form-control-sm w-auto" id="{{id}}_name" #nameInput placeholder="variable" aria-label="Variable name"
+        [value]="n.name" [attr.list]="id + '_names'" (change)="setName(nameInput.value)">
+      <datalist id="{{id}}_names">
+        @for (suggestion of names(); track suggestion.name) {
+          <option [value]="suggestion.name"></option>
+        }
+      </datalist>
+    } @else if (n.kind === 'raw') {
+      @if (templateUse(); as use) {
+        <app-template-use-editor class="w-100" [use]="use" [options]="templateOptions()" [key]="id + '_use'" kind="condition"
+          (changed)="useChanged(use)"></app-template-use-editor>
+      } @else if (isTemplateUse(n.raw)) {
+        <app-templated-badge [value]="n.raw"></app-templated-badge>
+      } @else {
+        <span class="text-body-secondary">Not editable here, saved unchanged:</span> <code class="raw-node">{{n.raw | json}}</code>
+      }
+    }
+  </div>
+
+  @if (n.kind === 'is_not_true') {
+    <div class="condition-children border-start ps-3 mt-1">
+      <app-condition-node [node]="n.children[0]" [path]="id + '_0'" [revision]="revision()" [suggestions]="suggestions()" (changed)="changed.emit()"></app-condition-node>
+    </div>
+  } @else if (n.holdsList) {
+    <div class="condition-children border-start ps-3 mt-1">
+      @for (child of n.children; track child; let i = $index) {
+        <div class="d-flex align-items-start gap-1 mb-1">
+          <app-condition-node class="flex-grow-1" [node]="child" [path]="id + '_' + i" [revision]="revision()" [suggestions]="suggestions()" (changed)="changed.emit()"></app-condition-node>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_{{i}}_up" [disabled]="i === 0" (click)="moveChild(i, -1)" title="Move up" aria-label="Move up"><i class="fas fa-arrow-up"></i></button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_{{i}}_down" [disabled]="i === n.children.length - 1" (click)="moveChild(i, 1)" title="Move down" aria-label="Move down"><i class="fas fa-arrow-down"></i></button>
+          <button type="button" class="btn btn-outline-danger btn-sm" id="{{id}}_{{i}}_remove" (click)="removeChild(i)" title="Remove" aria-label="Remove"><i class="fas fa-trash"></i></button>
+        </div>
+      }
+      <button type="button" class="btn btn-outline-primary btn-sm" id="{{id}}_add" (click)="addChild()">Add a condition</button>
+    </div>
+  } @else if (n.kind === 'compare_equal' || n.kind === 'verify_range') {
+    <div class="condition-numbers border-start ps-3 mt-1">
+      @for (number of n.numbers; track number; let i = $index) {
+        <div class="d-flex align-items-start gap-1 mb-1">
+          <app-numeric-node class="flex-grow-1" [node]="number" [path]="id + '_v' + i" [revision]="revision()" [suggestions]="suggestions()" (changed)="changed.emit()"></app-numeric-node>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_v{{i}}_up" [disabled]="i === 0" (click)="moveNumber(i, -1)" title="Move up" aria-label="Move up"><i class="fas fa-arrow-up"></i></button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_v{{i}}_down" [disabled]="i === n.numbers.length - 1" (click)="moveNumber(i, 1)" title="Move down" aria-label="Move down"><i class="fas fa-arrow-down"></i></button>
+          <button type="button" class="btn btn-outline-danger btn-sm" id="{{id}}_v{{i}}_remove" (click)="removeNumber(i)" title="Remove" aria-label="Remove"><i class="fas fa-trash"></i></button>
+        </div>
+      }
+      <button type="button" class="btn btn-outline-primary btn-sm" id="{{id}}_addValue" (click)="addNumber()">
+        {{n.kind === 'verify_range' ? 'Check another value' : 'Add a number'}}
+      </button>
+      @if (n.kind === 'verify_range') {
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+          <label for="{{id}}_min">At least</label>
+          <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_min" #minInput [value]="n.min ?? ''" placeholder="no minimum" (change)="setBound('min', minInput)">
+          <label for="{{id}}_max">At most</label>
+          <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_max" #maxInput [value]="n.max ?? ''" placeholder="no maximum" (change)="setBound('max', maxInput)">
+        </div>
+        @if (n.min === null && n.max === null) {
+          <div class="form-text text-danger range-invalid">Set a minimum, a maximum or both.</div>
+        }
+      }
+    </div>
+  }
+</div>

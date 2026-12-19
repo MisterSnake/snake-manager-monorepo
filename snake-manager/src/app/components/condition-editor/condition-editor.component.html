@@ -1,0 +1,12 @@
+<div class="condition-editor">
+  <div class="d-flex align-items-center gap-2 mb-1">
+    <span class="condition-summary flex-grow-1">{{summary()}}</span>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_toggle" (click)="toggle()">{{collapsed() ? 'Edit' : 'Collapse'}}</button>
+  </div>
+  @if (!collapsed()) {
+    <app-condition-node [node]="condition()" [path]="key()" [revision]="revision()" [suggestions]="suggestions()" (changed)="edited()"></app-condition-node>
+  }
+  @if (invalid()) {
+    <div class="form-text text-danger condition-invalid">This condition is incomplete: it is not saved until every part is filled in.</div>
+  }
+</div>

@@ -1,10 +1,9 @@
 import { Component, ChangeDetectionStrategy, effect, input, signal, untracked, inject } from '@angular/core';
 import { OnDieParameters } from 'src/app/models/onDieParameters';
-import { MapParameters } from 'src/app/models/mapParameters';
+import { SectionParameters } from 'src/app/models/sectionParameters';
 import { FormControl, FormGroup, NonNullableFormBuilder } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { eSelectButton } from 'src/app/enums/eSelectButton';
-import { hasKeys } from 'src/app/utils';
 
 import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
@@ -28,7 +27,7 @@ export class OnDieParametersComponent {
 
   readonly key = input.required<string>();
   readonly inputsOnDie = input.required<FormGroup<OnDieControls>>();
-  readonly mapParameters = input.required<MapParameters>();
+  readonly section = input.required<SectionParameters>();
   readonly events = input.required<Observable<boolean>>();
 
   buttonOptionList = [eSelectButton.No, eSelectButton.Yes]
@@ -72,7 +71,7 @@ export class OnDieParametersComponent {
   constructor() {
     // Reload the form whenever a different set of parameters is received.
     effect(() => {
-      this.mapParameters();
+      this.section();
       untracked(() => this.loadParameters());
     });
     // Follows the save/cancel events of the current input and unsubscribes when it changes or on destroy.
@@ -95,7 +94,7 @@ export class OnDieParametersComponent {
 
 
   loadParameters(){
-    const onDie = this.mapParameters().onDieParameters;
+    const onDie = this.section().onDieParameters;
     if(onDie !== null){
       if(onDie.resetItemList !== null){
         this.setDefineResetRequiredItemList(true);
@@ -122,16 +121,18 @@ export class OnDieParametersComponent {
 
 saveForm(save: boolean){
   if(save){
-    const mapParameters = this.mapParameters();
+    const section = this.section();
     const defineQuantities = this.defineResetRequiredItemQuantities();
     const defineList = this.defineResetRequiredItemList();
-    // the section goes away with its last value, unless it holds keys the editor does not model
-    if(!defineQuantities && !defineList && !hasKeys(mapParameters.onDieParameters?.extra ?? {})){
-      mapParameters.onDieParameters = null;
+    // the section goes away with its last value, unless it holds actions, keys the editor does not model or templated
+    // values (the section editor writes the actions after this)
+    const onDieParameters = section.onDieParameters;
+    if(!defineQuantities && !defineList && !(onDieParameters?.holdsMore ?? false)){
+      section.onDieParameters = null;
       return;
     }
     // the loaded object is edited, not replaced, so it keeps those keys
-    const onDie = mapParameters.onDieParameters ??= new OnDieParameters();
+    const onDie = section.onDieParameters ??= new OnDieParameters();
     onDie.resetRequiredItemsQuantity = defineQuantities ? this.selectedOptionQuantities() === eSelectButton.Yes : null;
     onDie.resetItemList = defineList ? this.selectedOptionList() === eSelectButton.Yes : null;
   }else{

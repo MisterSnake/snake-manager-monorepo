@@ -1,0 +1,77 @@
+@let rowList = rows();
+<ul class="list-group action-list">
+  @for (item of rowList; track item; let i = $index) {
+    @let id = key() + '_' + i;
+    <li class="list-group-item action" [attr.data-kind]="item.kind">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        @if (isAction(item)) {
+          <select class="form-select form-select-sm w-auto" id="{{id}}_scope" #scopeSelect aria-label="Variable scope"
+            (change)="setScope(item, scopeSelect.value)">
+            @for (option of scopes; track option.scope) {
+              <option [value]="option.scope" [selected]="item.scope === option.scope">{{option.label}}</option>
+            }
+          </select>
+          <input type="text" class="form-control form-control-sm w-auto" id="{{id}}_name" #nameInput placeholder="variable"
+            aria-label="Variable name" [value]="item.name" [attr.list]="id + '_names'" (change)="setName(item, nameInput.value)">
+          <datalist id="{{id}}_names">
+            @for (suggestion of suggestionsByScope()[item.scope]; track suggestion.name) {
+              <option [value]="suggestion.name">{{suggestion.type === 'boolean' ? 'yes/no' : suggestion.type === 'number' ? 'number' : ''}}</option>
+            }
+          </datalist>
+          <select class="form-select form-select-sm w-auto" id="{{id}}_value" #valueSelect aria-label="New value"
+            (change)="setValueChoice(item, valueSelect.value)">
+            <option value="none" [selected]="valueChoice(item) === 'none'" disabled>Choose a value</option>
+            <option value="yes" [selected]="valueChoice(item) === 'yes'">Set to yes</option>
+            <option value="no" [selected]="valueChoice(item) === 'no'">Set to no</option>
+            <option value="number" [selected]="valueChoice(item) === 'number'">Set to a number</option>
+            @for (option of operations; track option.operation) {
+              <option [value]="option.operation" [selected]="valueChoice(item) === option.operation">{{option.label}}</option>
+            }
+          </select>
+          @if (amount(item) !== null) {
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_amount" #amountInput aria-label="Number"
+              [value]="amount(item)" (change)="setAmount(item, amountInput)">
+          }
+          <select class="form-select form-select-sm w-auto" id="{{id}}_repeat" #repeatSelect aria-label="How many times"
+            (change)="setRepeatChoice(item, repeatSelect.value)">
+            <option value="default" [selected]="repeatChoice(item) === 'default'">{{defaultRepeat() === 'once' ? 'Once (default)' : defaultRepeat() === 'always' ? 'Always (default)' : 'Default of where it is used'}}</option>
+            <option value="always" [selected]="repeatChoice(item) === 'always'">Always</option>
+            <option value="once" [selected]="repeatChoice(item) === 'once'">Once</option>
+            <option value="count" [selected]="repeatChoice(item) === 'count'">Up to</option>
+          </select>
+          @if (repeatChoice(item) === 'count') {
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_repeatCount" #repeatInput min="1" step="1"
+              aria-label="Times" [value]="item.repeat" (change)="setRepeatCount(item, repeatInput)">
+          }
+        } @else if (useOf(item); as use) {
+          <app-template-use-editor class="flex-grow-1" [use]="use" [options]="templateOptions()" [key]="id + '_use'" kind="action"
+            [overrideKeys]="actionKeys" (changed)="useChanged(item, use)"></app-template-use-editor>
+        } @else if (isTemplateUse(item.value)) {
+          <app-templated-badge [value]="item.value"></app-templated-badge>
+        } @else {
+          <span class="text-body-secondary">Not editable here, saved unchanged:</span> <code>{{item.value | json}}</code>
+        }
+        <button type="button" class="btn btn-outline-danger btn-sm ms-auto" id="{{id}}_remove" (click)="remove(item)" aria-label="Remove" title="Remove">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+      @if (isAction(item)) {
+        @if (!item.complete) {
+          <div class="form-text text-warning incomplete">Not saved until it has a variable name and a value.</div>
+        }
+        @if (typeWarning(item); as warning) {
+          <div class="form-text text-warning type-warning">{{warning}}</div>
+        }
+      }
+    </li>
+  }
+</ul>
+@if (rowList.length === 0) {
+  <p class="text-body-secondary mb-1">No actions.</p>
+}
+@if (!single() || rowList.length === 0) {
+  <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_add" (click)="add()">Add an action</button>
+  @if (templateOptions().length > 0) {
+    <button type="button" class="btn btn-outline-primary btn-sm ms-1" id="{{key()}}_addTemplate" (click)="addFromTemplate()">Add from a template</button>
+  }
+}

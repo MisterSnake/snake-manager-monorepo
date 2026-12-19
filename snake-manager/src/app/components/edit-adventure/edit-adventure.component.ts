@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, signal, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, computed, signal, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Adventure } from '../../models/adventure';
 import { GlobalAdventure } from 'src/app/models/globalAdventure';
@@ -16,6 +16,10 @@ import { AccordionModule } from 'ngx-bootstrap/accordion';
 import { AdventurePreviewComponent } from '../adventure-preview/adventure-preview.component';
 import { JsonViewerComponent } from '../json-viewer/json-viewer.component';
 import { MapEditorComponent } from '../map-editor/map-editor.component';
+import { EditAdventureParametersComponent } from '../edit-adventure-parameters/edit-adventure-parameters.component';
+import { SectionFallback } from '../section-parameters/section-context';
+import { applyTemplateRenames } from 'src/app/variables/template-registry';
+import { AdventureContext } from 'src/app/variables/adventure-context';
 
 
 type AdventureTabKey = 'general' | 'desktop' | 'mobile';
@@ -30,10 +34,11 @@ interface AdventureTab {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccordionModule, AdventurePreviewComponent, JsonViewerComponent, MapEditorComponent],
+  imports: [AccordionModule, AdventurePreviewComponent, EditAdventureParametersComponent, JsonViewerComponent, MapEditorComponent],
   selector: 'app-edit-adventure',
   templateUrl: './edit-adventure.component.html',
-  styleUrls: ['./edit-adventure.component.css']
+  styleUrls: ['./edit-adventure.component.css'],
+  providers: [AdventureContext]
 })
 
 
@@ -44,6 +49,7 @@ export class EditAdventureComponent implements OnInit {
  private _adventureService = inject(AdventureService);
  private _activatedRoute = inject(ActivatedRoute);
  private _toastr = inject(ToastrService);
+ private _context = inject(AdventureContext);
 
 
  readonly adventure = signal<Adventure | null>(null);
@@ -102,9 +108,16 @@ export class EditAdventureComponent implements OnInit {
   // Built once per loaded adventure (see ngOnInit), never lazily from a getter.
   readonly globalAdventure = signal<GlobalAdventure | null>(null);
 
-  private buildGlobalAdventure(adventure: Adventure): GlobalAdventure {
+  /** The sections the game reads after each global section: the general one after a device one. */
+  readonly fallbacks = computed((): Record<AdventureTabKey, readonly SectionFallback[]> => {
+    const general = this.globalAdventure()?.generalGlobalConfiguration ?? null;
+    const afterDevice = general === null ? [] : [{ source: "the adventure's general section", section: general }];
+    return { general: [], desktop: afterDevice, mobile: afterDevice };
+  });
+
+  private buildGlobalAdventure(configuration: unknown): GlobalAdventure {
     const global = new GlobalAdventure();
-    global.loadConfiguration(adventure.details);
+    global.loadConfiguration(configuration);
     // The tabs edit the loaded model's own objects. Assigning the tabs onto the model instead
     // would replace the loaded config with empty objects and drop it on the next save.
     // The general tab always needs an object; an empty one serializes to nothing.
@@ -131,10 +144,13 @@ export class EditAdventureComponent implements OnInit {
       next: data => {
         const adventure = new Adventure(0, data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date);
         this.resetTabs();
-        const global = this.buildGlobalAdventure(adventure);
+        const global = this.buildGlobalAdventure(adventure.details);
         this.adventure.set(adventure);
         this.globalAdventure.set(global);
-        this.eventGenerateJson.next(global.getSnakeParams());
+        const params = global.getSnakeParams();
+        this._context.update(params);
+        void this._context.check(params);
+        this.eventGenerateJson.next(params);
       },
       error: () => this._toastr.error('The adventure could not be loaded.', 'Error')
     });
@@ -154,7 +170,16 @@ export class EditAdventureComponent implements OnInit {
     if(!adventure || !global || adventure.dbId === null){
       return;
     }
-    const params = global.getSnakeParams();
+    let params = global.getSnakeParams();
+    const renames = this._context.takeRenames();
+    if(renames.length > 0){
+      // renamed templates: their uses anywhere in the adventure follow, and the editors reload the renamed configuration
+      params = applyTemplateRenames(params, renames);
+      this.globalAdventure.set(this.buildGlobalAdventure(params));
+    }
+    this._context.update(params);
+    // the draft is saved whatever the check finds
+    void this._context.check(params);
     this.eventGenerateJson.next(params);
     this._adventureService.updateAdventure(adventure.dbId,null,null,params).subscribe({
       next: () => {

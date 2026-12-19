@@ -47,8 +47,8 @@ describe('models keep the keys they do not model', () => {
 
   it('FruitData, also in clones and cropped copies', () => {
     const fruit = new FruitData();
-    fruit.loadConfiguration({ x: { from: 1, to: 8, a: 1 }, y: 2, on_eat: {} });
-    const saved = { x: { from: 1, to: 8, a: 1 }, y: 2, on_eat: {} };
+    fruit.loadConfiguration({ x: { from: 1, to: 8, a: 1 }, y: 2, graphic: {} });
+    const saved = { x: { from: 1, to: 8, a: 1 }, y: 2, graphic: {} };
 
     expect(fruit.clone().getSnakeParams()).toEqual(saved);
     expect(fruit.croppedTo(5, 5)!.getSnakeParams()).toEqual({ ...saved, x: { from: 1, to: 4, a: 1 } });
@@ -99,7 +99,7 @@ describe('models keep the keys they do not model', () => {
       finish_game_when: { quantity_maps: 1, b: 1 }, game_speed: 1, difficulty: 1, dimensions: { size_x: 1 }, a: 1
     });
 
-    Object.assign(parameters, { winAt: null, speed: null, difficulty: null, dimensions: null });
+    Object.assign(parameters, { winAt: null, gameSpeed: null, difficulty: null, dimensions: null });
     expect(parameters.getSnakeParams()).toEqual({ finish_game_when: { b: 1 }, a: 1 });
   });
 });

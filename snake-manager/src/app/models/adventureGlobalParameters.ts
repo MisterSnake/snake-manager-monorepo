@@ -1,65 +1,62 @@
-import { Dimensions } from './dimensions'
-import {ISnakeParams} from './../interfaces/snakeParams'
-import { JsonObject, asRecord, hasKeys, isSet, num, unknownKeys, withUnknownKeys } from '../utils'
+import { JsonObject, asRecord, hasKeys, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
+import { SECTION_OWNED_KEYS, SectionParameters } from './sectionParameters';
 
-const OWNED_KEYS = ['finish_game_when', 'game_speed', 'difficulty', 'dimensions'];
+// Keys the game only reads from the global sections.
+const GLOBAL_OWNED_KEYS = ['finish_game_when', 'difficulty', 'lives'];
 const FINISH_OWNED_KEYS = ['quantity_maps'];
 
-export class AdventureGlobalParameters implements ISnakeParams{ 
+/** A global section (`general_configurations.general|desktop|mobile`): the shared keys plus the game-only ones. */
+export class AdventureGlobalParameters extends SectionParameters {
 
-    loadConfiguration(configurationObject: unknown): void {
-        const c = asRecord(configurationObject);
-        this.extra = unknownKeys(c, OWNED_KEYS);
-        this.finishExtra = unknownKeys(c.finish_game_when, FINISH_OWNED_KEYS);
-        const winAt = num(asRecord(c.finish_game_when).quantity_maps);
+    enabled = true;
+    winAt: number | null = null;
+    difficulty: number | null = null;
+    /** The game's lives; when unset the game derives them from the difficulty. */
+    lives: number | null = null;
+    private finishExtra: JsonObject = {};
+    private finishTemplated: JsonObject = {};
+
+    protected ownedKeys(): readonly string[] {
+        return [...SECTION_OWNED_KEYS, ...GLOBAL_OWNED_KEYS];
+    }
+
+    protected loadSection(c: JsonObject): void {
+        const finishWhen = this.isTemplated('finish_game_when') ? undefined : c.finish_game_when;
+        this.finishExtra = unknownKeys(finishWhen, FINISH_OWNED_KEYS);
+        this.finishTemplated = templatedKeys(finishWhen, FINISH_OWNED_KEYS);
+        const winAt = num(asRecord(finishWhen).quantity_maps);
         if(winAt !== null){
             this.winAt = winAt;
-        }
-        const speed = num(c.game_speed);
-        if(speed !== null){
-            this.speed = speed;
         }
         const difficulty = num(c.difficulty);
         if(difficulty !== null){
             this.difficulty = difficulty;
         }
-        if(isSet(c.dimensions)){
-            this.dimensions = new Dimensions();
-            this.dimensions.loadConfiguration(c.dimensions);
+        const lives = num(c.lives);
+        if(lives !== null){
+            this.lives = lives;
         }
     }
 
-    getSnakeParams(): object | null {
-        const returnValue: JsonObject = {}; 
-        let hasValues = false;
-        if(!this.enabled){
-            return null;
-        }
+    protected saveSection(param: JsonObject): void {
         const finishWhen: JsonObject = this.winAt === null ? {} : {quantity_maps: this.winAt};
-        if(this.winAt !== null || hasKeys(this.finishExtra)){
-            returnValue.finish_game_when = withUnknownKeys(finishWhen, this.finishExtra);
-            hasValues = true;
-        }
-        if(this.speed !== null){
-            returnValue.game_speed = this.speed;
-            hasValues = true;
+        if(this.winAt !== null || hasKeys(this.finishExtra) || hasKeys(this.finishTemplated)){
+            param.finish_game_when = withUnknownKeys(withTemplated(finishWhen, this.finishTemplated), this.finishExtra);
         }
         if(this.difficulty !== null){
-            returnValue.difficulty  = this.difficulty;
-            hasValues = true;
+            param.difficulty  = this.difficulty;
         }
-        if(this.dimensions !== null){
-            returnValue.dimensions = this.dimensions.getSnakeParams();
-            hasValues = true;
+        if(this.lives !== null){
+            param.lives = this.lives;
         }
-        return hasValues || hasKeys(this.extra) ? withUnknownKeys(returnValue, this.extra) : null;
-        
     }
-    enabled = true;
-    extra: JsonObject = {};
-    private finishExtra: JsonObject = {};
-    winAt: number | null = null; 
-    speed: number | null = null;
-    difficulty: number | null = null;
-    dimensions: Dimensions | null = null; 
+
+    override getSnakeParams(): JsonObject | null {
+        return this.enabled ? super.getSnakeParams() : null;
+    }
+
+    /** The template use behind "maps to complete" (the whole `finish_game_when` or its `quantity_maps`), if any. */
+    get winAtTemplate(): unknown {
+        return this.templated.finish_game_when ?? this.finishTemplated.quantity_maps;
+    }
 }

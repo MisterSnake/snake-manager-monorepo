@@ -1,11 +1,192 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { MapRange } from 'src/app/models/MapRange';
+import { TemplateUse } from 'src/app/models/templateUse';
+import { asRecord, isTemplateUse, num } from 'src/app/utils';
+import { SectionContext } from '../section-parameters/section-context';
+import { TemplatableValueComponent } from '../templatable-value/templatable-value.component';
+import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
+import { Condition } from 'src/app/models/condition';
+import { FailStrategyList, InheritedStrategies } from 'src/app/models/failStrategy';
+import { FruitData } from 'src/app/models/FruitData';
+import { VariableSuggestion } from '../action-list/action-list.component';
+import { ConditionEditorComponent } from '../condition-editor/condition-editor.component';
+import { ItemBehaviourComponent } from '../item-behaviour/item-behaviour.component';
+import { FailStrategyListComponent } from '../fail-strategy-list/fail-strategy-list.component';
+import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 
+/**
+ * The selected fruit-list item's own settings. It edits the board's working copy of the item in place (the board
+ * saves it with the map) and emits `changed` after every edit.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ConditionEditorComponent, FailStrategyListComponent, ItemBehaviourComponent, TemplatedBadgeComponent, TemplatableValueComponent, TemplateUseEditorComponent],
   selector: 'app-fruit-list-detail',
   templateUrl: './fruit-list-detail.component.html',
   styleUrls: ['./fruit-list-detail.component.css']
 })
 export class FruitListDetailComponent {
+  readonly fruit = input.required<FruitData>();
+  /** The strategies the item uses while it has none of its own. */
+  readonly inheritedStrategies = input<InheritedStrategies | null>(null);
+  /** The variable names to suggest. */
+  readonly suggestions = input<readonly VariableSuggestion[]>([]);
+  /** The names of the other items of the same list: a name must be unique in it. */
+  readonly takenNames = input<readonly string[]>([]);
+  readonly changed = output<void>();
 
+  /** True while the name typed is used by another item of the list: it is not applied. */
+  readonly nameTaken = signal(false);
+
+  /** Applies the name typed, unless another item of the list has it (an empty name removes it). */
+  setName(input: HTMLInputElement): void {
+    const name = input.value.trim();
+    const taken = name !== '' && this.takenNames().some(other => other.toLowerCase() === name.toLowerCase());
+    this.nameTaken.set(taken);
+    if (taken) {
+      return;
+    }
+    input.value = name;
+    const value = name === '' ? null : name;
+    if (value !== this.fruit().name) {
+      this.fruit().name = value;
+      this.changed.emit();
+    }
+  }
+
+  private readonly context = inject(SectionContext, { optional: true });
+  /** Bumped on edits of the item made here (it is edited in place). */
+  private readonly revision = signal(0);
+  /** The item templates (archetypes) it can be based on. */
+  readonly archetypes = computed(() => this.context?.templatesOfKind('fruit_item') ?? []);
+  /** Position templates: offered for x and y (a template per device makes the position differ per device). */
+  readonly positionTemplates = computed(() => this.context?.templatesOfKind('axis_position') ?? []);
+  /** The templates the item is based on, in the order they are applied. */
+  readonly bases = computed(() => { this.revision(); return [...this.fruit().bases]; });
+  /** The templates that can still be added (each one once). */
+  readonly freeArchetypes = computed(() => {
+    const used = new Set(this.bases().map(use => use.name));
+    return this.archetypes().filter(option => !used.has(option.name));
+  });
+  /** A `t_complement` list the editor cannot read: kept unchanged and shown read-only. */
+  readonly keptComplement = computed(() => { this.revision(); return this.fruit().templated['t_complement']; });
+  readonly repeat = computed(() => { this.revision(); return this.fruit().repeat; });
+  /** The saved value of an axis: a cell, a range, a template use or nothing. */
+  readonly axes = computed(() => { this.revision(); const saved = this.fruit().getSnakeParams(); return { x: saved['x'], y: saved['y'] }; });
+  readonly showPosition = computed(() => this.positionTemplates().length > 0 || isTemplateUse(this.axes().x) || isTemplateUse(this.axes().y));
+
+  /** A working copy of the item's condition: written to the item only while it is valid. Null: always present. */
+  readonly condition = linkedSignal(() => this.fruit().conditions?.clone() ?? null);
+  /** True when the author just added the condition: the builder then starts open, not collapsed. */
+  readonly conditionIsNew = linkedSignal<boolean>(() => {
+    this.fruit();
+    return false;
+  });
+  readonly templatedConditions = computed(() => this.fruit().templated['conditions']);
+
+  /** The item's `fail`, or a new empty list given to the item on its first edit; null when a template sets it. */
+  readonly failStrategies = computed(() => {
+    const fruit = this.fruit();
+    return fruit.templated['fail'] === undefined ? fruit.fail ?? new FailStrategyList() : null;
+  });
+
+  readonly templatedFail = computed(() => this.fruit().templated['fail']);
+
+  /** The queue mode needs a condition saved as an object (not always/never). */
+  queueModeOffered(): boolean {
+    const condition = this.condition();
+    return condition !== null && condition.kind !== 'always' && condition.kind !== 'never';
+  }
+
+  addCondition(): void {
+    const condition = Condition.of('variable');
+    this.conditionIsNew.set(true);
+    this.condition.set(condition);
+    this.conditionChanged(condition);
+  }
+
+  removeCondition(): void {
+    this.condition.set(null);
+    this.fruit().conditions = null;
+    this.changed.emit();
+  }
+
+  /** Writes the condition to the item while it is valid; an incomplete one keeps the item's last valid condition. */
+  conditionChanged(condition: Condition): void {
+    if (!condition.invalid) {
+      this.fruit().conditions = condition.clone();
+      this.changed.emit();
+    }
+  }
+
+  failStrategiesChanged(list: FailStrategyList): void {
+    this.fruit().fail ??= list;
+    this.changed.emit();
+  }
+
+  /** The id prefix of the editor of the template at `index` (the first keeps the ids it had with a single template). */
+  baseKey(index: number): string {
+    return `item_${this.fruit().id}_base${index === 0 ? '' : '_' + index}`;
+  }
+
+  /** Adds a template, applied after the others. */
+  addBase(name: string): void {
+    const use = name === '' ? null : TemplateUse.fromConfiguration({ template: name });
+    if (use !== null) {
+      this.fruit().bases.push(use);
+      this.edited();
+    }
+  }
+
+  removeBase(index: number): void {
+    this.fruit().bases.splice(index, 1);
+    this.edited();
+  }
+
+  /** Moves a template earlier (-1) or later (1) in the order they are applied. */
+  moveBase(index: number, delta: number): void {
+    const bases = this.fruit().bases;
+    const target = index + delta;
+    if (target >= 0 && target < bases.length) {
+      [bases[index], bases[target]] = [bases[target], bases[index]];
+      this.edited();
+    }
+  }
+
+  baseChanged(): void {
+    this.edited();
+  }
+
+  setRepeat(text: string): void {
+    const value = Number(text);
+    this.fruit().repeat = text.trim() !== '' && Number.isInteger(value) && value > 1 ? value : null;
+    this.edited();
+  }
+
+  /** Sets x or y from the position field: a cell, a range or a template use. */
+  setAxis(axis: 'x' | 'y', value: unknown): void {
+    const fruit = this.fruit();
+    delete fruit.templated[axis];
+    const point = num(value);
+    const range = !isTemplateUse(value) && value !== null && typeof value === 'object'
+      ? new MapRange(num(asRecord(value)['from']), num(asRecord(value)['to'])) : null;
+    if (axis === 'x') {
+      fruit.jPoint = point;
+      fruit.jRange = range;
+      fruit.resolvedJ = null;
+    } else {
+      fruit.iPoint = point;
+      fruit.iRange = range;
+      fruit.resolvedI = null;
+    }
+    if (isTemplateUse(value)) {
+      fruit.templated[axis] = structuredClone(value);
+    }
+    this.edited();
+  }
+
+  private edited(): void {
+    this.revision.update(n => n + 1);
+    this.changed.emit();
+  }
 }

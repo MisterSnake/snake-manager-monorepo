@@ -37,6 +37,8 @@ export class BoardComponent {
 
   readonly events = input.required<Observable<boolean>>();
   readonly eventActivate = output<boolean>();
+  /** The length of the snake drawn on the board (0 for none, and while no wall grid is drawn). */
+  readonly snakeLength = output<number>();
   // Set from the dimension controls before the first render (see the constructor).
   readonly dimensionsForWalls = signal<{ dimensionX: number, dimensionY: number}>({ dimensionX: 0, dimensionY: 0 });
 
@@ -147,6 +149,9 @@ export class BoardComponent {
 
   changeSelectedOptionBoard(option: eSelectButton){
     this.selectedOptionBoard.set(option);
+    if(option !== eSelectButton.DefineBoardWalls){
+      this.snakeLength.emit(0);
+    }
     if(option === eSelectButton.DefineBoardWalls){
       this.wallsParameters.set(new WallParameters());
       //this.wallsParameters.setDimensions(this.dimensionX, this.dimensionY)
@@ -159,6 +164,7 @@ export class BoardComponent {
     if(!checked){
       this.inputGroup().removeControl('inputDimensionX')
       this.inputGroup().removeControl('inputDimensionY')
+      this.snakeLength.emit(0);
     }
     this.defineBoardParameters.set(checked);
     this.inputGroup().markAsTouched()
@@ -175,12 +181,14 @@ export class BoardComponent {
       this.setDimensionsForWalls();
       this.wallsParameters.set(parameters.walls);
     }else if(parameters.dimensions !== null){
+      this.snakeLength.emit(0);
       this.selectedOptionBoard.set(eSelectButton.DefineOnlyDimensions);
       this.setDefineBoardParameters(true);
       this.dimensionY = parameters.dimensions.y;
       this.dimensionX = parameters.dimensions.x;
     
     }else{
+      this.snakeLength.emit(0);
       this.setDefineBoardParameters(false);
       this.selectedOptionBoard.set(eSelectButton.DefineBoardWalls);
       this.wallsParameters.set(new WallParameters());
@@ -204,6 +212,7 @@ export class BoardComponent {
       const parameters = this.parameters();
       this.eventSave.next(true);
       const dimensionsExtra = parameters.dimensions?.extra ?? {};
+      const dimensionsTemplated = parameters.dimensions?.templated ?? {};
       parameters.dimensions = null;
       parameters.walls = null;
       if(this.defineBoardParameters()){
@@ -211,7 +220,7 @@ export class BoardComponent {
           parameters.walls = this.wallsParameters();
           parameters.walls.setDimensions(this.dimensionX, this.dimensionY);
         }else if (this.selectedOptionBoard() === eSelectButton.DefineOnlyDimensions && this.dimensionX !== null && this.dimensionY !== null){
-          parameters.dimensions = Object.assign(this.dimensions, { extra: dimensionsExtra });
+          parameters.dimensions = Object.assign(this.dimensions, { extra: dimensionsExtra, templated: dimensionsTemplated });
         }
       }
     }else{

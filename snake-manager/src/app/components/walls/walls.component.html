@@ -123,6 +123,7 @@
       [enemyDirections]="enemies.directionCounts"
       [fruitPoints]="fruits.pointCounts"
       [fruitRanges]="fruits.rangeCounts"
+      [fruitHighlight]="fruits.highlight"
       [selectedCell]="walls.firstCorner"
       [tableClasses]="boardClasses"
       (cellClick)="clickCell($event.i, $event.j)"
@@ -134,7 +135,10 @@
     <app-fruit-list
       [fruitList]="fruits.list"
       [inputGroup]="inputGroup()"
+      [shuffle]="shuffle"
+      (shuffleChange)="setShuffle($event)"
       (eventUpdate)="updateFromList()"
+      (eventSelect)="fruits.select($event)"
     ></app-fruit-list>
   </div>
 </div>
