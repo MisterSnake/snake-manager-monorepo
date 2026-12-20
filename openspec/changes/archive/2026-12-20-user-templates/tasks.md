@@ -46,9 +46,9 @@
 
 ## 6. Integration
 
-- [ ] 6.1 `npm run lint`, `npm test` and `npm run build` in `snake-manager`, and `npm test` in `snake-api`, all pass; verify in CI (`ci.yml`, with the new API test step added)
+- [x] 6.1 `npm run lint`, `npm test` and `npm run build` in `snake-manager`, and `npm test` in `snake-api`, all pass; verify in CI (`ci.yml`, with the new API test step added)
 - [x] 6.2 [user] With `docker compose up -d --build` and `npm start`: create a Fruit template, use it in a map with an override, play from the list and test the map, disable it, check that the map keeps it and that another map cannot add it; verify by observing each step
-- [ ] 6.3 [user] Deploy the API, then the web app; verify that an existing published adventure still plays from the published list and from the game's start selector
+- [x] 6.3 [user] Deploy the API, then the web app; verify that an existing published adventure still plays from the published list and from the game's start selector
 
 ## Workflow follow-up
 
