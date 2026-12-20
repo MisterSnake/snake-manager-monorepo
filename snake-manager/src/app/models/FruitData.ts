@@ -8,7 +8,7 @@ import { FailStrategyList, isFailStrategyValue } from './failStrategy';
 import { Condition } from './condition';
 import { ItemOnEat, ItemOnPut, QueueMode, queueModeValue, readQueueMode } from './itemBehaviour';
 
-const OWNED_KEYS = ['x', 'y', 'fail', 'conditions', 'on_put', 'on_eat', 'template', 't_repeat', '_editor', 't_complement'];
+const OWNED_KEYS = ['x', 'y', 'fail', 'conditions', 'on_put', 'on_eat', 'template', 'user_template', 't_repeat', '_editor', 't_complement'];
 
 export class FruitData implements ISnakeParams, IPresentableObject{
 
@@ -214,10 +214,10 @@ export class FruitData implements ISnakeParams, IPresentableObject{
             returnValue._editor = editor
         }
         if(this.bases.length === 1){
-            return withUnknownKeys(withTemplated({ template: this.bases[0].getSnakeParams().template, ...returnValue }, this.templated), this.extra);
+            return withUnknownKeys(withTemplated({ ...this.bases[0].reference(), ...returnValue }, this.templated), this.extra);
         }
         if(this.bases.length > 1){
-            const complement = this.bases.map(base => ({ template: base.getSnakeParams().template }))
+            const complement = this.bases.map(base => base.reference())
             return withUnknownKeys(withTemplated({ t_complement: complement, ...returnValue }, this.templated), this.extra);
         }
         return withUnknownKeys(withTemplated(returnValue, this.templated), this.extra);
@@ -301,23 +301,24 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         }
         this.loadConditions(c.conditions)
         this.bases = []
-        if(isSet(c.template) && c.t_complement === undefined){
-            const base = TemplateUse.fromConfiguration({ template: c.template })
+        // the keys that name the item's own template; both at once cannot be read
+        const referenceKeys = (['template', 'user_template'] as const).filter(key => isSet(c[key]))
+        const keepReferences = () => referenceKeys.forEach(key => this.templated[key] = structuredClone(c[key]))
+        if(referenceKeys.length > 0 && c.t_complement === undefined){
+            const base = referenceKeys.length === 1 ? TemplateUse.fromConfiguration({ [referenceKeys[0]]: c[referenceKeys[0]] }) : null
             if(base !== null && base.name !== null){
                 this.bases = [base]
             }else{
-                this.templated.template = structuredClone(c.template)
+                keepReferences()
             }
         }else if(c.t_complement !== undefined){
-            const bases = Array.isArray(c.t_complement) && c.template === undefined ? readBases(c.t_complement) : null
+            const bases = Array.isArray(c.t_complement) && referenceKeys.length === 0 ? readBases(c.t_complement) : null
             if(bases !== null){
                 this.bases = bases
             }else{
                 // a list the editor cannot read (base_template, plain objects, ...): kept unchanged and shown read-only
                 this.templated.t_complement = structuredClone(c.t_complement)
-                if(c.template !== undefined){
-                    this.templated.template = structuredClone(c.template)
-                }
+                keepReferences()
             }
         }
         this.repeat = null
@@ -361,7 +362,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
 
 }
 
-/** The templates of a `t_complement` list when each element is a plain `template` use naming its template; else null. */
+/** The templates of a `t_complement` list when each element is a plain `template` or `user_template` use naming its template; else null. */
 function readBases(list: readonly unknown[]): TemplateUse[] | null {
     const bases = list.map(element => {
         const use = editableUse(element)

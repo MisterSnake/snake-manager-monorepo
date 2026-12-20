@@ -22,6 +22,13 @@
             <span class="fas fa-pen-to-square" aria-hidden="true"></span> Editor
           </a>
         </li>
+        @if (authenticated) {
+          <li class="nav-item">
+            <a class="nav-link my-templates-link" routerLink="/templates/mine" routerLinkActive="active" ariaCurrentWhenActive="page">
+              <span class="fas fa-shapes" aria-hidden="true"></span> My Templates
+            </a>
+          </li>
+        }
       </ul>
 
       <div class="session ms-md-auto">

@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { EditAdventureComponent } from './edit-adventure.component';
 import { AdventureService } from 'src/app/services/adventure.service';
 import { EngineLoaderService } from 'src/app/engine/engine-loader.service';
+import { withoutSectionIds } from '../../../testing/section-ids';
 
 /** No engine in these specs: the configuration check finds nothing (degraded mode). */
 const noEngine = { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } };
@@ -39,7 +40,7 @@ describe('EditAdventureComponent load and save', () => {
   function setup(configuration: object) {
     const updateAdventure = vi.fn().mockReturnValue(of({}));
     const adventureService = {
-      getAdventure: vi.fn().mockReturnValue(of({ _id: 'abc', name: 'A', description: '', configuration })),
+      getStoredAdventure: vi.fn().mockReturnValue(of({ _id: 'abc', name: 'A', description: '', configuration })),
       updateAdventure,
     };
     TestBed.configureTestingModule({
@@ -69,7 +70,7 @@ describe('EditAdventureComponent load and save', () => {
 
     expect(updateAdventure).toHaveBeenCalledTimes(1);
     const savedParams = updateAdventure.mock.calls[0][3];
-    expect(savedParams.general_configurations).toEqual(general_configurations);
+    expect(withoutSectionIds(savedParams).general_configurations).toEqual(general_configurations);
   });
 
   it('does not add general_configurations when the adventure has none', () => {
@@ -78,6 +79,7 @@ describe('EditAdventureComponent load and save', () => {
     component.generateAndSaveJson();
 
     const savedParams = updateAdventure.mock.calls[0][3];
-    expect(savedParams).not.toHaveProperty('general_configurations');
+    // only the global section's id is added
+    expect(withoutSectionIds(savedParams)).not.toHaveProperty('general_configurations');
   });
 });

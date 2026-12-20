@@ -49,8 +49,15 @@
             <label for="item_{{fruit().id}}_baseNew" class="small">{{bases().length === 0 ? 'Based on template' : 'Combine with another template'}}</label>
             <select class="form-select form-select-sm w-auto" id="item_{{fruit().id}}_baseNew" #baseNew (change)="addBase(baseNew.value); baseNew.value = ''">
               <option value="" selected>{{bases().length === 0 ? 'None' : 'Choose a template'}}</option>
-              @for (option of freeArchetypes(); track option.name) {
+              @for (option of localArchetypes(); track option.name) {
                 <option [value]="option.name">{{option.name}}</option>
+              }
+              @if (userArchetypes().length > 0) {
+                <optgroup label="My templates">
+                  @for (option of userArchetypes(); track option.name) {
+                    <option [value]="optionKey(option)">{{option.label}}{{option.disabled ? ' (disabled)' : ''}}</option>
+                  }
+                </optgroup>
               }
             </select>
           </div>

@@ -31,6 +31,16 @@ export class AdventureService {
     return this._http.get<AdventureDto>(`${environment.baseUrl}/adventures/${dbId}`);
   }
 
+  /** The configuration as stored, with its library references, for editing (owner only). */
+  public getStoredAdventure(dbId: string) {
+    return this._http.get<AdventureDto>(`${environment.baseUrl}/adventures/${dbId}`, { params: { view: 'stored' } });
+  }
+
+  /** The configuration as playing it would give it, whether saved or not. */
+  public expandConfiguration(dbId: string, configuration: object) {
+    return this._http.post<{ configuration: Record<string, unknown> }>(`${environment.baseUrl}/adventures/${dbId}/expand`, { configuration });
+  }
+
   public deleteAdventure(dbId: string){
     return this._http.delete(`${environment.baseUrl}/adventures/${dbId}`);
   }

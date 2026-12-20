@@ -51,14 +51,21 @@ export class TemplatePreviewComponent {
       const value = this.value();
       const kind = this.kind();
       const place = this.place() ?? this.section?.place() ?? { mapIndex: null, device: 'general' };
-      const configuration = this.adventure?.configuration() ?? {};
-      untracked(() => void this.resolve(value, kind, place, configuration));
+      // resolve again when the saved configuration or its expansion changes
+      this.adventure?.configuration();
+      this.adventure?.expanded();
+      untracked(() => void this.resolve(value, kind, place));
     });
   }
 
-  private async resolve(value: unknown, kind: string | null, place: ValuePlace, configuration: object): Promise<void> {
+  private async resolve(value: unknown, kind: string | null, place: ValuePlace): Promise<void> {
     const run = ++this.runs;
-    const tools = this.adventure === null ? null : await this.adventure.tools();
+    if (this.adventure === null) {
+      this.lines.set(null);
+      this.status.set('Previews are shown inside an adventure.');
+      return;
+    }
+    const tools = await this.adventure.tools();
     if (run !== this.runs) {
       return;
     }
@@ -67,8 +74,17 @@ export class TemplatePreviewComponent {
       this.status.set('Preview unavailable: it needs game engine 1.3.0 or later.');
       return;
     }
+    const source = await this.adventure.resolvable(value);
+    if (run !== this.runs) {
+      return;
+    }
+    if (source === null) {
+      this.lines.set(null);
+      this.status.set('Preview not available.');
+      return;
+    }
     try {
-      const resolved = resolveAt(configuration, value, place, tools)
+      const resolved = resolveAt(source.configuration, source.value, place, tools)
         .map(result => ({ device: result.device, text: describeResolved(kind, result.value) }));
       const same = resolved.every(line => line.text === resolved[0]?.text);
       this.lines.set(same && resolved.length > 0 ? [{ device: 'both', text: resolved[0].text }] : resolved);

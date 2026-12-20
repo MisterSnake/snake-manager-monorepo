@@ -13,7 +13,7 @@ import { TemplateUse } from './templateUse';
 /** The keys a section reads at both levels: the adventure's global sections and each map's sections. */
 export const SECTION_OWNED_KEYS: readonly string[] = [
     'game_speed', 'dimensions', 'snake', 'fruit_required', 'simultaneous_fruits', 'limit_item_quantity', 'default_strategy_item_fail',
-    'on_start', 'on_finish', 'on_die', 'enemy_details', 'define_templates', 'template'
+    'on_start', 'on_finish', 'on_die', 'enemy_details', 'define_templates', 'template', 'user_template'
 ];
 
 /**
@@ -141,13 +141,12 @@ export abstract class SectionParameters implements ISnakeParams {
         if(isSet(c.define_templates)){
             this.templates = TemplateLibrary.from(c.define_templates);
         }
-        if(isSet(c.template)){
-            const profile = TemplateUse.fromConfiguration({ template: c.template });
-            if(profile !== null && profile.name !== null){
-                this.profile = profile;
-            }else{
-                this.templated.template = structuredClone(c.template);
-            }
+        const profileKeys = (['template', 'user_template'] as const).filter(key => isSet(c[key]));
+        const profile = profileKeys.length === 1 ? TemplateUse.fromConfiguration({ [profileKeys[0]]: c[profileKeys[0]] }) : null;
+        if(profile !== null && profile.name !== null){
+            this.profile = profile;
+        }else{
+            profileKeys.forEach(key => this.templated[key] = structuredClone(c[key]));
         }
         this.loadSection(c);
     }
@@ -219,7 +218,7 @@ export abstract class SectionParameters implements ISnakeParams {
             param.define_templates = templates;
         }
         if(this.profile !== null){
-            param.template = this.profile.getSnakeParams().template;
+            Object.assign(param, this.profile.reference());
         }
         const enemyDetails = this.enemyDefinitions?.getSnakeParams() ?? null;
         if(enemyDetails !== null){

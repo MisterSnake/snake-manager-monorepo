@@ -1,10 +1,10 @@
 import { AdventureGlobalParameters } from './adventureGlobalParameters'
 import { GlobalMap } from './globalMap';
 import {ISnakeParams} from './../interfaces/snakeParams'
-import { JsonObject, asRecord, hasKeys, isSet, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
+import { JsonObject, asRecord, hasKeys, isRecord, isSet, str, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
 
 const OWNED_KEYS = ['general_configurations', 'custom_maps'];
-const DEVICE_OWNED_KEYS = ['general', 'desktop', 'mobile'];
+const DEVICE_OWNED_KEYS = ['_editor', 'general', 'desktop', 'mobile'];
 
 
 export class GlobalAdventure implements ISnakeParams{ 
@@ -18,6 +18,10 @@ export class GlobalAdventure implements ISnakeParams{
     /** `custom_maps` holding a template use (for example a shuffled map list), saved unchanged while no map is added. */
     templated: JsonObject = {};
     private generalConfigurationsExtra: JsonObject = {};
+    /** The global section's id (`general_configurations._editor.id`), given when a configuration is loaded. */
+    editorId: string | null = null;
+    /** That `_editor`'s other keys, or the whole value when it is not an object. */
+    private editor: unknown = {};
 
     loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
@@ -25,6 +29,14 @@ export class GlobalAdventure implements ISnakeParams{
         this.extra = unknownKeys(c, OWNED_KEYS);
         this.templated = templatedKeys(c, ['custom_maps']);
         this.generalConfigurationsExtra = unknownKeys(generalConfigurations, DEVICE_OWNED_KEYS);
+        if(isRecord(generalConfigurations._editor) || !isSet(generalConfigurations._editor)){
+            const { id, ...editorExtra } = asRecord(generalConfigurations._editor);
+            this.editorId = str(id) ?? crypto.randomUUID();
+            this.editor = structuredClone(editorExtra);
+        }else{
+            this.editorId = null;
+            this.editor = structuredClone(generalConfigurations._editor);
+        }
         if(isSet(generalConfigurations.general)){
             this.generalGlobalConfiguration = new AdventureGlobalParameters();
             this.generalGlobalConfiguration.loadConfiguration(generalConfigurations.general);
@@ -67,6 +79,11 @@ export class GlobalAdventure implements ISnakeParams{
         const mobileSettings = this.mobileGlobalConfiguration?.getSnakeParams() ?? null;
         if(mobileSettings !== null){
             generalConfigurations.mobile = mobileSettings;
+        }
+        if(this.editorId !== null){
+            generalConfigurations._editor = { ...structuredClone(asRecord(this.editor)), id: this.editorId };
+        }else if(!isRecord(this.editor)){
+            generalConfigurations._editor = structuredClone(this.editor);
         }
         if(hasKeys(generalConfigurations) || hasKeys(this.generalConfigurationsExtra)){
             returnValue.general_configurations = withUnknownKeys(generalConfigurations, this.generalConfigurationsExtra);

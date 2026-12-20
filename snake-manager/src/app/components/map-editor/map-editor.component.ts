@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, input, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, effect, input, signal, untracked } from '@angular/core';
 import { GlobalMap } from 'src/app/models/globalMap';
 import { GlobalAdventure } from 'src/app/models/globalAdventure';
 import { MapParameters } from 'src/app/models/mapParameters';
@@ -72,6 +72,22 @@ export class MapEditorComponent {
 
     // The tab objects are mutated in place; a new array is published after each change so the view refreshes.
     readonly tabsArray = signal<[MapTabKey, MapTab][]>(Array.from(this.tabsInformation.entries()));
+
+  constructor() {
+    // the adventure is rebuilt when a save renames or converts templates: keep editing the same map of the new one
+    effect(() => {
+      const maps = this.globalAdventure().mapList ?? [];
+      untracked(() => {
+        const selected = this.selectedMap();
+        if (selected !== null && !maps.includes(selected)) {
+          const same = maps.find(map => map.editorId === selected.editorId);
+          if (same !== undefined) {
+            this.setSelectedMap(same);
+          }
+        }
+      });
+    });
+  }
 
   /** The section a map tab edits (the list tab edits none). */
   deviceOf(tab: MapTabKey): SectionDevice {

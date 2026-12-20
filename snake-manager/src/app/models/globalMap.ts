@@ -1,8 +1,8 @@
 import { MapParameters } from './mapParameters';
 import {ISnakeParams} from './../interfaces/snakeParams'
-import { JsonObject, asRecord, isSet, str, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
+import { JsonObject, asRecord, isRecord, isSet, str, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
 
-const OWNED_KEYS = ['name', 'general', 'desktop', 'mobile'];
+const OWNED_KEYS = ['name', '_editor', 'general', 'desktop', 'mobile'];
 
 export class GlobalMap implements ISnakeParams {
 
@@ -16,6 +16,10 @@ export class GlobalMap implements ISnakeParams {
     extra: JsonObject = {};
     /** A `name` holding a template use, saved unchanged. A section that uses a template is read as a section. */
     templated: JsonObject = {};
+    /** The map's id (`_editor.id`, which the game ignores): kept when it is renamed or moved. */
+    editorId: string = crypto.randomUUID();
+    /** `_editor`'s other keys. */
+    private editorExtra: JsonObject = {};
 
     constructor(private _id: number ){
     }
@@ -23,6 +27,14 @@ export class GlobalMap implements ISnakeParams {
         const c = asRecord(configurationObject);
         this.extra = unknownKeys(c, OWNED_KEYS);
         this.templated = templatedKeys(c, ['name']);
+        if(isRecord(c._editor)){
+            const { id, ...editorExtra } = c._editor;
+            this.editorId = str(id) ?? this.editorId;
+            this.editorExtra = structuredClone(editorExtra);
+        }else if(isSet(c._editor)){
+            // not an object: kept as loaded
+            this.templated._editor = structuredClone(c._editor);
+        }
         if(isSet(c.general)){
             this.parametersGeneral =  new MapParameters();
             this.parametersGeneral.loadConfiguration(c.general);
@@ -42,7 +54,7 @@ export class GlobalMap implements ISnakeParams {
     }
 
     getSnakeParams(): object {
-        const returnValue: JsonObject = { name: this.mapName };
+        const returnValue: JsonObject = { name: this.mapName, _editor: { ...structuredClone(this.editorExtra), id: this.editorId } };
         if(this.parametersGeneral !== null){
             const params = this.parametersGeneral.getSnakeParams();
             if(params !== null){

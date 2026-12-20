@@ -7,15 +7,7 @@ const app = express();
 const corsOrigins = process.env.CORS_ORIGINS?.split(',').map(origin => origin.trim()).filter(Boolean)
 app.use(cors(corsOrigins?.length ? { origin: corsOrigins } : {}))
 
-mongoose.connect(process.env.DATABASE_URL)
-    .catch(err => {
-        console.error('Database connection error', err);
-        process.exit(1);
-    });
-
 const db = mongoose.connection;
-db.on('error', (error) => console.error(error));
-db.once('open', () => console.log('Connected to database'));
 app.use(express.json())
 
 // Unauthenticated, for platform probes and smoke tests. Always 200 while the process is up.
@@ -30,6 +22,7 @@ app.get('/health', (req, res) => {
 const adventureRouter = require('./routes/adventures')
 
 app.use('/adventures', adventureRouter);
+app.use('/user-templates', require('./routes/userTemplates'));
 
 // Central error handler: JSON responses, no internal details for 5xx.
 app.use((err, req, res, next) => {
@@ -44,11 +37,28 @@ app.use((err, req, res, next) => {
     res.status(status).json({ message: err.message });
 });
 
-const port = process.env.PORT || 3000;
-app.listen(port, (err) => {
-    if (err) {
-        console.error('Server failed to start', err);
-        process.exit(1);
-    }
-    console.log(`Server Started on port ${port}`);
-});
+function start() {
+    mongoose.connect(process.env.DATABASE_URL)
+        .catch(err => {
+            console.error('Database connection error', err);
+            process.exit(1);
+        });
+    db.on('error', (error) => console.error(error));
+    db.once('open', () => console.log('Connected to database'));
+
+    const port = process.env.PORT || 3000;
+    app.listen(port, (err) => {
+        if (err) {
+            console.error('Server failed to start', err);
+            process.exit(1);
+        }
+        console.log(`Server Started on port ${port}`);
+    });
+}
+
+// Tests import the app without connecting or listening.
+if (require.main === module) {
+    start();
+}
+
+module.exports = app;

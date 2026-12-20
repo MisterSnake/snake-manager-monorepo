@@ -66,10 +66,13 @@ export function hasKeys(record: JsonObject): boolean {
 // Where the editor does not offer templates, a model keeps the value raw in `templated` and saves it unchanged.
 
 /** The keys that make an object a template use, in the order the editor looks for them. */
-export const TEMPLATE_USE_KEYS = ['template', 'base_template', 't_complement', 't_random_order'] as const;
+export const TEMPLATE_USE_KEYS = ['template', 'user_template', 'base_template', 't_complement', 't_random_order'] as const;
 export type TemplateUseKey = typeof TEMPLATE_USE_KEYS[number];
 
-/** True when the value is an object the game replaces through a template (`template`, `base_template`, `t_complement` or `t_random_order`). */
+/**
+ * True when the value is an object replaced through a template: `template`, `user_template` (which the API turns into a
+ * `template` before the game reads it), `base_template`, `t_complement` or `t_random_order`.
+ */
 export function isTemplateUse(value: unknown): value is JsonObject {
     return isRecord(value) && TEMPLATE_USE_KEYS.some(key => key in value);
 }
@@ -94,6 +97,14 @@ export function containsTemplateUse(value: unknown): boolean {
         return value.some(containsTemplateUse);
     }
     return isTemplateUse(value) || (isRecord(value) && Object.values(value).some(containsTemplateUse));
+}
+
+/** True when the value is, or holds at any depth, a reference to a user template (only the API can expand those). */
+export function containsUserTemplate(value: unknown): boolean {
+    if (Array.isArray(value)) {
+        return value.some(containsUserTemplate);
+    }
+    return isRecord(value) && ('user_template' in value || Object.values(value).some(containsUserTemplate));
 }
 
 /** A configuration stored as text may carry comments and trailing commas, which the game accepts. */

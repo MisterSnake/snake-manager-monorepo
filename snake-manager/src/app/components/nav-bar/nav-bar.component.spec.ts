@@ -52,6 +52,14 @@ describe('NavBarComponent', () => {
     expect(login).toHaveBeenCalled();
   });
 
+  it('offers My Templates only to signed-in users', async () => {
+    const signedIn = await render(true, { name: 'Ada' });
+    expect(signedIn.element.querySelector('a.my-templates-link')?.getAttribute('href')).toBe('/templates/mine');
+    TestBed.resetTestingModule();
+    const signedOut = await render(false, null);
+    expect(signedOut.element.querySelector('a.my-templates-link')).toBeNull();
+  });
+
   it('links the brand to the home page', async () => {
     const { element } = await render(false, null);
     expect(element.querySelector('a.navbar-brand')?.getAttribute('href')).toBe('/Home');

@@ -27,6 +27,9 @@ export class SectionContext {
   /** Where the section is: its map (null for a global section) and device, for template previews. */
   readonly place = signal<{ mapIndex: number | null; device: SectionDevice }>({ mapIndex: null, device: 'general' });
 
+  /** True while the section editor holds changes that are not saved. */
+  hasUnsavedChanges: () => boolean = () => false;
+
   /** The templates of one type that values in this section can use. */
   templatesOfKind(...kinds: string[]): TemplateOption[] {
     return this.templateOptions().filter(option => option.kind !== null && kinds.includes(option.kind));

@@ -27,6 +27,12 @@
       </div>
     </div>
   }
+  @for (template of disabledTemplates(); track template._id) {
+    <div class="alert alert-warning disabled-template" role="status">
+      @let place = scope() === 'map' ? 'map' : 'general configuration';
+      The template "{{template.name}}" is disabled. It still works in this {{place}}, but if you remove it and save, you cannot add it again.
+    </div>
+  }
   @if (problems().length > 0) {
     <div class="alert alert-warning section-problems" role="status">
       <strong>The game would not accept some saved values</strong> (the draft is saved anyway):

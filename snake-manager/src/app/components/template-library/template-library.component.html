@@ -7,54 +7,56 @@
           <input class="form-control form-control-sm w-auto" id="{{key()}}_{{i}}_name" #nameInput [value]="definition.name"
             [class.is-invalid]="invalid().has(definition)" (change)="rename(definition, nameInput)">
           <span class="badge text-bg-info template-kind">{{kindLabel(definition.kind)}}</span>
-          <button type="button" class="btn btn-outline-danger btn-sm ms-auto" id="{{key()}}_{{i}}_remove" (click)="remove(definition)">Remove</button>
+          @if (convertible(definition)) {
+            <button type="button" class="btn btn-outline-primary btn-sm ms-auto" id="{{key()}}_{{i}}_convert" (click)="startConversion(definition)">Convert to user template</button>
+          }
+          <button type="button" class="btn btn-outline-danger btn-sm" [class.ms-auto]="!convertible(definition)" id="{{key()}}_{{i}}_remove" (click)="remove(definition)">Remove</button>
         </div>
-        @if (invalid().has(definition)) {
+        @if (conversion(); as conversion) {
+          @if (conversion.definition === definition) {
+            <div class="card card-body mt-2 conversion">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <label for="{{key()}}_{{i}}_convertName" class="small">Name of the user template</label>
+                <input class="form-control form-control-sm w-auto" id="{{key()}}_{{i}}_convertName" #convertName maxlength="100"
+                  [value]="conversion.name" (input)="plan(definition, convertName.value)">
+              </div>
+              @if (conversion.plan.error; as error) {
+                <div class="alert alert-danger mt-2 mb-0 conversion-error" role="alert">{{error}}</div>
+              } @else {
+                @if (conversion.plan.items.length > 1) {
+                  <p class="small mt-2 mb-0 conversion-chain">
+                    Converted too, because it is used:
+                    @for (item of conversion.plan.items.slice(1); track item.key) {
+                      "{{item.userName}}"{{$last ? '.' : ', '}}
+                    }
+                  </p>
+                }
+                @if (conversion.plan.disabled.length > 0) {
+                  <div class="alert alert-warning mt-2 mb-0 conversion-disabled" role="alert">
+                    It uses disabled templates, which must be enabled to convert it:
+                    @for (template of conversion.plan.disabled; track template._id) {
+                      "{{template.name}}"{{$last ? '.' : ', '}}
+                    }
+                  </div>
+                }
+              }
+              <div class="mt-2 d-flex gap-2">
+                <button type="button" class="btn btn-primary btn-sm" id="{{key()}}_{{i}}_convertConfirm"
+                  [disabled]="conversion.plan.error !== null || converting()" (click)="convert()">
+                  {{conversion.plan.disabled.length > 0 ? 'Enable and convert' : 'Convert'}}
+                </button>
+                <button type="button" class="btn btn-link btn-sm" id="{{key()}}_{{i}}_convertCancel" (click)="cancelConversion()">Cancel</button>
+              </div>
+            </div>
+          }
+        }
+        @if (isReserved(definition.name)) {
+          <div class="form-text text-danger name-reserved">Names starting with __ut_ or __pt_ are reserved. It is not saved with this name.</div>
+        } @else if (invalid().has(definition)) {
           <div class="form-text text-danger name-invalid">Give it a name no other template of this section has. It is not saved until then.</div>
         }
         @if (definition.kind !== null) {
-          @if (wholeParameter(definition); as whole) {
-            <p class="small text-body-secondary mt-2 mb-0 whole-parameter">
-              @if (whole.hasDefault) {
-                The {{kindLabel(definition.kind).toLowerCase()}} below is the default of parameter "{{whole.name}}": a use that does not give the parameter gets it.
-              } @else {
-                Every use must give parameter "{{whole.name}}": the {{kindLabel(definition.kind).toLowerCase()}} below is not saved.
-              }
-            </p>
-          }
-          <div class="mt-2">
-            <app-template-body [body]="state(definition).body" [key]="key() + '_' + i" (valueChange)="bodyChanged(definition, $event)"></app-template-body>
-          </div>
-          <h6 class="mt-2 small mb-0">Parameters</h6>
-          <p class="small text-body-secondary mb-1">The parts of the template that each use can set.</p>
-          @for (parameter of state(definition).parameters; track parameter) {
-            <div class="d-flex align-items-center gap-2 mt-1 template-parameter">
-              <span class="small">{{fieldText(definition, parameter.path)}} comes from parameter</span>
-              <input class="form-control form-control-sm w-auto" id="{{key()}}_{{i}}_param_{{$index}}_name" #paramName [value]="parameter.name"
-                aria-label="Parameter name" (change)="setParameterName(definition, parameter, paramName.value)">
-              <div class="form-check form-check-inline">
-                <input type="checkbox" class="form-check-input" id="{{key()}}_{{i}}_param_{{$index}}_default" #paramDefault [checked]="parameter.hasDefault"
-                  (change)="setParameterDefault(definition, parameter, paramDefault.checked)">
-                <label class="form-check-label small" for="{{key()}}_{{i}}_param_{{$index}}_default">Use the value set above as its default</label>
-              </div>
-              <button type="button" class="btn btn-outline-danger btn-sm" id="{{key()}}_{{i}}_param_{{$index}}_remove" (click)="removeParameter(definition, parameter)" aria-label="Remove the parameter" title="Remove the parameter">×</button>
-            </div>
-            @if (!parameter.hasDefault && parameter.path.length > 0) {
-              <div class="form-text text-body-secondary no-default">No default: every use must give it, and the value above is not saved.</div>
-            }
-          }
-          @if (freeFields(definition).length > 0) {
-            <div class="d-flex align-items-center gap-2 mt-1">
-              <select class="form-select form-select-sm w-auto" id="{{key()}}_{{i}}_paramField" #paramField aria-label="Field">
-                @for (field of freeFields(definition); track field.index) {
-                  <option [value]="field.index">{{field.text}}</option>
-                }
-              </select>
-              <input class="form-control form-control-sm w-auto" id="{{key()}}_{{i}}_paramNew" #paramNew placeholder="parameter name" aria-label="New parameter name">
-              <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_{{i}}_addParam"
-                (click)="addParameter(definition, paramField.value, paramNew.value); paramNew.value = ''">Mark as parameter</button>
-            </div>
-          }
+          <app-template-definition-editor [definition]="definition" [key]="key() + '_' + i" (changed)="edited()"></app-template-definition-editor>
         } @else {
           <div class="mt-2 untyped-template">
             <p class="small text-body-secondary mb-1">Untyped: saved unchanged.</p>

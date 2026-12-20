@@ -5,11 +5,18 @@
       @if (name() === null) {
         <option value="" selected disabled>Choose a template</option>
       }
-      @for (option of options(); track option.name) {
-        <option [value]="option.name" [selected]="option.name === name()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
+      @for (option of localOptions(); track option.name) {
+        <option [value]="option.name" [selected]="optionKey(option) === selectedKey()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
+      }
+      @if (userOptions().length > 0) {
+        <optgroup label="My templates">
+          @for (option of userOptions(); track option.name) {
+            <option [value]="optionKey(option)" [selected]="optionKey(option) === selectedKey()">{{option.label}}{{option.disabled ? ' (disabled)' : ''}}</option>
+          }
+        </optgroup>
       }
       @if (missing()) {
-        <option [value]="name()" selected>{{name()}} (not found here)</option>
+        <option [value]="name()" selected>{{missingLabel()}}</option>
       }
     </select>
     @if (removeLabel(); as label) {
@@ -17,7 +24,13 @@
     }
   </div>
   @if (missing()) {
-    <div class="form-text text-warning template-missing">No template "{{name()}}" of this type is visible from here. It is saved unchanged.</div>
+    <div class="form-text text-warning template-missing">
+      @if (user()) {
+        {{missingLabel()}}: this template of your library cannot be chosen here. It is saved unchanged.
+      } @else {
+        No template "{{name()}}" of this type is visible from here. It is saved unchanged.
+      }
+    </div>
   }
   @if (selected(); as option) {
     @for (parameter of option.parameters; track parameter.name) {

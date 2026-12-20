@@ -4,6 +4,7 @@ import { FruitData } from './FruitData';
 import { GlobalAdventure } from './globalAdventure';
 import { ItemOnEat } from './itemBehaviour';
 import { WallParameters } from './wallsParameters';
+import { withoutSectionIds } from '../../testing/section-ids';
 
 /**
  * Load then save, with no edits in between. The snapshot was recorded before the JSON boundary moved from `any` to
@@ -14,7 +15,7 @@ describe('GlobalAdventure round trip', () => {
   function roundTrip(configuration: unknown): object {
     const adventure = new GlobalAdventure();
     adventure.loadConfiguration(configuration);
-    return adventure.getSnakeParams();
+    return withoutSectionIds(adventure.getSnakeParams());
   }
 
   const grid = Array.from({ length: 5 }, () => new Array(6).fill(0));
@@ -75,7 +76,7 @@ describe('GlobalAdventure keys the editor does not model', () => {
     adventure.loadConfiguration(configuration);
     return adventure;
   }
-  const save = (adventure: GlobalAdventure) => adventure.getSnakeParams() as Saved;
+  const save = (adventure: GlobalAdventure) => withoutSectionIds(adventure.getSnakeParams()) as Saved;
 
   /** Only what these specs read. */
   interface Saved {

@@ -7,7 +7,7 @@ Defines how an adventure refers to templates kept outside it, which references e
 ## ADDED Requirements
 
 ### Requirement: Reference form
-An adventure SHALL refer to a user template with `{ user_template: "<id>" }`, in the same places and with the same options as a local `{ template: "<name>" }` use: overrides next to it, parameter values, and as an entry of `t_complement`. The editor MUST offer user templates only where a local template of the same type is offered.
+An adventure SHALL refer to a user template with `{ user_template: "<id>" }`, in the same places and with the same options as a local `{ template: "<name>" }` use: overrides next to it, parameter values (`{ user_template: { template_name: "<id>", ...parameters } }`), and as an entry of `t_complement`. The editor MUST offer user templates only where a local template of the same type is offered.
 
 #### Scenario: Item based on a user template with an override
 - **WHEN** a fruit-list item is saved as `{ user_template: "u1", x: 4 }` and "u1" is a Fruit template
@@ -123,7 +123,7 @@ Local template names starting with `__ut_` or `__pt_` SHALL be reserved. The edi
 - **THEN** the name is marked as reserved and is not saved
 
 ### Requirement: Alert for disabled user templates in use
-While a section is being edited, the editor SHALL show an alert for each disabled user template the section uses, saying it is no longer enabled and that this section may keep using it.
+While a section is being edited, the editor SHALL show an alert for each disabled user template the section uses, saying it is disabled, that it still works in this section and that it cannot be added again once removed and saved.
 
 #### Scenario: Opening a map that uses a disabled template
 - **WHEN** the author opens a map that uses the disabled user template "u1"

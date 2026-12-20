@@ -1,0 +1,42 @@
+@if (wholeParameter(); as whole) {
+  <p class="small text-body-secondary mt-2 mb-0 whole-parameter">
+    @if (whole.hasDefault) {
+      The {{kindLabel(definition().kind).toLowerCase()}} below is the default of parameter "{{whole.name}}": a use that does not give the parameter gets it.
+    } @else {
+      Every use must give parameter "{{whole.name}}": the {{kindLabel(definition().kind).toLowerCase()}} below is not saved.
+    }
+  </p>
+}
+<div class="mt-2">
+  <app-template-body [body]="state().body" [key]="key()" (valueChange)="bodyChanged($event)"></app-template-body>
+</div>
+<h6 class="mt-2 small mb-0">Parameters</h6>
+<p class="small text-body-secondary mb-1">The parts of the template that each use can set.</p>
+@for (parameter of state().parameters; track parameter) {
+  <div class="d-flex align-items-center gap-2 mt-1 template-parameter">
+    <span class="small">{{fieldText(parameter.path)}} comes from parameter</span>
+    <input class="form-control form-control-sm w-auto" id="{{key()}}_param_{{$index}}_name" #paramName [value]="parameter.name"
+      aria-label="Parameter name" (change)="setParameterName(parameter, paramName.value)">
+    <div class="form-check form-check-inline">
+      <input type="checkbox" class="form-check-input" id="{{key()}}_param_{{$index}}_default" #paramDefault [checked]="parameter.hasDefault"
+        (change)="setParameterDefault(parameter, paramDefault.checked)">
+      <label class="form-check-label small" for="{{key()}}_param_{{$index}}_default">Use the value set above as its default</label>
+    </div>
+    <button type="button" class="btn btn-outline-danger btn-sm" id="{{key()}}_param_{{$index}}_remove" (click)="removeParameter(parameter)" aria-label="Remove the parameter" title="Remove the parameter">×</button>
+  </div>
+  @if (!parameter.hasDefault && parameter.path.length > 0) {
+    <div class="form-text text-body-secondary no-default">No default: every use must give it, and the value above is not saved.</div>
+  }
+}
+@if (freeFields().length > 0) {
+  <div class="d-flex align-items-center gap-2 mt-1">
+    <select class="form-select form-select-sm w-auto" id="{{key()}}_paramField" #paramField aria-label="Field">
+      @for (field of freeFields(); track field.index) {
+        <option [value]="field.index">{{field.text}}</option>
+      }
+    </select>
+    <input class="form-control form-control-sm w-auto" id="{{key()}}_paramNew" #paramNew placeholder="parameter name" aria-label="New parameter name">
+    <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_addParam"
+      (click)="addParameter(paramField.value, paramNew.value); paramNew.value = ''">Mark as parameter</button>
+  </div>
+}

@@ -2,32 +2,12 @@ require('dotenv').config({ quiet: true })
 const express = require('express')
 const router = express.Router()
 const Adventure = require('../models/adventure')
-const { expressjwt: jwt } = require("express-jwt");
-const jwksRsa = require("jwks-rsa");
 const util = require('util')
-
-
-// Set up Auth0 configuration
-const authConfig = {
-    domain: process.env.OAUTH_DOMAIN,
-    audience: process.env.OAUTH_AUDIENCE
-  };
-
-
-// Define middleware that validates incoming bearer tokens
-// using JWKS from YOUR_DOMAIN. The decoded token is exposed as req.auth.
-const checkJwt = jwt({
-    secret: jwksRsa.expressJwtSecret({
-      cache: true,
-      rateLimit: true,
-      jwksRequestsPerMinute: 5,
-      jwksUri: `https://${authConfig.domain}/.well-known/jwks.json`
-    }),
-
-    audience: authConfig.audience,
-    issuer: `https://${authConfig.domain}/`,
-    algorithms: ["RS256"]
-  });
+const { requireUser } = require('../auth')
+const { expandConfiguration } = require('../templates/expand')
+const { prepareConfiguration } = require('../templates/save')
+const { loadUserTemplates } = require('../templates/loader')
+const { httpError } = require('../errors')
 
 
 const LIST_FIELDS = 'name description date ready'
@@ -66,23 +46,6 @@ function parseDateParam(value, name) {
 function escapeRegex(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
-
-// Optional allow-list of Auth0 applications (token `azp` claim), e.g. the editor
-// and the game selector. Unset means any client of the tenant is accepted.
-const allowedClients = (process.env.OAUTH_ALLOWED_CLIENTS ?? '')
-    .split(',').map(c => c.trim()).filter(Boolean)
-
-function checkClient(req, res, next) {
-    if (allowedClients.length > 0 && !allowedClients.includes(req.auth?.azp)) {
-        const err = new Error('Client application not allowed')
-        err.status = 403
-        return next(err)
-    }
-    next()
-}
-
-// A valid token (verified signature, issuer, audience) from an allowed client.
-const requireUser = [checkJwt, checkClient]
 
 // Get the authenticated user's own adventures (published and drafts)
 router.get('/mine', requireUser, async (req,res,next) => {
@@ -148,17 +111,38 @@ router.get('/', requireUser, async (req,res,next) => {
 
 // Get one
 // Drafts are visible only to their owner; `userId` is only shown to the owner.
-router.get('/:id', requireUser, getAdventure, (req,res) => {
+// The configuration comes ready to play, expanded with the owner's templates; `?view=stored` gives the owner the
+// stored form, for editing.
+router.get('/:id', requireUser, getAdventure, async (req,res) => {
     const isOwner = res.adventure.userId === req.auth.sub
     if(!res.adventure.ready && !isOwner){
         return res.status(404).json({message:'cannot find adventure'})
     }
+    const stored = req.query.view === 'stored'
+    if(stored && !isOwner){
+        return res.status(403).json({message: 'Forbidden'})
+    }
     const body = res.adventure.toObject()
+    if(!stored && body.configuration != null){
+        body.configuration = await expandConfiguration(body.configuration, res.adventure.userId, loadUserTemplates)
+    }
     if(!isOwner){
         delete body.userId
     }
     res.json(body)
 });
+
+// Expands a configuration that may not be saved, as playing it would (the editor's previews and tests).
+router.post('/:id/expand', requireUser, getAdventure, async (req, res) => {
+    if(res.adventure.userId !== req.auth.sub){
+        return res.status(403).json({message: 'Forbidden'})
+    }
+    const configuration = req.body?.configuration
+    if(configuration == null){
+        throw httpError(400, 'configuration is required')
+    }
+    res.json({ configuration: await expandConfiguration(configuration, req.auth.sub, loadUserTemplates) })
+})
 
 
 // Create one
@@ -214,7 +198,9 @@ router.patch('/:id', requireUser,getAdventure,async (req, res) => {
         res.adventure.name = body.name
     }
     if(body.configuration != null){
-        res.adventure.configuration = body.configuration
+        // refuses what the adventure may not hold and writes its dependency lists (a 4xx through the error handler)
+        res.adventure.configuration = await prepareConfiguration(
+            body.configuration, res.adventure.configuration, req.auth.sub, loadUserTemplates)
     }
     if(body.description  != null){
         res.adventure.description = body.description

@@ -8,6 +8,7 @@ import {
 } from 'src/app/models/failStrategy';
 import { isTemplateUse } from 'src/app/utils';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
+import { TemplateOption } from 'src/app/variables/template-registry';
 
 /** How a count is set: unset, a number, or without limit. */
 export type CountMode = 'off' | 'count' | 'unlimited';
@@ -65,6 +66,10 @@ export class FailStrategyListComponent {
   private readonly context = inject(SectionContext, { optional: true });
   /** The strategy templates a row can be based on. */
   readonly templateOptions = computed(() => this.context?.templatesOfKind('fail_strategy') ?? []);
+  /** A user template is always a whole list (a Failure Strategy List), so a row using one is offered those. */
+  optionsFor(use: TemplateUse): readonly TemplateOption[] {
+    return use.user ? this.context?.templatesOfKind('fail_strategy_list').filter(option => option.source === 'user') ?? [] : this.templateOptions();
+  }
   /** The keys of a strategy a row based on a template can override. */
   readonly strategyKeys = ['expand', 'retry', 'margin', 'margin_variation', 'ignore', 'another', 'discount_item'];
   private readonly uses = new WeakMap<RawStrategy, TemplateUse | null>();

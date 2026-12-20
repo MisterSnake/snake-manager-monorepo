@@ -198,10 +198,14 @@ export class WallsComponent implements OnInit, OnDestroy {
       return;
     }
     const place = this.section?.place() ?? { mapIndex: null, device: 'general' as const };
-    const configuration = this.adventure.configuration();
-    for (const item of items) {
+    const source = await this.adventure.resolvable(items.map(item => item.getSnakeParams()));
+    if (source === null || !Array.isArray(source.value)) {
+      return;
+    }
+    const values: unknown[] = source.value;
+    for (const [index, item] of items.entries()) {
       try {
-        const resolved = asRecord(resolveAt(configuration, item.getSnakeParams(), place, tools)[0]?.value);
+        const resolved = asRecord(resolveAt(source.configuration, values[index], place, tools)[0]?.value);
         item.resolvedJ = typeof resolved['x'] === 'number' ? resolved['x'] : null;
         item.resolvedI = typeof resolved['y'] === 'number' ? resolved['y'] : null;
       } catch {
