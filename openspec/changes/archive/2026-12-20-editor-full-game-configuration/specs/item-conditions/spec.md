@@ -1,0 +1,46 @@
+# Spec Delta
+
+## Purpose
+
+Lets an author build, without writing JSON, the boolean condition that decides when a fruit-list item appears, using every operator and numeric expression the engine supports.
+
+## ADDED Requirements
+
+### Requirement: Condition tree
+An item SHALL offer a condition built as a tree whose nodes are: always, never, a variable that is true, "is true" or "is not true" of another condition, all of (`and`), any of (`or`), in order (`secuency`), all numbers equal (`compare_equal`), and a number within a range (`verify_range`).
+
+#### Scenario: Key and not hurt
+- **WHEN** the author builds "all of: map `keys` between 3 and no maximum; is not true: life `hurt`"
+- **THEN** the saved item's `conditions` is `{and: [{verify_range: {value: {map_condition_name: 'keys'}, min: 3}}, {is_not_true: {life_condition_name: 'hurt'}}]}`
+
+### Requirement: Editing nodes
+The author SHALL be able to add a child to `and`, `or`, `secuency` and `compare_equal` nodes, remove any node, reorder children, and replace a node with another type while keeping its children where the new type accepts them.
+
+#### Scenario: Turning all-of into any-of
+- **WHEN** an `and` node with two children is replaced with `or`
+- **THEN** the `or` node holds the same two children
+
+### Requirement: Numeric expressions
+Wherever a number is compared, the author SHALL be able to use a number, a variable, a sum, a product or a negative, nested freely. `verify_range` SHALL accept one value or a list of values and needs at least one bound.
+
+#### Scenario: Sum of two variables
+- **WHEN** the author checks that map `red` plus map `blue` is at least 5
+- **THEN** the saved node is `{verify_range: {value: {add: [{map_condition_name: 'red'}, {map_condition_name: 'blue'}]}, min: 5}}`
+
+#### Scenario: Range without bounds
+- **WHEN** a range node has neither minimum nor maximum
+- **THEN** the editor marks it as invalid and does not save the condition
+
+### Requirement: Readable summary
+Every condition SHALL be shown, when collapsed, as a one-line summary in plain words.
+
+#### Scenario: Collapsed condition
+- **WHEN** the condition from "Key and not hurt" is collapsed
+- **THEN** it reads like "map keys ≥ 3 and not life hurt"
+
+### Requirement: Unknown parts are kept
+A node holding keys the editor does not model SHALL keep them on save, and a node the editor cannot read SHALL be kept unchanged and shown as raw JSON.
+
+#### Scenario: Unreadable node
+- **WHEN** a loaded condition contains a node with an unknown operator
+- **THEN** that node is shown as raw JSON and saved unchanged
