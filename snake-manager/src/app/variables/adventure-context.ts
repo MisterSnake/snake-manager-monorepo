@@ -1,14 +1,23 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import { ToastrService } from 'ngx-toastr';
+import { firstValueFrom } from 'rxjs';
+import { AdventureService } from '../services/adventure.service';
+import { asRecord, containsUserTemplate, str } from '../utils';
 import { ConfigurationProblem, checkConfiguration } from '../engine/configuration-check';
 import { EngineLoaderService } from '../engine/engine-loader.service';
 import { VariableRegistry, buildVariableRegistry } from './variable-registry';
 import { TemplateEntry, TemplateRename, collectTemplateEntries } from './template-registry';
+import { ConvertedTemplate } from './template-conversion';
 import { ConfigurationTools } from '../engine/engine-loader.service';
 
 /**
  * What the editors of one adventure share: provided by EditAdventureComponent, so every editor nested in it injects
  * the one of the adventure being edited.
  */
+/** A key the game does not read, for expanding a value next to the configuration. */
+const PENDING_KEY = '_editor_value';
+
 @Injectable()
 export class AdventureContext {
   /** The variables the adventure uses, as last saved. */
@@ -23,11 +32,109 @@ export class AdventureContext {
   private readonly loader = inject(EngineLoaderService);
   private checks = 0;
 
+  /**
+   * The configuration as the game would receive it: library references expanded by the API. Null until the first
+   * expansion arrives, and after one failed; while a new one loads, the last one stays.
+   */
+  readonly expanded = signal<object | null>({});
+  /** The configuration as stored by the server, with the dependency lists it computed. */
+  private readonly stored = signal<object>({});
+  /** The adventure's database id, for expanding; null when there is none to ask about. */
+  adventureId: string | null = null;
+  private expansions = 0;
+  private warned = false;
+  private readonly adventures = inject(AdventureService, { optional: true });
+  private readonly toastr = inject(ToastrService, { optional: true });
+
   /** Rebuilds what depends on the configuration, after it is loaded or saved. */
   update(configuration: object): void {
     this.registry.set(buildVariableRegistry(configuration));
     this.templates.set(collectTemplateEntries(configuration));
     this.configuration.set(configuration);
+    // without library references there is nothing for the API to expand
+    if (!containsUserTemplate(configuration)) {
+      this.expanded.set(configuration);
+    }
+  }
+
+  setStored(configuration: unknown): void {
+    this.stored.set(asRecord(configuration));
+  }
+
+  /**
+   * The library templates the section (a map by its index, or null for the global one) used when last saved: the ones
+   * it may keep using when they are disabled.
+   */
+  storedDependencies(mapIndex: number | null): ReadonlySet<string> {
+    const stored = asRecord(this.stored());
+    let section = asRecord(stored['general_configurations']);
+    if (mapIndex !== null) {
+      const maps = (configuration: object) => {
+        const list = asRecord(configuration)['custom_maps'];
+        return Array.isArray(list) ? list : [];
+      };
+      const id = str(asRecord(asRecord(maps(this.configuration())[mapIndex])['_editor'])['id']);
+      section = asRecord(maps(stored).find((map: unknown) => id !== null && asRecord(asRecord(map)['_editor'])['id'] === id));
+    }
+    const list = section['template_dependency_list'];
+    return new Set((Array.isArray(list) ? list : []).flatMap((entry: unknown) => str(asRecord(entry)['id']) ?? []));
+  }
+
+  /** Updates what depends on the configuration, expands it, and checks what the game would receive. */
+  async refresh(configuration: object): Promise<void> {
+    this.update(configuration);
+    const run = ++this.expansions;
+    const expanded = await this.expand(configuration);
+    if (run !== this.expansions) {
+      return;
+    }
+    this.expanded.set(expanded);
+    if (expanded === null) {
+      this.problems.set([]);
+      return;
+    }
+    // the variables used inside library templates count too
+    this.registry.set(buildVariableRegistry(expanded));
+    await this.check(expanded);
+  }
+
+  /** The configuration as the game would receive it, or null when the API could not expand it (warned once). */
+  async expand(configuration: object): Promise<object | null> {
+    if (!containsUserTemplate(configuration)) {
+      return configuration;
+    }
+    if (this.adventures === null || this.adventureId === null) {
+      return null;
+    }
+    try {
+      const response = await firstValueFrom(this.adventures.expandConfiguration(this.adventureId, configuration));
+      this.warned = false;
+      return response.configuration;
+    } catch (error) {
+      if (!this.warned) {
+        this.warned = true;
+        const message = error instanceof HttpErrorResponse ? str(asRecord(error.error)['message']) : null;
+        this.toastr?.warning(message ?? 'Previews and checks are not available.', 'The templates could not be expanded');
+      }
+      return null;
+    }
+  }
+
+  /**
+   * What resolving a value needs: the expanded configuration and the value as the game reads it. A value with library
+   * references is expanded together with the configuration. Null while either is not available.
+   */
+  async resolvable(value: unknown): Promise<{ configuration: object; value: unknown } | null> {
+    if (!containsUserTemplate(value)) {
+      const configuration = this.expanded();
+      return configuration === null ? null : { configuration, value };
+    }
+    const expanded = await this.expand({ ...this.configuration(), [PENDING_KEY]: value });
+    if (expanded === null) {
+      return null;
+    }
+    const { [PENDING_KEY]: rewritten, ...configuration } = expanded as Record<string, unknown>;
+    return { configuration, value: rewritten };
   }
 
   private renames: TemplateRename[] = [];
@@ -42,6 +149,20 @@ export class AdventureContext {
     const renames = this.renames;
     this.renames = [];
     return renames;
+  }
+
+  private conversions: ConvertedTemplate[] = [];
+
+  /** Asks to point the uses of converted templates at their user templates on the next save. */
+  convertOnSave(converted: readonly ConvertedTemplate[]): void {
+    this.conversions.push(...converted);
+  }
+
+  /** The conversions asked since the last save, once. */
+  takeConversions(): ConvertedTemplate[] {
+    const conversions = this.conversions;
+    this.conversions = [];
+    return conversions;
   }
 
   /** The engine's resolver and schema, or null without engine 1.3.0 (see EngineLoaderService). */

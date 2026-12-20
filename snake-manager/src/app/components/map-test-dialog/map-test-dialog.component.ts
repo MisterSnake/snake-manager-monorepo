@@ -5,6 +5,8 @@ import { GlobalVariable, findGlobalVariables } from '../../map-test/find-global-
 import { GlobalAdventure } from '../../models/globalAdventure';
 import { GlobalMap } from '../../models/globalMap';
 import { GamePlayerService } from '../../services/game-player.service';
+import { AdventureContext } from '../../variables/adventure-context';
+import { containsUserTemplate } from '../../utils';
 
 interface MapTest {
   /** Which open() this is: the template renders new fields for each, so none keeps what was typed before. */
@@ -15,6 +17,13 @@ interface MapTest {
   levels: number[];
   level: number;
   variables: (GlobalVariable & { value: number | boolean })[];
+  /** 'loading' while the API expands the library templates; the test cannot start unless 'ready'. */
+  state: 'ready' | 'loading' | 'failed';
+}
+
+function testVariables(adventure: object, mapIndex: number): MapTest['variables'] {
+  return findGlobalVariables(adventure, mapIndex)
+    .map(variable => ({ ...variable, value: variable.type === 'number' ? 0 : false }));
 }
 
 /** Asks how to test one map (the level, and test-only values for its global variables) and starts the test. */
@@ -26,6 +35,7 @@ interface MapTest {
 })
 export class MapTestDialogComponent {
   private player = inject(GamePlayerService);
+  private readonly context = inject(AdventureContext, { optional: true });
 
   private readonly modal = viewChild.required(ModalDirective);
   /** Built anew by every open(), so nothing typed here outlives the dialog. */
@@ -39,17 +49,30 @@ export class MapTestDialogComponent {
       return;
     }
     const json = adventure.getSnakeParams();
+    const opening = ++this.openings;
+    const expands = containsUserTemplate(json);
     this.test.set({
-      opening: ++this.openings,
+      opening,
       adventure: json,
       mapIndex,
       mapName: map.mapName ?? '',
       levels: maps.map((_, index) => index + 1),
       level: mapIndex + 1,
-      variables: findGlobalVariables(json, mapIndex)
-        .map(variable => ({ ...variable, value: variable.type === 'number' ? 0 : false })),
+      variables: expands ? [] : testVariables(json, mapIndex),
+      state: expands ? 'loading' : 'ready',
     });
     this.modal().show();
+    if (expands) {
+      void this.expand(json, mapIndex, opening);
+    }
+  }
+
+  /** Library templates are expanded now, so that starting the test can happen within the click. */
+  private async expand(json: object, mapIndex: number, opening: number): Promise<void> {
+    const expanded = await this.context?.expand(json) ?? null;
+    this.test.update(test => test === null || test.opening !== opening ? test : expanded === null
+      ? { ...test, state: 'failed' }
+      : { ...test, state: 'ready', adventure: expanded, variables: testVariables(expanded, mapIndex) });
   }
 
   protected setLevel(level: string) {
@@ -71,7 +94,7 @@ export class MapTestDialogComponent {
   /** Must run within the click: the player needs it to go full screen. */
   protected accept() {
     const test = this.test();
-    if (test === null) {
+    if (test === null || test.state !== 'ready') {
       return;
     }
     const { configuration, options } = buildMapTestConfiguration(test.adventure, test.mapIndex, test.level);

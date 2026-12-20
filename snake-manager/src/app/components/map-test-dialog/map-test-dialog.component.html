@@ -16,7 +16,12 @@
           </select>
           <div id="map-test-level-note" class="form-text mb-3">Changing the level can change how difficult the map is.</div>
 
-          <button type="button" class="btn btn-primary btn-lg w-100 accept-button" (click)="accept()">Accept</button>
+          <button type="button" class="btn btn-primary btn-lg w-100 accept-button" [disabled]="test.state !== 'ready'" (click)="accept()">Accept</button>
+          @if (test.state === 'loading') {
+            <div class="form-text expanding">Preparing your templates…</div>
+          } @else if (test.state === 'failed') {
+            <div class="alert alert-danger mt-2 mb-0 expansion-failed" role="alert">Your templates could not be expanded, so the map cannot be tested.</div>
+          }
 
           @if (test.variables.length > 0) {
             <fieldset class="small mt-3">

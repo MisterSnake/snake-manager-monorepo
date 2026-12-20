@@ -1,5 +1,6 @@
 import { SectionDevice } from '../engine/configuration-check';
-import { TemplateDefinition, TemplateParameter } from '../models/templateLibrary';
+import { TemplateDefinition, TemplateParameter, extractParameters } from '../models/templateLibrary';
+import { UserTemplate } from '../models/userTemplate';
 import { asRecord } from '../utils';
 
 /** A template defined in one section of the adventure, as last saved. */
@@ -19,6 +20,32 @@ export interface TemplateOption {
   parameters: TemplateParameter[];
   /** Defined with the same name in more than one section seen from the place (per device, for example). */
   perDevice: boolean;
+  /** A template of the user's library: `name` is then its id. */
+  source?: 'user';
+  /** How the editor shows it, when that is not its `name`. */
+  label?: string;
+  /** A disabled user template, offered only where the section already uses it. */
+  disabled?: boolean;
+}
+
+/** What identifies an option in a list of local and user templates. */
+export function optionKey(option: { name: string; source?: 'user' }): string {
+  return option.source === 'user' ? `user:${option.name}` : option.name;
+}
+
+/** The library templates offered in a section: the enabled ones, and the disabled ones it already uses. */
+export function userTemplateOptions(templates: readonly UserTemplate[], used: ReadonlySet<string>): TemplateOption[] {
+  return templates
+    .filter(template => template.enabled || used.has(template._id))
+    .map(template => ({
+      name: template._id,
+      label: template.name,
+      source: 'user' as const,
+      disabled: !template.enabled,
+      kind: template.template_type,
+      parameters: extractParameters(template.template).parameters,
+      perDevice: false
+    }));
 }
 
 const DEVICES: readonly SectionDevice[] = ['general', 'desktop', 'mobile'];

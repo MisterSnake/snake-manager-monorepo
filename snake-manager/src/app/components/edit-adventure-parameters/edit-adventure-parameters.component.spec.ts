@@ -7,6 +7,7 @@ import { GlobalAdventure } from '../../models/globalAdventure';
 import { By } from '@angular/platform-browser';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
 import { eSelectButton } from '../../enums/eSelectButton';
+import { withoutSectionIds } from '../../../testing/section-ids';
 
 describe('EditAdventureParametersComponent', () => {
   let component: EditAdventureParametersComponent;
@@ -94,7 +95,7 @@ describe('EditAdventureParametersComponent', () => {
     type('app-range-details input[formControlName="inputFixed"]', '15');
     component.saveChanges();
 
-    expect(adventure.getSnakeParams()).toEqual({ general_configurations: { general: { fruit_required: 15 } } });
+    expect(withoutSectionIds(adventure.getSnakeParams())).toEqual({ general_configurations: { general: { fruit_required: 15 } } });
   });
 
   it('offers no board, snake position, enemy position or fruit list (spec: Board keys stay per map)', () => {

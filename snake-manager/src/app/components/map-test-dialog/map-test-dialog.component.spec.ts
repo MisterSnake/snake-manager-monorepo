@@ -4,6 +4,8 @@ import type { OpcionesJuego } from '../../engine/snake-engine';
 import { GlobalAdventure } from '../../models/globalAdventure';
 import { GamePlayerService } from '../../services/game-player.service';
 import { MapTestDialogComponent } from './map-test-dialog.component';
+import { AdventureContext } from '../../variables/adventure-context';
+import { withoutSectionIds } from '../../../testing/section-ids';
 
 describe('MapTestDialogComponent', () => {
   const player = { play: vi.fn<(load: () => Promise<unknown>, options: OpcionesJuego) => Promise<void>>() };
@@ -63,8 +65,49 @@ describe('MapTestDialogComponent', () => {
     expect(player.play).toHaveBeenCalledOnce();
     const [load, options] = player.play.mock.calls[0];
     expect(options).toEqual({ mapa: 3, singleMap: true, globalVariables: { door: false, keys: 3 } });
-    await expect(load()).resolves.toEqual({ custom_maps: [{}, {}, { name: 'b', general: { on_start: onStart, conditions } }] });
+    expect(withoutSectionIds(await load())).toEqual({ custom_maps: [{}, {}, { name: 'b', general: { on_start: onStart, conditions } }] });
     expect(JSON.stringify(adventure.getSnakeParams())).not.toContain('globalVariables');
+  });
+
+  describe('with library templates (spec: template-references)', () => {
+    const configuration = { custom_maps: [{ name: 'a', general: { fruit_list: [{ user_template: 'u1' }] } }] };
+
+    function openWith(expand: () => Promise<object | null>) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [MapTestDialogComponent, ...testImports],
+        providers: [...testProviders, { provide: GamePlayerService, useValue: player }, { provide: AdventureContext, useValue: { expand } }],
+      });
+      fixture = TestBed.createComponent(MapTestDialogComponent);
+      adventure = new GlobalAdventure();
+      adventure.loadConfiguration(configuration);
+      fixture.detectChanges();
+      open(0);
+    }
+
+    it("tests with the template's body, without saving (Map test with a new reference)", async () => {
+      const expanded = { custom_maps: [{ general: {
+        fruit_list: [{ template: '__ut_u1' }], on_start: onStart
+      } }] };
+      openWith(() => Promise.resolve(expanded));
+      expect(find<HTMLButtonElement>('.accept-button').disabled).toBe(true);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(find('#map-test-door')).not.toBeNull();
+      find('.accept-button').click();
+      await expect(player.play.mock.calls[0][0]()).resolves.toEqual(expanded);
+    });
+
+    it('shows the error instead of starting the game when the expansion fails', async () => {
+      openWith(() => Promise.resolve(null));
+      await fixture.whenStable();
+      await new Promise(resolve => setTimeout(resolve));
+      fixture.detectChanges();
+
+      expect(find('.expansion-failed')).not.toBeNull();
+      expect(find<HTMLButtonElement>('.accept-button').disabled).toBe(true);
+    });
   });
 
   it('forgets the typed values and starts nothing when closed without Accept', () => {

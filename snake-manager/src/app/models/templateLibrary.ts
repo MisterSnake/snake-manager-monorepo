@@ -24,6 +24,23 @@ export function kindLabel(kind: string | null): string {
     return TEMPLATE_KINDS.find(k => k.kind === kind)?.label ?? (kind === null ? 'Untyped' : kind);
 }
 
+/** A new template's body before it is edited. */
+export function initialTemplateBody(kind: string): unknown {
+    switch (kind) {
+        case 'fail_strategy_list': case 'action_list': return [];
+        case 'condition': return true;
+        case 'number': case 'quantity': case 'axis_position': return 0;
+        default: return {};
+    }
+}
+
+/** Name prefixes the API uses for the library templates it turns into local ones. */
+export const RESERVED_TEMPLATE_PREFIXES: readonly string[] = ['__ut_', '__pt_'];
+
+export function isReservedTemplateName(name: string): boolean {
+    return RESERVED_TEMPLATE_PREFIXES.some(prefix => name.startsWith(prefix));
+}
+
 /** A field of a template body that takes the value of a parameter: `{template_parameter: name, default_value}`. */
 export interface TemplateParameter {
     /** The field's place in the body: keys and list indexes. Empty for a body that is the parameter itself. */
@@ -214,12 +231,12 @@ export class TemplateLibrary {
         return library;
     }
 
-    /** The definitions whose name is empty or repeats an earlier one: invalid, and not saved. */
+    /** The definitions whose name is empty, reserved or repeats an earlier one: invalid, and not saved. */
     invalid(): Set<TemplateDefinition> {
         const seen = new Set<string>();
         const invalid = new Set<TemplateDefinition>();
         for (const definition of this.definitions.filter(d => d.readable)) {
-            if (definition.name.trim() === '' || seen.has(definition.name)) {
+            if (definition.name.trim() === '' || isReservedTemplateName(definition.name) || seen.has(definition.name)) {
                 invalid.add(definition);
             }
             seen.add(definition.name);

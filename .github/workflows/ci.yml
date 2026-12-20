@@ -60,6 +60,13 @@ jobs:
           - 27017:27017
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: snake-api/package-lock.json
+      - run: npm ci && npm test
+        working-directory: snake-api
       - run: docker build -t snake-api snake-api
       - name: Start the API
         # The Auth0 values are fake: /health needs no token.

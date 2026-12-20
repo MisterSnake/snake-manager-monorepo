@@ -4,13 +4,14 @@ import { JsonObject, TEMPLATE_USE_KEYS, TemplateUseKey, isRecord, isTemplateUse,
  * A value the game replaces through a template, in any of its forms:
  * - `{template: 'name', ...overrides}` or `{template: {template_name: 'name', ...parameters}, ...overrides}`;
  * - the same with `base_template` (the game's built-in templates);
+ * - `{user_template: id, ...}` or `{user_template: {template_name: id, ...parameters}, ...}` (the user's library);
  * - `{t_complement: [...], ...own keys}` and `{t_random_order: [...]}`.
  * It saves exactly what it loaded until it is edited.
  */
 export class TemplateUse {
     /** The key that makes the object a template use. */
     form: TemplateUseKey = 'template';
-    /** The template's name, for a `template` or `base_template` use the editor can read. */
+    /** The template's name (a user template's id), for a `template`, `user_template` or `base_template` use the editor can read. */
     name: string | null = null;
     /** True when the name is written as `{template_name, ...parameters}` (even with no parameters). */
     withParameters = false;
@@ -26,6 +27,11 @@ export class TemplateUse {
         return this.form === 'base_template';
     }
 
+    /** True for a use of a template of the user's library. */
+    get user(): boolean {
+        return this.form === 'user_template';
+    }
+
     /** The use described by the value, or null when it is not a template use. */
     static fromConfiguration(value: unknown): TemplateUse | null {
         if (!isTemplateUse(value)) {
@@ -36,7 +42,7 @@ export class TemplateUse {
         use.form = form;
         const reference = value[form];
         use.overrides = without(value, form);
-        if (form === 'template' || form === 'base_template') {
+        if (form === 'template' || form === 'user_template' || form === 'base_template') {
             const name = str(reference);
             const nameKey = isRecord(reference) ? str(reference.template_name) : null;
             if (name !== null) {
@@ -65,6 +71,17 @@ export class TemplateUse {
         }
         return { [this.form]: reference, ...structuredClone(this.overrides) };
     }
+
+    /** The reference alone (name and parameters), without the overrides. */
+    reference(): JsonObject {
+        const saved = this.getSnakeParams();
+        return { [this.form]: saved[this.form] };
+    }
+}
+
+/** A use of the chosen template: a local one by name, a user template by id. */
+export function referenceTo(option: { name: string; source?: 'user' }): JsonObject {
+    return option.source === 'user' ? { user_template: option.name } : { template: option.name };
 }
 
 /** A deep copy of the record without one key. */
@@ -72,8 +89,8 @@ function without(record: JsonObject, key: string): JsonObject {
     return structuredClone(Object.fromEntries(Object.entries(record).filter(([k]) => k !== key)));
 }
 
-/** The use the editor can edit in place of a kept value: a `template` use naming its template; else null (kept read-only). */
+/** The use the editor can edit in place of a kept value: a `template` or `user_template` use naming its template; else null (kept read-only). */
 export function editableUse(value: unknown): TemplateUse | null {
     const use = TemplateUse.fromConfiguration(value);
-    return use !== null && use.form === 'template' && use.name !== null ? use : null;
+    return use !== null && (use.form === 'template' || use.form === 'user_template') && use.name !== null ? use : null;
 }

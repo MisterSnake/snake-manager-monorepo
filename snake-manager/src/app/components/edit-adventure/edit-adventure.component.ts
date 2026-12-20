@@ -19,7 +19,10 @@ import { MapEditorComponent } from '../map-editor/map-editor.component';
 import { EditAdventureParametersComponent } from '../edit-adventure-parameters/edit-adventure-parameters.component';
 import { SectionFallback } from '../section-parameters/section-context';
 import { applyTemplateRenames } from 'src/app/variables/template-registry';
+import { applyConversion } from 'src/app/variables/template-conversion';
 import { AdventureContext } from 'src/app/variables/adventure-context';
+import { UserTemplateService } from 'src/app/services/user-template.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 
 type AdventureTabKey = 'general' | 'desktop' | 'mobile';
@@ -50,6 +53,7 @@ export class EditAdventureComponent implements OnInit {
  private _activatedRoute = inject(ActivatedRoute);
  private _toastr = inject(ToastrService);
  private _context = inject(AdventureContext);
+ private _userTemplates = inject(UserTemplateService);
 
 
  readonly adventure = signal<Adventure | null>(null);
@@ -138,7 +142,7 @@ export class EditAdventureComponent implements OnInit {
       takeUntilDestroyed(this._destroyRef),
       switchMap(paramMap => {
         const id = paramMap.get('id');
-        return id === null ? EMPTY : this._adventureService.getAdventure(id);
+        return id === null ? EMPTY : this._adventureService.getStoredAdventure(id);
       })
     ).subscribe({
       next: data => {
@@ -148,9 +152,11 @@ export class EditAdventureComponent implements OnInit {
         this.adventure.set(adventure);
         this.globalAdventure.set(global);
         const params = global.getSnakeParams();
-        this._context.update(params);
-        void this._context.check(params);
+        this._context.adventureId = adventure.dbId;
+        this._context.setStored(adventure.details);
+        void this._context.refresh(params);
         this.eventGenerateJson.next(params);
+        this._userTemplates.ensureLoaded().catch(() => this._toastr.warning('Your templates could not be loaded.'));
       },
       error: () => this._toastr.error('The adventure could not be loaded.', 'Error')
     });
@@ -172,22 +178,24 @@ export class EditAdventureComponent implements OnInit {
     }
     let params = global.getSnakeParams();
     const renames = this._context.takeRenames();
-    if(renames.length > 0){
-      // renamed templates: their uses anywhere in the adventure follow, and the editors reload the renamed configuration
-      params = applyTemplateRenames(params, renames);
+    const conversions = this._context.takeConversions();
+    if(renames.length > 0 || conversions.length > 0){
+      // renamed or converted templates: their uses anywhere in the adventure follow, and the editors reload the result
+      params = applyConversion(applyTemplateRenames(params, renames), conversions);
       this.globalAdventure.set(this.buildGlobalAdventure(params));
     }
-    this._context.update(params);
     // the draft is saved whatever the check finds
-    void this._context.check(params);
+    void this._context.refresh(params);
     this.eventGenerateJson.next(params);
     this._adventureService.updateAdventure(adventure.dbId,null,null,params).subscribe({
-      next: () => {
+      next: saved => {
+        this._context.setStored((saved as { configuration?: unknown } | null)?.configuration ?? params);
         this._eventBus.emit( new EmitEvent(eEmitEvent.saveComplete, true));
       },
-      error: () => {
+      error: (error: unknown) => {
         // saveComplete is deliberately not emitted: the changes are not persisted
-        this._toastr.error('Your changes could not be saved. Please try again.', 'Save failed');
+        const reason = error instanceof HttpErrorResponse && error.status === 422 ? (error.error as { message?: string } | null)?.message : undefined;
+        this._toastr.error(reason ?? 'Your changes could not be saved. Please try again.', 'Save failed');
       }
     });
   }

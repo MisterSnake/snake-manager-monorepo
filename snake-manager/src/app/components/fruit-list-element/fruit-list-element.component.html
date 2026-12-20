@@ -16,10 +16,10 @@
                             } @else {
                                 <span class="item-name d-inline-block">{{position()}}</span>
                             }
-                            @for (base of fruit().bases; track base; let first = $first) {
-                                <span class="badge text-bg-info ms-1 archetype-badge">{{first ? '' : '+ '}}{{base.name}}</span>
+                            @for (base of templates(); track base; let first = $first) {
+                                <span class="badge text-bg-info ms-1 archetype-badge">{{first ? '' : '+ '}}{{baseName(base)}}</span>
                             }
-                            @if (fruit().repeat; as repeat) {
+                            @if (repeat(); as repeat) {
                                 <span class="badge text-bg-secondary ms-1 repeat-badge">×{{repeat}}</span>
                             }
                         </div>

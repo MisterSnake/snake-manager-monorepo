@@ -27,8 +27,9 @@ import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.comp
 import { TemplateLibraryComponent } from '../template-library/template-library.component';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
 import { TemplateDefinition, TemplateLibrary } from 'src/app/models/templateLibrary';
-import { TemplateUse, editableUse } from 'src/app/models/templateUse';
-import { TemplateOption, visibleTemplates } from 'src/app/variables/template-registry';
+import { TemplateUse, editableUse, referenceTo } from 'src/app/models/templateUse';
+import { TemplateOption, userTemplateOptions, visibleTemplates } from 'src/app/variables/template-registry';
+import { UserTemplateService } from 'src/app/services/user-template.service';
 
 /** The lists a section can base on a template as a whole. */
 const LIST_KEYS = ['default_strategy_item_fail', 'on_start', 'on_finish', 'on_die'] as const;
@@ -160,6 +161,7 @@ export class SectionParametersComponent {
   readonly templateBody = input(false);
   private readonly context = inject(SectionContext);
   private readonly adventure = inject(AdventureContext, { optional: true });
+  private readonly library = inject(UserTemplateService);
 
   /** What the game would reject in this section (and in its templates), as last checked through the engine. */
   readonly problems = computed(() => {
@@ -179,9 +181,16 @@ export class SectionParametersComponent {
 
   /** Where the section is, for the templates it sees and the previews. */
   readonly place = computed(() => ({ mapIndex: this.scope() === 'map' ? this.mapIndex() : null, device: this.device() }));
-  /** The templates values in this section can use, as last saved. */
-  readonly templateOptions = computed(() =>
-    visibleTemplates(this.adventure?.templates() ?? [], this.place().mapIndex, this.place().device));
+  /** The library templates the section used when last saved. */
+  private readonly storedDependencies = computed(() => this.adventure?.storedDependencies(this.place().mapIndex) ?? new Set<string>());
+  /** The templates values in this section can use: the adventure's, as last saved, and the user's library. */
+  readonly templateOptions = computed(() => [
+    ...visibleTemplates(this.adventure?.templates() ?? [], this.place().mapIndex, this.place().device),
+    ...userTemplateOptions(this.library.templates(), this.storedDependencies())
+  ]);
+  /** The disabled library templates the section uses. */
+  readonly disabledTemplates = computed(() => this.library.templates()
+    .filter(template => !template.enabled && this.storedDependencies().has(template._id)));
   /** The map-section templates a map section can be based on (a profile). */
   readonly profileOptions = computed(() => this.templateOptions().filter(option => option.kind === 'map_section'));
 
@@ -198,9 +207,9 @@ export class SectionParametersComponent {
   }
 
   useListTemplate(key: ListKey): void {
-    const name = this.listOptions(key)[0]?.name;
-    if (name !== undefined) {
-      this.listUses.update(uses => ({ ...uses, [key]: TemplateUse.fromConfiguration({ template: name }) }));
+    const option = this.listOptions(key)[0];
+    if (option !== undefined) {
+      this.listUses.update(uses => ({ ...uses, [key]: TemplateUse.fromConfiguration(referenceTo(option)) }));
       this.markEdited();
     }
   }
@@ -351,7 +360,7 @@ export class SectionParametersComponent {
     this.failStrategiesEdits();
     const use = this.listUses()['default_strategy_item_fail'];
     if (use !== null) {
-      return `Template "${use.name ?? ''}"`;
+      return `Template "${this.useName(use)}"`;
     }
     if (this.templated()['default_strategy_item_fail'] !== undefined) {
       return 'Set by template';
@@ -369,6 +378,12 @@ export class SectionParametersComponent {
 
   readonly profileSummary = computed(() =>
     this.profile()?.name ?? (this.templated()['template'] !== undefined ? 'Set by template' : 'None'));
+
+  /** A use's template by name (a user template is referred to by id). */
+  private useName(use: TemplateUse): string {
+    const name = use.name ?? '';
+    return use.user ? this.library.templates().find(template => template._id === name)?.name ?? 'Missing template' : name;
+  }
 
   /** The events that do something, for the collapsed header (the action lists are edited in place). */
   eventsSummary(): string {
@@ -420,6 +435,7 @@ export class SectionParametersComponent {
   }
 
   constructor() {
+    this.context.hasUnsavedChanges = () => this.form.touched;
     effect(() => {
       const inherited = this.itemInheritedStrategies();
       untracked(() => this.context.itemInheritedStrategies.set(inherited));

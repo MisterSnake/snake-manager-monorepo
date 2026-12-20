@@ -56,18 +56,41 @@ docker build -t snake-api snake-api
 
 `GET /health` needs no token and returns `{ "status": "ok", "db": "connected" | "connecting" | "disconnected" }`.
 
-All `/adventures` routes need `Authorization: Bearer <Auth0 access token>`; no token or a bad one returns a JSON 401.
+All `/adventures` and `/user-templates` routes need `Authorization: Bearer <Auth0 access token>`; no token or a bad one returns a JSON 401.
 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/adventures/mine` | The caller's adventures (published and drafts), plain array |
 | GET | `/adventures` | Published adventures, paginated. Query: `page`, `limit` (max 100), `q`, `from`, `to`, `sort` (`date`\|`name`), `order`. Returns `{ items, page, limit, total, totalPages }` |
-| GET | `/adventures/:id` | One adventure. Drafts and `userId` are visible only to the owner |
+| GET | `/adventures/:id` | One adventure, its configuration ready to play (expanded with the owner's user templates). Drafts and `userId` are visible only to the owner. `?view=stored` (owner only) returns the stored form |
+| POST | `/adventures/:id/expand` | Owner only. Expands `{ configuration }`, saved or not, as playing would |
 | POST | `/adventures` | Create (`{ name }`) |
-| PATCH | `/adventures/:id` | Owner only. Applies `name`, `description`, `configuration`, `ready` |
+| PATCH | `/adventures/:id` | Owner only. Applies `name`, `description`, `configuration`, `ready`. Checks the configuration's template references |
 | DELETE | `/adventures/:id` | Owner only |
 
+### User templates
+
+The caller's template library. Other users' templates answer 404. There is no delete: a template is disabled.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/user-templates` | Plain array without bodies. Query: `type`, `enabled`, `ids=a,b` (those templates, with bodies) |
+| GET | `/user-templates/:id` | One template |
+| POST | `/user-templates` | Create: `{ name, template_type, template, description? }`. Types: `fruit_item`, `fail_strategy_list` |
+| POST | `/user-templates/batch` | Create several, all or none: `{ templates: [{ key, name, template_type, template }] }`. Bodies refer to each other by `key`; returns `{ ids: { key: id } }` |
+| PATCH | `/user-templates/:id` | Applies `name`, `description`, `enabled`, `template`. The type cannot change |
+
+Names are unique per user, ignoring case (409). A configuration or a template body refers to a user template with `{ "user_template": "<id>" }`, or `{ "user_template": { "template_name": "<id>", ...parameters } }`. Expanding turns each into a local template named `__ut_<id>`; the `__ut_` and `__pt_` prefixes are reserved. A save is refused (422) for an unknown reference, a cycle, or a disabled template added to a section (`general_configurations`, or a map by its `_editor.id`) that did not already use it. The server writes each section's `template_dependency_list`.
+
 `routes/route.rest` has sample requests for the VS Code REST Client. Put a valid access token in its `@token` variable.
+
+## Tests
+
+```
+npm test        # node --test; uses an in-memory MongoDB (downloaded on first run)
+```
+
+`node scripts/check-expansion-with-engine.mjs <path to snake-engine.js>` checks by hand that an engine build resolves an expanded configuration.
 
 ## Scripts (one-off, back up first)
 

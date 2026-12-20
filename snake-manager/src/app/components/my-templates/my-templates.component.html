@@ -1,0 +1,49 @@
+<div class="container app-content">
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+    <h2 class="me-auto mb-0">My Templates</h2>
+    <button type="button" class="btn btn-primary" id="createTemplate" [attr.aria-expanded]="choosingType()"
+      (click)="choosingType.set(!choosingType())">Create Template</button>
+  </div>
+  @if (choosingType()) {
+    <div class="card card-body mb-3 type-choice">
+      <p class="mb-2">What kind of template?</p>
+      <div class="d-flex gap-2 flex-wrap">
+        @for (option of types; track option.type) {
+          <button type="button" class="btn btn-outline-primary" id="create_{{option.type}}" (click)="create(option.type)">{{option.label}}</button>
+        }
+        <button type="button" class="btn btn-link" (click)="choosingType.set(false)">Cancel</button>
+      </div>
+    </div>
+  }
+  @if (failed()) {
+    <div class="alert alert-danger" role="alert">Your templates could not be loaded.</div>
+  } @else if (templates(); as list) {
+    @if (list.length === 0) {
+      <p class="text-body-secondary">You have no templates yet. A template can be used in any of your adventures.</p>
+    } @else {
+      <table class="table align-middle">
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Modified</th></tr>
+        </thead>
+        <tbody>
+          @for (template of list; track template._id) {
+            <tr class="template-row">
+              <td><a [routerLink]="['/templates/mine', template._id]">{{template.name}}</a></td>
+              <td>{{typeLabel(template.template_type)}}</td>
+              <td>
+                @if (template.enabled) {
+                  <span class="badge text-bg-success">Enabled</span>
+                } @else {
+                  <span class="badge text-bg-secondary">Disabled</span>
+                }
+              </td>
+              <td>{{template.modification_date | date: 'medium'}}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  } @else {
+    <p class="text-body-secondary">Loading…</p>
+  }
+</div>

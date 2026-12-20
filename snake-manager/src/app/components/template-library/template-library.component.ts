@@ -1,30 +1,21 @@
 import { JsonPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, forwardRef, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, output, signal } from '@angular/core';
 import {
-  TEMPLATE_KINDS, TemplateDefinition, TemplateLibrary, TemplateParameter, applyParameters, extractParameters, kindLabel, leafPaths, pathText
+  TEMPLATE_KINDS, TemplateDefinition, TemplateLibrary, initialTemplateBody, isReservedTemplateName, kindLabel
 } from 'src/app/models/templateLibrary';
 import { AdventureContext } from 'src/app/variables/adventure-context';
+import { EmitEvent } from 'src/app/models/EmitEvent';
+import { eEmitEvent } from 'src/app/enums/eEmitEvent';
+import { EventBusService } from 'src/app/services/event-bus.service';
+import { UserTemplateService } from 'src/app/services/user-template.service';
+import { CONVERTIBLE_KINDS, ConversionPlan, planConversion } from 'src/app/variables/template-conversion';
+import { ToastrService } from 'ngx-toastr';
+import { firstValueFrom } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { findTemplateUses } from 'src/app/variables/template-registry';
-import { TemplateBodyComponent } from '../template-body/template-body.component';
+import { TemplateDefinitionEditorComponent } from '../template-definition-editor/template-definition-editor.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { SectionContext } from '../section-parameters/section-context';
-
-/** What the library edits for one definition: the type editor's value, and the parameters put back on save. */
-interface DefinitionState {
-  body: { kind: string; value: unknown };
-  value: unknown;
-  parameters: TemplateParameter[];
-}
-
-/** A new template's body before it is edited. */
-function initialBody(kind: string): unknown {
-  switch (kind) {
-    case 'fail_strategy_list': case 'action_list': return [];
-    case 'condition': return true;
-    case 'number': case 'quantity': case 'axis_position': return 0;
-    default: return {};
-  }
-}
 
 /** Whether a body fits a value type, for "give it a type" (the schema checks the node types). */
 type FitCheck = (kind: string, value: unknown) => boolean;
@@ -36,7 +27,7 @@ type FitCheck = (kind: string, value: unknown) => boolean;
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [JsonPipe, forwardRef(() => TemplateBodyComponent), TemplatedBadgeComponent],
+  imports: [JsonPipe, forwardRef(() => TemplateDefinitionEditorComponent), TemplatedBadgeComponent],
   selector: 'app-template-library',
   templateUrl: './template-library.component.html'
 })
@@ -47,53 +38,18 @@ export class TemplateLibraryComponent {
 
   private readonly adventure = inject(AdventureContext, { optional: true });
   private readonly section = inject(SectionContext, { optional: true });
+  private readonly userTemplates = inject(UserTemplateService);
+  private readonly events = inject(EventBusService);
+  private readonly toastr = inject(ToastrService, { optional: true });
   readonly kinds = TEMPLATE_KINDS;
   readonly kindLabel = kindLabel;
+  readonly isReserved = isReservedTemplateName;
 
   private readonly revision = signal(0);
   readonly definitions = computed(() => { this.revision(); return [...this.library().definitions]; });
   readonly invalid = computed(() => { this.revision(); return this.library().invalid(); });
-  private states = new WeakMap<TemplateDefinition, DefinitionState>();
   /** Checks bodies against the engine's schema, once loaded. */
   private readonly fits = signal<FitCheck | null>(null);
-
-  constructor() {
-    effect(() => {
-      this.library();
-      untracked(() => { this.states = new WeakMap(); });
-    });
-  }
-
-  state(definition: TemplateDefinition): DefinitionState {
-    let state = this.states.get(definition);
-    if (state === undefined) {
-      const { value, parameters } = extractParameters(definition.value);
-      state = { body: { kind: definition.kind ?? '', value }, value, parameters };
-      this.states.set(definition, state);
-    }
-    return state;
-  }
-
-  /** The fields that can be made parameters: the body's plain fields not already parameters. */
-  freeFields(definition: TemplateDefinition): { text: string; index: number }[] {
-    this.revision();
-    const state = this.state(definition);
-    const taken = new Set(state.parameters.map(parameter => pathText(parameter.path)));
-    return leafPaths(state.value).map((path, index) => ({ path, index }))
-      .filter(field => !taken.has(pathText(field.path)))
-      .map(field => ({ text: this.fieldText(definition, field.path), index: field.index }));
-  }
-
-  /** A field of the body as the author reads it: its keys, or "The whole condition" (by type) for the body itself. */
-  fieldText(definition: TemplateDefinition, path: readonly (string | number)[]): string {
-    return path.length === 0 ? `The whole ${kindLabel(definition.kind).toLowerCase()}` : pathText(path);
-  }
-
-  /** The parameter that is the whole body, if any: the editor then shows its default (or a value that is not saved). */
-  wholeParameter(definition: TemplateDefinition): TemplateParameter | null {
-    this.revision();
-    return this.state(definition).parameters.find(parameter => parameter.path.length === 0) ?? null;
-  }
 
   /** The types an untyped template's body fits. */
   fittingKinds(definition: TemplateDefinition): string[] {
@@ -120,7 +76,7 @@ export class TemplateLibraryComponent {
   }
 
   add(name: string, kind: string): void {
-    this.library().definitions.push(TemplateDefinition.create(name.trim(), kind, initialBody(kind)));
+    this.library().definitions.push(TemplateDefinition.create(name.trim(), kind, initialTemplateBody(kind)));
     this.edited();
   }
 
@@ -150,43 +106,69 @@ export class TemplateLibraryComponent {
   giveType(definition: TemplateDefinition, kind: string): void {
     if (kind !== '') {
       definition.kind = kind;
-      this.states.delete(definition);
       this.edited();
     }
   }
 
-  bodyChanged(definition: TemplateDefinition, value: unknown): void {
-    const state = this.state(definition);
-    state.value = value;
-    this.write(definition);
+  // ---------- conversion into a user template ----------
+
+  /** The conversion being confirmed; null: none. */
+  readonly conversion = signal<{ definition: TemplateDefinition; name: string; plan: ConversionPlan } | null>(null);
+  readonly converting = signal(false);
+
+  /** Offered for the types a user template can have, inside an adventure. */
+  convertible(definition: TemplateDefinition): boolean {
+    return this.adventure !== null && definition.kind !== null && CONVERTIBLE_KINDS.includes(definition.kind);
   }
 
-  addParameter(definition: TemplateDefinition, fieldIndex: string, name: string): void {
-    const state = this.state(definition);
-    const path = leafPaths(state.value)[Number(fieldIndex)];
-    if (path === undefined || name.trim() === '') {
+  async startConversion(definition: TemplateDefinition): Promise<void> {
+    try {
+      await this.userTemplates.ensureLoaded();
+    } catch {
+      this.toastr?.error('Your templates could not be loaded.', 'Conversion failed');
       return;
     }
-    state.parameters = [...state.parameters, { path, name: name.trim(), hasDefault: true, extra: {} }];
-    this.write(definition);
+    this.plan(definition, definition.name);
   }
 
-  setParameterName(definition: TemplateDefinition, parameter: TemplateParameter, name: string): void {
-    if (name.trim() !== '') {
-      parameter.name = name.trim();
-      this.write(definition);
+  plan(definition: TemplateDefinition, name: string): void {
+    const place = this.section?.place() ?? { mapIndex: null, device: 'general' as const };
+    const plan = this.section?.hasUnsavedChanges()
+      ? { items: [], disabled: [], error: 'Save or cancel the changes of this section first.' }
+      : planConversion(this.adventure?.configuration() ?? {}, { name: definition.name, ...place }, name, this.userTemplates.templates());
+    this.conversion.set({ definition, name, plan });
+  }
+
+  cancelConversion(): void {
+    this.conversion.set(null);
+  }
+
+  /** Enables what must be enabled, creates the user templates (all or none) and saves the adventure with their uses. */
+  async convert(): Promise<void> {
+    const conversion = this.conversion();
+    if (conversion === null || conversion.plan.error !== null || this.converting()) {
+      return;
     }
-  }
-
-  setParameterDefault(definition: TemplateDefinition, parameter: TemplateParameter, hasDefault: boolean): void {
-    parameter.hasDefault = hasDefault;
-    this.write(definition);
-  }
-
-  removeParameter(definition: TemplateDefinition, parameter: TemplateParameter): void {
-    const state = this.state(definition);
-    state.parameters = state.parameters.filter(p => p !== parameter);
-    this.write(definition);
+    const { items, disabled } = conversion.plan;
+    this.converting.set(true);
+    try {
+      for (const template of disabled) {
+        await firstValueFrom(this.userTemplates.update(template._id, { enabled: true }));
+      }
+      const ids = await firstValueFrom(this.userTemplates.createBatch(items.map(item =>
+        ({ key: item.key, name: item.userName, template_type: item.type, template: item.body }))));
+      // the editors need the new templates before they reload; the save goes on without them
+      await this.userTemplates.reload().catch(() => this.toastr?.warning('Your templates could not be reloaded.'));
+      this.adventure?.convertOnSave(items.map(item =>
+        ({ name: item.name, mapIndex: item.mapIndex, device: item.device, id: ids[item.key] })));
+      this.conversion.set(null);
+      this.events.emit(new EmitEvent(eEmitEvent.updateJson, null));
+    } catch (error) {
+      const message = error instanceof HttpErrorResponse ? (error.error as { message?: string } | null)?.message : undefined;
+      this.toastr?.error(message ?? 'The template could not be converted.', 'Conversion failed');
+    } finally {
+      this.converting.set(false);
+    }
   }
 
   /** Where the saved template of that name (defined in this section) is used. */
@@ -195,13 +177,7 @@ export class TemplateLibraryComponent {
     return this.adventure === null ? [] : findTemplateUses(this.adventure.configuration(), name, place.mapIndex, place.device);
   }
 
-  private write(definition: TemplateDefinition): void {
-    const state = this.state(definition);
-    definition.value = applyParameters(state.value, state.parameters);
-    this.edited();
-  }
-
-  private edited(): void {
+  edited(): void {
     this.revision.update(n => n + 1);
     this.changed.emit();
   }

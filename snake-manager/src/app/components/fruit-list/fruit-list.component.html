@@ -21,6 +21,7 @@
             [isSelected] = "selectedFruit() !== null && fruit === selectedFruit()"
             [name] = "fruit.name"
             [position] = "fruit.getDisplayText()"
+            [badges] = "badgesOf(fruit)"
             [enableSort] = "!isDeleting()"
             (eventDeleteFruit) = deleteFruit($event)
             (eventSelectFruit) = selectFruit($event)

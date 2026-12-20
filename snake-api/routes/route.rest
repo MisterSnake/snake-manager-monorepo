@@ -56,3 +56,63 @@ Content-Type: application/json
     "configuration" : { "hello" : "world"},
     "ready": true
 }
+
+
+### The configuration as stored, for editing (owner only)
+GET http://localhost:3000/adventures/5eaab40105e674386470dfe1?view=stored
+Authorization: Bearer {{token}}
+
+### Expand an unsaved configuration (owner only)
+POST http://localhost:3000/adventures/5eaab40105e674386470dfe1/expand
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "configuration": { "custom_maps": [ { "general": { "fruit_list": [] } } ] }
+}
+
+### Own user templates, without bodies
+GET http://localhost:3000/user-templates?type=fruit_item&enabled=true
+Authorization: Bearer {{token}}
+
+### Some templates, with bodies
+GET http://localhost:3000/user-templates?ids=5eaab3f705e674386470dfe0
+Authorization: Bearer {{token}}
+
+### Create
+# @name created
+POST http://localhost:3000/user-templates
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "name": "Golden fruit",
+    "template_type": "fruit_item",
+    "template": { "on_eat": { "add_score": 10 } }
+}
+
+### One
+GET http://localhost:3000/user-templates/{{created.response.body._id}}
+Authorization: Bearer {{token}}
+
+### Disable
+PATCH http://localhost:3000/user-templates/{{created.response.body._id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "enabled": false }
+
+### Create two that refer to each other
+POST http://localhost:3000/user-templates/batch
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "templates": [
+        { "key": "gold", "name": "Gold", "template_type": "fruit_item", "template": { "fail": { "user_template": "safe" } } },
+        { "key": "safe", "name": "Safe", "template_type": "fail_strategy_list", "template": [ { "retry": 2 } ] }
+    ]
+}
+
+### Must be 401 (no token)
+GET http://localhost:3000/user-templates

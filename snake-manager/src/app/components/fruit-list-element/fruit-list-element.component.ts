@@ -1,4 +1,6 @@
-import { Component, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject, input, output } from '@angular/core';
+import { TemplateUse } from 'src/app/models/templateUse';
+import { UserTemplateService } from 'src/app/services/user-template.service';
 import { FruitData } from 'src/app/models/FruitData';
 import { DndDropEvent, DndModule } from 'ngx-drag-drop';
 
@@ -17,6 +19,10 @@ export class FruitListElementComponent {
   /** The item's name and position, passed in because the item is edited in place (so this row sees the changes). */
   readonly name = input<string | null>(null);
   readonly position = input('');
+  /** Changes when the item's templates or copies do: the item is edited in place, which the row cannot see. */
+  readonly badges = input('');
+  readonly templates = computed(() => { this.badges(); return [...this.fruit().bases]; });
+  readonly repeat = computed(() => { this.badges(); return this.fruit().repeat; });
   readonly enableSort = input.required<boolean>();
   readonly eventReorderFruit = output<{
     origin: string;
@@ -30,6 +36,17 @@ export class FruitListElementComponent {
   readonly draggable_data = computed(() => ({ originFruitId: this.fruit().id }));
 
 
+
+  private readonly library = inject(UserTemplateService);
+
+  /** The name of a template the item is based on (a user template is referred to by id). */
+  baseName(base: TemplateUse): string {
+    if(!base.user){
+      return base.name ?? '';
+    }
+    const template = this.library.templates().find(t => t._id === base.name);
+    return template?.name ?? (this.library.loaded() ? 'Missing template' : '…');
+  }
 
   onDrop(evt: DndDropEvent){
     const fruit = this.fruit();

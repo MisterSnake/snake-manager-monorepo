@@ -60,6 +60,11 @@ export class FruitListComponent {
     this.editModal().show();
   }
 
+  /** What the row's badges show, as one value, so the row redraws when it changes. */
+  badgesOf(fruit: FruitData): string {
+    return JSON.stringify([fruit.repeat, fruit.bases.map(base => [base.form, base.name])]);
+  }
+
   /** The names of the list's other items, which `fruit` cannot take. */
   namesOfOthers(fruit: FruitData): string[] {
     return this.fruitList().flatMap(other => other !== fruit && other.name !== null ? [other.name] : []);

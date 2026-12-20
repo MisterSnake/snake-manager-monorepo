@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { UserTemplateService } from 'src/app/services/user-template.service';
 import { TemplateUse } from 'src/app/models/templateUse';
 import { isRecord } from 'src/app/utils';
 
@@ -15,9 +16,13 @@ export class TemplatedBadgeComponent {
   /** The raw value: a template use, or a value holding template uses (for example a quantity with a templated bound). */
   readonly value = input.required<unknown>();
 
+  private readonly library = inject(UserTemplateService);
+
   /** The names of the templates the value uses, after the label. */
   readonly names = computed(() => {
-    const names = [...new Set(templateNames(this.value()))];
+    // a user template is referred to by id
+    const names = [...new Set(templateNames(this.value()).map(name =>
+      this.library.templates().find(template => template._id === name)?.name ?? name))];
     return names.length === 0 ? '' : ' ' + names.map(name => `"${name}"`).join(', ');
   });
 

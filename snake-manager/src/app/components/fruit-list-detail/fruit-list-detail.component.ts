@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { MapRange } from 'src/app/models/MapRange';
-import { TemplateUse } from 'src/app/models/templateUse';
+import { TemplateUse, referenceTo } from 'src/app/models/templateUse';
+import { optionKey } from 'src/app/variables/template-registry';
 import { asRecord, isTemplateUse, num } from 'src/app/utils';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplatableValueComponent } from '../templatable-value/templatable-value.component';
@@ -65,9 +66,12 @@ export class FruitListDetailComponent {
   readonly bases = computed(() => { this.revision(); return [...this.fruit().bases]; });
   /** The templates that can still be added (each one once). */
   readonly freeArchetypes = computed(() => {
-    const used = new Set(this.bases().map(use => use.name));
-    return this.archetypes().filter(option => !used.has(option.name));
+    const used = new Set(this.bases().map(use => use.user ? `user:${use.name}` : use.name));
+    return this.archetypes().filter(option => !used.has(optionKey(option)));
   });
+  readonly localArchetypes = computed(() => this.freeArchetypes().filter(option => option.source !== 'user'));
+  readonly userArchetypes = computed(() => this.freeArchetypes().filter(option => option.source === 'user'));
+  readonly optionKey = optionKey;
   /** A `t_complement` list the editor cannot read: kept unchanged and shown read-only. */
   readonly keptComplement = computed(() => { this.revision(); return this.fruit().templated['t_complement']; });
   readonly repeat = computed(() => { this.revision(); return this.fruit().repeat; });
@@ -130,8 +134,9 @@ export class FruitListDetailComponent {
   }
 
   /** Adds a template, applied after the others. */
-  addBase(name: string): void {
-    const use = name === '' ? null : TemplateUse.fromConfiguration({ template: name });
+  addBase(key: string): void {
+    const option = this.freeArchetypes().find(o => optionKey(o) === key);
+    const use = option === undefined ? null : TemplateUse.fromConfiguration(referenceTo(option));
     if (use !== null) {
       this.fruit().bases.push(use);
       this.edited();

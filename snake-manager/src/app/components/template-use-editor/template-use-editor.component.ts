@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { UserTemplateService } from 'src/app/services/user-template.service';
 import { TemplateUse } from 'src/app/models/templateUse';
-import { TemplateOption } from 'src/app/variables/template-registry';
+import { TemplateOption, optionKey } from 'src/app/variables/template-registry';
 import { TemplatePreviewComponent } from '../template-preview/template-preview.component';
 
 /** A typed field value: a number, true or false, a list or object written as JSON, or else text; empty is none. */
@@ -59,8 +60,25 @@ export class TemplateUseEditorComponent {
   private readonly revision = signal(0);
   readonly snapshot = computed(() => { this.revision(); return this.use().getSnakeParams(); });
   readonly name = computed(() => { this.revision(); return this.use().name; });
-  readonly selected = computed(() => this.options().find(option => option.name === this.name()) ?? null);
+  private readonly library = inject(UserTemplateService);
+  readonly user = computed(() => { this.revision(); return this.use().user; });
+  readonly selected = computed(() => this.options().find(option => option.name === this.name() && (option.source === 'user') === this.user()) ?? null);
   readonly missing = computed(() => this.name() !== null && this.selected() === null);
+  readonly localOptions = computed(() => this.options().filter(option => option.source !== 'user'));
+  readonly userOptions = computed(() => this.options().filter(option => option.source === 'user'));
+  readonly selectedKey = computed(() => {
+    const option = this.selected();
+    return option === null ? null : optionKey(option);
+  });
+  readonly optionKey = optionKey;
+  /** How a selection that is not among the options is shown. */
+  readonly missingLabel = computed(() => {
+    if (!this.user()) {
+      return `${this.name()} (not found here)`;
+    }
+    const known = this.library.templates().find(template => template._id === this.name());
+    return known === undefined ? 'Missing template' : `${known.name} (not offered here)`;
+  });
   readonly overrides = computed(() => { this.revision(); return Object.entries(this.use().overrides); });
   readonly freeOverrideKeys = computed(() => { this.revision(); return this.overrideKeys().filter(key => !(key in this.use().overrides)); });
   readonly format = formatFieldValue;
@@ -70,11 +88,16 @@ export class TemplateUseEditorComponent {
     return formatFieldValue(this.use().parameters[name]);
   }
 
-  setTemplate(name: string): void {
+  setTemplate(key: string): void {
+    const option = this.options().find(o => optionKey(o) === key);
+    if (option === undefined) {
+      return;
+    }
     const use = this.use();
-    use.name = name;
+    use.name = option.name;
+    use.form = option.source === 'user' ? 'user_template' : 'template';
     // parameters of another template mean nothing here
-    const parameters = this.options().find(option => option.name === name)?.parameters.map(parameter => parameter.name) ?? [];
+    const parameters = option.parameters.map(parameter => parameter.name);
     use.parameters = Object.fromEntries(Object.entries(use.parameters).filter(([key]) => parameters.includes(key)));
     this.edited();
   }

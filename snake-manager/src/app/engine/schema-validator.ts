@@ -14,7 +14,7 @@ export interface ValidationOptions {
   partial?: boolean;
 }
 
-const TEMPLATE_KEYS = ['template', 'base_template', 't_complement', 't_random_order', 'template_parameter'];
+const TEMPLATE_KEYS = ['template', 'user_template', 'base_template', 't_complement', 't_random_order', 'template_parameter'];
 const TYPE_WORDS: Readonly<Record<string, string>> = {
   integer: 'a whole number', number: 'a number', boolean: 'true or false', string: 'text', object: 'an object', array: 'a list'
 };
