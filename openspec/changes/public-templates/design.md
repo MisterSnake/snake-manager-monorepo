@@ -63,7 +63,7 @@ A body without `user_template` references is sent as it is, with no engine neede
 `snake-api/scripts/set-public-template-state.js <id> <removed|disabled|available> [--dry-run]`, run with the environment's `DATABASE_URL`, like `reassign-adventure-owner.js`. Restoring from `removed` is possible only through the script.
 
 ### D8. Editor
-- Routes `templates/public` and `templates/public/:id`, and a nav bar entry. List filters: creator text or "Created by Me", type, version number or "Latest". The detail shows the fields and the parameters, plus enable/disable when `mine`.
+- Routes `templates/public` and `templates/public/:id`, and a nav bar entry. List filters: creator text or "Created by Me" (chosen at first, to load less), type, version number or "Latest". The detail shows the fields and the parameters, plus enable/disable when `mine`.
 - The user template detail gets Publish and a versions panel. Publish flow:
   1. Unsaved changes: ask to save.
   2. Creator name dialog if there is no profile, suggesting the Auth0 profile name.

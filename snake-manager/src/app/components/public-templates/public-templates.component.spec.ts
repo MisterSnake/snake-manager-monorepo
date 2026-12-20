@@ -37,9 +37,13 @@ describe('PublicTemplatesComponent (spec: public-templates)', () => {
     return { element, respond, set };
   }
 
-  it('lists the latest versions, each linking to its detail (Latest only)', () => {
+  it("starts with the user's own latest versions, each linking to its detail (Latest only)", () => {
     const { element, respond } = render();
-    expect(respond([item]).get('latest')).toBe('true');
+    const first = respond([item]);
+    expect(first.get('latest')).toBe('true');
+    expect(first.get('mine')).toBe('true');
+    expect(element.querySelector<HTMLInputElement>('#filterMine')!.checked).toBe(true);
+    expect(element.querySelector<HTMLInputElement>('#filterCreator')!.disabled).toBe(true);
     const row = element.querySelector('.public-row')!.textContent!.replace(/\s+/g, ' ');
     expect(row).toContain('Golden fruit');
     expect(row).toContain('Ana');
@@ -50,6 +54,8 @@ describe('PublicTemplatesComponent (spec: public-templates)', () => {
   it('filters by creator, "Created by Me", type and version', () => {
     const { element, respond, set } = render();
     respond([item]);
+    set('#filterMine', false);
+    expect(respond([item]).has('mine')).toBe(false);
     set('#filterCreator', 'ana');
     expect(respond([item]).get('creator')).toBe('ana');
     set('#filterMine', true);

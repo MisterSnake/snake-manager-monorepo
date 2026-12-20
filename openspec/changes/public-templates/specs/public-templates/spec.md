@@ -102,11 +102,15 @@ A public template SHALL be `available` when published. Its creator MAY switch it
 - **THEN** its state becomes `removed`, and the creator cannot make it available again
 
 ### Requirement: Public Templates list
-The nav bar SHALL offer a Public Templates entry. It lists the `available` public templates, filtered by creator name or "Created by Me", by type, and by version or "Latest" (only the newest available version of each template).
+The nav bar SHALL offer a Public Templates entry. It lists the `available` public templates, filtered by creator name or "Created by Me", by type, and by version or "Latest" (only the newest available version of each template). The list starts with "Created by Me" chosen.
 
 #### Scenario: Latest only
 - **WHEN** "Golden fruit" has available versions 1 and 2 and the user chooses "Latest"
 - **THEN** only version 2 of "Golden fruit" is listed
+
+#### Scenario: Opening the list
+- **WHEN** the user opens Public Templates
+- **THEN** "Created by Me" is chosen and only their own templates are listed
 
 #### Scenario: Created by Me
 - **WHEN** the user chooses "Created by Me"

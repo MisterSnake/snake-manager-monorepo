@@ -21,7 +21,7 @@ export class PublicTemplatesComponent {
   /** Null until the first page arrives. */
   readonly page = signal<PublicTemplatePage | null>(null);
   readonly failed = signal(false);
-  readonly filters = signal<PublicTemplateFilters>({ latest: true });
+  readonly filters = signal<PublicTemplateFilters>({ latest: true, mine: true });
   readonly types = USER_TEMPLATE_TYPES;
   readonly typeLabel = userTemplateTypeLabel;
 
