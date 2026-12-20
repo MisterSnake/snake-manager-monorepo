@@ -83,10 +83,11 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     return http.expectOne(`${api}/user-templates/t1/publish`);
   }
 
-  it('asks to save first while there are unsaved changes, publishing nothing (Unsaved changes)', async () => {
+  it('cannot publish while there are unsaved changes, and says so (Unsaved changes)', async () => {
     await render(userTemplate(), [], true);
+    expect(find<HTMLButtonElement>('#publishTemplate').disabled).toBe(true);
+    expect(find('.unsaved').textContent).toContain('Save your changes');
     await click('#publishTemplate');
-    expect(toasts.join()).toMatch(/Save your changes first/);
     expect(element.querySelector('.publish-dialog')).toBeNull();
     http.verify();
   });
@@ -188,10 +189,11 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     expect(find<HTMLButtonElement>('#publishTemplate').disabled).toBe(true);
     expect(find('.unchanged').textContent).toContain('No changes since');
 
-    // with unsaved changes it is offered, to say "save first"
+    // with unsaved changes, saving is what is missing
     fixture.componentRef.setInput('dirty', true);
     fixture.detectChanges();
-    expect(find<HTMLButtonElement>('#publishTemplate').disabled).toBe(false);
+    expect(find<HTMLButtonElement>('#publishTemplate').disabled).toBe(true);
+    expect(element.querySelector('.unchanged')).toBeNull();
   });
 
   it('lists a disabled version with an action to make it available again (Re-enabling a hidden version)', async () => {

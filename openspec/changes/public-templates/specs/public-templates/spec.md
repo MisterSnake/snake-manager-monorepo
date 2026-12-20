@@ -14,11 +14,11 @@ A public template SHALL be one published version of a user template, holding: id
 - **THEN** version 1's body is unchanged
 
 ### Requirement: When a user template can be published
-Publish SHALL be offered on the user template's detail, and the server MUST accept a publication only when the template has no unsaved changes, is enabled, and the hash of the consolidated body to publish differs from its `last_published_hash`, so a change in a user template it uses also allows a new version. Otherwise the editor says which condition is missing. While the body to publish is the one published last, the editor SHALL show Publish as unavailable and say that nothing changed.
+Publish SHALL be offered on the user template's detail, and the server MUST accept a publication only when the template has no unsaved changes, is enabled, and the hash of the consolidated body to publish differs from its `last_published_hash`, so a change in a user template it uses also allows a new version. Otherwise the editor says which condition is missing. While there are unsaved changes, or the body to publish is the one published last, the editor SHALL show Publish as unavailable and say which of the two it is.
 
 #### Scenario: Unsaved changes
-- **WHEN** the user has edited the body without saving and presses Publish
-- **THEN** the editor asks to save first and nothing is published
+- **WHEN** the user has edited the body without saving
+- **THEN** Publish cannot be chosen and the editor says to save first
 
 #### Scenario: Unchanged since the last version
 - **WHEN** the user opens a saved template whose consolidated body is the one published last

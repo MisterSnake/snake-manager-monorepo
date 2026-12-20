@@ -114,8 +114,8 @@ export class PublishTemplateComponent {
   }
 
   async publish(): Promise<void> {
+    // the button is unavailable then; what is published is always the saved template
     if (this.dirty()) {
-      this.toastr.info('Save your changes first, then publish.');
       return;
     }
     if (!this.template().enabled) {
