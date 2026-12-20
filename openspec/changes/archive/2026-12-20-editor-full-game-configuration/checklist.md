@@ -23,7 +23,7 @@ End-to-end order of work. Each line points to the detailed task.
 - [x] 8. Local integration and [user] walk-through with both dev servers (M group 10)
 
 ## Stage 4: release
-- [ ] 9. [user] Merge G to `main`: the release with engine 1.3.0 triggers `deploy-web` in this repo; check `/play/engine/snake-engine.js` reports 1.3.0 and the schema is served in production
-- [ ] 10. [user] Merge M to `main` (after step 9) and check editing, templates, Play and Test in production
+- [x] 9. [user] Merge G to `main`: the release with engine 1.3.0 triggers `deploy-web` in this repo; check `/play/engine/snake-engine.js` reports 1.3.0 and the schema is served in production
+- [x] 10. [user] Merge M to `main` (after step 9) and check editing, templates, Play and Test in production
 
 Stage 1 can be merged to `main` on its own before stage 2 if useful: it does not need the new engine.
