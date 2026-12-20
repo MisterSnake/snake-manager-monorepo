@@ -67,6 +67,17 @@ While a section is being edited, the editor SHALL show an alert for each disable
 - **WHEN** the author picks v2
 - **THEN** nothing is saved, and the author can save the change or cancel it
 
+### Requirement: Message for a newer version of a public template in use
+While a section is being edited, the editor SHALL tell, for each `available` public template the section uses that has a newer available version, that a new version is available, and offer to use the newest one. For a template that is not `available`, only its warning SHALL be shown.
+
+#### Scenario: A newer version exists
+- **WHEN** the author opens a map that uses "Awesome Template" v1 while v2 is available
+- **THEN** the editor says a new version is available and offers v2, changing nothing by itself
+
+#### Scenario: The warning has priority
+- **WHEN** the map uses a disabled v1 while v2 is available
+- **THEN** only the warning that v1 is no longer enabled is shown
+
 ### Requirement: Alert for removed public templates in use
 While a section is being edited, the editor SHALL show an alert for each removed public template it uses, saying the template was removed and that the map is invalid until its uses are removed or replaced.
 

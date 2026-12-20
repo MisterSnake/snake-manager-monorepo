@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { eEmitEvent } from '../../enums/eEmitEvent';
 import { EmitEvent } from '../../models/EmitEvent';
@@ -10,7 +10,7 @@ import { SectionContext } from '../section-parameters/section-context';
 
 /**
  * Warns about the public templates a section uses that are disabled (it may keep them, and another version is offered)
- * or removed (the map is invalid until their uses go).
+ * or removed (the map is invalid until their uses go). For the others, tells when a newer version is available.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,12 +30,49 @@ export class PublicTemplateAlertsComponent {
   readonly mapIndex = input.required<number | null>();
 
   readonly label = publicTemplateLabel;
-  readonly templates = computed((): KnownPublicTemplate[] => [...this.ids()].flatMap(id => {
+  private readonly used = computed((): KnownPublicTemplate[] => [...this.ids()].flatMap(id => {
     const template = this.service.known().get(id);
-    return template === undefined || template.state === 'available' ? [] : [template];
+    return template === undefined ? [] : [template];
   }));
+  /** The newest available version of each enabled template that has a newer one. */
+  readonly newer = signal<Readonly<Record<string, PublicTemplate>>>({});
+  private readonly asked = new Set<string>();
+  /** Those there is something to say about: a warning (not enabled) comes before a newer version. */
+  readonly templates = computed(() => this.used()
+    .filter(template =>
+      template.state !== 'available' || this.newer()[template._id] !== undefined || this.replacementOf(template._id) !== null)
+    // every warning above every message
+    .sort((a, b) => Number(this.isMessage(a)) - Number(this.isMessage(b))));
+
+  private isMessage(template: KnownPublicTemplate): boolean {
+    return template.state === 'available' || this.replacementOf(template._id) !== null;
+  }
   /** The versions offered for each template looked up. */
   readonly offers = signal<Readonly<Record<string, readonly PublicTemplate[]>>>({});
+
+  constructor() {
+    effect(() => {
+      const enabled = this.used().filter(template => template.state === 'available');
+      untracked(() => enabled.forEach(template => this.findNewer(template as PublicTemplate)));
+    });
+  }
+
+  /** Once for each template; without an answer there is nothing to say. */
+  private findNewer(template: PublicTemplate): void {
+    if (this.asked.has(template._id)) {
+      return;
+    }
+    this.asked.add(template._id);
+    this.service.alternatives(template._id).subscribe({
+      // newest first
+      next: ([latest]) => {
+        if (latest !== undefined && latest.template_version > template.template_version) {
+          this.newer.update(newer => ({ ...newer, [template._id]: latest }));
+        }
+      },
+      error: () => undefined
+    });
+  }
 
   get place(): string {
     return this.mapIndex() === null ? 'general configuration' : 'map';

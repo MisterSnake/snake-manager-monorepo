@@ -27,9 +27,6 @@
       </div>
     </div>
   }
-  @if (!templateBody() && storedPublic().size > 0) {
-    <app-public-template-alerts [ids]="storedPublic()" [mapIndex]="place().mapIndex"></app-public-template-alerts>
-  }
   @for (template of disabledTemplates(); track template._id) {
     <div class="alert alert-warning disabled-template" role="status">
       @let place = scope() === 'map' ? 'map' : 'general configuration';
@@ -45,6 +42,10 @@
         }
       </ul>
     </div>
+  }
+  <!-- after the section's own warnings: it ends with messages, which come below every warning -->
+  @if (!templateBody() && storedPublic().size > 0) {
+    <app-public-template-alerts [ids]="storedPublic()" [mapIndex]="place().mapIndex"></app-public-template-alerts>
   }
   @for (field of numberFields(); track field.key) {
     <div class="mb-3 row number-field" [attr.data-key]="field.key">

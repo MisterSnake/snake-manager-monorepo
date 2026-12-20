@@ -40,6 +40,8 @@ describe('PublicTemplateAlertsComponent (spec: template-references)', () => {
     await loaded;
     fixture.detectChanges();
     expect(element.querySelector('.disabled-public-template')!.textContent).toContain('no longer enabled');
+    // the warning comes before any news of a newer version
+    expect(element.querySelector('.newer-version')).toBeNull();
 
     element.querySelector<HTMLButtonElement>('.look-for-update')!.click();
     http.expectOne(`${url}/v1/alternatives`).flush([version('v2', 2, 'available')]);
@@ -58,6 +60,46 @@ describe('PublicTemplateAlertsComponent (spec: template-references)', () => {
     const list = (id: string) => ({ fruit_list: [{ public_template: id }, { public_template: { template_name: id, n: 1 } }] });
     expect(applyReplacements({ custom_maps: [{ general: list('v1'), mobile: list('v1') }, { general: list('v1') }] }, replacements))
       .toEqual({ custom_maps: [{ general: list('v2'), mobile: list('v2') }, { general: list('v1') }] });
+  });
+
+  it('tells that an enabled template has a newer version, and lets the map take it', async () => {
+    const { fixture, element, http, request, loaded } = render('v1');
+    request.flush(version('v1', 1, 'available'));
+    await loaded;
+    fixture.detectChanges();
+    http.expectOne(`${url}/v1/alternatives`).flush([version('v3', 3, 'available'), version('v2', 2, 'available')]);
+    fixture.detectChanges();
+    const message = element.querySelector('.newer-version')!.textContent!.replace(/\s+/g, ' ');
+    expect(message).toContain('A new version of "Awesome Template v1');
+    expect(element.querySelector('.disabled-public-template')).toBeNull();
+
+    const asked: PublicReplacement[] = [];
+    TestBed.inject(EventBusService).on(eEmitEvent.replacePublicTemplate, replacement => asked.push(replacement));
+    element.querySelector<HTMLButtonElement>('.use-newer')!.click();
+    expect(asked).toEqual([{ mapIndex: 0, from: 'v1', to: 'v3' }]);
+  });
+
+  it('says nothing about an enabled template that is the latest', async () => {
+    const { fixture, element, http, request, loaded } = render('v2');
+    request.flush(version('v2', 2, 'available'));
+    await loaded;
+    fixture.detectChanges();
+    http.expectOne(`${url}/v2/alternatives`).flush([version('v1', 1, 'available')]);
+    fixture.detectChanges();
+    expect(element.textContent!.trim()).toBe('');
+  });
+
+  it('puts the warnings above the messages', async () => {
+    const { fixture, element, http, request, loaded } = render('v1');
+    request.flush(version('v1', 1, 'available'));
+    await loaded;
+    const other = TestBed.inject(PublicTemplateService);
+    other.keep(version('off', 1, 'disabled'));
+    fixture.componentRef.setInput('ids', new Set(['v1', 'off']));
+    fixture.detectChanges();
+    http.expectOne(`${url}/v1/alternatives`).flush([version('v2', 2, 'available')]);
+    fixture.detectChanges();
+    expect(Array.from(element.querySelectorAll('.alert'), alert => alert.classList.contains('alert-warning'))).toEqual([true, false]);
   });
 
   it('says that a removed template makes the map invalid (Opening a map with a removed template)', async () => {
