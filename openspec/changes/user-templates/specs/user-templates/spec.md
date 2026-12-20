@@ -1,0 +1,109 @@
+# Spec Delta
+
+## Purpose
+
+A personal library of templates that a user owns, edits and reuses across all of their adventures, managed from the My Templates page.
+
+## ADDED Requirements
+
+### Requirement: User template data
+A user template SHALL belong to one user and hold: id, `name`, `public_name` (empty until first published), `enabled`, `description`, `creation_date`, `modification_date`, `template_type`, `template` (the body), `template_hash`, `last_published_hash`, `last_published_version` (starts at 0) and `template_dependency_list`. Only its owner MUST be able to read or change it.
+
+#### Scenario: New user template
+- **WHEN** a user creates a user template
+- **THEN** it is stored with `enabled` true, empty `public_name`, `last_published_version` 0, equal creation and modification dates, and a `template_hash` computed from its body
+
+#### Scenario: Another user's template
+- **WHEN** a user asks the API for a user template owned by someone else
+- **THEN** the API answers as if it did not exist
+
+### Requirement: Template types
+A user template SHALL be of one of two types: Fruit template (an item, `fruit_item`) or Failure Strategy List (`fail_strategy_list`). The type is chosen when the template is created and MUST NOT change afterwards. Its body MAY declare parameters, as a local template can.
+
+#### Scenario: Creating a template
+- **WHEN** the user presses Create Template on My Templates
+- **THEN** the editor asks for the type, offering exactly Fruit template and Failure Strategy List, and opens that type's editor for the body
+
+#### Scenario: Parameter in a body
+- **WHEN** a Fruit template's score is a parameter with default 10
+- **THEN** the template is saved with the parameter, and a use of it can set the score
+
+### Requirement: Unique names per user
+A user template's `name` SHALL be unique among the templates of the same user, ignoring case. The API MUST refuse to create or rename a template to a name the user already uses.
+
+#### Scenario: Repeated name
+- **WHEN** a user who has a template named "Golden fruit" creates another named "golden FRUIT"
+- **THEN** the save is refused with a message saying the name is in use
+
+#### Scenario: Same name for another user
+- **WHEN** two different users each create a template named "Golden fruit"
+- **THEN** both are saved
+
+### Requirement: Hash follows saved changes
+`template_hash` SHALL be computed by the server from the saved body, and MUST change when, and only when, a save changes the body. `modification_date` SHALL change on every save that changes the template.
+
+#### Scenario: Body edited
+- **WHEN** the user changes a value in the body and saves
+- **THEN** `template_hash` and `modification_date` change
+
+#### Scenario: Only the description edited
+- **WHEN** the user changes only the description and saves
+- **THEN** `template_hash` stays the same and `modification_date` changes
+
+### Requirement: My Templates list
+The nav bar SHALL offer a My Templates entry for signed-in users. It opens the list of the user's templates, showing for each its name, type, whether it is enabled, and its modification date, with a Create Template button.
+
+#### Scenario: Opening My Templates
+- **WHEN** a signed-in user with three templates, one disabled, opens My Templates
+- **THEN** the three are listed and the disabled one is marked as disabled
+
+### Requirement: Detail and editing
+Selecting a user template SHALL open its detail, from which the user can edit its name, description and body and save the changes. Leaving with unsaved changes MUST ask for confirmation.
+
+#### Scenario: Edit and save
+- **WHEN** the user opens a template's detail, changes its body and saves
+- **THEN** the new body is stored and adventures of that user that use it get the new body the next time they are expanded
+
+### Requirement: Enable and disable instead of delete
+The user SHALL be able to disable and enable each of their templates. A user template MUST NOT be deleted. A disabled template stays readable and editable by its owner.
+
+#### Scenario: Disabling
+- **WHEN** the user disables a template
+- **THEN** it is marked disabled in the list and is no longer offered for new uses (see `template-references`)
+
+#### Scenario: No delete action
+- **WHEN** the user looks at a template's detail
+- **THEN** there is no delete action
+
+### Requirement: Convert a local template into a user template
+The template library of a map or global section SHALL offer to convert a local template of a supported type into a user template. The user chooses the new template's name (default: the local name) and confirms; its uses, in every section that sees it, are then rewritten as uses of the new user template, and the local definition is removed.
+
+#### Scenario: Converting a Fruit template
+- **WHEN** a map defines the local Fruit template "gold" used by two items, and the user converts it as "Golden fruit"
+- **THEN** a user template "Golden fruit" is created with the same body, both items now use it, and the map no longer defines "gold"
+
+#### Scenario: Name already used
+- **WHEN** the chosen name is already one of the user's templates
+- **THEN** the conversion is refused before anything changes
+
+#### Scenario: Unsupported type
+- **WHEN** a local template's type is neither Fruit template nor Failure Strategy List
+- **THEN** the convert action is not offered for it
+
+### Requirement: Converting the local templates it uses
+When the local template being converted uses other local templates, the editor SHALL list them and convert them too (following the chain), each into its own user template, rewriting the uses between them. If any of them cannot be converted (unsupported type or name in use), nothing MUST be converted and the editor says which one blocks it. The user can cancel.
+
+#### Scenario: Template that uses another one
+- **WHEN** the local Fruit template "gold" uses the local Failure Strategy List "safe", and the user converts "gold"
+- **THEN** the editor lists "safe" as converted too; after confirming, both become user templates and the new "gold" refers to the new "safe" as a user template
+
+#### Scenario: Blocked conversion
+- **WHEN** "gold" uses a local template of type Condition
+- **THEN** the conversion is refused, naming that template, and nothing changes
+
+### Requirement: Converting with references to disabled user templates
+When the template being converted, or a local template it brings along, refers to a disabled user template, the editor SHALL offer to enable it or cancel the conversion.
+
+#### Scenario: Enabling during conversion
+- **WHEN** the converted template uses the disabled user template "safe" and the user chooses to enable it
+- **THEN** "safe" is enabled and the conversion goes on
