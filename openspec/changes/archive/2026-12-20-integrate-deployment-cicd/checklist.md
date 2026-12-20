@@ -62,4 +62,4 @@ Orden de ejecución de punta a punta. Cada línea apunta a la tarea detallada.
 ## Cierre
 - [ ] Z1. Retirar la app Auth0 vieja del juego y la URL antigua de la API (tras unos días estables)
 - [ ] Z2. Costo en 0 confirmado en Cost Management tras una semana
-- [ ] Z3. Archivar ambos changes de OpenSpec y quitar las secciones "Trabajo en curso" de los CLAUDE.md
+- [x] Z3. Archivar ambos changes de OpenSpec y quitar las secciones "Trabajo en curso" de los CLAUDE.md
