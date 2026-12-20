@@ -56,13 +56,13 @@ docker build -t snake-api snake-api
 
 `GET /health` needs no token and returns `{ "status": "ok", "db": "connected" | "connecting" | "disconnected" }`.
 
-All `/adventures` and `/user-templates` routes need `Authorization: Bearer <Auth0 access token>`; no token or a bad one returns a JSON 401.
+All `/adventures`, `/user-templates`, `/public-templates` and `/creator-profile` routes need `Authorization: Bearer <Auth0 access token>`; no token or a bad one returns a JSON 401.
 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/adventures/mine` | The caller's adventures (published and drafts), plain array |
 | GET | `/adventures` | Published adventures, paginated. Query: `page`, `limit` (max 100), `q`, `from`, `to`, `sort` (`date`\|`name`), `order`. Returns `{ items, page, limit, total, totalPages }` |
-| GET | `/adventures/:id` | One adventure, its configuration ready to play (expanded with the owner's user templates). Drafts and `userId` are visible only to the owner. `?view=stored` (owner only) returns the stored form |
+| GET | `/adventures/:id` | One adventure, its configuration ready to play (expanded with the owner's user templates and the public ones; 422 naming a removed public template). Drafts and `userId` are visible only to the owner. `?view=stored` (owner only) returns the stored form |
 | POST | `/adventures/:id/expand` | Owner only. Expands `{ configuration }`, saved or not, as playing would |
 | POST | `/adventures` | Create (`{ name }`) |
 | PATCH | `/adventures/:id` | Owner only. Applies `name`, `description`, `configuration`, `ready`. Checks the configuration's template references |
@@ -79,8 +79,28 @@ The caller's template library. Other users' templates answer 404. There is no de
 | POST | `/user-templates` | Create: `{ name, template_type, template, description? }`. Types: `fruit_item`, `fail_strategy_list` |
 | POST | `/user-templates/batch` | Create several, all or none: `{ templates: [{ key, name, template_type, template }] }`. Bodies refer to each other by `key`; returns `{ ids: { key: id } }` |
 | PATCH | `/user-templates/:id` | Applies `name`, `description`, `enabled`, `template`. The type cannot change |
+| GET | `/user-templates/:id/versions` | Its published versions, newest first |
+| POST | `/user-templates/:id/publish` | Publish a new version: `{ body, source_hash, public_name? }` (see below) |
+| POST | `/user-templates/:id/publish-check` | `{ body }` → `{ published }`: whether that body is what was published last |
 
 Names are unique per user, ignoring case (409). A configuration or a template body refers to a user template with `{ "user_template": "<id>" }`, or `{ "user_template": { "template_name": "<id>", ...parameters } }`. Expanding turns each into a local template named `__ut_<id>`; the `__ut_` and `__pt_` prefixes are reserved. A save is refused (422) for an unknown reference, a cycle, or a disabled template added to a section (`general_configurations`, or a map by its `_editor.id`) that did not already use it. The server writes each section's `template_dependency_list`.
+
+### Public templates
+
+A public template is one frozen, published version of a user template. Its state is `available`, `disabled` (set by its creator: no new uses) or `removed` (set by the moderation script: no longer served). No response holds its body or anything of the creator's account.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/public-templates` | Available ones, paginated. Query: `page`, `limit` (max 100), `creator` (start of the name), `mine=true` (with it, `disabled=true` also lists the disabled ones), `type`, `q` (name), `version`, `latest=true` |
+| GET | `/public-templates/:id` | Detail with its parameters. 410 when removed |
+| GET | `/public-templates/:id/alternatives` | The other available versions, newest first |
+| PATCH | `/public-templates/:id/state` | Creator only: `{ state: "available" \| "disabled" }` |
+| GET | `/creator-profile/me` | `{ creator_name }`, null until chosen |
+| POST | `/creator-profile` | `{ creator_name }`, once; unique ignoring case (409) |
+
+Publishing needs an enabled template, a creator name, `source_hash` equal to the saved `template_hash`, and a `body` with no `user_template` reference that differs from the last published one. `public_name` is given on the first publication only and is unique per creator. The 409 answers the editor acts on carry a `code`: `creator_name_required`, `public_name_taken`, `dependency_disabled` (with `id` and `alternatives`).
+
+A configuration or a user template body refers to a public template with `{ "public_template": "<id>" }`, with the same options as `user_template`. Expanding turns it, and those it depends on, into `__pt_<id>`. A save is refused for a disabled one newly added to a section, and for a removed or unknown one newly added anywhere.
 
 `routes/route.rest` has sample requests for the VS Code REST Client. Put a valid access token in its `@token` variable.
 
@@ -97,6 +117,12 @@ npm test        # node --test; uses an in-memory MongoDB (downloaded on first ru
 ```
 node scripts/rename-campaigns-collection.js                          # collection campaigns -> adventures
 node scripts/reassign-adventure-owner.js <old-sub> <new-sub> [--dry-run]
+```
+
+Moderation, run against an environment's `DATABASE_URL`; this is the only way to set or undo `removed`:
+
+```
+node scripts/set-public-template-state.js <public template id> <removed|disabled|available> [--dry-run]
 ```
 
 ## Deployment

@@ -1,7 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { UserTemplateService } from 'src/app/services/user-template.service';
-import { TemplateUse } from 'src/app/models/templateUse';
+import { TemplateUse, referenceForm } from 'src/app/models/templateUse';
+import { PublicTemplateService } from 'src/app/services/public-template.service';
+import { publicTemplateLabel } from 'src/app/models/publicTemplate';
+import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
 import { TemplateOption, optionKey } from 'src/app/variables/template-registry';
+import { UserTemplateType } from 'src/app/models/userTemplate';
 import { TemplatePreviewComponent } from '../template-preview/template-preview.component';
 
 /** A typed field value: a number, true or false, a list or object written as JSON, or else text; empty is none. */
@@ -36,7 +40,7 @@ export function formatFieldValue(value: unknown): string {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TemplatePreviewComponent],
+  imports: [PublicTemplateSearchComponent, TemplatePreviewComponent],
   selector: 'app-template-use-editor',
   templateUrl: './template-use-editor.component.html'
 })
@@ -61,10 +65,12 @@ export class TemplateUseEditorComponent {
   readonly snapshot = computed(() => { this.revision(); return this.use().getSnakeParams(); });
   readonly name = computed(() => { this.revision(); return this.use().name; });
   private readonly library = inject(UserTemplateService);
-  readonly user = computed(() => { this.revision(); return this.use().user; });
-  readonly selected = computed(() => this.options().find(option => option.name === this.name() && (option.source === 'user') === this.user()) ?? null);
+  private readonly publicTemplates = inject(PublicTemplateService);
+  readonly source = computed(() => { this.revision(); return this.use().source; });
+  readonly selected = computed(() => this.options().find(option => option.name === this.name() && (option.source ?? null) === this.source()) ?? null);
   readonly missing = computed(() => this.name() !== null && this.selected() === null);
-  readonly localOptions = computed(() => this.options().filter(option => option.source !== 'user'));
+  readonly publicOptions = computed(() => this.options().filter(option => option.source === 'public'));
+  readonly localOptions = computed(() => this.options().filter(option => option.source === undefined));
   readonly userOptions = computed(() => this.options().filter(option => option.source === 'user'));
   readonly selectedKey = computed(() => {
     const option = this.selected();
@@ -73,8 +79,14 @@ export class TemplateUseEditorComponent {
   readonly optionKey = optionKey;
   /** How a selection that is not among the options is shown. */
   readonly missingLabel = computed(() => {
-    if (!this.user()) {
+    const source = this.source();
+    if (source === null) {
       return `${this.name()} (not found here)`;
+    }
+    if (source === 'public') {
+      const template = this.publicTemplates.known().get(this.name() ?? '');
+      return template === undefined ? 'Missing template'
+        : `${publicTemplateLabel(template)} (${template.state === 'removed' ? 'removed' : 'not offered here'})`;
     }
     const known = this.library.templates().find(template => template._id === this.name());
     return known === undefined ? 'Missing template' : `${known.name} (not offered here)`;
@@ -90,12 +102,16 @@ export class TemplateUseEditorComponent {
 
   setTemplate(key: string): void {
     const option = this.options().find(o => optionKey(o) === key);
-    if (option === undefined) {
-      return;
+    if (option !== undefined) {
+      this.apply(option);
     }
+  }
+
+  /** Bases the value on a template, an option of the list or one found by the search. */
+  apply(option: TemplateOption): void {
     const use = this.use();
     use.name = option.name;
-    use.form = option.source === 'user' ? 'user_template' : 'template';
+    use.form = referenceForm(option.source);
     // parameters of another template mean nothing here
     const parameters = option.parameters.map(parameter => parameter.name);
     use.parameters = Object.fromEntries(Object.entries(use.parameters).filter(([key]) => parameters.includes(key)));
@@ -137,6 +153,12 @@ export class TemplateUseEditorComponent {
     delete this.use().overrides[key];
     this.edited();
   }
+
+  /** The type to search public templates of; null for types that cannot be published. */
+  readonly publicType = computed(() => {
+    const kind = this.kind();
+    return kind === 'fruit_item' || kind === 'fail_strategy_list' ? kind as UserTemplateType : null;
+  });
 
   private edited(): void {
     this.revision.update(n => n + 1);

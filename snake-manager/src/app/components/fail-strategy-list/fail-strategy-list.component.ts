@@ -66,9 +66,10 @@ export class FailStrategyListComponent {
   private readonly context = inject(SectionContext, { optional: true });
   /** The strategy templates a row can be based on. */
   readonly templateOptions = computed(() => this.context?.templatesOfKind('fail_strategy') ?? []);
-  /** A user template is always a whole list (a Failure Strategy List), so a row using one is offered those. */
+  /** A library template is always a whole list (a Failure Strategy List), so a row using one is offered those. */
   optionsFor(use: TemplateUse): readonly TemplateOption[] {
-    return use.user ? this.context?.templatesOfKind('fail_strategy_list').filter(option => option.source === 'user') ?? [] : this.templateOptions();
+    return use.source === null ? this.templateOptions()
+      : this.context?.templatesOfKind('fail_strategy_list').filter(option => option.source !== undefined) ?? [];
   }
   /** The keys of a strategy a row based on a template can override. */
   readonly strategyKeys = ['expand', 'retry', 'margin', 'margin_variation', 'ignore', 'another', 'discount_item'];

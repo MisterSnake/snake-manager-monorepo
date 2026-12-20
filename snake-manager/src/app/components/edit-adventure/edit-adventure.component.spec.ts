@@ -5,6 +5,9 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 
 import { EditAdventureComponent } from './edit-adventure.component';
+import { eEmitEvent } from 'src/app/enums/eEmitEvent';
+import { EmitEvent } from 'src/app/models/EmitEvent';
+import { EventBusService } from 'src/app/services/event-bus.service';
 import { AdventureService } from 'src/app/services/adventure.service';
 import { EngineLoaderService } from 'src/app/engine/engine-loader.service';
 import { withoutSectionIds } from '../../../testing/section-ids';
@@ -81,5 +84,26 @@ describe('EditAdventureComponent load and save', () => {
     const savedParams = updateAdventure.mock.calls[0][3];
     // only the global section's id is added
     expect(withoutSectionIds(savedParams)).not.toHaveProperty('general_configurations');
+  });
+
+  it('changes a public template version without saving, until saved or cancelled', () => {
+    const custom_maps = [{ _editor: { id: 'm1' }, general: { default_strategy_item_fail: { public_template: 'v1' } } }];
+    const { component, updateAdventure } = setup({ custom_maps });
+    const events = TestBed.inject(EventBusService);
+    const uses = () => JSON.stringify(component.globalAdventure()!.getSnakeParams());
+    const replace = () => events.emit(new EmitEvent(eEmitEvent.replacePublicTemplate, { mapIndex: 0, from: 'v1', to: 'v2' }));
+
+    replace();
+    expect(uses()).toContain('"public_template":"v2"');
+    events.emit(new EmitEvent(eEmitEvent.discardReplacements, null));
+    expect(uses()).toContain('"public_template":"v1"');
+    expect(updateAdventure).not.toHaveBeenCalled();
+
+    replace();
+    events.emit(new EmitEvent(eEmitEvent.updateJson, null));
+    expect(JSON.stringify(updateAdventure.mock.calls[0][3])).toContain('"public_template":"v2"');
+    // saved: there is nothing left to cancel
+    events.emit(new EmitEvent(eEmitEvent.discardReplacements, null));
+    expect(uses()).toContain('"public_template":"v2"');
   });
 });

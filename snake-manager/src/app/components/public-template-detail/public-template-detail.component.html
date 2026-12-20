@@ -1,0 +1,34 @@
+<div class="container app-content">
+  <p><a routerLink="/templates/public">← Public Templates</a></p>
+  @if (failed(); as reason) {
+    <div class="alert alert-danger" role="alert">{{reason}}</div>
+  } @else if (template(); as template) {
+    <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+      <h2 class="mb-0">{{template.template_name}}</h2>
+      <span class="badge text-bg-info">{{typeLabel(template.template_type)}}</span>
+      @if (template.state === 'disabled') {
+        <span class="badge text-bg-secondary">Disabled</span>
+      }
+      @if (template.mine) {
+        @if (template.state === 'available') {
+          <button type="button" class="btn btn-outline-secondary btn-sm ms-auto" id="disablePublic" (click)="setState('disabled')">Disable</button>
+        } @else if (template.state === 'disabled') {
+          <button type="button" class="btn btn-outline-success btn-sm ms-auto" id="enablePublic" (click)="setState('available')">Make available</button>
+        }
+      }
+    </div>
+    <dl class="row">
+      <dt class="col-sm-2">Creator</dt><dd class="col-sm-10">{{template.creator_name}}</dd>
+      <dt class="col-sm-2">Version</dt><dd class="col-sm-10">{{template.template_version}}</dd>
+      <dt class="col-sm-2">Published</dt><dd class="col-sm-10">{{template.publication_date | date: 'mediumDate'}}</dd>
+      <dt class="col-sm-2">Description</dt><dd class="col-sm-10">{{template.description || 'No description'}}</dd>
+    </dl>
+    <h5>Parameters</h5>
+    <app-public-template-parameters [parameters]="template.parameters"></app-public-template-parameters>
+    @if (template.mine && template.user_template_id) {
+      <p class="mt-3"><a [routerLink]="['/templates/mine', template.user_template_id]">Open the template it was published from</a></p>
+    }
+  } @else {
+    <p class="text-body-secondary">Loading…</p>
+  }
+</div>

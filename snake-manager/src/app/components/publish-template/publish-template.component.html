@@ -1,0 +1,94 @@
+<div class="card mb-4 publishing">
+  <div class="card-header d-flex align-items-center gap-2">
+    <span class="me-auto">Public versions</span>
+    <button type="button" class="btn btn-success btn-sm" id="publishTemplate" (click)="publish()" [disabled]="dirty() || unchanged()">Publish</button>
+  </div>
+  @if (dirty()) {
+    <div class="card-body py-2 small text-body-secondary unsaved">Save your changes before publishing.</div>
+  } @else if (unchanged()) {
+    <div class="card-body py-2 small text-body-secondary unchanged">No changes since the last published version.</div>
+  }
+  <ul class="list-group list-group-flush">
+    @for (version of versions(); track version._id) {
+      <li class="list-group-item d-flex align-items-center gap-2 version-row">
+        <a [routerLink]="['/templates/public', version._id]">Version {{version.template_version}}</a>
+        <span class="small text-body-secondary me-auto">{{version.publication_date | date: 'mediumDate'}}</span>
+        @switch (version.state) {
+          @case ('available') {
+            <span class="badge text-bg-success">Available</span>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="disableVersion{{version.template_version}}"
+              (click)="setState(version, 'disabled')">Disable</button>
+          }
+          @case ('disabled') {
+            <span class="badge text-bg-secondary">Disabled</span>
+            <button type="button" class="btn btn-outline-success btn-sm" id="enableVersion{{version.template_version}}"
+              (click)="setState(version, 'available')">Make available</button>
+          }
+          @default {
+            <span class="badge text-bg-danger">Removed</span>
+          }
+        }
+      </li>
+    } @empty {
+      <li class="list-group-item small text-body-secondary">Not published yet. A published version can be used by anyone.</li>
+    }
+  </ul>
+</div>
+
+@if (step(); as step) {
+  <div class="modal d-block publish-dialog" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="publish-title"
+    (keydown.escape)="close()">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 id="publish-title" class="modal-title">Publish {{template().name}}</h4>
+          <button type="button" class="btn-close" id="publishClose" aria-label="Close" (click)="close()"></button>
+        </div>
+        <div class="modal-body">
+          @if (message(); as text) {
+            <div class="alert alert-warning publish-message" role="alert">{{text}}</div>
+          }
+          @switch (step.kind) {
+            @case ('creator') {
+              <label class="form-label" for="creatorName">Your creator name</label>
+              <input class="form-control mb-1" id="creatorName" #creator maxlength="100" [value]="suggestion()"
+                (keydown.enter)="chooseCreatorName(creator.value)">
+              <p class="form-text">Everyone sees it on the templates you publish. You cannot change it later.</p>
+              <button type="button" class="btn btn-primary" id="chooseCreatorName" (click)="chooseCreatorName(creator.value)">Continue</button>
+            }
+            @case ('publicName') {
+              <label class="form-label" for="publicName">Public name</label>
+              <input class="form-control mb-1" id="publicName" #publicName maxlength="100" [value]="suggestion()"
+                (keydown.enter)="choosePublicName(publicName.value)">
+              <p class="form-text">The name of this template for everyone, in every version. It cannot be changed later.</p>
+              <button type="button" class="btn btn-primary" id="choosePublicName" (click)="choosePublicName(publicName.value)">Publish</button>
+            }
+            @case ('replace') {
+              @if (step.alternatives.length > 0) {
+                <p>Use another version instead. Then save and publish again.</p>
+                <div class="d-flex flex-wrap gap-2">
+                  @for (option of step.alternatives; track option.id) {
+                    <button type="button" class="btn btn-outline-primary replacement" (click)="replace(step.from, option.id)">
+                      {{option.name}} v{{option.version}}
+                    </button>
+                  }
+                </div>
+              } @else {
+                <p class="mb-0">No other version of it is available. Remove it from the template to go on.</p>
+              }
+            }
+            @case ('disableEarlier') {
+              <p>Version {{step.version}} is published. Disable the earlier versions, so that new uses take this one?</p>
+              <button type="button" class="btn btn-primary me-2" id="disableEarlier" (click)="disableEarlier(step.earlier)">Disable earlier versions</button>
+              <button type="button" class="btn btn-link" id="keepEarlier" (click)="close()">Keep them available</button>
+            }
+            @default {
+              <p class="mb-0">Publishing…</p>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop show"></div>
+}

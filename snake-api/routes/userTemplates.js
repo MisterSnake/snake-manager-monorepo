@@ -2,12 +2,17 @@
 const express = require('express')
 const mongoose = require('mongoose')
 const UserTemplate = require('../models/userTemplate')
+const PublicTemplate = require('../models/publicTemplate')
+const CreatorProfile = require('../models/creatorProfile')
 const { requireUser } = require('../auth')
 const { httpError } = require('../errors')
 const { hashTemplate } = require('../templates/hash')
-const { collectReferences, isRecord } = require('../templates/references')
+const { PUBLIC, collectReferences, isRecord } = require('../templates/references')
 const { resolveTemplates } = require('../templates/resolve')
-const { loadUserTemplates } = require('../templates/loader')
+const { loadUserTemplates, loadPublicTemplates } = require('../templates/loader')
+const { checkPublicReferences } = require('../templates/public-checks')
+const { extractParameters } = require('../templates/parameters')
+const { toSummary } = require('./publicTemplateResponse')
 
 const router = express.Router()
 router.use(requireUser)
@@ -60,6 +65,12 @@ function newTemplate(input, userId, _id) {
     })
 }
 
+// Writes the public templates the body reaches. `had` holds the references the stored body already made.
+async function setDependencies(template, had = []) {
+    const references = collectReferences(template.template, PUBLIC)
+    template.template_dependency_list = await checkPublicReferences(references, had, loadPublicTemplates)
+}
+
 // The list without bodies; `ids` returns those templates with their bodies.
 router.get('/', async (req, res) => {
     const { type, enabled, ids } = req.query
@@ -97,6 +108,7 @@ router.post('/', async (req, res) => {
     const template = newTemplate(req.body ?? {}, req.auth.sub)
     // refuses unknown references (a new template cannot be in a cycle: nothing refers to it yet)
     await resolveTemplates(collectReferences(template.template), req.auth.sub, loadUserTemplates)
+    await setDependencies(template)
     try {
         await template.save()
     } catch (err) {
@@ -143,6 +155,7 @@ router.post('/batch', async (req, res) => {
     await Promise.all(templates.map(template => template.validate()))
     const overlay = new Map(templates.map(template => [String(template._id), template]))
     await resolveTemplates([...overlay.keys()], req.auth.sub, loadUserTemplates, overlay)
+    for (const template of templates) await setDependencies(template)
 
     try {
         await UserTemplate.insertMany(templates)
@@ -176,7 +189,9 @@ router.patch('/:id', async (req, res) => {
             const id = String(template._id)
             const overlay = new Map([[id, { name: template.name, template: body.template }]])
             await resolveTemplates([id], req.auth.sub, loadUserTemplates, overlay)
+            const had = collectReferences(template.template, PUBLIC)
             template.template = body.template
+            await setDependencies(template, had)
             template.template_hash = hash
         }
     }
@@ -186,6 +201,94 @@ router.patch('/:id', async (req, res) => {
         throw duplicateKey(err) ? nameInUse(template.name) : err
     }
     res.json(toResponse(template.toObject()))
+})
+
+router.get('/:id/versions', async (req, res) => {
+    const template = await findOwn(req)
+    const versions = await PublicTemplate.find({ user_template_id: String(template._id) })
+        .select('-template').sort({ template_version: -1 }).lean()
+    res.json(versions.map(version => toSummary(version, req.auth.sub)))
+})
+
+function readPublicName(template, value) {
+    if (template.public_name !== '') {
+        if (value !== undefined) throw httpError(400, 'The public name cannot change')
+        return template.public_name
+    }
+    if (typeof value !== 'string' || value.trim() === '') {
+        throw httpError(400, 'public_name is required on the first publication')
+    }
+    if (value.trim().length > 100) throw httpError(400, 'public_name is too long')
+    return value.trim()
+}
+
+const racing = () => httpError(409, 'This template was published meanwhile; try again')
+
+// Whether publishing `body` would repeat the last published version: the editor does not offer it then.
+router.post('/:id/publish-check', async (req, res) => {
+    const template = await findOwn(req)
+    const body = req.body?.body
+    if (!isRecord(body) && !Array.isArray(body)) throw httpError(400, 'body is required')
+    res.json({ published: hashTemplate(body) === template.last_published_hash })
+})
+
+// Publishes a new version. `body` is the template as the editor consolidated it from the saved state that
+// `source_hash` names.
+router.post('/:id/publish', async (req, res) => {
+    const template = await findOwn(req)
+    const { body, source_hash, public_name } = req.body ?? {}
+    if (!template.enabled) throw httpError(409, 'A disabled template cannot be published')
+    if (source_hash !== template.template_hash) {
+        throw httpError(409, 'The template changed since it was prepared; save it and publish again')
+    }
+    const profile = await CreatorProfile.findOne({ userId: req.auth.sub }).lean()
+    if (profile === null) throw httpError(409, 'A creator name is required', { code: 'creator_name_required' })
+
+    const name = readPublicName(template, public_name)
+    const id = String(template._id)
+    const sameName = await PublicTemplate.exists(
+        { user_id: req.auth.sub, nameKey: nameKey(name), user_template_id: { $ne: id } })
+    if (sameName !== null) {
+        throw httpError(409, `You already have a public template named "${name}"`, { code: 'public_name_taken' })
+    }
+
+    checkBody(template.template_type, body)
+    if (collectReferences(body).length > 0) throw httpError(422, 'The body still refers to a user template')
+    const hash = hashTemplate(body)
+    if (hash === template.last_published_hash) throw httpError(409, 'This version is already published')
+    const dependencies = await checkPublicReferences(collectReferences(body, PUBLIC), [], loadPublicTemplates)
+
+    let published
+    try {
+        published = await PublicTemplate.create({
+            template_name: name,
+            nameKey: nameKey(name),
+            description: template.description,
+            template_type: template.template_type,
+            template_version: template.last_published_version + 1,
+            creator_name: profile.creator_name,
+            creatorKey: profile.nameKey,
+            user_id: req.auth.sub,
+            user_template_id: id,
+            template: body,
+            template_dependency_list: dependencies,
+            parameters: extractParameters(body)
+        })
+    } catch (err) {
+        throw duplicateKey(err) ? racing() : err
+    }
+    const updated = await UserTemplate.findOneAndUpdate(
+        { _id: template._id, last_published_version: template.last_published_version },
+        { public_name: name, last_published_hash: hash, last_published_version: published.template_version },
+        { returnDocument: 'after' }).lean()
+    if (updated === null) {
+        await published.deleteOne()
+        throw racing()
+    }
+    res.status(201).json({
+        public_template: toSummary(published.toObject(), req.auth.sub),
+        user_template: toResponse(updated)
+    })
 })
 
 module.exports = router

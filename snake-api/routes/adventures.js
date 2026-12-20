@@ -8,6 +8,7 @@ const { expandConfiguration } = require('../templates/expand')
 const { prepareConfiguration } = require('../templates/save')
 const { loadUserTemplates } = require('../templates/loader')
 const { httpError } = require('../errors')
+const { parseIntParam, escapeRegex } = require('./query')
 
 
 const LIST_FIELDS = 'name description date ready'
@@ -21,19 +22,6 @@ function badRequest(message) {
     return err
 }
 
-// Parses an optional positive-integer query parameter; throws a 400 if invalid.
-function parseIntParam(value, name, fallback, max) {
-    if (value === undefined) return fallback
-    if (typeof value !== 'string' || !/^\d+$/.test(value)) {
-        throw badRequest(`${name} must be a positive integer`)
-    }
-    const n = Number(value)
-    if (n < 1 || n > max) {
-        throw badRequest(`${name} must be between 1 and ${max}`)
-    }
-    return n
-}
-
 function parseDateParam(value, name) {
     if (value === undefined) return undefined
     const d = typeof value === 'string' ? new Date(value) : new Date(NaN)
@@ -41,10 +29,6 @@ function parseDateParam(value, name) {
         throw badRequest(`${name} must be a valid ISO date`)
     }
     return d
-}
-
-function escapeRegex(text) {
-    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 // Get the authenticated user's own adventures (published and drafts)

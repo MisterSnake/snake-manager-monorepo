@@ -5,6 +5,13 @@
       @if (name() === null) {
         <option value="" selected disabled>Choose a template</option>
       }
+      @if (publicOptions().length > 0) {
+        <optgroup label="Public templates">
+          @for (option of publicOptions(); track option.name) {
+            <option [value]="optionKey(option)" [selected]="optionKey(option) === selectedKey()">{{option.label}}{{option.disabled ? ' (disabled)' : ''}}</option>
+          }
+        </optgroup>
+      }
       @for (option of localOptions(); track option.name) {
         <option [value]="option.name" [selected]="optionKey(option) === selectedKey()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
       }
@@ -25,12 +32,17 @@
   </div>
   @if (missing()) {
     <div class="form-text text-warning template-missing">
-      @if (user()) {
+      @if (source() === 'public') {
+        {{missingLabel()}}: this public template cannot be chosen here. It is saved unchanged.
+      } @else if (source() === 'user') {
         {{missingLabel()}}: this template of your library cannot be chosen here. It is saved unchanged.
       } @else {
         No template "{{name()}}" of this type is visible from here. It is saved unchanged.
       }
     </div>
+  }
+  @if (publicType(); as type) {
+    <app-public-template-search [type]="type" [key]="key()" (picked)="apply($event)"></app-public-template-search>
   }
   @if (selected(); as option) {
     @for (parameter of option.parameters; track parameter.name) {

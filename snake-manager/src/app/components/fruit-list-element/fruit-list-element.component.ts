@@ -1,6 +1,8 @@
 import { Component, ChangeDetectionStrategy, computed, inject, input, output } from '@angular/core';
 import { TemplateUse } from 'src/app/models/templateUse';
 import { UserTemplateService } from 'src/app/services/user-template.service';
+import { PublicTemplateService } from 'src/app/services/public-template.service';
+import { publicTemplateLabel } from 'src/app/models/publicTemplate';
 import { FruitData } from 'src/app/models/FruitData';
 import { DndDropEvent, DndModule } from 'ngx-drag-drop';
 
@@ -39,10 +41,16 @@ export class FruitListElementComponent {
 
   private readonly library = inject(UserTemplateService);
 
-  /** The name of a template the item is based on (a user template is referred to by id). */
+  private readonly publicTemplates = inject(PublicTemplateService);
+
+  /** The name of a template the item is based on (a library template is referred to by id). */
   baseName(base: TemplateUse): string {
-    if(!base.user){
+    if(base.source === null){
       return base.name ?? '';
+    }
+    if(base.source === 'public'){
+      const known = this.publicTemplates.known().get(base.name ?? '');
+      return known === undefined ? '…' : publicTemplateLabel(known);
     }
     const template = this.library.templates().find(t => t._id === base.name);
     return template?.name ?? (this.library.loaded() ? 'Missing template' : '…');

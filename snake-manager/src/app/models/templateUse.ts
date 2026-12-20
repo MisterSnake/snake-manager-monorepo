@@ -5,13 +5,14 @@ import { JsonObject, TEMPLATE_USE_KEYS, TemplateUseKey, isRecord, isTemplateUse,
  * - `{template: 'name', ...overrides}` or `{template: {template_name: 'name', ...parameters}, ...overrides}`;
  * - the same with `base_template` (the game's built-in templates);
  * - `{user_template: id, ...}` or `{user_template: {template_name: id, ...parameters}, ...}` (the user's library);
+ * - the same with `public_template` (a published template);
  * - `{t_complement: [...], ...own keys}` and `{t_random_order: [...]}`.
  * It saves exactly what it loaded until it is edited.
  */
 export class TemplateUse {
     /** The key that makes the object a template use. */
     form: TemplateUseKey = 'template';
-    /** The template's name (a user template's id), for a `template`, `user_template` or `base_template` use the editor can read. */
+    /** The template's name (a library template's id), for a `template`, `user_template`, `public_template` or `base_template` use the editor can read. */
     name: string | null = null;
     /** True when the name is written as `{template_name, ...parameters}` (even with no parameters). */
     withParameters = false;
@@ -27,9 +28,9 @@ export class TemplateUse {
         return this.form === 'base_template';
     }
 
-    /** True for a use of a template of the user's library. */
-    get user(): boolean {
-        return this.form === 'user_template';
+    /** Where the template is kept, for one of the user's library or a public one; null for any other use. */
+    get source(): LibrarySource | null {
+        return this.form === 'user_template' ? 'user' : this.form === 'public_template' ? 'public' : null;
     }
 
     /** The use described by the value, or null when it is not a template use. */
@@ -42,7 +43,7 @@ export class TemplateUse {
         use.form = form;
         const reference = value[form];
         use.overrides = without(value, form);
-        if (form === 'template' || form === 'user_template' || form === 'base_template') {
+        if (form === 'template' || form === 'user_template' || form === 'public_template' || form === 'base_template') {
             const name = str(reference);
             const nameKey = isRecord(reference) ? str(reference.template_name) : null;
             if (name !== null) {
@@ -79,9 +80,62 @@ export class TemplateUse {
     }
 }
 
-/** A use of the chosen template: a local one by name, a user template by id. */
-export function referenceTo(option: { name: string; source?: 'user' }): JsonObject {
-    return option.source === 'user' ? { user_template: option.name } : { template: option.name };
+/** Where a library template is kept. */
+export type LibrarySource = 'user' | 'public';
+
+/** The key that refers to a template of each source (a local one has none). */
+export function referenceForm(source: LibrarySource | undefined): 'template' | 'user_template' | 'public_template' {
+    return source === undefined ? 'template' : `${source}_template`;
+}
+
+/** A use of the chosen template: a local one by name, a library one by id. */
+export function referenceTo(option: { name: string; source?: LibrarySource }): JsonObject {
+    return { [referenceForm(option.source)]: option.name };
+}
+
+/** The public templates the value refers to directly, each once. */
+export function collectPublicReferences(value: unknown): string[] {
+    const ids = new Set<string>();
+    const walk = (item: unknown): void => {
+        if (Array.isArray(item)) {
+            item.forEach(walk);
+        } else if (isRecord(item)) {
+            const reference = item['public_template'];
+            const id = str(reference) ?? (isRecord(reference) ? str(reference['template_name']) : null);
+            if (id !== null) {
+                ids.add(id);
+            }
+            Object.values(item).forEach(walk);
+        }
+    };
+    walk(value);
+    return [...ids];
+}
+
+/** A copy of the value with its uses of public template `from` referring to `to`, and how many there were. */
+export function replacePublicReferences<T>(value: T, from: string, to: string): { value: T; count: number } {
+    const copy = structuredClone(value);
+    let count = 0;
+    const walk = (item: unknown): void => {
+        if (Array.isArray(item)) {
+            item.forEach(walk);
+            return;
+        }
+        if (!isRecord(item)) {
+            return;
+        }
+        const reference = item['public_template'];
+        if (reference === from) {
+            item['public_template'] = to;
+            count++;
+        } else if (isRecord(reference) && reference['template_name'] === from) {
+            reference['template_name'] = to;
+            count++;
+        }
+        Object.values(item).forEach(walk);
+    };
+    walk(copy);
+    return { value: copy, count };
 }
 
 /** A deep copy of the record without one key. */
@@ -89,8 +143,8 @@ function without(record: JsonObject, key: string): JsonObject {
     return structuredClone(Object.fromEntries(Object.entries(record).filter(([k]) => k !== key)));
 }
 
-/** The use the editor can edit in place of a kept value: a `template` or `user_template` use naming its template; else null (kept read-only). */
+/** The use the editor can edit in place of a kept value: a `template` or library use naming its template; else null (kept read-only). */
 export function editableUse(value: unknown): TemplateUse | null {
     const use = TemplateUse.fromConfiguration(value);
-    return use !== null && (use.form === 'template' || use.form === 'user_template') && use.name !== null ? use : null;
+    return use !== null && (use.form === 'template' || use.source !== null) && use.name !== null ? use : null;
 }

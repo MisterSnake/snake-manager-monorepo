@@ -4,5 +4,7 @@ export enum eEmitEvent {
     saveComplete = 3,
     changeBoardDefinedNormalEnemies = 4,
     changeBoardDefinedRandomEnemies = 5,
-    changeBoardDefinedFruits = 6
+    changeBoardDefinedFruits = 6,
+    replacePublicTemplate = 7,
+    discardReplacements = 8
 }

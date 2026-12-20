@@ -45,9 +45,10 @@ describe('Section ids (spec: template-references)', () => {
   });
 });
 
-describe('User template references (spec: template-references)', () => {
-  const use = { user_template: 'u1' };
-  const withParameters = { user_template: { template_name: 'u1', score: 5 } };
+describe.each(['user', 'public'] as const)('%s template references (spec: template-references)', source => {
+  const form = `${source}_template` as const;
+  const use = { [form]: 'u1' };
+  const withParameters = { [form]: { template_name: 'u1', score: 5 } };
 
   it('round-trips a reference in every place a local use is accepted', () => {
     const configuration = {
@@ -55,12 +56,12 @@ describe('User template references (spec: template-references)', () => {
       custom_maps: [{
         name: 'a',
         general: {
-          user_template: 'u1',
+          [form]: 'u1',
           default_strategy_item_fail: [{ retry: 1 }, withParameters],
           on_finish: use,
           walls: Array.from({ length: 20 }, () => Array<number>(20).fill(0)),
           fruit_list: [
-            { user_template: 'u1', x: 4 },
+            { [form]: 'u1', x: 4 },
             { ...withParameters, t_repeat: 3 },
             { t_complement: [use, { template: 'local' }] },
             { x: { template: 'zone' }, y: use, fail: use }
@@ -73,13 +74,13 @@ describe('User template references (spec: template-references)', () => {
 
   it('reads item templates and profiles as editable uses', () => {
     const item = new FruitData();
-    item.loadConfiguration({ user_template: { template_name: 'u1', score: 5 }, x: 1 });
-    expect(item.bases.map(base => [base.user, base.name, base.parameters])).toEqual([[true, 'u1', { score: 5 }]]);
-    expect(item.getSnakeParams()).toEqual({ user_template: { template_name: 'u1', score: 5 }, x: 1 });
+    item.loadConfiguration({ ...withParameters, x: 1 });
+    expect(item.bases.map(base => [base.source, base.name, base.parameters])).toEqual([[source, 'u1', { score: 5 }]]);
+    expect(item.getSnakeParams()).toEqual({ ...withParameters, x: 1 });
 
-    const map = load({ custom_maps: [{ general: { user_template: 'u2' } }] }).mapList![0];
+    const map = load({ custom_maps: [{ general: { [form]: 'u2' } }] }).mapList![0];
     expect(map.parametersGeneral!.profile?.name).toBe('u2');
-    expect(editableUse(use)?.user).toBe(true);
+    expect(editableUse(use)?.source).toBe(source);
   });
 
   it('keeps references in strategy rows, whole lists and local template bodies', () => {
@@ -89,7 +90,9 @@ describe('User template references (spec: template-references)', () => {
     const definitions = [{ template_name: 'g', _editor: { kind: 'fruit_item' }, template_value: { fail: use } }];
     expect(TemplateLibrary.from(definitions).getSnakeParams()).toEqual(definitions);
   });
+});
 
+describe('Local template names (spec: template-references)', () => {
   it('refuses reserved local names', () => {
     const library = TemplateLibrary.from([
       { template_name: '__ut_gold', template_value: {} },

@@ -3,18 +3,39 @@ import { Injectable, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { AdventureService } from '../services/adventure.service';
-import { asRecord, containsUserTemplate, str } from '../utils';
+import { asRecord, containsLibraryTemplate, str } from '../utils';
 import { ConfigurationProblem, checkConfiguration } from '../engine/configuration-check';
 import { EngineLoaderService } from '../engine/engine-loader.service';
 import { VariableRegistry, buildVariableRegistry } from './variable-registry';
 import { TemplateEntry, TemplateRename, collectTemplateEntries } from './template-registry';
 import { ConvertedTemplate } from './template-conversion';
 import { ConfigurationTools } from '../engine/engine-loader.service';
+import { LibrarySource, replacePublicReferences } from '../models/templateUse';
 
 /**
  * What the editors of one adventure share: provided by EditAdventureComponent, so every editor nested in it injects
  * the one of the adventure being edited.
  */
+/** Public template `from` replaced by `to` in one map (all its devices), or in the general configuration (null). */
+export interface PublicReplacement {
+  mapIndex: number | null;
+  from: string;
+  to: string;
+}
+
+/** A copy of the configuration with each replacement applied to its level. */
+export function applyReplacements<T extends object>(configuration: T, replacements: readonly PublicReplacement[]): T {
+  const copy = structuredClone(configuration) as T & { general_configurations?: unknown; custom_maps?: unknown[] };
+  for (const { mapIndex, from, to } of replacements) {
+    if (mapIndex === null) {
+      copy.general_configurations = replacePublicReferences(copy.general_configurations, from, to).value;
+    } else if (Array.isArray(copy.custom_maps)) {
+      copy.custom_maps[mapIndex] = replacePublicReferences(copy.custom_maps[mapIndex], from, to).value;
+    }
+  }
+  return copy;
+}
+
 /** A key the game does not read, for expanding a value next to the configuration. */
 const PENDING_KEY = '_editor_value';
 
@@ -43,6 +64,8 @@ export class AdventureContext {
   adventureId: string | null = null;
   private expansions = 0;
   private warned = false;
+  /** Why the last expansion failed, as the API said it; null when it did not. */
+  readonly expansionError = signal<string | null>(null);
   private readonly adventures = inject(AdventureService, { optional: true });
   private readonly toastr = inject(ToastrService, { optional: true });
 
@@ -52,7 +75,7 @@ export class AdventureContext {
     this.templates.set(collectTemplateEntries(configuration));
     this.configuration.set(configuration);
     // without library references there is nothing for the API to expand
-    if (!containsUserTemplate(configuration)) {
+    if (!containsLibraryTemplate(configuration)) {
       this.expanded.set(configuration);
     }
   }
@@ -65,7 +88,7 @@ export class AdventureContext {
    * The library templates the section (a map by its index, or null for the global one) used when last saved: the ones
    * it may keep using when they are disabled.
    */
-  storedDependencies(mapIndex: number | null): ReadonlySet<string> {
+  storedDependencies(mapIndex: number | null, kind: LibrarySource = 'user'): ReadonlySet<string> {
     const stored = asRecord(this.stored());
     let section = asRecord(stored['general_configurations']);
     if (mapIndex !== null) {
@@ -77,7 +100,9 @@ export class AdventureContext {
       section = asRecord(maps(stored).find((map: unknown) => id !== null && asRecord(asRecord(map)['_editor'])['id'] === id));
     }
     const list = section['template_dependency_list'];
-    return new Set((Array.isArray(list) ? list : []).flatMap((entry: unknown) => str(asRecord(entry)['id']) ?? []));
+    return new Set((Array.isArray(list) ? list : [])
+      .filter((entry: unknown) => (str(asRecord(entry)['kind']) ?? 'user') === kind)
+      .flatMap((entry: unknown) => str(asRecord(entry)['id']) ?? []));
   }
 
   /** Updates what depends on the configuration, expands it, and checks what the game would receive. */
@@ -100,7 +125,7 @@ export class AdventureContext {
 
   /** The configuration as the game would receive it, or null when the API could not expand it (warned once). */
   async expand(configuration: object): Promise<object | null> {
-    if (!containsUserTemplate(configuration)) {
+    if (!containsLibraryTemplate(configuration)) {
       return configuration;
     }
     if (this.adventures === null || this.adventureId === null) {
@@ -109,11 +134,13 @@ export class AdventureContext {
     try {
       const response = await firstValueFrom(this.adventures.expandConfiguration(this.adventureId, configuration));
       this.warned = false;
+      this.expansionError.set(null);
       return response.configuration;
     } catch (error) {
+      const message = error instanceof HttpErrorResponse ? str(asRecord(error.error)['message']) : null;
+      this.expansionError.set(message);
       if (!this.warned) {
         this.warned = true;
-        const message = error instanceof HttpErrorResponse ? str(asRecord(error.error)['message']) : null;
         this.toastr?.warning(message ?? 'Previews and checks are not available.', 'The templates could not be expanded');
       }
       return null;
@@ -125,7 +152,7 @@ export class AdventureContext {
    * references is expanded together with the configuration. Null while either is not available.
    */
   async resolvable(value: unknown): Promise<{ configuration: object; value: unknown } | null> {
-    if (!containsUserTemplate(value)) {
+    if (!containsLibraryTemplate(value)) {
       const configuration = this.expanded();
       return configuration === null ? null : { configuration, value };
     }
@@ -150,6 +177,9 @@ export class AdventureContext {
     this.renames = [];
     return renames;
   }
+
+  /** The public template versions changed in the editor and not saved yet. */
+  readonly replaced = signal<readonly PublicReplacement[]>([]);
 
   private conversions: ConvertedTemplate[] = [];
 

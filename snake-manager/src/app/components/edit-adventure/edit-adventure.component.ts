@@ -20,7 +20,9 @@ import { EditAdventureParametersComponent } from '../edit-adventure-parameters/e
 import { SectionFallback } from '../section-parameters/section-context';
 import { applyTemplateRenames } from 'src/app/variables/template-registry';
 import { applyConversion } from 'src/app/variables/template-conversion';
-import { AdventureContext } from 'src/app/variables/adventure-context';
+import { AdventureContext, PublicReplacement, applyReplacements } from 'src/app/variables/adventure-context';
+import { PublicTemplateService } from 'src/app/services/public-template.service';
+import { collectPublicReferences } from 'src/app/models/templateUse';
 import { UserTemplateService } from 'src/app/services/user-template.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -54,6 +56,7 @@ export class EditAdventureComponent implements OnInit {
  private _toastr = inject(ToastrService);
  private _context = inject(AdventureContext);
  private _userTemplates = inject(UserTemplateService);
+ private _publicTemplates = inject(PublicTemplateService);
 
 
  readonly adventure = signal<Adventure | null>(null);
@@ -136,6 +139,12 @@ export class EditAdventureComponent implements OnInit {
     // Registered once for the lifetime of the component, not once per route emission
     const updateJsonSubscription = this._eventBus.on(eEmitEvent.updateJson, () => this.generateAndSaveJson());
     this._destroyRef.onDestroy(() => updateJsonSubscription.unsubscribe());
+    const replaceSubscription = this._eventBus.on(eEmitEvent.replacePublicTemplate, replacement => this.replacePublicTemplate(replacement));
+    const discardSubscription = this._eventBus.on(eEmitEvent.discardReplacements, () => this.discardReplacements());
+    this._destroyRef.onDestroy(() => {
+      replaceSubscription.unsubscribe();
+      discardSubscription.unsubscribe();
+    });
 
     // switchMap drops an in-flight request when the id changes, so a slow response can't overwrite a newer one
     this._activatedRoute.paramMap.pipe(
@@ -148,6 +157,7 @@ export class EditAdventureComponent implements OnInit {
       next: data => {
         const adventure = new Adventure(0, data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date);
         this.resetTabs();
+        this.forgetReplacements();
         const global = this.buildGlobalAdventure(adventure.details);
         this.adventure.set(adventure);
         this.globalAdventure.set(global);
@@ -156,6 +166,8 @@ export class EditAdventureComponent implements OnInit {
         this._context.setStored(adventure.details);
         void this._context.refresh(params);
         this.eventGenerateJson.next(params);
+        // their states may have changed since they were last asked for
+        void this._publicTemplates.refresh(collectPublicReferences(params));
         this._userTemplates.ensureLoaded().catch(() => this._toastr.warning('Your templates could not be loaded.'));
       },
       error: () => this._toastr.error('The adventure could not be loaded.', 'Error')
@@ -180,7 +192,7 @@ export class EditAdventureComponent implements OnInit {
     const renames = this._context.takeRenames();
     const conversions = this._context.takeConversions();
     if(renames.length > 0 || conversions.length > 0){
-      // renamed or converted templates: their uses anywhere in the adventure follow, and the editors reload the result
+      // renamed or converted templates: their uses follow, and the editors reload the result
       params = applyConversion(applyTemplateRenames(params, renames), conversions);
       this.globalAdventure.set(this.buildGlobalAdventure(params));
     }
@@ -190,6 +202,7 @@ export class EditAdventureComponent implements OnInit {
     this._adventureService.updateAdventure(adventure.dbId,null,null,params).subscribe({
       next: saved => {
         this._context.setStored((saved as { configuration?: unknown } | null)?.configuration ?? params);
+        this.forgetReplacements();
         this._eventBus.emit( new EmitEvent(eEmitEvent.saveComplete, true));
       },
       error: (error: unknown) => {
@@ -198,6 +211,41 @@ export class EditAdventureComponent implements OnInit {
         this._toastr.error(reason ?? 'Your changes could not be saved. Please try again.', 'Save failed');
       }
     });
+  }
+
+  /** The configuration as it was before the first replacement that is not saved yet. */
+  private beforeReplacements: object | null = null;
+
+  /** Points a section's uses of a public template at another version. Nothing is saved until the user saves. */
+  private replacePublicTemplate(replacement: PublicReplacement): void {
+    const global = this.globalAdventure();
+    if(!global){
+      return;
+    }
+    const current = global.getSnakeParams();
+    this.beforeReplacements ??= current;
+    this._context.replaced.update(list => [...list, replacement]);
+    this.show(applyReplacements(current, [replacement]));
+  }
+
+  private discardReplacements(): void {
+    const before = this.beforeReplacements;
+    if(before !== null){
+      this.forgetReplacements();
+      this.show(before);
+    }
+  }
+
+  private forgetReplacements(): void {
+    this.beforeReplacements = null;
+    this._context.replaced.set([]);
+  }
+
+  /** Reloads the editors from a changed configuration. */
+  private show(configuration: object): void {
+    this.globalAdventure.set(this.buildGlobalAdventure(configuration));
+    void this._context.refresh(configuration);
+    this.eventGenerateJson.next(configuration);
   }
 
   setSelectedTab(selectedTab: AdventureTabKey){

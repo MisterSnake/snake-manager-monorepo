@@ -1,5 +1,7 @@
 import { SectionDevice } from '../engine/configuration-check';
+import { KnownPublicTemplate, PublicTemplate, publicTemplateLabel } from '../models/publicTemplate';
 import { TemplateDefinition, TemplateParameter, extractParameters } from '../models/templateLibrary';
+import { LibrarySource } from '../models/templateUse';
 import { UserTemplate } from '../models/userTemplate';
 import { asRecord } from '../utils';
 
@@ -20,17 +22,44 @@ export interface TemplateOption {
   parameters: TemplateParameter[];
   /** Defined with the same name in more than one section seen from the place (per device, for example). */
   perDevice: boolean;
-  /** A template of the user's library: `name` is then its id. */
-  source?: 'user';
+  /** A template of the user's library or a public one: `name` is then its id. */
+  source?: LibrarySource;
   /** How the editor shows it, when that is not its `name`. */
   label?: string;
-  /** A disabled user template, offered only where the section already uses it. */
+  /** A disabled library template, offered only where the section already uses it. */
   disabled?: boolean;
 }
 
-/** What identifies an option in a list of local and user templates. */
-export function optionKey(option: { name: string; source?: 'user' }): string {
-  return option.source === 'user' ? `user:${option.name}` : option.name;
+/** What identifies an option in a list of local and library templates. */
+export function optionKey(option: { name: string; source?: LibrarySource }): string {
+  return option.source === undefined ? option.name : `${option.source}:${option.name}`;
+}
+
+export function publicOption(template: PublicTemplate): TemplateOption {
+  return {
+    name: template._id,
+    label: `${publicTemplateLabel(template)} by ${template.creator_name}`,
+    source: 'public',
+    disabled: template.state === 'disabled',
+    kind: template.template_type,
+    parameters: template.parameters.map(parameter =>
+      ({ path: [], name: parameter.name, hasDefault: 'default_value' in parameter, extra: {} })),
+    perDevice: false
+  };
+}
+
+/**
+ * The public templates a section offers without searching: those it already uses and those just picked. A disabled one
+ * only where it is used, a removed one never.
+ */
+export function publicTemplateOptions(
+  known: ReadonlyMap<string, KnownPublicTemplate>, used: ReadonlySet<string>, picked: readonly string[]
+): TemplateOption[] {
+  return [...new Set([...used, ...picked])].flatMap(id => {
+    const template = known.get(id);
+    return template === undefined || template.state === 'removed' || (template.state === 'disabled' && !used.has(id))
+      ? [] : [publicOption(template)];
+  });
 }
 
 /** The library templates offered in a section: the enabled ones, and the disabled ones it already uses. */

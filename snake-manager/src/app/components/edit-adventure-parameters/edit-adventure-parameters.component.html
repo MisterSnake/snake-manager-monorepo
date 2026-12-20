@@ -15,5 +15,5 @@
   </div>
 </form>
 
-<button [style.visibility]="(parametersForm.dirty || parametersForm.touched) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
-<button [style.visibility]="(parametersForm.valid && (parametersForm.dirty || parametersForm.touched)) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>
+<button [style.visibility]="(parametersForm.dirty || parametersForm.touched || hasReplacements()) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
+<button [style.visibility]="(parametersForm.valid && (parametersForm.dirty || parametersForm.touched || hasReplacements())) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>

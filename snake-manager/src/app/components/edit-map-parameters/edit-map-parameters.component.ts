@@ -8,6 +8,7 @@ import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 import { SectionHostControls, SectionParametersComponent } from '../section-parameters/section-parameters.component';
 import { SectionDevice } from 'src/app/engine/configuration-check';
 import { SectionFallback } from '../section-parameters/section-context';
+import { AdventureContext } from 'src/app/variables/adventure-context';
 
 /** One of a map's sections (general, desktop or mobile): the shared section editor in map scope, with Save/Cancel. */
 @Component({
@@ -20,6 +21,7 @@ import { SectionFallback } from '../section-parameters/section-context';
 export class EditMapParametersComponent {
   private _formBuilder = inject(NonNullableFormBuilder);
   private _eventBus = inject(EventBusService);
+  private readonly adventure = inject(AdventureContext, { optional: true });
 
   readonly mapParameters = input.required<MapParameters>();
   readonly selectedMapName = input<string | undefined>(undefined);
@@ -34,6 +36,9 @@ export class EditMapParametersComponent {
   /** The map's index in `custom_maps`, for the names of its map variables. */
   readonly mapIndex = input<number | null>(null);
 
+  /** True while the adventure holds template versions changed and not saved. */
+  readonly hasReplacements = () => (this.adventure?.replaced().length ?? 0) > 0;
+
   /** The section editor adds its controls here. */
   readonly mapParameterForm = this._formBuilder.group<SectionHostControls>({});
 
@@ -44,6 +49,7 @@ export class EditMapParametersComponent {
   cancelChanges(){
     this.eventSave.next(false);
     this.mapParameterForm.reset(this.mapParameterForm.value);
+    this._eventBus.emit(new EmitEvent(eEmitEvent.discardReplacements, null));
   }
 
   saveChanges(){

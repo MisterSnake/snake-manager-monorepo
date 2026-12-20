@@ -43,6 +43,10 @@
       </ul>
     </div>
   }
+  <!-- after the section's own warnings: it ends with messages, which come below every warning -->
+  @if (!templateBody() && storedPublic().size > 0) {
+    <app-public-template-alerts [ids]="storedPublic()" [mapIndex]="place().mapIndex"></app-public-template-alerts>
+  }
   @for (field of numberFields(); track field.key) {
     <div class="mb-3 row number-field" [attr.data-key]="field.key">
       @if (field.template(section()); as template) {
@@ -217,6 +221,8 @@
         @if (listOptions('default_strategy_item_fail').length > 0) {
           <button type="button" class="btn btn-outline-primary btn-sm mb-2" id="{{key()}}_failUseTemplate" (click)="useListTemplate('default_strategy_item_fail')">Use a list template</button>
         }
+        <app-public-template-search class="d-block" type="fail_strategy_list" [key]="key() + '_fail'"
+          (picked)="useListTemplate('default_strategy_item_fail', $event)"></app-public-template-search>
         <app-fail-strategy-list
           [list]="failStrategies()"
           [key]="key()+'_fail'"
