@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { UserTemplateService } from 'src/app/services/user-template.service';
 import { TemplateUse } from 'src/app/models/templateUse';
+import { PublicTemplateService } from 'src/app/services/public-template.service';
 import { isRecord } from 'src/app/utils';
 
 /**
@@ -18,11 +19,14 @@ export class TemplatedBadgeComponent {
 
   private readonly library = inject(UserTemplateService);
 
+  private readonly publicTemplates = inject(PublicTemplateService);
+
   /** The names of the templates the value uses, after the label. */
   readonly names = computed(() => {
-    // a user template is referred to by id
+    // a library template is referred to by id
     const names = [...new Set(templateNames(this.value()).map(name =>
-      this.library.templates().find(template => template._id === name)?.name ?? name))];
+      this.library.templates().find(template => template._id === name)?.name
+        ?? this.publicTemplates.known().get(name)?.template_name ?? name))];
     return names.length === 0 ? '' : ' ' + names.map(name => `"${name}"`).join(', ');
   });
 

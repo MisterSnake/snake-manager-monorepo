@@ -1,0 +1,45 @@
+<button type="button" class="btn btn-link btn-sm px-0 public-search-toggle" id="{{key()}}_publicSearch" [attr.aria-expanded]="open()"
+  (click)="toggle()">Search public templates</button>
+@if (open()) {
+  <div class="card card-body p-2 mb-2 public-search">
+    <div class="d-flex gap-2 flex-wrap mb-2">
+      <input class="form-control form-control-sm w-auto" id="{{key()}}_publicCreator" #creator placeholder="Creator" aria-label="Creator name"
+        (keydown.enter)="search(creator.value, name.value, version.value)">
+      <input class="form-control form-control-sm w-auto" id="{{key()}}_publicName" #name placeholder="Name" aria-label="Template name"
+        (keydown.enter)="search(creator.value, name.value, version.value)">
+      <input type="number" min="1" class="form-control form-control-sm w-auto" id="{{key()}}_publicVersion" #version placeholder="Version"
+        aria-label="Version" (keydown.enter)="search(creator.value, name.value, version.value)">
+      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_publicFind"
+        (click)="search(creator.value, name.value, version.value)">Search</button>
+    </div>
+    @if (failed()) {
+      <div class="alert alert-warning mb-0" role="alert">The public templates could not be searched.</div>
+    } @else if (results(); as list) {
+      <ul class="list-group">
+        @for (template of list; track template._id) {
+          <li class="list-group-item public-result">
+            <div class="d-flex align-items-center gap-2">
+              <span class="me-auto">{{template.template_name}} v{{template.template_version}} <span class="small text-body-secondary">by {{template.creator_name}}</span></span>
+              <button type="button" class="btn btn-outline-secondary btn-sm public-inspect" [attr.aria-expanded]="inspected() === template._id"
+                (click)="inspect(template._id)">Details</button>
+              <button type="button" class="btn btn-primary btn-sm public-use" (click)="use(template)">Use</button>
+            </div>
+            @if (inspected() === template._id) {
+              <div class="public-details mt-1">
+                <p class="small mb-1">{{template.description || 'No description'}}</p>
+                <app-public-template-parameters [parameters]="template.parameters"></app-public-template-parameters>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="list-group-item small text-body-secondary">No public template matches.</li>
+        }
+      </ul>
+      @if (total() > list.length) {
+        <p class="form-text mb-0">{{total() - list.length}} more: narrow the search.</p>
+      }
+    } @else {
+      <p class="small text-body-secondary mb-0">Searching…</p>
+    }
+  </div>
+}

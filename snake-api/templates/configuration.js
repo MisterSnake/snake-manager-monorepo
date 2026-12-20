@@ -8,7 +8,7 @@ function parseJsonWithComments(text) {
     return JSON.parse(withoutComments.replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (_, string) => string ?? ''))
 }
 
-const mentionsTemplates = text => /user_template|__ut_|__pt_/.test(text)
+const mentionsTemplates = text => /user_template|public_template|__ut_|__pt_/.test(text)
 
 // The configuration as an object. Text that names no library template is returned unchanged: there is nothing to do
 // with it.

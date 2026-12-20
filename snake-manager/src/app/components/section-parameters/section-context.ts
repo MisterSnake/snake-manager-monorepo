@@ -27,6 +27,13 @@ export class SectionContext {
   /** Where the section is: its map (null for a global section) and device, for template previews. */
   readonly place = signal<{ mapIndex: number | null; device: SectionDevice }>({ mapIndex: null, device: 'general' });
 
+  /** The public templates picked from the search here: offered as those the section uses. */
+  readonly pickedPublic = signal<readonly string[]>([]);
+
+  pickPublic(id: string): void {
+    this.pickedPublic.update(ids => ids.includes(id) ? ids : [...ids, id]);
+  }
+
   /** True while the section editor holds changes that are not saved. */
   hasUnsavedChanges: () => boolean = () => false;
 

@@ -13,7 +13,7 @@ import { TemplateUse } from './templateUse';
 /** The keys a section reads at both levels: the adventure's global sections and each map's sections. */
 export const SECTION_OWNED_KEYS: readonly string[] = [
     'game_speed', 'dimensions', 'snake', 'fruit_required', 'simultaneous_fruits', 'limit_item_quantity', 'default_strategy_item_fail',
-    'on_start', 'on_finish', 'on_die', 'enemy_details', 'define_templates', 'template', 'user_template'
+    'on_start', 'on_finish', 'on_die', 'enemy_details', 'define_templates', 'template', 'user_template', 'public_template'
 ];
 
 /**
@@ -141,7 +141,7 @@ export abstract class SectionParameters implements ISnakeParams {
         if(isSet(c.define_templates)){
             this.templates = TemplateLibrary.from(c.define_templates);
         }
-        const profileKeys = (['template', 'user_template'] as const).filter(key => isSet(c[key]));
+        const profileKeys = (['template', 'user_template', 'public_template'] as const).filter(key => isSet(c[key]));
         const profile = profileKeys.length === 1 ? TemplateUse.fromConfiguration({ [profileKeys[0]]: c[profileKeys[0]] }) : null;
         if(profile !== null && profile.name !== null){
             this.profile = profile;

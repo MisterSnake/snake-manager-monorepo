@@ -76,7 +76,7 @@ describe('MapTestDialogComponent', () => {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         imports: [MapTestDialogComponent, ...testImports],
-        providers: [...testProviders, { provide: GamePlayerService, useValue: player }, { provide: AdventureContext, useValue: { expand } }],
+        providers: [...testProviders, { provide: GamePlayerService, useValue: player }, { provide: AdventureContext, useValue: { expand, expansionError: () => 'The public template "Gone" has been removed' } }],
       });
       fixture = TestBed.createComponent(MapTestDialogComponent);
       adventure = new GlobalAdventure();
@@ -106,6 +106,8 @@ describe('MapTestDialogComponent', () => {
       fixture.detectChanges();
 
       expect(find('.expansion-failed')).not.toBeNull();
+      // what the API said, naming the template (Opening a map with a removed template)
+      expect(find('.expansion-failed').textContent).toContain('"Gone" has been removed');
       expect(find<HTMLButtonElement>('.accept-button').disabled).toBe(true);
     });
   });

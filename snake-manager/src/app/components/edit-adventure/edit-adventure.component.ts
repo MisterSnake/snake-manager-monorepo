@@ -20,7 +20,9 @@ import { EditAdventureParametersComponent } from '../edit-adventure-parameters/e
 import { SectionFallback } from '../section-parameters/section-context';
 import { applyTemplateRenames } from 'src/app/variables/template-registry';
 import { applyConversion } from 'src/app/variables/template-conversion';
-import { AdventureContext } from 'src/app/variables/adventure-context';
+import { AdventureContext, applyReplacements } from 'src/app/variables/adventure-context';
+import { PublicTemplateService } from 'src/app/services/public-template.service';
+import { collectPublicReferences } from 'src/app/models/templateUse';
 import { UserTemplateService } from 'src/app/services/user-template.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -54,6 +56,7 @@ export class EditAdventureComponent implements OnInit {
  private _toastr = inject(ToastrService);
  private _context = inject(AdventureContext);
  private _userTemplates = inject(UserTemplateService);
+ private _publicTemplates = inject(PublicTemplateService);
 
 
  readonly adventure = signal<Adventure | null>(null);
@@ -156,6 +159,8 @@ export class EditAdventureComponent implements OnInit {
         this._context.setStored(adventure.details);
         void this._context.refresh(params);
         this.eventGenerateJson.next(params);
+        // their states may have changed since they were last asked for
+        void this._publicTemplates.refresh(collectPublicReferences(params));
         this._userTemplates.ensureLoaded().catch(() => this._toastr.warning('Your templates could not be loaded.'));
       },
       error: () => this._toastr.error('The adventure could not be loaded.', 'Error')
@@ -179,9 +184,10 @@ export class EditAdventureComponent implements OnInit {
     let params = global.getSnakeParams();
     const renames = this._context.takeRenames();
     const conversions = this._context.takeConversions();
-    if(renames.length > 0 || conversions.length > 0){
-      // renamed or converted templates: their uses anywhere in the adventure follow, and the editors reload the result
-      params = applyConversion(applyTemplateRenames(params, renames), conversions);
+    const replacements = this._context.takeReplacements();
+    if(renames.length > 0 || conversions.length > 0 || replacements.length > 0){
+      // renamed, converted or replaced templates: their uses follow, and the editors reload the result
+      params = applyReplacements(applyConversion(applyTemplateRenames(params, renames), conversions), replacements);
       this.globalAdventure.set(this.buildGlobalAdventure(params));
     }
     // the draft is saved whatever the check finds

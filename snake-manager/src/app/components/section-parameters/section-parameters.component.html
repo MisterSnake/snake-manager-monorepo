@@ -27,6 +27,9 @@
       </div>
     </div>
   }
+  @if (!templateBody() && storedPublic().size > 0) {
+    <app-public-template-alerts [ids]="storedPublic()" [mapIndex]="place().mapIndex"></app-public-template-alerts>
+  }
   @for (template of disabledTemplates(); track template._id) {
     <div class="alert alert-warning disabled-template" role="status">
       @let place = scope() === 'map' ? 'map' : 'general configuration';
@@ -217,6 +220,8 @@
         @if (listOptions('default_strategy_item_fail').length > 0) {
           <button type="button" class="btn btn-outline-primary btn-sm mb-2" id="{{key()}}_failUseTemplate" (click)="useListTemplate('default_strategy_item_fail')">Use a list template</button>
         }
+        <app-public-template-search class="d-block" type="fail_strategy_list" [key]="key() + '_fail'"
+          (picked)="useListTemplate('default_strategy_item_fail', $event)"></app-public-template-search>
         <app-fail-strategy-list
           [list]="failStrategies()"
           [key]="key()+'_fail'"

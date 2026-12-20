@@ -20,7 +20,7 @@
           @if (test.state === 'loading') {
             <div class="form-text expanding">Preparing your templates…</div>
           } @else if (test.state === 'failed') {
-            <div class="alert alert-danger mt-2 mb-0 expansion-failed" role="alert">Your templates could not be expanded, so the map cannot be tested.</div>
+            <div class="alert alert-danger mt-2 mb-0 expansion-failed" role="alert">Your templates could not be expanded, so the map cannot be tested. {{ test.reason }}</div>
           }
 
           @if (test.variables.length > 0) {

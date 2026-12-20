@@ -92,7 +92,7 @@
           </div>
         } @else {
           @if (useOf(strategy); as use) {
-            <app-template-use-editor class="flex-grow-1" [use]="use" [options]="optionsFor(use)" [key]="id + '_use'" [kind]="use.user ? 'fail_strategy_list' : 'fail_strategy'"
+            <app-template-use-editor class="flex-grow-1" [use]="use" [options]="optionsFor(use)" [key]="id + '_use'" [kind]="use.source ? 'fail_strategy_list' : 'fail_strategy'"
               [overrideKeys]="strategyKeys" (changed)="useChanged(strategy, use)"></app-template-use-editor>
           } @else if (isTemplateUse(strategy)) {
             <app-templated-badge [value]="strategy.value"></app-templated-badge>

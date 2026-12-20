@@ -1,0 +1,67 @@
+<div class="container app-content">
+  <h2 class="mb-3">Public Templates</h2>
+  <div class="d-flex gap-3 flex-wrap align-items-end mb-3 public-filters">
+    <div>
+      <label for="filterCreator" class="form-label small mb-0">Creator</label>
+      <input class="form-control form-control-sm" id="filterCreator" #creator [disabled]="filters().mine === true"
+        (change)="filter({ creator: creator.value.trim() })">
+    </div>
+    <div class="form-check mb-1">
+      <input type="checkbox" class="form-check-input" id="filterMine" #mine [checked]="filters().mine === true"
+        (change)="filter({ mine: mine.checked, creator: undefined })">
+      <label class="form-check-label" for="filterMine">Created by Me</label>
+    </div>
+    <div>
+      <label for="filterType" class="form-label small mb-0">Type</label>
+      <select class="form-select form-select-sm" id="filterType" #type (change)="setType(type.value)">
+        <option value="">All types</option>
+        @for (option of types; track option.type) {
+          <option [value]="option.type">{{option.label}}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label for="filterVersion" class="form-label small mb-0">Version</label>
+      <input type="number" min="1" class="form-control form-control-sm" id="filterVersion" #version placeholder="Latest"
+        (change)="setVersion(version.value)">
+    </div>
+    <div class="form-check mb-1">
+      <input type="checkbox" class="form-check-input" id="filterAll" #all [checked]="!filters().latest && filters().version === undefined"
+        (change)="filter({ latest: !all.checked, version: undefined }); version.value = ''">
+      <label class="form-check-label" for="filterAll">All versions</label>
+    </div>
+  </div>
+  @if (failed()) {
+    <div class="alert alert-danger" role="alert">The public templates could not be loaded.</div>
+  } @else if (page(); as page) {
+    @if (page.items.length === 0) {
+      <p class="text-body-secondary">No public template matches.</p>
+    } @else {
+      <table class="table align-middle">
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Creator</th><th scope="col">Type</th><th scope="col">Version</th><th scope="col">Published</th></tr>
+        </thead>
+        <tbody>
+          @for (template of page.items; track template._id) {
+            <tr class="public-row">
+              <td><a [routerLink]="['/templates/public', template._id]">{{template.template_name}}</a></td>
+              <td>{{template.creator_name}}</td>
+              <td>{{typeLabel(template.template_type)}}</td>
+              <td>{{template.template_version}}</td>
+              <td>{{template.publication_date | date: 'mediumDate'}}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (page.totalPages > 1) {
+        <div class="d-flex align-items-center gap-2 mb-4">
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="previousPage" [disabled]="page.page <= 1" (click)="go(page.page - 1)">Previous</button>
+          <span class="small">Page {{page.page}} of {{page.totalPages}}</span>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="nextPage" [disabled]="page.page >= page.totalPages" (click)="go(page.page + 1)">Next</button>
+        </div>
+      }
+    }
+  } @else {
+    <p class="text-body-secondary">Loading…</p>
+  }
+</div>

@@ -23,6 +23,8 @@ const adventureRouter = require('./routes/adventures')
 
 app.use('/adventures', adventureRouter);
 app.use('/user-templates', require('./routes/userTemplates'));
+app.use('/public-templates', require('./routes/publicTemplates'));
+app.use('/creator-profile', require('./routes/creatorProfile'));
 
 // Central error handler: JSON responses, no internal details for 5xx.
 app.use((err, req, res, next) => {
@@ -34,7 +36,7 @@ app.use((err, req, res, next) => {
         console.error(err);
         return res.status(500).json({ message: 'Internal server error' });
     }
-    res.status(status).json({ message: err.message });
+    res.status(status).json({ message: err.message, ...err.details });
 });
 
 function start() {

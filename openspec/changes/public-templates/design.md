@@ -71,7 +71,7 @@ A body without `user_template` references is sent as it is, with no engine neede
   4. Consolidate and publish.
   5. On 409 with alternatives: offer them, replace the reference in the user template, and ask to save and publish again.
   6. On success: offer to disable the earlier available versions.
-- `TemplateUse` source `public`. `template-use-editor` lists first the public templates of the section's stored dependency list (names from `GET /public-templates/:id`), and a "Search public templates" dialog (filters creator, name, version; inspect shows description and parameters).
+- `TemplateUse` source `public`. `template-use-editor` lists first the public templates of the section's stored dependency list (names from `GET /public-templates/:id`), and a "Search public templates" panel that opens in place, so it also works inside the item dialog (filters creator, name, version; inspect shows description and parameters).
 - Alerts in the section editor for disabled public templates (with "Look for an update", which fetches alternatives and rewrites every use of that id in the section) and for removed ones (invalid map). The map test and Play show the expansion's 422 message.
 
 ## Risks / Trade-offs

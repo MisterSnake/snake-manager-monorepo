@@ -6,7 +6,7 @@ import { GlobalAdventure } from '../../models/globalAdventure';
 import { GlobalMap } from '../../models/globalMap';
 import { GamePlayerService } from '../../services/game-player.service';
 import { AdventureContext } from '../../variables/adventure-context';
-import { containsUserTemplate } from '../../utils';
+import { containsLibraryTemplate } from '../../utils';
 
 interface MapTest {
   /** Which open() this is: the template renders new fields for each, so none keeps what was typed before. */
@@ -19,6 +19,8 @@ interface MapTest {
   variables: (GlobalVariable & { value: number | boolean })[];
   /** 'loading' while the API expands the library templates; the test cannot start unless 'ready'. */
   state: 'ready' | 'loading' | 'failed';
+  /** Why it failed, when the API said. */
+  reason?: string | null;
 }
 
 function testVariables(adventure: object, mapIndex: number): MapTest['variables'] {
@@ -50,7 +52,7 @@ export class MapTestDialogComponent {
     }
     const json = adventure.getSnakeParams();
     const opening = ++this.openings;
-    const expands = containsUserTemplate(json);
+    const expands = containsLibraryTemplate(json);
     this.test.set({
       opening,
       adventure: json,
@@ -71,7 +73,7 @@ export class MapTestDialogComponent {
   private async expand(json: object, mapIndex: number, opening: number): Promise<void> {
     const expanded = await this.context?.expand(json) ?? null;
     this.test.update(test => test === null || test.opening !== opening ? test : expanded === null
-      ? { ...test, state: 'failed' }
+      ? { ...test, state: 'failed', reason: this.context?.expansionError() }
       : { ...test, state: 'ready', adventure: expanded, variables: testVariables(expanded, mapIndex) });
   }
 

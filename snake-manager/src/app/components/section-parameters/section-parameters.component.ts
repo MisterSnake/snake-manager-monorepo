@@ -28,7 +28,11 @@ import { TemplateLibraryComponent } from '../template-library/template-library.c
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
 import { TemplateDefinition, TemplateLibrary } from 'src/app/models/templateLibrary';
 import { TemplateUse, editableUse, referenceTo } from 'src/app/models/templateUse';
-import { TemplateOption, userTemplateOptions, visibleTemplates } from 'src/app/variables/template-registry';
+import { TemplateOption, publicTemplateOptions, userTemplateOptions, visibleTemplates } from 'src/app/variables/template-registry';
+import { PublicTemplateService } from 'src/app/services/public-template.service';
+import { publicTemplateLabel } from 'src/app/models/publicTemplate';
+import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
+import { PublicTemplateAlertsComponent } from '../public-template-alerts/public-template-alerts.component';
 import { UserTemplateService } from 'src/app/services/user-template.service';
 
 /** The lists a section can base on a template as a whole. */
@@ -137,7 +141,7 @@ export interface SectionHostControls {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, ActionListComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
-    OnDieParametersComponent, RangeDetailsComponent, TemplatedBadgeComponent, forwardRef(() => TemplateLibraryComponent), TemplateUseEditorComponent],
+    OnDieParametersComponent, RangeDetailsComponent, TemplatedBadgeComponent, forwardRef(() => TemplateLibraryComponent), TemplateUseEditorComponent, PublicTemplateSearchComponent, PublicTemplateAlertsComponent],
   selector: 'app-section-parameters',
   templateUrl: './section-parameters.component.html',
   providers: [SectionContext]
@@ -162,6 +166,7 @@ export class SectionParametersComponent {
   private readonly context = inject(SectionContext);
   private readonly adventure = inject(AdventureContext, { optional: true });
   private readonly library = inject(UserTemplateService);
+  private readonly publicTemplates = inject(PublicTemplateService);
 
   /** What the game would reject in this section (and in its templates), as last checked through the engine. */
   readonly problems = computed(() => {
@@ -183,8 +188,14 @@ export class SectionParametersComponent {
   readonly place = computed(() => ({ mapIndex: this.scope() === 'map' ? this.mapIndex() : null, device: this.device() }));
   /** The library templates the section used when last saved. */
   private readonly storedDependencies = computed(() => this.adventure?.storedDependencies(this.place().mapIndex) ?? new Set<string>());
-  /** The templates values in this section can use: the adventure's, as last saved, and the user's library. */
+  /** The public templates it used then. */
+  readonly storedPublic = computed(() => this.adventure?.storedDependencies(this.place().mapIndex, 'public') ?? new Set<string>());
+  /**
+   * The templates values in this section can use: the public ones it uses, the adventure's, as last saved, and the
+   * user's library.
+   */
   readonly templateOptions = computed(() => [
+    ...publicTemplateOptions(this.publicTemplates.known(), this.storedPublic(), this.context.pickedPublic()),
     ...visibleTemplates(this.adventure?.templates() ?? [], this.place().mapIndex, this.place().device),
     ...userTemplateOptions(this.library.templates(), this.storedDependencies())
   ]);
@@ -206,8 +217,7 @@ export class SectionParametersComponent {
     return this.templateOptions().filter(option => option.kind === (key === 'default_strategy_item_fail' ? 'fail_strategy_list' : 'action_list'));
   }
 
-  useListTemplate(key: ListKey): void {
-    const option = this.listOptions(key)[0];
+  useListTemplate(key: ListKey, option: TemplateOption | undefined = this.listOptions(key)[0]): void {
     if (option !== undefined) {
       this.listUses.update(uses => ({ ...uses, [key]: TemplateUse.fromConfiguration(referenceTo(option)) }));
       this.markEdited();
@@ -379,10 +389,14 @@ export class SectionParametersComponent {
   readonly profileSummary = computed(() =>
     this.profile()?.name ?? (this.templated()['template'] !== undefined ? 'Set by template' : 'None'));
 
-  /** A use's template by name (a user template is referred to by id). */
+  /** A use's template by name (a library template is referred to by id). */
   private useName(use: TemplateUse): string {
     const name = use.name ?? '';
-    return use.user ? this.library.templates().find(template => template._id === name)?.name ?? 'Missing template' : name;
+    if (use.source === 'public') {
+      const known = this.publicTemplates.known().get(name);
+      return known === undefined ? 'Public template' : publicTemplateLabel(known);
+    }
+    return use.source === 'user' ? this.library.templates().find(template => template._id === name)?.name ?? 'Missing template' : name;
   }
 
   /** The events that do something, for the collapsed header (the action lists are edited in place). */
@@ -436,6 +450,10 @@ export class SectionParametersComponent {
 
   constructor() {
     this.context.hasUnsavedChanges = () => this.form.touched;
+    effect(() => {
+      const ids = this.storedPublic();
+      untracked(() => void this.publicTemplates.ensure(ids));
+    });
     effect(() => {
       const inherited = this.itemInheritedStrategies();
       untracked(() => this.context.itemInheritedStrategies.set(inherited));

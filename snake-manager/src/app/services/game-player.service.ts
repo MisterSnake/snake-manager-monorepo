@@ -4,6 +4,7 @@ import { ToastrService } from 'ngx-toastr';
 import { filter } from 'rxjs';
 import type { ManejadorJuego, OpcionesJuego } from '../engine/snake-engine';
 import { EngineLoadError, EngineLoaderService } from '../engine/engine-loader.service';
+import { apiMessage } from './public-template.service';
 
 export type PlayerState = 'closed' | 'loading' | 'playing' | 'paused';
 
@@ -84,7 +85,8 @@ export class GamePlayerService {
       }
       if (!(error instanceof EngineLoadError)) { // the loader already warned
         console.error(error);
-        this.toastr.error('The adventure could not be started.', 'Error');
+        // the API says why it cannot give the configuration (a removed public template, for example)
+        this.toastr.error(apiMessage(error) ?? 'The adventure could not be started.', 'Error');
       }
       this.close();
     }

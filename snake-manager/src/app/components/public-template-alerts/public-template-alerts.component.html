@@ -1,0 +1,21 @@
+@for (template of templates(); track template._id) {
+  @if (template.state === 'removed') {
+    <div class="alert alert-danger removed-template" role="alert">
+      The public template "{{label(template)}}" was removed. This {{place}} is invalid until its uses are removed or replaced.
+    </div>
+  } @else {
+    <div class="alert alert-warning disabled-public-template" role="status">
+      The public template "{{label(template)}}" is no longer enabled. This {{place}} may keep using it.
+      <button type="button" class="btn btn-outline-secondary btn-sm ms-1 look-for-update" (click)="lookForUpdate(template._id)">Look for an update</button>
+      @if (offers()[template._id]; as versions) {
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          @for (version of versions; track version._id) {
+            <button type="button" class="btn btn-outline-primary btn-sm use-version" (click)="use(template._id, version)">Use {{label(version)}}</button>
+          } @empty {
+            <span class="small no-update">No other version is available.</span>
+          }
+        </div>
+      }
+    </div>
+  }
+}

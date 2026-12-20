@@ -1,20 +1,21 @@
-// What the engine receives: the configuration with every user template turned into a local one.
-const { isRecord, referenceId, collectReferences } = require('./references')
+// What the engine receives: the configuration with every library template turned into a local one.
+const { USER, PUBLIC, isRecord, referenceId, collectReferences } = require('./references')
 const { resolveTemplates } = require('./resolve')
 const { readConfiguration, mapsOf } = require('./configuration')
+const { usablePublicTemplates } = require('./public')
+const { loadPublicTemplates } = require('./loader')
 
-const USER_PREFIX = '__ut_'
-// `__pt_` is kept for public templates.
-const RESERVED_PREFIXES = [USER_PREFIX, '__pt_']
+const PREFIXES = { [USER]: '__ut_', [PUBLIC]: '__pt_' }
+const RESERVED_PREFIXES = Object.values(PREFIXES)
 
-// Replaces `user_template` with `template`, keeping parameters, overrides and every other key.
+// Replaces `user_template` and `public_template` with `template`, keeping parameters, overrides and every other key.
 function rewrite(value) {
     if (Array.isArray(value)) return value.map(rewrite)
     if (!isRecord(value)) return value
     const result = {}
     for (const [key, item] of Object.entries(value)) {
-        if (key === 'user_template') {
-            const name = USER_PREFIX + referenceId(item)
+        if (Object.hasOwn(PREFIXES, key)) {
+            const name = PREFIXES[key] + referenceId(item)
             result.template = isRecord(item) ? { ...rewrite(item), template_name: name } : name
         } else {
             result[key] = rewrite(item)
@@ -41,19 +42,22 @@ function define(configuration, definitions) {
     configuration.general_configurations = global
 }
 
-// Expands a configuration with the owner's templates. The input is not modified.
-async function expandConfiguration(configuration, ownerId, loader) {
+const definitionsOf = (kind, templates) => [...templates].map(([id, template]) =>
+    ({ template_name: PREFIXES[kind] + id, template_value: rewrite(template.template) }))
+
+// Expands a configuration with the owner's templates and the public ones it reaches. The input is not modified.
+async function expandConfiguration(configuration, ownerId, loader, publicLoader = loadPublicTemplates) {
     const source = readConfiguration(configuration)
     if (!isRecord(source)) return source
     const roots = collectReferences(source)
     const templates = await resolveTemplates(roots, ownerId, loader)
+    const bodies = [...templates.values()].map(template => template.template)
+    const publicTemplates = await usablePublicTemplates(collectReferences([source, ...bodies], PUBLIC), publicLoader)
     const expanded = rewrite(source)
     removeEditorKeys(expanded.general_configurations)
     mapsOf(expanded).forEach(removeEditorKeys)
-    if (templates.size > 0) {
-        define(expanded, [...templates].map(([id, template]) =>
-            ({ template_name: USER_PREFIX + id, template_value: rewrite(template.template) })))
-    }
+    const definitions = [...definitionsOf(USER, templates), ...definitionsOf(PUBLIC, publicTemplates)]
+    if (definitions.length > 0) define(expanded, definitions)
     return expanded
 }
 

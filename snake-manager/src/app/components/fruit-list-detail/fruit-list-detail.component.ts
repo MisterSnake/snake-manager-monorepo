@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { MapRange } from 'src/app/models/MapRange';
 import { TemplateUse, referenceTo } from 'src/app/models/templateUse';
-import { optionKey } from 'src/app/variables/template-registry';
+import { TemplateOption, optionKey } from 'src/app/variables/template-registry';
+import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
 import { asRecord, isTemplateUse, num } from 'src/app/utils';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplatableValueComponent } from '../templatable-value/templatable-value.component';
@@ -21,7 +22,7 @@ import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.comp
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConditionEditorComponent, FailStrategyListComponent, ItemBehaviourComponent, TemplatedBadgeComponent, TemplatableValueComponent, TemplateUseEditorComponent],
+  imports: [ConditionEditorComponent, FailStrategyListComponent, ItemBehaviourComponent, PublicTemplateSearchComponent, TemplatedBadgeComponent, TemplatableValueComponent, TemplateUseEditorComponent],
   selector: 'app-fruit-list-detail',
   templateUrl: './fruit-list-detail.component.html',
   styleUrls: ['./fruit-list-detail.component.css']
@@ -66,10 +67,11 @@ export class FruitListDetailComponent {
   readonly bases = computed(() => { this.revision(); return [...this.fruit().bases]; });
   /** The templates that can still be added (each one once). */
   readonly freeArchetypes = computed(() => {
-    const used = new Set(this.bases().map(use => use.user ? `user:${use.name}` : use.name));
+    const used = new Set(this.bases().map(use => optionKey({ name: use.name ?? '', source: use.source ?? undefined })));
     return this.archetypes().filter(option => !used.has(optionKey(option)));
   });
-  readonly localArchetypes = computed(() => this.freeArchetypes().filter(option => option.source !== 'user'));
+  readonly publicArchetypes = computed(() => this.freeArchetypes().filter(option => option.source === 'public'));
+  readonly localArchetypes = computed(() => this.freeArchetypes().filter(option => option.source === undefined));
   readonly userArchetypes = computed(() => this.freeArchetypes().filter(option => option.source === 'user'));
   readonly optionKey = optionKey;
   /** A `t_complement` list the editor cannot read: kept unchanged and shown read-only. */
@@ -136,8 +138,15 @@ export class FruitListDetailComponent {
   /** Adds a template, applied after the others. */
   addBase(key: string): void {
     const option = this.freeArchetypes().find(o => optionKey(o) === key);
-    const use = option === undefined ? null : TemplateUse.fromConfiguration(referenceTo(option));
-    if (use !== null) {
+    if (option !== undefined) {
+      this.addOption(option);
+    }
+  }
+
+  /** Adds a template, one of the list or one found by the public search, unless the item already uses it. */
+  addOption(option: TemplateOption): void {
+    const use = TemplateUse.fromConfiguration(referenceTo(option));
+    if (use !== null && !this.bases().some(base => base.name === use.name && base.source === use.source)) {
       this.fruit().bases.push(use);
       this.edited();
     }

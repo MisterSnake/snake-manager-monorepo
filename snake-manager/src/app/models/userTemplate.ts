@@ -23,6 +23,10 @@ export interface UserTemplateSummary {
 
 export interface UserTemplate extends UserTemplateSummary {
     template: unknown;
+    /** The hash of the saved body, which a publication is prepared from. */
+    template_hash?: string;
+    /** The name of its public templates; empty until first published. */
+    public_name?: string;
 }
 
 export interface NewUserTemplate {

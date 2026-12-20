@@ -49,6 +49,13 @@
             <label for="item_{{fruit().id}}_baseNew" class="small">{{bases().length === 0 ? 'Based on template' : 'Combine with another template'}}</label>
             <select class="form-select form-select-sm w-auto" id="item_{{fruit().id}}_baseNew" #baseNew (change)="addBase(baseNew.value); baseNew.value = ''">
               <option value="" selected>{{bases().length === 0 ? 'None' : 'Choose a template'}}</option>
+              @if (publicArchetypes().length > 0) {
+                <optgroup label="Public templates">
+                  @for (option of publicArchetypes(); track option.name) {
+                    <option [value]="optionKey(option)">{{option.label}}{{option.disabled ? ' (disabled)' : ''}}</option>
+                  }
+                </optgroup>
+              }
               @for (option of localArchetypes(); track option.name) {
                 <option [value]="option.name">{{option.name}}</option>
               }
@@ -66,6 +73,8 @@
           }
         </div>
       }
+      <app-public-template-search class="d-block mb-2" type="fruit_item" [key]="'item_' + fruit().id"
+        (picked)="addOption($event)"></app-public-template-search>
     }
     <div class="d-flex align-items-center gap-2 mb-2">
       <label for="item_{{fruit().id}}_repeat" class="small">Copies</label>
