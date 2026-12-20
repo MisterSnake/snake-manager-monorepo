@@ -35,9 +35,9 @@
 
 ## 5. Integration
 
-- [ ] 5.1 `npm run lint`, `npm test` and `npm run build` in `snake-manager` and `npm test` in `snake-api` pass; verify in CI
-- [ ] 5.2 [user] Locally, with two Google accounts: publish a Fruit template that uses a user strategy list, use it from the other account in a map, disable it and check that the map keeps it, run the moderation script with `removed` and check the alert and the play error; verify by observing each step
-- [ ] 5.3 [user] Deploy the API, then the web app; verify that the Public Templates page lists the published template in production
+- [x] 5.1 `npm run lint`, `npm test` and `npm run build` in `snake-manager` and `npm test` in `snake-api` pass; verify in CI
+- [x] 5.2 [user] Locally, with two Google accounts: publish a Fruit template that uses a user strategy list, use it from the other account in a map, disable it and check that the map keeps it, run the moderation script with `removed` and check the alert and the play error; verify by observing each step
+- [x] 5.3 [user] Deploy the API, then the web app; verify that the Public Templates page lists the published template in production
 
 ## Workflow follow-up
 
