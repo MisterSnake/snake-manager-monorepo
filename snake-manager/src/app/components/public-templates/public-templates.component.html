@@ -8,8 +8,13 @@
     </div>
     <div class="form-check mb-1">
       <input type="checkbox" class="form-check-input" id="filterMine" #mine [checked]="filters().mine === true"
-        (change)="filter({ mine: mine.checked, creator: undefined })">
+        (change)="filter({ mine: mine.checked, creator: undefined, disabled: undefined })">
       <label class="form-check-label" for="filterMine">Created by Me</label>
+    </div>
+    <div class="form-check mb-1">
+      <input type="checkbox" class="form-check-input" id="filterDisabled" #disabled [checked]="filters().disabled === true"
+        [disabled]="filters().mine !== true" (change)="filter({ disabled: disabled.checked })">
+      <label class="form-check-label" for="filterDisabled">Show disabled templates</label>
     </div>
     <div>
       <label for="filterType" class="form-label small mb-0">Type</label>
@@ -44,7 +49,11 @@
         <tbody>
           @for (template of page.items; track template._id) {
             <tr class="public-row">
-              <td><a [routerLink]="['/templates/public', template._id]">{{template.template_name}}</a></td>
+              <td><a [routerLink]="['/templates/public', template._id]">{{template.template_name}}</a>
+                @if (template.state === 'disabled') {
+                  <span class="badge text-bg-secondary ms-2">Disabled</span>
+                }
+              </td>
               <td>{{template.creator_name}}</td>
               <td>{{typeLabel(template.template_type)}}</td>
               <td>{{template.template_version}}</td>

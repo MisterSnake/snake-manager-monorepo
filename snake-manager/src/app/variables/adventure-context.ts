@@ -178,19 +178,8 @@ export class AdventureContext {
     return renames;
   }
 
-  private replacements: PublicReplacement[] = [];
-
-  /** Asks to point a section's uses of a public template at another version on the next save. */
-  replaceOnSave(replacement: PublicReplacement): void {
-    this.replacements.push(replacement);
-  }
-
-  /** The replacements asked since the last save, once. */
-  takeReplacements(): PublicReplacement[] {
-    const replacements = this.replacements;
-    this.replacements = [];
-    return replacements;
-  }
+  /** The public template versions changed in the editor and not saved yet. */
+  readonly replaced = signal<readonly PublicReplacement[]>([]);
 
   private conversions: ConvertedTemplate[] = [];
 

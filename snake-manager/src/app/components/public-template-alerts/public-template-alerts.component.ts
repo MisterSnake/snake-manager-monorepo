@@ -48,14 +48,19 @@ export class PublicTemplateAlertsComponent {
     });
   }
 
-  /** Points the map's uses at the version, and saves. */
+  /** The version that the uses of a template point to since the last save, if they were changed. */
+  replacementOf(id: string): KnownPublicTemplate | null {
+    const change = this.adventure?.replaced().find(r => r.mapIndex === this.mapIndex() && r.from === id);
+    return change === undefined ? null : this.service.known().get(change.to) ?? null;
+  }
+
+  /** Points the map's uses at the version. The user saves or cancels, as with any other change. */
   use(from: string, version: PublicTemplate): void {
     if (this.section?.hasUnsavedChanges()) {
       this.toastr.info('Save or cancel the changes of this section first.');
       return;
     }
     this.service.keep(version);
-    this.adventure?.replaceOnSave({ mapIndex: this.mapIndex(), from, to: version._id });
-    this.events.emit(new EmitEvent(eEmitEvent.updateJson, null));
+    this.events.emit(new EmitEvent(eEmitEvent.replacePublicTemplate, { mapIndex: this.mapIndex(), from, to: version._id }));
   }
 }

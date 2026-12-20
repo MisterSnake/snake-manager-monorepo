@@ -56,6 +56,9 @@ export class PublishTemplateComponent {
   readonly versions = signal<readonly PublicTemplate[]>([]);
   /** What the name inputs start with. */
   readonly suggestion = signal('');
+  /** True when the saved template is what was published last. */
+  readonly unchanged = signal(false);
+  private checks = 0;
   private publicName: string | undefined;
 
   constructor() {
@@ -63,6 +66,37 @@ export class PublishTemplateComponent {
       const id = this.template()._id;
       untracked(() => this.loadVersions(id));
     });
+    effect(() => {
+      const template = this.template();
+      untracked(() => void this.checkUnchanged(template));
+    });
+  }
+
+  /** The body to publish from a saved template: the templates of the library it uses are put in it. */
+  private async prepare(template: UserTemplate): Promise<unknown> {
+    const used = await loadUsedTemplates(template.template, ids => firstValueFrom(this.library.byIds(ids)));
+    const tools = used.size === 0 ? null : await this.loader.loadConfigurationTools();
+    return consolidate(template.template_type, template.template, used, tools?.resolve ?? null);
+  }
+
+  /** When it cannot be told, publishing stays offered: the API refuses a repeated version anyway. */
+  private async checkUnchanged(template: UserTemplate): Promise<void> {
+    const check = ++this.checks;
+    this.unchanged.set(false);
+    // never published
+    if ((template.public_name ?? '') === '') {
+      return;
+    }
+    try {
+      const body = await this.prepare(template);
+      const { published } = await firstValueFrom(this.publicTemplates.isPublished(template._id, body));
+      // a later save asks again
+      if (check === this.checks) {
+        this.unchanged.set(published);
+      }
+    } catch {
+      // stays offered
+    }
   }
 
   private loadVersions(id: string): void {
@@ -145,9 +179,7 @@ export class PublishTemplateComponent {
     try {
       // the saved state, as the API has it now: its hash proves what the body was prepared from
       const template = await firstValueFrom(this.library.get(this.template()._id));
-      const used = await loadUsedTemplates(template.template, ids => firstValueFrom(this.library.byIds(ids)));
-      const tools = used.size === 0 ? null : await this.loader.loadConfigurationTools();
-      const body = consolidate(template.template_type, template.template, used, tools?.resolve ?? null);
+      const body = await this.prepare(template);
       const response = await firstValueFrom(this.publicTemplates.publish(template._id,
         { body, source_hash: template.template_hash ?? '', ...(this.publicName !== undefined && { public_name: this.publicName }) }));
       this.published.emit(response.user_template);

@@ -224,6 +224,14 @@ function readPublicName(template, value) {
 
 const racing = () => httpError(409, 'This template was published meanwhile; try again')
 
+// Whether publishing `body` would repeat the last published version: the editor does not offer it then.
+router.post('/:id/publish-check', async (req, res) => {
+    const template = await findOwn(req)
+    const body = req.body?.body
+    if (!isRecord(body) && !Array.isArray(body)) throw httpError(400, 'body is required')
+    res.json({ published: hashTemplate(body) === template.last_published_hash })
+})
+
 // Publishes a new version. `body` is the template as the editor consolidated it from the saved state that
 // `source_hash` names.
 router.post('/:id/publish', async (req, res) => {

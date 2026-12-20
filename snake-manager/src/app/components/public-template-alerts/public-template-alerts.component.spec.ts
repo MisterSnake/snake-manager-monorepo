@@ -7,7 +7,7 @@ import { EngineLoaderService } from '../../engine/engine-loader.service';
 import { PublicTemplate } from '../../models/publicTemplate';
 import { EventBusService } from '../../services/event-bus.service';
 import { PublicTemplateService } from '../../services/public-template.service';
-import { AdventureContext, applyReplacements } from '../../variables/adventure-context';
+import { AdventureContext, PublicReplacement, applyReplacements } from '../../variables/adventure-context';
 import { SectionContext } from '../section-parameters/section-context';
 import { PublicTemplateAlertsComponent } from './public-template-alerts.component';
 
@@ -45,13 +45,15 @@ describe('PublicTemplateAlertsComponent (spec: template-references)', () => {
     http.expectOne(`${url}/v1/alternatives`).flush([version('v2', 2, 'available')]);
     fixture.detectChanges();
     let saves = 0;
+    const asked: PublicReplacement[] = [];
     TestBed.inject(EventBusService).on(eEmitEvent.updateJson, () => saves++);
+    TestBed.inject(EventBusService).on(eEmitEvent.replacePublicTemplate, replacement => asked.push(replacement));
     const use = element.querySelector<HTMLButtonElement>('.use-version')!;
     expect(use.textContent).toContain('Awesome Template v2');
     use.click();
-    expect(saves).toBe(1);
-
-    const replacements = TestBed.inject(AdventureContext).takeReplacements();
+    // nothing is saved until the user saves
+    expect(saves).toBe(0);
+    const replacements = asked;
     expect(replacements).toEqual([{ mapIndex: 0, from: 'v1', to: 'v2' }]);
     const list = (id: string) => ({ fruit_list: [{ public_template: id }, { public_template: { template_name: id, n: 1 } }] });
     expect(applyReplacements({ custom_maps: [{ general: list('v1'), mobile: list('v1') }, { general: list('v1') }] }, replacements))

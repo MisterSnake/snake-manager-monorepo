@@ -26,6 +26,8 @@
 - `UserTemplate.template_dependency_list` holds `{ kind: "public", id, name, creator_name, version }` entries computed on save.
 
 ### D2. Publication endpoint
+To know whether to offer publishing, the editor consolidates a published template when it is opened or saved and asks `POST /user-templates/:id/publish-check` (`{ body }` → `{ published }`), so the hashing stays in the API.
+
 `POST /user-templates/:id/publish` with `{ body, source_hash, public_name? }`:
 1. Owner only. The template must be enabled, and `source_hash` must equal the stored `template_hash`, which proves the editor consolidated the saved state ("save first").
 2. A creator profile must exist (409 `creator_name_required` otherwise).
@@ -53,7 +55,7 @@ A body without `user_template` references is sent as it is, with no engine neede
 - Dependency list entries for public templates carry name, creator name and version, copied from the public template.
 
 ### D6. Public endpoints
-- `GET /public-templates`: `state: available` only, paginated like `/adventures`. Filters: `creator` (case-insensitive prefix on `creatorKey`), `mine=true` (on `user_id`, never returned), `type`, `q` (name), `version`, `latest=true` (an aggregation keeping each `user_template_id`'s newest available version). Each item carries `mine: boolean`, has no body and no `user_id`.
+- `GET /public-templates`: `state: available` only (`disabled=true` together with `mine=true` adds the user's disabled ones), paginated like `/adventures`. Filters: `creator` (case-insensitive prefix on `creatorKey`), `mine=true` (on `user_id`, never returned), `type`, `q` (name), `version`, `latest=true` (an aggregation keeping each `user_template_id`'s newest available version). Each item carries `mine: boolean`, has no body and no `user_id`.
 - `GET /public-templates/:id`: the detail (no body), also for disabled ones (the editor shows names of templates in use). Removed ones return 410 with their name.
 - `GET /public-templates/:id/alternatives`: the available versions of the same template, newest first.
 - `PATCH /public-templates/:id/state` with `available` | `disabled`: creator only, refused when `removed`.
@@ -63,7 +65,7 @@ A body without `user_template` references is sent as it is, with no engine neede
 `snake-api/scripts/set-public-template-state.js <id> <removed|disabled|available> [--dry-run]`, run with the environment's `DATABASE_URL`, like `reassign-adventure-owner.js`. Restoring from `removed` is possible only through the script.
 
 ### D8. Editor
-- Routes `templates/public` and `templates/public/:id`, and a nav bar entry. List filters: creator text or "Created by Me" (chosen at first, to load less), type, version number or "Latest". The detail shows the fields and the parameters, plus enable/disable when `mine`.
+- Routes `templates/public` and `templates/public/:id`, and a nav bar entry. List filters: creator text or "Created by Me" (chosen at first, to load less; with it, "Show disabled templates"), type, version number or "Latest". The detail shows the fields and the parameters, plus enable/disable when `mine`.
 - The user template detail gets Publish and a versions panel. Publish flow:
   1. Unsaved changes: ask to save.
   2. Creator name dialog if there is no profile, suggesting the Auth0 profile name.
@@ -72,7 +74,7 @@ A body without `user_template` references is sent as it is, with no engine neede
   5. On 409 with alternatives: offer them, replace the reference in the user template, and ask to save and publish again.
   6. On success: offer to disable the earlier available versions.
 - `TemplateUse` source `public`. `template-use-editor` lists first the public templates of the section's stored dependency list (names from `GET /public-templates/:id`), and a "Search public templates" panel that opens in place, so it also works inside the item dialog (filters creator, name, version; inspect shows description and parameters).
-- Alerts in the section editor for disabled public templates (with "Look for an update", which fetches alternatives and rewrites every use of that id in the section) and for removed ones (invalid map). The map test and Play show the expansion's 422 message.
+- Alerts in the section editor for disabled public templates (with "Look for an update", which fetches alternatives and rewrites every use of that id in the section, leaving it to be saved or cancelled) and for removed ones (invalid map). The map test and Play show the expansion's 422 message.
 
 ## Risks / Trade-offs
 

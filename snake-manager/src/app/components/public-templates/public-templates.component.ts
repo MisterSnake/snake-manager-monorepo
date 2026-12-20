@@ -7,7 +7,7 @@ import { PublicTemplateFilters, PublicTemplatePage } from '../../models/publicTe
 import { USER_TEMPLATE_TYPES, userTemplateTypeLabel } from '../../models/userTemplate';
 import { PublicTemplateService } from '../../services/public-template.service';
 
-/** The available public templates, filtered by creator (or the user's own), type and version. */
+/** The available public templates (and, on request, the user's disabled ones), filtered by creator (or the user's own), type and version. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, RouterLink],

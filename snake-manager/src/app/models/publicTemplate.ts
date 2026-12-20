@@ -53,6 +53,8 @@ export interface PublicTemplatePage {
 export interface PublicTemplateFilters {
     creator?: string;
     mine?: boolean;
+    /** With `mine`, the disabled ones too. */
+    disabled?: boolean;
     type?: UserTemplateType;
     q?: string;
     version?: number;

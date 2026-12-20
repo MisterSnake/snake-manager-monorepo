@@ -69,6 +69,10 @@ test('public templates', async t => {
         assert.deepStrictEqual((await ana.get(`/public-templates/${first}/alternatives`)).body, [])
         const versions = (await ana.get(`/user-templates/${userTemplateId}/versions`)).body
         assert.deepStrictEqual(versions.map(v => v.state), ['disabled', 'available'])
+        assert.deepStrictEqual(names(await ana.get('/public-templates?mine=true&latest=true&disabled=true')), ['Golden fruit 2'])
+        // nobody else's disabled ones are listed, with or without asking
+        assert.deepStrictEqual(names(await ana.get('/public-templates?latest=true&disabled=true')), ['Golden fruit 1'])
+        assert.deepStrictEqual(names(await as('ben').get('/public-templates?mine=true&disabled=true')), [])
         await setState('ana', second, 'available')
     })
 

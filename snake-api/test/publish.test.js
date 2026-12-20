@@ -134,3 +134,16 @@ test('publishing', async t => {
         assert.match(refused.body.message, /"Q".*removed/)
     })
 })
+
+test('the check tells whether a body is what was published last', async t => {
+    const api = await startApi()
+    t.after(api.stop)
+    await creator('ana', 'Ana')
+    const { userTemplateId } = await published('ana', 'Gold', 'fruit_item', { x: 1, y: 2 })
+    const check = (user, body) => as(user).post(`/user-templates/${userTemplateId}/publish-check`).send({ body })
+
+    assert.deepStrictEqual((await check('ana', { y: 2, x: 1 })).body, { published: true })
+    assert.deepStrictEqual((await check('ana', { x: 2, y: 2 })).body, { published: false })
+    assert.strictEqual((await check('ana', undefined)).status, 400)
+    assert.strictEqual((await check('ben', { x: 1 })).status, 404)
+})

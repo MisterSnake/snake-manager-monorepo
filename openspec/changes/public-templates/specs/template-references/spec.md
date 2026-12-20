@@ -63,6 +63,10 @@ While a section is being edited, the editor SHALL show an alert for each disable
 - **WHEN** the author opens a map that uses disabled "Awesome Template" v1 and accepts the offer while v2 is available
 - **THEN** the editor offers v2 and, if the author picks it, the map's uses of v1 refer to v2
 
+#### Scenario: The new version is not saved by itself
+- **WHEN** the author picks v2
+- **THEN** nothing is saved, and the author can save the change or cancel it
+
 ### Requirement: Alert for removed public templates in use
 While a section is being edited, the editor SHALL show an alert for each removed public template it uses, saying the template was removed and that the map is invalid until its uses are removed or replaced.
 

@@ -14,11 +14,15 @@ A public template SHALL be one published version of a user template, holding: id
 - **THEN** version 1's body is unchanged
 
 ### Requirement: When a user template can be published
-Publish SHALL be offered on the user template's detail, and the server MUST accept a publication only when the template has no unsaved changes, is enabled, and the hash of the consolidated body to publish differs from its `last_published_hash`, so a change in a user template it uses also allows a new version. Otherwise the editor says which condition is missing.
+Publish SHALL be offered on the user template's detail, and the server MUST accept a publication only when the template has no unsaved changes, is enabled, and the hash of the consolidated body to publish differs from its `last_published_hash`, so a change in a user template it uses also allows a new version. Otherwise the editor says which condition is missing. While the body to publish is the one published last, the editor SHALL show Publish as unavailable and say that nothing changed.
 
 #### Scenario: Unsaved changes
 - **WHEN** the user has edited the body without saving and presses Publish
 - **THEN** the editor asks to save first and nothing is published
+
+#### Scenario: Unchanged since the last version
+- **WHEN** the user opens a saved template whose consolidated body is the one published last
+- **THEN** Publish cannot be chosen and the editor says there are no changes since the last published version
 
 #### Scenario: Nothing new to publish
 - **WHEN** neither the user template nor the user templates it uses have changed since its last publication
@@ -102,7 +106,7 @@ A public template SHALL be `available` when published. Its creator MAY switch it
 - **THEN** its state becomes `removed`, and the creator cannot make it available again
 
 ### Requirement: Public Templates list
-The nav bar SHALL offer a Public Templates entry. It lists the `available` public templates, filtered by creator name or "Created by Me", by type, and by version or "Latest" (only the newest available version of each template). The list starts with "Created by Me" chosen.
+The nav bar SHALL offer a Public Templates entry. It lists the `available` public templates, filtered by creator name or "Created by Me", by type, and by version or "Latest" (only the newest available version of each template). The list starts with "Created by Me" chosen. While it is chosen, the user MAY also choose "Show disabled templates", unchosen at first, which adds their own disabled templates, marked as such.
 
 #### Scenario: Latest only
 - **WHEN** "Golden fruit" has available versions 1 and 2 and the user chooses "Latest"
@@ -111,6 +115,14 @@ The nav bar SHALL offer a Public Templates entry. It lists the `available` publi
 #### Scenario: Opening the list
 - **WHEN** the user opens Public Templates
 - **THEN** "Created by Me" is chosen and only their own templates are listed
+
+#### Scenario: Show disabled templates
+- **WHEN** the user has "Created by Me" chosen and chooses "Show disabled templates"
+- **THEN** their disabled templates are listed too, marked "Disabled"
+
+#### Scenario: Without Created by Me
+- **WHEN** "Created by Me" is not chosen
+- **THEN** "Show disabled templates" cannot be chosen and nobody's disabled templates are listed
 
 #### Scenario: Created by Me
 - **WHEN** the user chooses "Created by Me"

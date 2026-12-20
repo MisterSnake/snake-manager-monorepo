@@ -1,4 +1,5 @@
 import { eEmitEvent } from '../enums/eEmitEvent';
+import type { PublicReplacement } from '../variables/adventure-context';
 
 /** What each event carries. */
 export interface EmitEventPayloads {
@@ -8,6 +9,8 @@ export interface EmitEventPayloads {
     [eEmitEvent.changeBoardDefinedNormalEnemies]: number;
     [eEmitEvent.changeBoardDefinedRandomEnemies]: number;
     [eEmitEvent.changeBoardDefinedFruits]: number;
+    [eEmitEvent.replacePublicTemplate]: PublicReplacement;
+    [eEmitEvent.discardReplacements]: null;
 }
 
 export class EmitEvent<E extends eEmitEvent = eEmitEvent> {

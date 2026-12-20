@@ -15,5 +15,5 @@
     ></app-section-parameters>
   </div>
 </form>
-<button [style.visibility]=" (mapParameterForm.dirty || mapParameterForm.touched) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
-<button [style.visibility]="(mapParameterForm.valid && (mapParameterForm.dirty || mapParameterForm.touched)) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>
+<button [style.visibility]=" (mapParameterForm.dirty || mapParameterForm.touched || hasReplacements()) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
+<button [style.visibility]="(mapParameterForm.valid && (mapParameterForm.dirty || mapParameterForm.touched || hasReplacements())) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>

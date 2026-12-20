@@ -81,6 +81,7 @@ The caller's template library. Other users' templates answer 404. There is no de
 | PATCH | `/user-templates/:id` | Applies `name`, `description`, `enabled`, `template`. The type cannot change |
 | GET | `/user-templates/:id/versions` | Its published versions, newest first |
 | POST | `/user-templates/:id/publish` | Publish a new version: `{ body, source_hash, public_name? }` (see below) |
+| POST | `/user-templates/:id/publish-check` | `{ body }` → `{ published }`: whether that body is what was published last |
 
 Names are unique per user, ignoring case (409). A configuration or a template body refers to a user template with `{ "user_template": "<id>" }`, or `{ "user_template": { "template_name": "<id>", ...parameters } }`. Expanding turns each into a local template named `__ut_<id>`; the `__ut_` and `__pt_` prefixes are reserved. A save is refused (422) for an unknown reference, a cycle, or a disabled template added to a section (`general_configurations`, or a map by its `_editor.id`) that did not already use it. The server writes each section's `template_dependency_list`.
 
@@ -90,7 +91,7 @@ A public template is one frozen, published version of a user template. Its state
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/public-templates` | Available ones, paginated. Query: `page`, `limit` (max 100), `creator` (start of the name), `mine=true`, `type`, `q` (name), `version`, `latest=true` |
+| GET | `/public-templates` | Available ones, paginated. Query: `page`, `limit` (max 100), `creator` (start of the name), `mine=true` (with it, `disabled=true` also lists the disabled ones), `type`, `q` (name), `version`, `latest=true` |
 | GET | `/public-templates/:id` | Detail with its parameters. 410 when removed |
 | GET | `/public-templates/:id/alternatives` | The other available versions, newest first |
 | PATCH | `/public-templates/:id/state` | Creator only: `{ state: "available" \| "disabled" }` |

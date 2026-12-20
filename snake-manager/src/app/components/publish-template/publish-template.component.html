@@ -1,8 +1,11 @@
 <div class="card mb-4 publishing">
   <div class="card-header d-flex align-items-center gap-2">
     <span class="me-auto">Public versions</span>
-    <button type="button" class="btn btn-success btn-sm" id="publishTemplate" (click)="publish()">Publish</button>
+    <button type="button" class="btn btn-success btn-sm" id="publishTemplate" (click)="publish()" [disabled]="unchanged() && !dirty()">Publish</button>
   </div>
+  @if (unchanged() && !dirty()) {
+    <div class="card-body py-2 small text-body-secondary unchanged">No changes since the last published version.</div>
+  }
   <ul class="list-group list-group-flush">
     @for (version of versions(); track version._id) {
       <li class="list-group-item d-flex align-items-center gap-2 version-row">

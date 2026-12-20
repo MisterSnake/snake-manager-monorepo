@@ -32,7 +32,10 @@ function listFilter(query, userId) {
     const filter = { state: 'available' }
     const creator = readText(query.creator, 'creator')
     if (creator !== '') filter.creatorKey = { $regex: `^${escapeRegex(creator.toLowerCase())}` }
-    if (readFlag(query.mine, 'mine')) filter.user_id = userId
+    const mine = readFlag(query.mine, 'mine')
+    if (mine) filter.user_id = userId
+    // only the creator can list what they disabled
+    if (readFlag(query.disabled, 'disabled') && mine) filter.state = { $in: ['available', 'disabled'] }
     if (query.type !== undefined) {
         if (!TEMPLATE_TYPES.includes(query.type)) throw httpError(400, 'unknown type')
         filter.template_type = query.type

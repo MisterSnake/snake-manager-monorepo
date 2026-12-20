@@ -1,5 +1,9 @@
 @for (template of templates(); track template._id) {
-  @if (template.state === 'removed') {
+  @if (replacementOf(template._id); as version) {
+    <div class="alert alert-info replaced-template" role="status">
+      This {{place}} now uses "{{label(version)}}" instead of "{{label(template)}}". Save the changes to keep it, or cancel them.
+    </div>
+  } @else if (template.state === 'removed') {
     <div class="alert alert-danger removed-template" role="alert">
       The public template "{{label(template)}}" was removed. This {{place}} is invalid until its uses are removed or replaced.
     </div>

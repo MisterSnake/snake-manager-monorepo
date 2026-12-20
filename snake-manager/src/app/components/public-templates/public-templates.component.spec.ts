@@ -51,6 +51,19 @@ describe('PublicTemplatesComponent (spec: public-templates)', () => {
     expect(element.querySelector('a[href="/templates/public/p2"]')).not.toBeNull();
   });
 
+  it("offers disabled templates only with \"Created by Me\", unchecked at first", () => {
+    const { element, respond, set } = render();
+    expect(respond([item]).has('disabled')).toBe(false);
+    const box = () => element.querySelector<HTMLInputElement>('#filterDisabled')!;
+    expect([box().checked, box().disabled]).toEqual([false, false]);
+    set('#filterDisabled', true);
+    expect(respond([{ ...item, state: 'disabled', mine: true }]).get('disabled')).toBe('true');
+    expect(element.querySelector('.public-row .badge')!.textContent).toContain('Disabled');
+    set('#filterMine', false);
+    expect(respond([item]).has('disabled')).toBe(false);
+    expect([box().checked, box().disabled]).toEqual([false, true]);
+  });
+
   it('filters by creator, "Created by Me", type and version', () => {
     const { element, respond, set } = render();
     respond([item]);

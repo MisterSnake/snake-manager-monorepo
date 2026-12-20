@@ -51,6 +51,11 @@ export class PublicTemplateService {
     return this.http.get<PublicTemplate[]>(`${environment.baseUrl}/user-templates/${userTemplateId}/versions`);
   }
 
+  /** Whether that body is what was published last. */
+  isPublished(userTemplateId: string, body: unknown): Observable<{ published: boolean }> {
+    return this.http.post<{ published: boolean }>(`${environment.baseUrl}/user-templates/${userTemplateId}/publish-check`, { body });
+  }
+
   publish(userTemplateId: string, publication: Publication): Observable<{ public_template: PublicTemplate; user_template: UserTemplate }> {
     return this.http.post<{ public_template: PublicTemplate; user_template: UserTemplate }>(
       `${environment.baseUrl}/user-templates/${userTemplateId}/publish`, publication);

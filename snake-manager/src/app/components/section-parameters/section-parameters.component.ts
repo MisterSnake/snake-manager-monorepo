@@ -195,7 +195,9 @@ export class SectionParametersComponent {
    * user's library.
    */
   readonly templateOptions = computed(() => [
-    ...publicTemplateOptions(this.publicTemplates.known(), this.storedPublic(), this.context.pickedPublic()),
+    ...publicTemplateOptions(this.publicTemplates.known(), this.storedPublic(),
+      // with those just put in place of others
+      [...this.context.pickedPublic(), ...this.adventure?.replaced().map(r => r.to) ?? []]),
     ...visibleTemplates(this.adventure?.templates() ?? [], this.place().mapIndex, this.place().device),
     ...userTemplateOptions(this.library.templates(), this.storedDependencies())
   ]);

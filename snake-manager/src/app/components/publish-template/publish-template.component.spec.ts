@@ -28,7 +28,7 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
   let replaced: Replacement[];
   let toasts: string[];
 
-  function render(template = userTemplate(), versions: PublicTemplate[] = [], dirty = false) {
+  async function render(template = userTemplate(), versions: PublicTemplate[] = [], dirty = false, unchanged = false) {
     toasts = [];
     const toast = (text: string) => toasts.push(text);
     TestBed.configureTestingModule({
@@ -52,6 +52,10 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     fixture.detectChanges();
     http.expectOne(`${api}/user-templates/t1/versions`).flush(versions);
     fixture.detectChanges();
+    if (template.public_name !== '') {
+      await settle();
+      await answer('/user-templates/t1/publish-check', { published: unchanged });
+    }
   }
 
   /** Lets the flow reach its next request or step. */
@@ -80,7 +84,7 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
   }
 
   it('asks to save first while there are unsaved changes, publishing nothing (Unsaved changes)', async () => {
-    render(userTemplate(), [], true);
+    await render(userTemplate(), [], true);
     await click('#publishTemplate');
     expect(toasts.join()).toMatch(/Save your changes first/);
     expect(element.querySelector('.publish-dialog')).toBeNull();
@@ -88,14 +92,14 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
   });
 
   it('refuses a disabled template (Disabled template)', async () => {
-    render(userTemplate({ enabled: false }));
+    await render(userTemplate({ enabled: false }));
     await click('#publishTemplate');
     expect(toasts.join()).toMatch(/disabled/);
     http.verify();
   });
 
   it('asks for the creator name, suggested from the account, then the public name (First publication ever)', async () => {
-    render();
+    await render();
     await click('#publishTemplate');
     await answer('/creator-profile/me', { creator_name: null });
     expect(find<HTMLInputElement>('#creatorName').value).toBe('Ana Account');
@@ -119,7 +123,7 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
   });
 
   it('keeps asking for another creator name while it is taken (Name taken)', async () => {
-    render();
+    await render();
     await click('#publishTemplate');
     await answer('/creator-profile/me', { creator_name: null });
     await click('#chooseCreatorName');
@@ -130,7 +134,7 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
 
   it('asks for neither name on a later publication, and disables the earlier versions on request (Later publications, Disabling earlier versions)', async () => {
     const template = userTemplate({ public_name: 'Golden fruit' });
-    render(template, [version(2), version(1)]);
+    await render(template, [version(2), version(1)]);
     await click('#publishTemplate');
     await answer('/creator-profile/me', { creator_name: 'SnakeMaster' });
     expect(element.querySelector('#creatorName')).toBeNull();
@@ -152,7 +156,7 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
 
   it('offers the other versions of a disabled dependency, latest first (Disabled dependency with a newer version)', async () => {
     const template = userTemplate({ public_name: 'Gold', template: { fail: { public_template: 'safe1' } } });
-    render(template);
+    await render(template);
     await click('#publishTemplate');
     await answer('/creator-profile/me', { creator_name: 'Ana' });
     (await publication(template)).flush({
@@ -170,7 +174,7 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
 
   it('says why when there is nothing new to publish (Nothing new to publish)', async () => {
     const template = userTemplate({ public_name: 'Gold' });
-    render(template);
+    await render(template);
     await click('#publishTemplate');
     await answer('/creator-profile/me', { creator_name: 'Ana' });
     (await publication(template)).flush({ message: 'This version is already published' }, refused);
@@ -179,8 +183,19 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     expect(element.querySelector('.publish-dialog')).toBeNull();
   });
 
+  it('does not offer publishing while nothing changed since the last version (Nothing new to publish)', async () => {
+    await render(userTemplate({ public_name: 'Gold' }), [version(1, 'disabled')], false, true);
+    expect(find<HTMLButtonElement>('#publishTemplate').disabled).toBe(true);
+    expect(find('.unchanged').textContent).toContain('No changes since');
+
+    // with unsaved changes it is offered, to say "save first"
+    fixture.componentRef.setInput('dirty', true);
+    fixture.detectChanges();
+    expect(find<HTMLButtonElement>('#publishTemplate').disabled).toBe(false);
+  });
+
   it('lists a disabled version with an action to make it available again (Re-enabling a hidden version)', async () => {
-    render(userTemplate({ public_name: 'Gold' }), [version(2), version(1, 'disabled')]);
+    await render(userTemplate({ public_name: 'Gold' }), [version(2), version(1, 'disabled')]);
     expect(find('.publishing').textContent).toContain('Disabled');
     await click('#enableVersion1');
     const request = await answer('/public-templates/p1/state', version(1));
