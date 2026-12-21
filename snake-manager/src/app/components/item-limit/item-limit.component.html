@@ -3,7 +3,7 @@
     <div class="row">
       @if (template(); as template) {
         <div class="col-sm-3">Item limit:</div>
-        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+        <div class="col-sm-8"><app-templated-badge [value]="template" [clearable]="true" (cleared)="clear()"></app-templated-badge></div>
       } @else {
         <div class="col-sm-3">
           <div class="form-check form-switch">

@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { asRecord, isRecord, isTemplateUse, num, str } from 'src/app/utils';
+import { asRecord, containsEngineExpression, isRecord, isTemplateUse, num, str } from 'src/app/utils';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplatePreviewComponent } from '../template-preview/template-preview.component';
+import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 
 export type ValueKind = 'number' | 'quantity' | 'axis_position';
-type Mode = 'unset' | 'exact' | 'range' | 'template' | 'raw';
+type Mode = 'unset' | 'exact' | 'range' | 'template' | 'calculation' | 'raw';
 
 const RANGE_KEYS: Readonly<Record<ValueKind, [string, string] | null>> = {
   number: null, quantity: ['min', 'max'], axis_position: ['from', 'to']
@@ -16,7 +17,7 @@ const RANGE_KEYS: Readonly<Record<ValueKind, [string, string] | null>> = {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TemplatePreviewComponent],
+  imports: [TemplatePreviewComponent, TemplatedBadgeComponent],
   selector: 'app-templatable-value',
   templateUrl: './templatable-value.component.html'
 })
@@ -41,6 +42,9 @@ export class TemplatableValueComponent {
     }
     if (isTemplateUse(value)) {
       return typeof value['template'] === 'string' && Object.keys(value).length === 1 ? 'template' : 'raw';
+    }
+    if (containsEngineExpression(value)) {
+      return 'calculation';
     }
     return isRecord(value) && this.rangeKeys() !== null ? 'range' : 'raw';
   });

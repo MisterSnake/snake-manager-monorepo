@@ -8,7 +8,7 @@
       <div class="d-flex flex-wrap align-items-center gap-2 mb-1" [attr.data-key]="amount.key">
         <label class="item-field-label" for="{{id}}_{{amount.key}}_mode">{{amount.label}}</label>
         @if (templatedField('eat', amount.key); as template) {
-          <app-templated-badge [value]="template"></app-templated-badge>
+          <app-templated-badge [value]="template" [clearable]="true" (cleared)="clearField('eat', amount.key)"></app-templated-badge>
         } @else {
           @let value = eatAmount(amount.field);
           <select class="form-select form-select-sm w-auto" id="{{id}}_{{amount.key}}_mode" #modeSelect (change)="setEatAmountMode(amount.field, modeSelect.value)">
@@ -53,7 +53,7 @@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-1" data-key="discount_item">
       <label class="item-field-label" for="{{id}}_discount_item_mode">Weight for the item limit</label>
       @if (templatedField('put', 'discount_item'); as template) {
-        <app-templated-badge [value]="template"></app-templated-badge>
+        <app-templated-badge [value]="template" [clearable]="true" (cleared)="clearField('put', 'discount_item')"></app-templated-badge>
       } @else {
         @let value = weight();
         <select class="form-select form-select-sm w-auto" id="{{id}}_discount_item_mode" #weightSelect (change)="setWeightMode(weightSelect.value)">
@@ -79,7 +79,7 @@
 
   <h6 class="mt-3">Repetition</h6>
   @if (templatedRepeat(); as template) {
-    <app-templated-badge [value]="template"></app-templated-badge>
+    <app-templated-badge [value]="template" [clearable]="true" (cleared)="clearRepeat()"></app-templated-badge>
   } @else if (templatedEvent('on_put') === undefined && templatedEvent('on_eat') === undefined) {
     <div class="d-flex flex-wrap align-items-center gap-2">
       <select class="form-select form-select-sm w-auto" id="{{id}}_repeat" #triggerSelect aria-label="Repeat" (change)="setRepeatTrigger(triggerSelect.value)">

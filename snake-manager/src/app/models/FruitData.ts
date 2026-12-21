@@ -3,7 +3,7 @@ import { Guid } from 'guid-typescript';
 import { IPresentableObject } from '../interfaces/presentableObject';
 import { ISnakeParams } from '../interfaces/snakeParams';
 import { MapRange } from './MapRange';
-import { JsonObject, asRecord, isRecord, isSet, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { JsonObject, asRecord, isRecord, isSet, isTemplateUse, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 import { FailStrategyList, isFailStrategyValue } from './failStrategy';
 import { Condition } from './condition';
 import { ItemOnEat, ItemOnPut, QueueMode, queueModeValue, readQueueMode } from './itemBehaviour';
@@ -291,6 +291,10 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         this.jRange = null
         this.extra = unknownKeys(configurationObject, OWNED_KEYS)
         this.templated = templatedKeys(configurationObject, OWNED_KEYS)
+        // a condition is not a numeric field: its editor keeps what it cannot read, and lets the author replace it
+        if(!isTemplateUse(this.templated.conditions)){
+            delete this.templated.conditions
+        }
         this.fail = null
         if(isSet(c.fail) && this.templated.fail === undefined){
             if(isFailStrategyValue(c.fail)){

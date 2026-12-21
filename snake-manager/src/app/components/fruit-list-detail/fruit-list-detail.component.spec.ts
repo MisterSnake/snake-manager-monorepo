@@ -34,6 +34,32 @@ describe('FruitListDetailComponent', () => {
     fixture.detectChanges();
   }
 
+  describe('calculated values', () => {
+    const lastColumn = { add: ['{{map_x_dimension}}', -1] };
+
+    it('shows a calculated position read-only, keeps it on other edits and clears it (spec: Calculated coordinate)', () => {
+      const fruit = show({ x: lastColumn, y: 2 });
+      expect(el.textContent).toContain('Set by a calculation: map_x_dimension + -1');
+
+      fruit.name = 'edge';
+      expect(fruit.getSnakeParams()).toEqual({ x: lastColumn, y: 2, _editor: { name: 'edge' } });
+
+      click('.clear-kept');
+      expect(fruit.getSnakeParams()).toEqual({ y: 2, _editor: { name: 'edge' } });
+      expect(el.querySelector('.clear-kept')).toBeNull();
+      expect(changes).toBe(1);
+    });
+
+    it('clears a calculated effect and repetition', () => {
+      const fruit = show({ x: 1, y: 2, on_eat: { add_score: '{{map_current_level}}', enable_repeat: { quantity: '{{map_current_level}}' } } });
+
+      click('.clear-kept');
+      click('.clear-kept');
+
+      expect(fruit.getSnakeParams()).toEqual({ x: 1, y: 2 });
+    });
+  });
+
   describe('name', () => {
     function typeName(value: string) {
       const input = el.querySelector<HTMLInputElement>('[id$="_name"]')!;

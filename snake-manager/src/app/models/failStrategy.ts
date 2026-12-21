@@ -1,4 +1,4 @@
-import { JsonObject, bool, containsTemplateUse, hasKeys, isRecord, num, unknownKeys, withUnknownKeys } from '../utils';
+import { JsonObject, bool, containsKeptValue, hasKeys, isRecord, num, unknownKeys, withUnknownKeys } from '../utils';
 
 // What the game does when an item cannot be placed where it should: `default_strategy_item_fail` in a section and
 // `fail` in a fruit-list item hold one strategy or a list, tried in order until one finds a cell.
@@ -237,9 +237,9 @@ export class RawStrategy {
 
 export type FailStrategy = SearchStrategy | GiveUpStrategy | RawStrategy;
 
-/** Reads one strategy. A value with both search and give-up keys, or holding a template use, is kept raw. */
+/** Reads one strategy. A value with both search and give-up keys, or holding a template use or an engine expression, is kept raw. */
 export function loadFailStrategy(value: unknown): FailStrategy {
-    if(!isRecord(value) || containsTemplateUse(value)){
+    if(!isRecord(value) || containsKeptValue(value)){
         return new RawStrategy(structuredClone(value));
     }
     const givesUp = GIVE_UP_KEYS.filter(key => value[key] !== undefined);

@@ -1,7 +1,7 @@
 import { Coordinates } from './coordinates';
 import { eDirection } from '../enums/eDirection';
 import { eEnemyType } from '../enums/eEnemyType';
-import { JsonObject, asRecord, isTemplateUse, num, str, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { JsonObject, asRecord, isKeptValue, isTemplateUse, num, str, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 
 // `difficulty_use` is written by EnemyCandidates.
 const OWNED_KEYS = ['x', 'y', 'direction', 'difficulty_use'];
@@ -41,7 +41,7 @@ export class EnemyData {
      */
     static isTemplated(configurationObject: unknown): boolean {
         const c = asRecord(configurationObject)
-        return isTemplateUse(configurationObject) || isTemplateUse(c.x) || isTemplateUse(c.y)
+        return isTemplateUse(configurationObject) || isKeptValue(c.x) || isKeptValue(c.y)
     }
 
     /** The enemy described by the game JSON, or null when its position or direction is missing. */

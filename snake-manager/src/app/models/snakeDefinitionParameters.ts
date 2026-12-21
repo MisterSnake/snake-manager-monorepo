@@ -1,6 +1,6 @@
 import { ISnakeParams } from '../interfaces/snakeParams'
 import { Coordinates } from 'src/app/models/coordinates';
-import { JsonObject, asRecord, containsTemplateUse, hasKeys, isRecord, isTemplateUse, num, unknownKeys, withUnknownKeys } from '../utils';
+import { JsonObject, asRecord, containsKeptValue, hasKeys, isRecord, isTemplateUse, num, unknownKeys, withUnknownKeys } from '../utils';
 
 // `size` belongs to the section (SectionParameters), which adds it to what this class builds.
 const OWNED_KEYS = ['head', 'tail', 'size'];
@@ -167,7 +167,7 @@ loadConfiguration(configurationObject: unknown): void {
     this._templated = null
     const snake = asRecord(c.snake)
     const head = asRecord(snake.head)
-    if(isTemplateUse(c.snake) || containsTemplateUse([head.x, head.y, head.direction, snake.tail])){
+    if(isTemplateUse(c.snake) || containsKeptValue([head.x, head.y, head.direction, snake.tail])){
         this._templated = structuredClone(snake)
         this.extra = {}
         this.headExtra = {}

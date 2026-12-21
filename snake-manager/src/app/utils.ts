@@ -77,9 +77,37 @@ export function isTemplateUse(value: unknown): value is JsonObject {
     return isRecord(value) && TEMPLATE_USE_KEYS.some(key => key in value);
 }
 
-/** A deep copy of the record's entries, among `keys`, whose value is a template use. Not an object: no keys. */
-export function templatedKeys(record: unknown, keys: readonly string[]): JsonObject {
-    const templated = Object.entries(asRecord(record)).filter(([key, value]) => keys.includes(key) && isTemplateUse(value));
+// ---------- Engine variables and calculations ----------
+// Since engine API 1.5.0 a numeric field may hold an engine variable or a calculation. The editor keeps them raw, like
+// a template use.
+
+const ENGINE_VARIABLE = /^\s*\{\{\s*\w+\s*\}\}\s*$/;
+
+/** True when the value is an engine variable (`"{{name}}"`) or a calculation (`{add}`, `{multiply}` or `{minus}`). */
+export function isEngineExpression(value: unknown): boolean {
+    if (typeof value === 'string') {
+        return ENGINE_VARIABLE.test(value);
+    }
+    return isRecord(value) && (Array.isArray(value.add) || Array.isArray(value.multiply) || value.minus !== undefined);
+}
+
+/** True when the value is, or holds at any depth, an engine variable or a calculation. */
+export function containsEngineExpression(value: unknown): boolean {
+    if (isEngineExpression(value)) {
+        return true;
+    }
+    const children = Array.isArray(value) ? value : isRecord(value) ? Object.values(value) : [];
+    return children.some(containsEngineExpression);
+}
+
+/** True when a model keeps the value raw: a template use, an engine variable or a calculation. */
+export function isKeptValue(value: unknown): boolean {
+    return isTemplateUse(value) || isEngineExpression(value);
+}
+
+/** A deep copy of the record's entries, among `keys`, whose value is kept raw. Not an object: no keys. */
+export function templatedKeys(record: unknown, keys: readonly string[], kept: (value: unknown) => boolean = isKeptValue): JsonObject {
+    const templated = Object.entries(asRecord(record)).filter(([key, value]) => keys.includes(key) && kept(value));
     return structuredClone(Object.fromEntries(templated));
 }
 
@@ -89,6 +117,11 @@ export function templatedKeys(record: unknown, keys: readonly string[]): JsonObj
  */
 export function withTemplated(built: JsonObject, templated: JsonObject): JsonObject {
     return { ...built, ...structuredClone(templated) };
+}
+
+/** True when the value is, or holds at any depth, a value a model keeps raw. */
+export function containsKeptValue(value: unknown): boolean {
+    return containsTemplateUse(value) || containsEngineExpression(value);
 }
 
 /** True when the value is, or holds at any depth, a template use. */

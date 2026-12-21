@@ -1,5 +1,5 @@
 import { VariableScope, variableReference } from '../models/action';
-import { JsonObject, asRecord, isRecord, str } from '../utils';
+import { JsonObject, asRecord, isEngineExpression, isRecord, str } from '../utils';
 
 /** The type a variable holds: yes/no or a number. */
 export type VariableType = 'boolean' | 'number';
@@ -30,10 +30,11 @@ export interface Variable {
 type Context = VariableType | null;
 
 const DEVICES = ['general', 'desktop', 'mobile'];
-const NUMBER_KEYS = ['compare_equal', 'verify_range', 'add', 'multiply', 'minus'];
+const NUMBER_KEYS = ['compare_equal', 'verify_range', 'add', 'multiply', 'minus', 'add_to_value', 'subtract_from_value', 'multiply_value_by'];
 // These keep a condition boolean; `conditions` is where one starts.
 const BOOLEAN_OPERATORS = ['and', 'or', 'secuency', 'is_not_true'];
-const NUMBER_OPERATIONS = ['add', 'subtract', 'multiply'];
+// `add`, `subtract` and `multiply` are the previous names; `add` and `multiply` with a list, and `minus`, are calculations.
+const NUMBER_OPERATIONS = ['add', 'subtract', 'multiply', 'minus', 'add_to_value', 'subtract_from_value', 'multiply_value_by'];
 
 /**
  * Every variable the adventure reads or sets, found in its configuration (as the editor saves it, so raw values kept
@@ -166,7 +167,7 @@ function typeSet(setValue: unknown): Context {
     return 'boolean';
   }
   const isOperation = NUMBER_OPERATIONS.some(operation => asRecord(setValue)[operation] !== undefined);
-  return typeof setValue === 'number' || isOperation ? 'number' : null;
+  return typeof setValue === 'number' || isOperation || isEngineExpression(setValue) ? 'number' : null;
 }
 
 /** Every `define_templates` entry under the sections, by name (the same name may be defined per device). */

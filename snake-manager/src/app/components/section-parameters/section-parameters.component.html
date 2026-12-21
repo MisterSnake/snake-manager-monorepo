@@ -33,11 +33,11 @@
       The template "{{template.name}}" is disabled. It still works in this {{place}}, but if you remove it and save, you cannot add it again.
     </div>
   }
-  @if (problems().length > 0) {
+  @if (listedProblems().length > 0) {
     <div class="alert alert-warning section-problems" role="status">
       <strong>The game would not accept some saved values</strong> (the draft is saved anyway):
       <ul class="mb-0">
-        @for (problem of problems(); track $index) {
+        @for (problem of listedProblems(); track $index) {
           <li>{{problemPlace(problem)}}: {{problem.message}}</li>
         }
       </ul>
@@ -47,50 +47,126 @@
   @if (!templateBody() && storedPublic().size > 0) {
     <app-public-template-alerts [ids]="storedPublic()" [mapIndex]="place().mapIndex"></app-public-template-alerts>
   }
-  @for (field of numberFields(); track field.key) {
+  @for (field of mainFields(); track field.key) {
     <div class="mb-3 row number-field" [attr.data-key]="field.key">
-      @if (field.template(section()); as template) {
+      <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: field }"></ng-container>
+    </div>
+    @if (field.key === 'difficulty' && difficultyOverridden()) {
+      <div class="alert alert-info py-2 difficulty-notice" role="status">
+        Some values related to difficulty may have been changed in "Map generation".
+      </div>
+    }
+  }
+  <ng-template #numberField let-field>
+    @if (keptValue(field); as kept) {
+      <div class="col-sm-3">{{field.label}}:</div>
+      <div class="col-sm-8"><app-templated-badge [value]="kept" [clearable]="true" (cleared)="clearKept(field.key)"></app-templated-badge></div>
+    } @else if (field.key === 'snake_size' && drawnSnake() !== null) {
+      @if (drawnSnake(); as drawn) {
         <div class="col-sm-3">{{field.label}}:</div>
-        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
-      } @else if (field.key === 'snake_size' && drawnSnake() !== null) {
-        @if (drawnSnake(); as drawn) {
-          <div class="col-sm-3">{{field.label}}:</div>
-          <div class="col-sm-8 drawn-snake-size">
-            <span class="drawn-snake-length">{{drawn.length}}</span>
-            <span class="form-text ms-2">as drawn {{drawn.where}}</span>
+        <div class="col-sm-8 drawn-snake-size">
+          <span class="drawn-snake-length">{{drawn.length}}</span>
+          <span class="form-text ms-2">as drawn {{drawn.where}}</span>
+        </div>
+      }
+    } @else {
+      <ng-container [formGroup]="numberGroup(field)">
+        <div class="col-sm-3">
+          <div class="form-check form-switch">
+            <input type="checkbox" class="form-check-input" #defineInput id="define_{{field.key}}_{{key()}}" formControlName="define"
+              (change)="setNumberDefined(field, defineInput.checked)">
+            <label class="form-check-label" for="define_{{field.key}}_{{key()}}">{{field.label}}:</label>
+          </div>
+        </div>
+        @if (!numberDefined()[field.key]) {
+          <div class="col-sm-4">
+            <span class="d-inline-block">{{field.part ? 'Not defined: the game decides' : 'Not defined'}}</span>
+          </div>
+        } @else if (field.control === 'number') {
+          @let control = numberGroup(field).controls.value;
+          <div class="col-sm-3">
+            <input type="number" class="form-control" id="{{field.key}}_{{key()}}" formControlName="value" step="1" [attr.min]="field.min"
+              [attr.max]="field.max" [attr.aria-label]="field.label" [class.is-invalid]="control.invalid">
+            @if (control.errors?.['wholeNumber']; as error) {
+              <div class="text-danger small number-error">{{error}}</div>
+            }
+          </div>
+        } @else {
+          <div class="col-sm-1">
+            <span class="d-inline-block number-value">{{numberGroup(field).controls.value.value}}{{field.unit ? ' ' + field.unit : ''}}</span>
+          </div>
+          <div class="col-sm-4">
+            <input type="range" class="form-range" formControlName="value" [attr.aria-label]="field.label" [min]="field.min" [max]="maxOf(field)"
+              [attr.step]="field.step ?? null">
+            @if (field.marks) {
+              <div class="slider-marks position-relative small text-body-secondary text-center lh-1" style="height: 1.6rem" aria-hidden="true">
+                @for (mark of field.marks; track mark.value) {
+                  <span class="slider-mark position-absolute translate-middle-x text-nowrap" [style.left]="markPosition(field, mark.value)"
+                    [title]="(mark.level ? 'Difficulty level ' + mark.level : 'Default') + ': ' + mark.value + (field.unit ? ' ' + field.unit : '')">|<br>@if (mark.level) {<span class="d-none d-lg-inline">Level </span>{{mark.level}}} @else {Default}</span>
+                }
+              </div>
+            }
           </div>
         }
-      } @else {
-        <ng-container [formGroup]="numberGroup(field)">
-          <div class="col-sm-3">
-            <div class="form-check form-switch">
-              <input type="checkbox" class="form-check-input" #defineInput id="define_{{field.key}}_{{key()}}" formControlName="define"
-                (change)="setNumberDefined(field, defineInput.checked)">
-              <label class="form-check-label" for="define_{{field.key}}_{{key()}}">{{field.label}}:</label>
-            </div>
+      </ng-container>
+    }
+  </ng-template>
+
+  @if (!generationOpen() && appearanceWarning(); as warning) {
+    <div class="alert alert-danger appearance-warning" role="alert">{{warning}}</div>
+  }
+  <div class="card map-generation mb-2">
+    <button type="button" class="card-header d-flex w-100 align-items-center gap-2 text-start border-0 card-toggle" [class.border-bottom]="generationOpen()"
+      id="{{key()}}_generationToggle" [attr.aria-expanded]="generationOpen()" (click)="generationOpen.set(!generationOpen())">
+      <span>Map generation</span>
+      <span class="small text-body-secondary card-summary">{{generationSummary()}}</span>
+      <span class="ms-auto" aria-hidden="true">{{generationOpen() ? '▾' : '▸'}}</span>
+    </button>
+    <div class="card-body" [hidden]="!generationOpen()">
+      @for (part of generationParts(); track part.part) {
+        <h6>{{part.part}}</h6>
+        @if (part.part === 'Difficulty' && scope() === 'global') {
+          <p class="small text-body-secondary marks-hint">The marks under each slider show the value that each Difficulty level uses.</p>
+        }
+        @if (part.part === 'Appearance' && generationOpen() && appearanceWarning(); as warning) {
+          <div class="alert alert-danger appearance-warning" role="alert">{{warning}}</div>
+        }
+        @for (field of part.fields; track field.key) {
+          <div class="mb-3 row generation-field" [attr.data-key]="field.key">
+            <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: field }"></ng-container>
           </div>
-          @if (numberDefined()[field.key]) {
-            <div class="col-sm-1">
-              <span class="d-inline-block">{{numberGroup(field).controls.value.value}}</span>
-            </div>
-            <div class="col-sm-4">
-              <input type="range" class="form-range" formControlName="value" [attr.aria-label]="field.label" [min]="field.min" [max]="field.max">
-            </div>
-          } @else {
-            <div class="col-sm-2">
-              <span class="d-inline-block">Not defined</span>
-            </div>
-          }
-        </ng-container>
+        }
       }
     </div>
-  }
+  </div>
+
+  <div class="card map-graphics mb-2">
+    <button type="button" class="card-header d-flex w-100 align-items-center gap-2 text-start border-0 card-toggle" [class.border-bottom]="graphicsOpen()"
+      id="{{key()}}_graphicsToggle" [attr.aria-expanded]="graphicsOpen()" (click)="graphicsOpen.set(!graphicsOpen())">
+      <span>Map graphics</span>
+      <span class="small text-body-secondary card-summary">{{graphicsSummary()}}</span>
+      <span class="ms-auto" aria-hidden="true">{{graphicsOpen() ? '▾' : '▸'}}</span>
+    </button>
+    <div class="card-body" [hidden]="!graphicsOpen()">
+      @if (templated()['base_color']; as template) {
+        <div class="mb-3 row base-color"><div class="col-sm-3">Base colour:</div>
+          <div class="col-sm-8"><app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('base_color')"></app-templated-badge></div></div>
+      } @else {
+        <app-base-color [value]="baseColor()" [key]="key()" (valueChange)="setBaseColor($event)"></app-base-color>
+      }
+      @for (field of graphicsFields(); track field.key) {
+        <div class="mb-3 row graphics-field" [attr.data-key]="field.key">
+          <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: field }"></ng-container>
+        </div>
+      }
+    </div>
+  </div>
 
   @if (scope() === 'global') {
     <div class="mb-3 row dimensions-field">
-      @if (section().dimensionsTemplate; as template) {
+      @if (dimensionsKept(); as template) {
         <div class="col-sm-3">Board dimensions:</div>
-        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+        <div class="col-sm-8"><app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('dimensions')"></app-templated-badge></div>
       } @else {
         <div class="col-sm-3">
           <div class="form-check form-switch">
@@ -126,7 +202,7 @@
     @if (templated()['fruit_required']; as template) {
       <div class="card-header"><div class="row">
         <div class="col-sm-3">Fruit required:</div>
-        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+        <div class="col-sm-8"><app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('fruit_required')"></app-templated-badge></div>
       </div></div>
     } @else {
       <div class="card-header">
@@ -163,7 +239,7 @@
     @if (templated()['simultaneous_fruits']; as template) {
       <div class="card-header"><div class="row">
         <div class="col-sm-3">Simultaneous fruit:</div>
-        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+        <div class="col-sm-8"><app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('simultaneous_fruits')"></app-templated-badge></div>
       </div></div>
     } @else {
       <div class="card-header">

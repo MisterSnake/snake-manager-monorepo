@@ -1,9 +1,10 @@
 import { ISnakeParams } from '../interfaces/snakeParams';
-import { JsonObject, TEMPLATE_USE_KEYS, asRecord, hasKeys, isRecord, isSet, isTemplateUse, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { JsonObject, TEMPLATE_USE_KEYS, asRecord, hasKeys, isKeptValue, isRecord, isSet, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 import { MapEvent } from './action';
 import { Dimensions } from './dimensions';
 import { EnemyDefinitions } from './enemyDefinitions';
 import { FailStrategyList, isFailStrategyValue } from './failStrategy';
+import { GENERATION_KEYS, GenerationKey, SHARED_GENERATION_KEYS } from './generationSettings';
 import { ItemLimit } from './itemLimit';
 import { OnDieParameters } from './onDieParameters';
 import { Quantity } from './quantity';
@@ -13,7 +14,8 @@ import { TemplateUse } from './templateUse';
 /** The keys a section reads at both levels: the adventure's global sections and each map's sections. */
 export const SECTION_OWNED_KEYS: readonly string[] = [
     'game_speed', 'dimensions', 'snake', 'fruit_required', 'simultaneous_fruits', 'limit_item_quantity', 'default_strategy_item_fail',
-    'on_start', 'on_finish', 'on_die', 'enemy_details', 'define_templates', 'template', 'user_template', 'public_template'
+    'on_start', 'on_finish', 'on_die', 'enemy_details', 'define_templates', 'template', 'user_template', 'public_template',
+    ...SHARED_GENERATION_KEYS, 'base_color'
 ];
 
 /**
@@ -45,6 +47,10 @@ export abstract class SectionParameters implements ISnakeParams {
      * `template` use naming its template is read; any other form is kept raw.
      */
     profile: TemplateUse | null = null;
+    /** The map generation settings that are set, by their JSON key. */
+    generation: Partial<Record<GenerationKey, number>> = {};
+    /** `base_color` as loaded or picked (other keys kept; a channel may be a calculation); null when unset. */
+    baseColor: JsonObject | null = null;
     extra: JsonObject = {};
     /** Owned keys holding a template use, saved unchanged and shown as set by a template. */
     templated: JsonObject = {};
@@ -138,6 +144,7 @@ export abstract class SectionParameters implements ISnakeParams {
             }
         }
         this.loadSnakeSize(c.snake);
+        this.loadGeneration(c);
         if(isSet(c.define_templates)){
             this.templates = TemplateLibrary.from(c.define_templates);
         }
@@ -149,6 +156,28 @@ export abstract class SectionParameters implements ISnakeParams {
             profileKeys.forEach(key => this.templated[key] = structuredClone(c[key]));
         }
         this.loadSection(c);
+    }
+
+    /** The generation settings the section owns; a value of another type is kept raw. */
+    private loadGeneration(c: JsonObject): void {
+        const owned = this.ownedKeys();
+        for(const key of GENERATION_KEYS){
+            if(owned.includes(key) && this.isReadable(c, key)){
+                const value = num(c[key]);
+                if(value !== null){
+                    this.generation[key] = value;
+                }else{
+                    this.templated[key] = structuredClone(c[key]);
+                }
+            }
+        }
+        if(this.isReadable(c, 'base_color')){
+            if(isRecord(c.base_color)){
+                this.baseColor = structuredClone(c.base_color);
+            }else{
+                this.templated.base_color = structuredClone(c.base_color);
+            }
+        }
     }
 
     /** An event object; any other value is kept raw. */
@@ -171,7 +200,7 @@ export abstract class SectionParameters implements ISnakeParams {
             return;
         }
         this.snakeRest = unknownKeys(snake, ['size']);
-        if(isTemplateUse(snake.size)){
+        if(isKeptValue(snake.size)){
             this.snakeSizeTemplated = structuredClone(snake.size);
         }else{
             this.snakeSize = num(snake.size);
@@ -224,6 +253,10 @@ export abstract class SectionParameters implements ISnakeParams {
         if(enemyDetails !== null){
             param.enemy_details = enemyDetails;
         }
+        Object.assign(param, this.generation);
+        if(this.baseColor !== null){
+            param.base_color = structuredClone(this.baseColor);
+        }
         this.saveSection(param);
         const result = withUnknownKeys(withTemplated(param, this.templatedToSave()), this.extra);
         this.saveSnakeSize(result);
@@ -248,7 +281,17 @@ export abstract class SectionParameters implements ISnakeParams {
         }
     }
 
-    /** True when the key holds a template use the editor keeps unchanged (shown as set by a template). */
+    /** Forgets the value kept raw behind a field: it is then not defined. */
+    clearKept(field: string): void {
+        delete this.templated[field];
+        if(field === 'snake_size'){
+            this.snakeSizeTemplated = undefined;
+        }else if(field === 'dimensions'){
+            this.dimensions = null;
+        }
+    }
+
+    /** True when the key holds a value the editor keeps unchanged (a template use or a calculation). */
     isTemplated(key: string): boolean {
         return this.templated[key] !== undefined;
     }

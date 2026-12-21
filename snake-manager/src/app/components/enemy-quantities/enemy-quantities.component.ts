@@ -10,6 +10,7 @@ import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RangeControls, RangeDetailsComponent } from '../range-details/range-details.component';
+import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 
 /** The groups this component adds to the `enemyQuantitiesInput` group it receives, one per range-details child. */
 export interface EnemyQuantitiesControls {
@@ -19,7 +20,7 @@ export interface EnemyQuantitiesControls {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ReactiveFormsModule, RangeDetailsComponent],
+  imports: [FormsModule, ReactiveFormsModule, RangeDetailsComponent, TemplatedBadgeComponent],
   selector: 'app-enemy-quantities',
   templateUrl: './enemy-quantities.component.html',
   styleUrls: ['./enemy-quantities.component.css']
@@ -82,6 +83,19 @@ export class EnemyQuantitiesComponent {
 
    readonly defaultSelection = computed(() => this.syncQuantities() ? eSelectButton.BoardSync: eSelectButton.Free);
 
+  /** The amounts set by a template or a calculation that the author cleared, forgotten on save. */
+  private readonly cleared = signal<ReadonlySet<'normal' | 'erratic'>>(new Set());
+
+  /** The kept value of a type's amount, unless it was cleared. */
+  keptQuantity(type: 'normal' | 'erratic'): unknown {
+    return this.cleared().has(type) ? undefined : this.enemyQuantities().quantitiesTemplated[type];
+  }
+
+  clearKept(type: 'normal' | 'erratic'): void {
+    this.cleared.update(types => new Set([...types, type]));
+    this.enemyQuantitiesInput().markAsTouched();
+  }
+
   constructor() {
     const normalSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedNormalEnemies, (x: number)=> this.normalEnemyListQuantity.set(x));
     const erraticSubscription = this._EventBus.on(eEmitEvent.changeBoardDefinedRandomEnemies, (x: number)=> this.erraticEnemyListQuantity.set(x));
@@ -111,6 +125,8 @@ export class EnemyQuantitiesComponent {
     this.eventSave.next(value);
     if(value){
       const enemyQuantities = this.enemyQuantities();
+      this.cleared().forEach(type => delete enemyQuantities.quantitiesTemplated[type]);
+      this.cleared.set(new Set());
       enemyQuantities.normalEnemy = this.enemyNormalRange();
       enemyQuantities.erraticEnemy = this.enemyErraticRange();
       enemyQuantities.defineEnemyQuantities = this.defineEnemyQuantities();
@@ -121,6 +137,7 @@ export class EnemyQuantitiesComponent {
   }
 
   loadControls(){
+    this.cleared.set(new Set());
     const enemyQuantities = this.enemyQuantities();
     let normalRange = new Quantity();
     let erraticRange = new Quantity();

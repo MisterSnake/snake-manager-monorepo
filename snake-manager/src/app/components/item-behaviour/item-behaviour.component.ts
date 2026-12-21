@@ -50,6 +50,18 @@ export class ItemBehaviourComponent {
     return (event === 'put' ? fruit.onPut : fruit.onEat)?.templated[key];
   }
 
+  /** Forgets a calculated field of an event: it is then not defined. */
+  clearField(event: 'put' | 'eat', key: string): void {
+    const fruit = this.fruit();
+    delete (event === 'put' ? fruit.onPut : fruit.onEat)?.templated[key];
+    this.changed.emit();
+  }
+
+  clearRepeat(): void {
+    this.clearField('put', 'enable_repeat');
+    this.clearField('eat', 'enable_repeat');
+  }
+
   private eat(): ItemOnEat {
     return this.fruit().onEat ??= new ItemOnEat();
   }

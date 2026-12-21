@@ -6,7 +6,7 @@ import { TemplateUseEditorComponent } from '../template-use-editor/template-use-
 import {
   CountOrUnlimited, FailStrategy, FailStrategyList, GiveUpStrategy, InheritedStrategies, RawStrategy, SearchStrategy, SeparateMargins
 } from 'src/app/models/failStrategy';
-import { isTemplateUse } from 'src/app/utils';
+import { containsKeptValue } from 'src/app/utils';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { TemplateOption } from 'src/app/variables/template-registry';
 
@@ -90,8 +90,8 @@ export class FailStrategyListComponent {
     return strategy instanceof GiveUpStrategy;
   }
 
-  isTemplateUse(strategy: RawStrategy): boolean {
-    return isTemplateUse(strategy.value);
+  isKept(strategy: RawStrategy): boolean {
+    return containsKeptValue(strategy.value);
   }
 
   /** The row's template use, when it is based on a template the editor can edit. */

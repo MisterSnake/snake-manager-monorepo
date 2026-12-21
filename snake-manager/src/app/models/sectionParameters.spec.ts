@@ -41,6 +41,51 @@ describe('SectionParameters: one model for global and map sections', () => {
     expect(global.getSnakeParams()).toEqual({ difficulty: 1 });
   });
 
+  describe('generation settings', () => {
+    const shared = { minimum_wall_percentage: 20, wall_estimated_difficulty: 150, walls_appearance_probability: 0, color_variation: 55, base_color: { red: 200, alpha: 1 } };
+
+    it('loads, saves and clears them in both levels', () => {
+      for (const section of [new AdventureGlobalParameters(), new MapParameters()]) {
+        section.loadConfiguration(shared);
+        expect(section.generation.minimum_wall_percentage).toBe(20);
+        expect(section.extra).toEqual({});
+        expect(section.getSnakeParams()).toEqual(shared);
+
+        section.generation = {};
+        section.baseColor = null;
+        expect(section.getSnakeParams()).toBeNull();
+      }
+    });
+
+    it('reads the indexes only at their level', () => {
+      const indexes = { base_difficulty_index: 1000, difficulty_increase_per_level_index: 400, difficulty_index: 5000 };
+      const global = new AdventureGlobalParameters();
+      global.loadConfiguration(indexes);
+      const map = new MapParameters();
+      map.loadConfiguration(indexes);
+
+      expect(global.generation).toEqual({ base_difficulty_index: 1000, difficulty_increase_per_level_index: 400 });
+      expect(map.generation).toEqual({ difficulty_index: 5000 });
+      expect(global.getSnakeParams()).toEqual(indexes);
+      expect(map.getSnakeParams()).toEqual(indexes);
+    });
+
+    it('keeps templated values, calculations and values of another type unchanged', () => {
+      const kept = {
+        color_variation: { template: 'variation' }, walls_appearance_probability: '{{map_current_level}}',
+        minimum_fruit_required: 'many', base_color: { template: 'red' }
+      };
+      const map = new MapParameters();
+      map.loadConfiguration(kept);
+
+      expect(map.generation).toEqual({});
+      expect(map.baseColor).toBeNull();
+      expect(map.getSnakeParams()).toEqual(kept);
+      map.clearKept('walls_appearance_probability');
+      expect(map.getSnakeParams()).not.toHaveProperty('walls_appearance_probability');
+    });
+  });
+
   describe('snake size', () => {
     const grid = () => Array.from({ length: 10 }, () => new Array(10).fill(0));
 

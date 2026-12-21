@@ -18,6 +18,10 @@
   @if (defineEnemyQuantities()) {
     <div class="card-body" >
       <ng-container  [formGroup]="enemyQuantitiesInput()">
+        @if (keptQuantity('normal'); as kept) {
+          <div class="row kept-normal"><div class="col-sm-3">Normal enemies</div>
+            <div class="col-sm-8"><app-templated-badge [value]="kept" [clearable]="true" (cleared)="clearKept('normal')"></app-templated-badge></div></div>
+        } @else {
         <app-range-details
           [conditionalInput] = enemyNormalRangeGroup
           [events] = eventSave$
@@ -29,7 +33,12 @@
           [listQuantity] = normalEnemyListQuantity()
           >
         </app-range-details>
+        }
         <hr/>
+        @if (keptQuantity('erratic'); as kept) {
+          <div class="row kept-erratic"><div class="col-sm-3">Erratic enemies</div>
+            <div class="col-sm-8"><app-templated-badge [value]="kept" [clearable]="true" (cleared)="clearKept('erratic')"></app-templated-badge></div></div>
+        } @else {
         <app-range-details
           [conditionalInput] = enemyErraticRangeGroup
           [events] = eventSave$
@@ -41,6 +50,7 @@
           [listQuantity] = erraticEnemyListQuantity()
           >
         </app-range-details>
+        }
       </ng-container>
     </div>
   }

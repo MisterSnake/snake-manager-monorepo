@@ -94,7 +94,7 @@
           @if (useOf(strategy); as use) {
             <app-template-use-editor class="flex-grow-1" [use]="use" [options]="optionsFor(use)" [key]="id + '_use'" [kind]="use.source ? 'fail_strategy_list' : 'fail_strategy'"
               [overrideKeys]="strategyKeys" (changed)="useChanged(strategy, use)"></app-template-use-editor>
-          } @else if (isTemplateUse(strategy)) {
+          } @else if (isKept(strategy)) {
             <app-templated-badge [value]="strategy.value"></app-templated-badge>
           } @else {
             <span class="text-body-secondary">Not editable here, saved unchanged:</span> <code>{{strategy.describe()}}</code>

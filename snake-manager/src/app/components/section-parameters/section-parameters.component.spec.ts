@@ -45,7 +45,7 @@ describe('SectionParametersComponent', () => {
   it('offers the game-only fields and the dimensions in a global section, and no board', () => {
     create(new AdventureGlobalParameters(), 'global');
 
-    expect(numberFields()).toEqual(['finish_game_when', 'difficulty', 'lives', 'game_speed', 'snake_size']);
+    expect(numberFields()).toEqual(['finish_game_when', 'lives', 'game_speed', 'snake_size', 'difficulty']);
     expect(el.querySelector('.dimensions-field')).not.toBeNull();
     expect(el.querySelector('#defineFruitRequiredCheckbox_k')).not.toBeNull();
     expect(el.querySelector('app-enemy-quantities')).not.toBeNull();

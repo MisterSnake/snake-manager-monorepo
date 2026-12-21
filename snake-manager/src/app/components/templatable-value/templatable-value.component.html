@@ -2,7 +2,9 @@
   @if (label()) {
     <label for="{{key()}}_mode" class="small">{{label()}}</label>
   }
-  @if (mode() === 'raw') {
+  @if (mode() === 'calculation') {
+    <app-templated-badge [value]="value()" [clearable]="true" (cleared)="setMode('unset')"></app-templated-badge>
+  } @else if (mode() === 'raw') {
     <span class="badge text-bg-secondary">Saved unchanged</span>
   } @else {
     <select class="form-select form-select-sm w-auto" id="{{key()}}_mode" #modeSelect (change)="setMode(modeSelect.value)">
