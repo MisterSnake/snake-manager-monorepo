@@ -141,6 +141,16 @@ describe('Generation settings in the section editor', () => {
     }
   });
 
+  it("marks the game's value on the estimated difficulty and appearance sliders (spec: Default mark)", () => {
+    create(new MapParameters(), 'map');
+    toggle('wall_estimated_difficulty');
+    toggle('walls_appearance_probability');
+
+    const marks = (key: string) => [...row(key)!.querySelectorAll<HTMLElement>('.slider-mark')];
+    expect(marks('wall_estimated_difficulty').map(mark => [mark.textContent?.replace('|', '').trim(), mark.title])).toEqual([['Default', 'Default: 100 %']]);
+    expect(marks('walls_appearance_probability').map(mark => mark.title)).toEqual(['Default: 100 %']);
+  });
+
   it('stretches a slider for a larger saved value (spec: Larger saved value)', () => {
     create(loaded(new AdventureGlobalParameters(), { base_difficulty_index: 4000 }), 'global');
 

@@ -59,6 +59,12 @@ export const MAP_EVENTS: readonly { key: EventKey; label: string; defaultRepeat:
 export const GENERATION_PARTS = ['Difficulty', 'Starting amounts', 'Estimated difficulty', 'Appearance'] as const;
 export type GenerationPart = typeof GENERATION_PARTS[number];
 
+export interface SliderMark {
+  value: number;
+  /** The difficulty level whose value it is; without one, the game's default. */
+  level?: number;
+}
+
 /** An optional whole number edited with a switch and a slider or a number input. */
 export interface NumberField {
   /** The JSON key (with `_` for a nested one, such as `snake_size`), also used in element ids. */
@@ -75,8 +81,8 @@ export interface NumberField {
   /** The end of the slider of a field without an upper limit; a larger saved value stretches it. */
   sliderMax?: number;
   step?: number;
-  /** Values marked under the slider: those of difficulty levels 1, 2 and 3. */
-  marks?: readonly number[];
+  /** Values marked under the slider: those of the difficulty levels, or the game's own. */
+  marks?: readonly SliderMark[];
   /** The value a newly switched-on field starts with. */
   defaultValue: number;
   /** Replaces `defaultValue` with what the game would use at the difficulty in effect. */
@@ -105,13 +111,19 @@ function generationField(part: GenerationPart | 'Graphics', key: GenerationKey, 
 
 const percentage = (part: GenerationPart, key: GenerationKey, label: string, min: number, max: number, defaultValue: number) =>
   generationField(part, key, label, { min, max, defaultValue }, { unit: '%' });
+/** How much the game counts something towards the difficulty: its own value (100 %) is marked. */
+const estimated = (key: GenerationKey, label: string): NumberField =>
+  ({ ...percentage('Estimated difficulty', key, label, 50, 200, 100), marks: [{ value: 100 }] });
+/** How often something is drawn: the game's own value (100 %) is marked. */
+const appearance = (key: GenerationKey, label: string): NumberField =>
+  ({ ...percentage('Appearance', key, label, 0, 200, 100), marks: [{ value: 100 }] });
 const amount = (key: GenerationKey, label: string, min: number, max: number, defaultValue: number) =>
   generationField('Starting amounts', key, label, { min, max, defaultValue }, { control: 'number' });
 /** A global difficulty index: a slider that starts at, and marks, what the game uses at each difficulty level. */
 function globalIndex(key: GenerationKey, label: string, sliderMax: number, step: number, fromDifficulty: (difficulty: number) => number): NumberField {
   return {
     ...generationField('Difficulty', key, label, { min: 0, max: null, defaultValue: fromDifficulty(1) }, { scopes: ['global'], fromDifficulty }),
-    sliderMax, step, marks: [1, 2, 3].map(fromDifficulty)
+    sliderMax, step, marks: [1, 2, 3].map(level => ({ value: fromDifficulty(level), level }))
   };
 }
 
@@ -124,15 +136,15 @@ const GENERATION_FIELDS: readonly NumberField[] = [
   amount('minimum_fruit_required', 'Minimum of fruits', 1, 20, 5),
   amount('minimum_normal_enemy_required', 'Minimum of normal enemies', 0, 15, 3),
   amount('minimum_random_enemy_required', 'Minimum of random enemies', 0, 15, 0),
-  percentage('Estimated difficulty', 'wall_estimated_difficulty', 'Walls', 50, 200, 100),
-  percentage('Estimated difficulty', 'normal_enemy_estimated_difficulty', 'Normal enemies', 50, 200, 100),
-  percentage('Estimated difficulty', 'random_enemy_estimated_difficulty', 'Random enemies', 50, 200, 100),
-  percentage('Estimated difficulty', 'fruit_capture_estimated_difficulty', 'Catching fruit', 50, 200, 100),
-  percentage('Estimated difficulty', 'simultaneous_fruit_estimated_difficulty_decrease', 'Decrease per simultaneous fruit', 50, 200, 100),
-  percentage('Appearance', 'walls_appearance_probability', 'Walls', 0, 200, 100),
-  percentage('Appearance', 'normal_enemy_appearance_probability', 'Normal enemies', 0, 200, 100),
-  percentage('Appearance', 'random_enemy_appearance_probability', 'Random enemies', 0, 200, 100),
-  percentage('Appearance', 'necessary_fruit_appearance_probability', 'Required fruits', 0, 200, 100),
+  estimated('wall_estimated_difficulty', 'Walls'),
+  estimated('normal_enemy_estimated_difficulty', 'Normal enemies'),
+  estimated('random_enemy_estimated_difficulty', 'Random enemies'),
+  estimated('fruit_capture_estimated_difficulty', 'Catching fruit'),
+  estimated('simultaneous_fruit_estimated_difficulty_decrease', 'Decrease per simultaneous fruit'),
+  appearance('walls_appearance_probability', 'Walls'),
+  appearance('normal_enemy_appearance_probability', 'Normal enemies'),
+  appearance('random_enemy_appearance_probability', 'Random enemies'),
+  appearance('necessary_fruit_appearance_probability', 'Required fruits'),
   generationField('Graphics', 'color_variation', 'Colour variation', { min: 0, max: 255, defaultValue: 55 })
 ];
 

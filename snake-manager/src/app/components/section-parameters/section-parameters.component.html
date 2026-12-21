@@ -100,9 +100,9 @@
               [attr.step]="field.step ?? null">
             @if (field.marks) {
               <div class="slider-marks position-relative small text-body-secondary text-center lh-1" style="height: 1.6rem" aria-hidden="true">
-                @for (mark of field.marks; track mark) {
-                  <span class="slider-mark position-absolute translate-middle-x" [style.left]="markPosition(field, mark)"
-                    title="Difficulty level {{$index + 1}}: {{mark}}">|<br><span class="d-none d-lg-inline">Level </span>{{$index + 1}}</span>
+                @for (mark of field.marks; track mark.value) {
+                  <span class="slider-mark position-absolute translate-middle-x text-nowrap" [style.left]="markPosition(field, mark.value)"
+                    [title]="(mark.level ? 'Difficulty level ' + mark.level : 'Default') + ': ' + mark.value + (field.unit ? ' ' + field.unit : '')">|<br>@if (mark.level) {<span class="d-none d-lg-inline">Level </span>{{mark.level}}} @else {Default}</span>
                 }
               </div>
             }

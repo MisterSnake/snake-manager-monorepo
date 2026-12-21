@@ -42,6 +42,13 @@ The difficulty level SHALL stay with the main fields of a global section, the la
 - **WHEN** a global section is opened
 - **THEN** the difficulty level is outside "Map generation" and both indexes are inside it
 
+### Requirement: Default mark
+Each estimated difficulty and appearance slider SHALL mark the game's own value, 100 %, as "Default".
+
+#### Scenario: Default mark
+- **WHEN** the author turns on the estimated difficulty of walls
+- **THEN** its slider has a "Default" mark at 100 %
+
 ### Requirement: Difficulty notice
 While a global section sets the difficulty level and any "Map generation" setting, the editor SHALL say next to the difficulty that some values related to it may have been changed. The notice MUST NOT block saving.
 
