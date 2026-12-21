@@ -2,6 +2,15 @@ import { findGlobalVariables } from '../map-test/find-global-variables';
 import { buildVariableRegistry } from './variable-registry';
 
 describe('VariableRegistry', () => {
+  it('gives a variable the same type with the current and the previous operation names, and with a calculation', () => {
+    const forms = [{ add: 1 }, { add_to_value: 1 }, { subtract_from_value: 1 }, { multiply_value_by: 2 }, { minus: 1 }, '{{map_current_level}}'];
+
+    for (const set_value of forms) {
+      const registry = buildVariableRegistry({ general_configurations: { general: { on_start: { set_conditions: { global_condition_name: 'v', set_value } } } } });
+      expect(registry.find('global', 'v')?.type, JSON.stringify(set_value)).toBe('number');
+    }
+  });
+
   it('suggests a map variable set by an item of the same map, with its type (spec: Suggesting a name)', () => {
     const adventure = {
       custom_maps: [

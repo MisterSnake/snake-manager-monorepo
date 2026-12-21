@@ -4,7 +4,7 @@
     {{valueName()}}
   </div>
   <div class="col-sm-8">
-    <app-templated-badge [value]="templated"></app-templated-badge>
+    <app-templated-badge [value]="templated" [clearable]="true" (cleared)="clearKept()"></app-templated-badge>
   </div>
   } @else {
   <div class="col-sm-1">

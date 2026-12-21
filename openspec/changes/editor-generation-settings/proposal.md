@@ -6,7 +6,7 @@ The game engine is getting new optional settings for how a map is generated and 
 
 ## What Changes
 
-- **Generation settings** in global and map sections. Each one is off until the author turns it on, and an unset one is not saved.
+- **Generation settings** in global and map sections. Each one is off until the author turns it on, and an unset one is not saved. The base colour and the colour variation are in a "Map graphics" card; the rest are in "Map generation". The global indexes are sliders, for the base index (0 to 2500) and the increase per level (0 to 600), marked with the number of each level where its value falls.
 
 | Control | Keys | Scope |
 |---|---|---|
@@ -23,7 +23,7 @@ The game engine is getting new optional settings for how a map is generated and 
 - **Check** that the four appearance percentages in effect for a map add up to more than 0.
 - **Actions** are saved with `add_to_value`, `subtract_from_value` and `multiply_value_by`. Saved actions with `add`, `subtract` and `multiply` are still read, and are rewritten only when the author edits their value.
 - **Engine variables and calculations** in numeric fields are kept on save and shown read-only.
-- Out of scope: controls to write engine variables and calculations (next change, `editor-engine-variables`, which makes those fields editable); blocking a save because of the check.
+- Out of scope: controls to write engine variables and calculations (next change, `editor-engine-variables`, which makes those fields editable); blocking a save for zeros that come only from templates.
 
 ## Capabilities
 

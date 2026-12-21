@@ -1,3 +1,4 @@
+import { ALL_ZERO, effectiveAppearance } from '../models/appearance';
 import { asRecord, isRecord, str } from '../utils';
 import { ConfigurationTools } from './engine-loader.service';
 
@@ -23,7 +24,8 @@ const DEVICES: readonly ('desktop' | 'mobile')[] = ['desktop', 'mobile'];
 
 /**
  * Checks a configuration against the engine's schema: every map resolved by the engine for both devices (each section
- * against `global_section` or `map_section`), and the body of every template whose `_editor.kind` names a schema node
+ * against `global_section` or `map_section`, and the appearance percentages in effect, which a schema cannot express
+ * because they come from several sections), and the body of every template whose `_editor.kind` names a schema node
  * type, as a partial value. Problems never block saving: the editor shows them next to the fields.
  */
 export function checkConfiguration(configuration: unknown, tools: ConfigurationTools): ConfigurationProblem[] {
@@ -43,6 +45,14 @@ export function checkConfiguration(configuration: unknown, tools: ConfigurationT
       for (const [key, section] of Object.entries(resolved.custom_map ?? {})) {
         for (const problem of tools.validator.validate('map_section', section)) {
           add({ section: `custom_maps[${map - 1}].${key}`, ...problem });
+        }
+      }
+      if (map <= maps) {
+        // in the game's order
+        const sections = [resolved.custom_map?.[device], resolved.custom_map?.general,
+          resolved.general_configurations[device], resolved.general_configurations.general];
+        if (effectiveAppearance(sections.map(asRecord)) === 0) {
+          add({ section: sectionPath(map - 1, 'general'), path: '', message: `On ${device}, map ${map}: ${ALL_ZERO}` });
         }
       }
     }

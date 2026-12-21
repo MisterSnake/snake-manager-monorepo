@@ -1,4 +1,5 @@
 import { JsonObject, isSet, isTemplateUse, templatedKeys } from '../utils'
+import { MAP_GENERATION_KEYS } from './generationSettings';
 import { SECTION_OWNED_KEYS, SectionParameters } from './sectionParameters';
 import { WallParameters } from './wallsParameters';
 
@@ -13,7 +14,7 @@ export class MapParameters extends SectionParameters {
     private loadedWithGrid = false;
 
     protected ownedKeys(): readonly string[] {
-        return [...SECTION_OWNED_KEYS, ...BOARD_KEYS];
+        return [...SECTION_OWNED_KEYS, ...MAP_GENERATION_KEYS, ...BOARD_KEYS];
     }
 
     /**

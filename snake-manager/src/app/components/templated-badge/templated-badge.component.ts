@@ -1,21 +1,32 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { UserTemplateService } from 'src/app/services/user-template.service';
 import { TemplateUse } from 'src/app/models/templateUse';
 import { PublicTemplateService } from 'src/app/services/public-template.service';
-import { isRecord } from 'src/app/utils';
+import { containsEngineExpression, containsTemplateUse, isRecord } from 'src/app/utils';
+import { describeValue } from './describe-value';
 
 /**
- * Marks a field whose value comes from a template where the editor does not offer templates (or that the editor
- * cannot read): the field is shown read-only and the value is saved unchanged.
+ * Marks a field whose value comes from a template where the editor does not offer templates, from a calculation, or
+ * that the editor cannot read: the field is shown read-only and the value is saved unchanged.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-templated-badge',
-  template: `<span class="badge text-bg-info templated-badge" [title]="title()">{{ label() }}</span>`
+  template: `<span class="badge text-bg-info templated-badge" [title]="title()">{{ label() }}</span>
+    @if (clearable() && calculated()) {
+      <button type="button" class="btn btn-outline-secondary btn-sm ms-2 clear-kept" title="Leave this value not defined" (click)="cleared.emit()">Clear</button>
+    }`
 })
 export class TemplatedBadgeComponent {
   /** The raw value: a template use, or a value holding template uses (for example a quantity with a templated bound). */
   readonly value = input.required<unknown>();
+
+  /** Offers "Clear" for a calculation; the host leaves the field not defined. */
+  readonly clearable = input(false);
+  readonly cleared = output<void>();
+
+  /** True when the value holds an engine variable or a calculation and no template. */
+  readonly calculated = computed(() => !containsTemplateUse(this.value()) && containsEngineExpression(this.value()));
 
   private readonly library = inject(UserTemplateService);
 
@@ -31,8 +42,13 @@ export class TemplatedBadgeComponent {
   });
 
   /** A value the editor cannot read but that uses no template is kept the same way, under another label. */
-  readonly label = computed(() => templateNames(this.value()).length === 0 && TemplateUse.fromConfiguration(this.value()) === null
-    ? 'Saved unchanged' : `Set by template${this.names()}`);
+  readonly label = computed(() => {
+    if (this.calculated()) {
+      return `Set by a calculation: ${describeValue(this.value())}`;
+    }
+    return templateNames(this.value()).length === 0 && TemplateUse.fromConfiguration(this.value()) === null
+      ? 'Saved unchanged' : `Set by template${this.names()}`;
+  });
 
   readonly title = computed(() => `Saved unchanged: ${JSON.stringify(this.value())}`);
 }

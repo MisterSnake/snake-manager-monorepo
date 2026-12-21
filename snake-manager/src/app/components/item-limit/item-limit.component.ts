@@ -60,7 +60,14 @@ export class ItemLimitComponent {
   readonly mode = signal<ItemLimitMode>('automatic');
 
   /** The raw value when it holds a template use (or a form the editor does not read): shown read-only. */
-  readonly template = computed(() => this.section().templated['limit_item_quantity']);
+  readonly template = computed(() => this.cleared() ? undefined : this.section().templated['limit_item_quantity']);
+  /** True once the author clears a calculated limit: it is forgotten on save. */
+  private readonly cleared = signal(false);
+
+  clear(): void {
+    this.cleared.set(true);
+    this.form.markAsTouched();
+  }
 
   constructor() {
     effect(onCleanup => {
@@ -89,6 +96,7 @@ export class ItemLimitComponent {
   }
 
   load(): void {
+    this.cleared.set(false);
     const limit = this.section().itemLimit;
     this.form.setValue({
       define: limit !== null,
@@ -105,6 +113,10 @@ export class ItemLimitComponent {
     const section = this.section();
     if (this.template() !== undefined) {
       return;
+    }
+    if (this.cleared()) {
+      delete section.templated['limit_item_quantity'];
+      this.cleared.set(false);
     }
     if (!this.defined()) {
       section.itemLimit = null;

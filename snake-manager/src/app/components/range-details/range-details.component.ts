@@ -50,8 +50,16 @@ export class RangeDetailsComponent {
   /** The quantity as saved when a bound comes from a template: it is shown read-only and kept unchanged. */
   readonly templatedValue = computed(() => {
     const quantity = this.rangeQuantity();
-    return hasKeys(quantity.templated) ? quantity.getSnakeParams() : null;
+    return hasKeys(quantity.templated) && !this.cleared() ? quantity.getSnakeParams() : null;
   });
+  /** True once the author clears a calculated bound: the quantity is chosen again, from not defined. */
+  private readonly cleared = signal(false);
+
+  clearKept(): void {
+    this.cleared.set(true);
+    this.selectOption(eSelectButton.Free);
+    this.conditionalInput().markAsTouched();
+  }
 
   private _minValueValidations :NumericValidationParameters | null = null;
   get minValueValidations(): NumericValidationParameters{ 
@@ -172,6 +180,10 @@ export class RangeDetailsComponent {
     if(this.templatedValue() !== null){
       return;
     }
+    if(this.cleared()){
+      rangeQuantity.templated = {};
+      this.cleared.set(false);
+    }
     switch(this.selectedOption()){
       case  eSelectButton.Fixed:
         rangeQuantity.value1 = this.fixedValue;
@@ -202,6 +214,7 @@ export class RangeDetailsComponent {
   }
 
   loadControls(){
+    this.cleared.set(false);
     const rangeQuantity = this.rangeQuantity();
     this.selectedOption.set(this.defaultSelection());
     if(rangeQuantity.boardSync){

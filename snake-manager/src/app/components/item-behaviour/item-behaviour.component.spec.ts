@@ -117,9 +117,9 @@ describe('ItemBehaviourComponent', () => {
     fixture.detectChanges();
     change('i_eatActions_0_scope', 'map');
     change('i_eatActions_0_name', 'keys');
-    change('i_eatActions_0_value', 'add');
+    change('i_eatActions_0_value', 'add_to_value');
 
-    expect(fruit.getSnakeParams()).toEqual({ on_eat: { set_conditions: [{ map_condition_name: 'keys', set_value: { add: 1 } }] } });
+    expect(fruit.getSnakeParams()).toEqual({ on_eat: { set_conditions: [{ map_condition_name: 'keys', set_value: { add_to_value: 1 } }] } });
   });
 
   it('offers the queue mode only with a condition (spec: Outside the queue, No condition)', () => {

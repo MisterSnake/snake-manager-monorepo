@@ -1,6 +1,6 @@
 import { MapParameters } from './mapParameters';
 import {ISnakeParams} from './../interfaces/snakeParams'
-import { JsonObject, asRecord, isRecord, isSet, str, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
+import { JsonObject, asRecord, isRecord, isSet, isTemplateUse, str, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
 
 const OWNED_KEYS = ['name', '_editor', 'general', 'desktop', 'mobile'];
 
@@ -26,7 +26,7 @@ export class GlobalMap implements ISnakeParams {
     loadConfiguration(configurationObject: unknown): void {
         const c = asRecord(configurationObject);
         this.extra = unknownKeys(c, OWNED_KEYS);
-        this.templated = templatedKeys(c, ['name']);
+        this.templated = templatedKeys(c, ['name'], isTemplateUse);
         if(isRecord(c._editor)){
             const { id, ...editorExtra } = c._editor;
             this.editorId = str(id) ?? this.editorId;

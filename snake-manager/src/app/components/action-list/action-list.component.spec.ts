@@ -44,12 +44,12 @@ describe('ActionListComponent', () => {
     expect(el.querySelector('.incomplete')).not.toBeNull();
     change('k_0_scope', 'global');
     change('k_0_name', 'points');
-    change('k_0_value', 'subtract');
+    change('k_0_value', 'subtract_from_value');
     change('k_0_amount', '5');
     change('k_0_repeat', 'once');
 
     expect(el.querySelector('.incomplete')).toBeNull();
-    expect(list.getSnakeParams()).toEqual([{ global_condition_name: 'points', set_value: { subtract: 5 }, repeat: false }]);
+    expect(list.getSnakeParams()).toEqual([{ global_condition_name: 'points', set_value: { subtract_from_value: 5 }, repeat: false }]);
   });
 
   it("shows the event's default repeat and saves none (spec: Default repeat)", () => {
@@ -77,9 +77,20 @@ describe('ActionListComponent', () => {
     expect(Array.from(el.querySelectorAll('#k_0_names option')).map(o => o.getAttribute('value'))).toEqual(['keys']);
     expect(el.querySelector('.type-warning')?.textContent).toBe('Elsewhere this variable holds a number.');
 
-    change('k_0_value', 'add');
+    change('k_0_value', 'add_to_value');
     expect(el.querySelector('.type-warning')).toBeNull();
-    expect(list.getSnakeParams()).toEqual([{ map_condition_name: 'keys', set_value: { add: 1 } }]);
+    expect(list.getSnakeParams()).toEqual([{ map_condition_name: 'keys', set_value: { add_to_value: 1 } }]);
+  });
+
+  it('saves an action with a previous name unchanged until its number is edited', () => {
+    create([{ map_condition_name: 'keys', set_value: { add: 5 } }]);
+    expect(byId<HTMLSelectElement>('k_0_value').value).toBe('add_to_value');
+
+    change('k_0_name', 'doors');
+    expect(list.getSnakeParams()).toEqual([{ map_condition_name: 'doors', set_value: { add: 5 } }]);
+
+    change('k_0_amount', '6');
+    expect(list.getSnakeParams()).toEqual([{ map_condition_name: 'doors', set_value: { add_to_value: 6 } }]);
   });
 
   it('removes actions and keeps one based on a template it cannot find', () => {

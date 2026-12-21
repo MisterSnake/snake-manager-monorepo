@@ -19,18 +19,20 @@ See proposal.md (Why) and the specs. What matters for the approach:
 ## Decisions
 
 ### D1. Settings described in the table of fields
-`NumberField` gets `group` (`generation` for the new ones), `control` (`slider` or `number`) and `unit` (`%`). `NumberField.read` and `write` point to one record, `SectionParameters.generation: Partial<Record<GenerationKey, number>>`, instead of 16 properties. The section editor shows the group in its own block, "Map generation", with four parts: difficulty, starting amounts, estimated difficulty and appearance, plus colour.
+`NumberField` gets `group` (`generation` for the new ones), `control` (`slider` or `number`) and `unit` (`%`). `NumberField.read` and `write` point to one record, `SectionParameters.generation: Partial<Record<GenerationKey, number>>`, instead of 16 properties. The section editor shows the group in two cards: "Map generation", with four parts (difficulty, starting amounts, estimated difficulty and appearance), and "Map graphics", with the base colour and the colour variation. Graphics are apart because they change how a map looks, not how it is built, and more of them are expected.
 
 Limits live in the table, and a spec compares them with the copy of the engine's schema, so a new engine release cannot leave them apart without a failing test. Reading them from the engine at runtime was rejected: the editor must work without the engine.
 
 ### D2. Suggested values
-Those of the proposal. For the ones without a suggested value there: 1000 for the base index and the map's index, 400 for the increase per level, 55 for the colour variation, and `#969696` for the base colour. They only matter when the author turns the setting on.
+The difficulty level stays with the main fields, and the two global indexes are optional settings of their own. The 2500 and 600 ends of the index sliders are limits of the control, not of the game, so a larger saved value stretches them. The difficulty notice follows what is on, not what was edited, so it is still there after saving and reloading. It looks only at its own section.
+
+Those of the proposal. For the ones without a suggested value there: 1000 for the map's index; for the base index and the increase per level, what the game uses at the difficulty in effect (`(difficulty - 1) * 1000` and `300 + 100 * (difficulty - 1)`, with difficulty 1 when none is set); 55 for the colour variation, and `#969696` for the base colour. They only matter when the author turns the setting on.
 
 ### D3. Colour
 A native `<input type="color">` in a small `base-color` component that converts between `#rrggbb` and `{red, green, blue}`. Other keys of the object are kept. A template use in `base_color` stays read-only, like in any other modelled key.
 
-### D4. Appearance check in two places
-One function, `effectiveAppearance(sections)`, takes the sections in the game's order. The section editor calls it while editing, with the form's values followed by its `fallbacks`. `checkConfiguration` calls it for every map and device with the resolved sections, so that values set by templates count. A schema cannot express it, because the values come from several sections. When the engine is unavailable only the first check runs.
+### D4. Appearance check: blocks the section editor, reported by the configuration check
+`blockedAppearance` takes the last saved configuration, puts in it the values being edited and looks at every map and device. The section editor uses it as a validator of its form, so the Save button is not offered. A schema cannot express the rule, because the values come from several sections. Values set by templates are only known to the engine: `checkConfiguration` reports those after a load or save, without blocking.
 
 ### D5. Kept values
 New guard `isEngineExpression(value)` in `utils.ts`: a text `{{name}}`, an object whose `add` or `multiply` is a list, or an object with `minus`. A second guard, `isKeptValue`, is true for it or for a template use, and replaces `isTemplateUse` where the models decide what to keep raw in numeric fields (`templatedKeys`, snake size, item position, quantities, dimensions, limits, repetitions, strategies). The places that ask whether something is based on a template keep using `isTemplateUse`. The badge says "set by a calculation" instead of "set by a template".

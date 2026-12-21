@@ -32,6 +32,25 @@ describe('SchemaValidator (with the engine schema copy)', () => {
     expect(problems(definition, value)).toEqual(expected);
   });
 
+  it('validates the generation settings, in and out of range', () => {
+    expect(problems('map_section', {
+      minimum_wall_percentage: 6, wall_estimated_difficulty: 150, walls_appearance_probability: 0, color_variation: 255,
+      minimum_fruit_required: 20, difficulty_index: 5000, base_color: { red: 128, green: 64, blue: 192 }
+    })).toEqual([]);
+    expect(problems('map_section', { walls_appearance_probability: 250, minimum_fruit_required: 25, base_color: { red: 300 } })).toEqual([
+      { path: '/minimum_fruit_required', message: 'must be at most 20' },
+      { path: '/walls_appearance_probability', message: 'must be at most 200' },
+      { path: '/base_color/red', message: 'must be at most 255' }
+    ]);
+    expect(problems('global_section', { base_difficulty_index: -1 })).toEqual([{ path: '/base_difficulty_index', message: 'must be at least 0' }]);
+  });
+
+  it('accepts the new action names, engine variables and calculations', () => {
+    expect(problems('action', { map_condition_name: 'keys', set_value: { add_to_value: 1 } })).toEqual([]);
+    expect(problems('fruit_item', { x: { add: ['{{map_x_dimension}}', -1] }, y: '{{map_current_level}}' })).toEqual([]);
+    expect(problems('map_section', { game_speed: '{{nothing}}' })).toEqual([{ path: '/game_speed', message: 'is not one of the allowed forms' }]);
+  });
+
   it('accepts the documented forms and unknown keys', () => {
     const valid: [string, unknown][] = [
       ['item_limit', { max: true, use_weight: true }],
@@ -49,7 +68,7 @@ describe('SchemaValidator (with the engine schema copy)', () => {
   it('validates a template body as a partial value, accepting template keys', () => {
     expect(problems('dimensions', { size_x: 3 }, true)).toEqual([]);
     expect(problems('fruit_item', { x: { template_parameter: 'x', default_value: 1 }, on_eat: { add_score: { template_parameter: 'points' } } }, true)).toEqual([]);
-    expect(problems('fruit_item', { y: -1 }, true)).toEqual([{ path: '/y', message: 'is not one of the allowed forms' }]);
+    expect(problems('fruit_item', { y: -1 }, true)).toEqual([{ path: '/y', message: 'must be at least 0' }]);
     expect(problems('action', { global_condition_name: 'a' }, true)).toEqual([]);
   });
 });

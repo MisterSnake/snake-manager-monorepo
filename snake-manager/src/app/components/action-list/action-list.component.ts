@@ -24,7 +24,9 @@ export interface VariableSuggestion {
 
 type ValueChoice = 'none' | 'yes' | 'no' | 'number' | ActionOperation;
 
-const OPERATION_LABELS: Readonly<Record<ActionOperation, string>> = { add: 'Add', subtract: 'Subtract', multiply: 'Multiply by' };
+const OPERATION_LABELS: Readonly<Record<ActionOperation, string>> = {
+  add_to_value: 'Add', subtract_from_value: 'Subtract', multiply_value_by: 'Multiply by'
+};
 
 /**
  * An ordered list of actions (`set_conditions`), edited in place: the parent passes a working copy and saves it.

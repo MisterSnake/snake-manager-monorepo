@@ -5,10 +5,10 @@ describe('Actions (set_conditions)', () => {
     const action = new Action();
     action.scope = 'global';
     action.name = 'points';
-    action.value = { kind: 'subtract', amount: 5 };
+    action.value = { kind: 'subtract_from_value', amount: 5 };
     action.repeat = false;
 
-    expect(action.getSnakeParams()).toEqual({ global_condition_name: 'points', set_value: { subtract: 5 }, repeat: false });
+    expect(action.getSnakeParams()).toEqual({ global_condition_name: 'points', set_value: { subtract_from_value: 5 }, repeat: false });
   });
 
   it('leaves repeat out when it is the default (spec: Default repeat)', () => {
@@ -32,6 +32,29 @@ describe('Actions (set_conditions)', () => {
     expect(list.actions.every(action => action instanceof Action)).toBe(true);
     expect((list.actions[0] as Action).valueType).toBe('number');
     expect((list.actions[1] as Action).valueType).toBe('boolean');
+    expect(list.getSnakeParams()).toEqual(values);
+  });
+
+  it('keeps the previous name of an operation until its value is edited (spec: Actions saved with the previous names)', () => {
+    const action = Action.load({ map_condition_name: 'keys', set_value: { add: 5 } })!;
+    action.name = 'doors';
+    action.value = { kind: 'add_to_value', amount: 5 };
+    expect(action.clone().getSnakeParams()).toEqual({ map_condition_name: 'doors', set_value: { add: 5 } });
+
+    action.value = { kind: 'add_to_value', amount: 6 };
+    expect(action.getSnakeParams()).toEqual({ map_condition_name: 'doors', set_value: { add_to_value: 6 } });
+  });
+
+  it('reads the current names, and keeps calculations raw', () => {
+    const values = [
+      { global_condition_name: 'a', set_value: { multiply_value_by: 2 } },
+      { global_condition_name: 'a', set_value: { add: ['{{map_current_level}}', 1] } },
+      { global_condition_name: 'a', set_value: { add_to_value: '{{map_current_level}}' } },
+      { global_condition_name: 'a', set_value: '{{map_current_level}}' }
+    ];
+    const list = ActionList.from(values);
+
+    expect(list.actions.map(action => action.kind)).toEqual(['action', 'raw', 'raw', 'raw']);
     expect(list.getSnakeParams()).toEqual(values);
   });
 

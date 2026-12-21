@@ -57,8 +57,38 @@ describe('checkConfiguration', () => {
     };
 
     expect(checkConfiguration(configuration, tools)).toEqual([
-      { section: 'custom_maps[0].general', template: 'golden', path: '/y', message: 'is not one of the allowed forms' }
+      { section: 'custom_maps[0].general', template: 'golden', path: '/y', message: 'must be at least 0' }
     ]);
+  });
+
+  describe('appearance percentages in effect', () => {
+    const zero = (...kinds: string[]) => Object.fromEntries(kinds.map(kind => [`${kind}_appearance_probability`, 0]));
+    const where = (configuration: unknown) => checkConfiguration(configuration, tools).map(problem => problem.message.split(':')[0]);
+
+    it('names the map and device when the sections add up to 0 (spec: Zero across sections)', () => {
+      const configuration = {
+        general_configurations: { general: zero('walls', 'normal_enemy') },
+        custom_maps: [{}, { general: zero('random_enemy', 'necessary_fruit') }]
+      };
+
+      expect(where(configuration)).toEqual(['On desktop, map 2', 'On mobile, map 2']);
+    });
+
+    it('takes each one from the first section of the device that sets it', () => {
+      const all = zero('walls', 'normal_enemy', 'random_enemy', 'necessary_fruit');
+      expect(where({ custom_maps: [{ general: all, mobile: { walls_appearance_probability: 10 } }] })).toEqual(['On desktop, map 1']);
+    });
+
+    it('counts a value a template leaves in the resolved section', () => {
+      // what the resolver gives for a section whose profile sets one of the four to 0
+      const resolve = () => ({
+        general_configurations: {},
+        custom_map: { general: zero('walls', 'normal_enemy', 'random_enemy', 'necessary_fruit') }
+      });
+      const problems = checkConfiguration({ custom_maps: [{ general: { template: 'calm' } }] }, { ...tools, resolve });
+
+      expect(problems.map(problem => problem.section)).toEqual(['custom_maps[0].general', 'custom_maps[0].general']);
+    });
   });
 
   it('names sections as the problems do', () => {

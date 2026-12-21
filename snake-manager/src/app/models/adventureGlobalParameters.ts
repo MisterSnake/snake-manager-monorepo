@@ -1,8 +1,9 @@
 import { JsonObject, asRecord, hasKeys, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
+import { GLOBAL_GENERATION_KEYS } from './generationSettings';
 import { SECTION_OWNED_KEYS, SectionParameters } from './sectionParameters';
 
 // Keys the game only reads from the global sections.
-const GLOBAL_OWNED_KEYS = ['finish_game_when', 'difficulty', 'lives'];
+const GLOBAL_OWNED_KEYS = ['finish_game_when', 'difficulty', 'lives', ...GLOBAL_GENERATION_KEYS];
 const FINISH_OWNED_KEYS = ['quantity_maps'];
 
 /** A global section (`general_configurations.general|desktop|mobile`): the shared keys plus the game-only ones. */
@@ -49,6 +50,13 @@ export class AdventureGlobalParameters extends SectionParameters {
         if(this.lives !== null){
             param.lives = this.lives;
         }
+    }
+
+    override clearKept(field: string): void {
+        if(field === 'finish_game_when'){
+            delete this.finishTemplated.quantity_maps;
+        }
+        super.clearKept(field);
     }
 
     override getSnakeParams(): JsonObject | null {

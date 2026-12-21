@@ -31,9 +31,19 @@ export function variableReference(value: unknown): { scope: VariableScope; name:
     return null;
 }
 
-/** A number operation on the variable's value. */
-export type ActionOperation = 'add' | 'subtract' | 'multiply';
-export const ACTION_OPERATIONS: readonly ActionOperation[] = ['add', 'subtract', 'multiply'];
+/** A number operation on the variable's value, named as it is saved (engine API 1.5.0). */
+export type ActionOperation = 'add_to_value' | 'subtract_from_value' | 'multiply_value_by';
+export const ACTION_OPERATIONS: readonly ActionOperation[] = ['add_to_value', 'subtract_from_value', 'multiply_value_by'];
+export const OPERATION_WORDS: Readonly<Record<ActionOperation, string>> = {
+    add_to_value: 'add', subtract_from_value: 'subtract', multiply_value_by: 'multiply'
+};
+
+/** The names the operations had before: still read, and saved while the author does not edit the value. */
+type PreviousKey = 'add' | 'subtract' | 'multiply';
+const PREVIOUS_KEYS: Readonly<Record<PreviousKey, ActionOperation>> = {
+    add: 'add_to_value', subtract: 'subtract_from_value', multiply: 'multiply_value_by'
+};
+const VALUE_KEYS: readonly string[] = [...ACTION_OPERATIONS, ...Object.keys(PREVIOUS_KEYS)];
 
 /** The new value: set a yes/no or a number, or change the number. */
 export type ActionValue =
@@ -45,12 +55,25 @@ export class Action {
     readonly kind = 'action';
     scope: VariableScope = 'global';
     name = '';
-    value: ActionValue | null = null;
+    private _value: ActionValue | null = null;
+    /** The previous name the operation was loaded with; null once the operation or the number changes. */
+    private previousKey: PreviousKey | null = null;
     /** How many times it may run: `true` always, `false` once, a number at most; null: the event's default. */
     repeat: boolean | number | null = null;
     extra: JsonObject = {};
     /** Keys of an operation object (`{add: 1, ...}`) the editor does not model. */
     valueExtra: JsonObject = {};
+
+    get value(): ActionValue | null {
+        return this._value;
+    }
+
+    set value(value: ActionValue | null) {
+        if (JSON.stringify(value) !== JSON.stringify(this._value)) {
+            this.previousKey = null;
+        }
+        this._value = value;
+    }
 
     /** The action read from `value`, or null when it cannot be read (it is then kept raw). */
     static load(value: unknown): Action | null {
@@ -69,9 +92,10 @@ export class Action {
         action.scope = reference.scope;
         action.name = reference.name;
         action.value = actionValue;
+        action.previousKey = Action.readPreviousKey(value.set_value);
         action.repeat = num(repeat) ?? bool(repeat);
         action.extra = unknownKeys(value, [SCOPE_KEYS[reference.scope], 'set_value', 'repeat']);
-        action.valueExtra = isRecord(value.set_value) ? unknownKeys(value.set_value, ACTION_OPERATIONS) : {};
+        action.valueExtra = isRecord(value.set_value) ? unknownKeys(value.set_value, VALUE_KEYS) : {};
         return action;
     }
 
@@ -80,9 +104,18 @@ export class Action {
             return { kind: 'set', value };
         }
         const record = asRecord(value);
-        const operations = ACTION_OPERATIONS.filter(operation => record[operation] !== undefined);
-        const amount = operations.length === 1 ? num(record[operations[0]]) : null;
-        return amount === null ? null : { kind: operations[0], amount };
+        const keys = VALUE_KEYS.filter(key => record[key] !== undefined);
+        const amount = keys.length === 1 ? num(record[keys[0]]) : null;
+        if (amount === null) {
+            return null;
+        }
+        const previous = Action.readPreviousKey(value);
+        return { kind: previous === null ? keys[0] as ActionOperation : PREVIOUS_KEYS[previous], amount };
+    }
+
+    private static readPreviousKey(value: unknown): PreviousKey | null {
+        const record = asRecord(value);
+        return (Object.keys(PREVIOUS_KEYS) as PreviousKey[]).find(key => record[key] !== undefined) ?? null;
     }
 
     /** An action needs a name and a value; one without them is not saved. */
@@ -102,7 +135,7 @@ export class Action {
         const result: JsonObject = { [SCOPE_KEYS[this.scope]]: this.name };
         const value = this.value;
         if (value !== null) {
-            result.set_value = value.kind === 'set' ? value.value : withUnknownKeys({ [value.kind]: value.amount }, this.valueExtra);
+            result.set_value = value.kind === 'set' ? value.value : withUnknownKeys({ [this.previousKey ?? value.kind]: value.amount }, this.valueExtra);
         }
         if (this.repeat !== null) {
             result.repeat = this.repeat;
@@ -112,7 +145,7 @@ export class Action {
 
     clone(): Action {
         return Object.assign(new Action(), this, {
-            value: this.value === null ? null : { ...this.value },
+            _value: this.value === null ? null : { ...this.value },
             extra: structuredClone(this.extra),
             valueExtra: structuredClone(this.valueExtra)
         });
@@ -122,7 +155,7 @@ export class Action {
         const value = this.value;
         const change = value === null ? '?' : value.kind === 'set'
             ? `= ${value.value === true ? 'yes' : value.value === false ? 'no' : value.value}`
-            : `${value.kind} ${value.amount}`;
+            : `${OPERATION_WORDS[value.kind]} ${value.amount}`;
         return `${this.scope} ${this.name} ${change}`;
     }
 }

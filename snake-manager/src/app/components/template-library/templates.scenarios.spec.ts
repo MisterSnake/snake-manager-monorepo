@@ -114,11 +114,11 @@ describe('Template library (spec: configuration-templates)', () => {
 
     change(fixture, 't_0_actions_0_scope', 'global');
     change(fixture, 't_0_actions_0_name', 'test_variable1');
-    change(fixture, 't_0_actions_0_value', 'add');
+    change(fixture, 't_0_actions_0_value', 'add_to_value');
     change(fixture, 't_0_actions_0_amount', '1');
     expect(library.getSnakeParams()).toEqual([{
       template_name: 'bump', _editor: { kind: 'action' },
-      template_value: { global_condition_name: 'test_variable1', set_value: { add: 1 } }
+      template_value: { global_condition_name: 'test_variable1', set_value: { add_to_value: 1 } }
     }]);
   });
 

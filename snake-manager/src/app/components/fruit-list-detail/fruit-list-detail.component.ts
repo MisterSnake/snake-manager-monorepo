@@ -3,7 +3,7 @@ import { MapRange } from 'src/app/models/MapRange';
 import { TemplateUse, referenceTo } from 'src/app/models/templateUse';
 import { TemplateOption, optionKey } from 'src/app/variables/template-registry';
 import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
-import { asRecord, isTemplateUse, num } from 'src/app/utils';
+import { asRecord, containsEngineExpression, isTemplateUse, num } from 'src/app/utils';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplatableValueComponent } from '../templatable-value/templatable-value.component';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
@@ -79,7 +79,8 @@ export class FruitListDetailComponent {
   readonly repeat = computed(() => { this.revision(); return this.fruit().repeat; });
   /** The saved value of an axis: a cell, a range, a template use or nothing. */
   readonly axes = computed(() => { this.revision(); const saved = this.fruit().getSnakeParams(); return { x: saved['x'], y: saved['y'] }; });
-  readonly showPosition = computed(() => this.positionTemplates().length > 0 || isTemplateUse(this.axes().x) || isTemplateUse(this.axes().y));
+  readonly showPosition = computed(() => this.positionTemplates().length > 0 || isTemplateUse(this.axes().x) || isTemplateUse(this.axes().y)
+    || containsEngineExpression([this.axes().x, this.axes().y]));
 
   /** A working copy of the item's condition: written to the item only while it is valid. Null: always present. */
   readonly condition = linkedSignal(() => this.fruit().conditions?.clone() ?? null);

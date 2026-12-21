@@ -17,6 +17,13 @@ Global and map sections SHALL offer the starting amounts, the estimated difficul
 - **WHEN** the author opens a map's parameters
 - **THEN** there is no base difficulty index or increase per level
 
+### Requirement: Generation and graphics apart
+The base colour and the colour variation SHALL be shown in a "Map graphics" card, and the other settings in a "Map generation" card. Each card MUST say how many of its own settings are on.
+
+#### Scenario: Colour of one map
+- **WHEN** a map was loaded with only `color_variation` and `base_color`
+- **THEN** "Map graphics" shows 2 set and "Map generation" shows none set
+
 ### Requirement: Optional settings
 Every setting SHALL be off until the author turns it on, showing that the game decides the value. A setting that is off MUST be absent from the saved configuration, and turning one on MUST start at its suggested value.
 
@@ -27,6 +34,37 @@ Every setting SHALL be off until the author turns it on, showing that the game d
 #### Scenario: Turned off again
 - **WHEN** a map was loaded with `minimum_wall_percentage: 20` and the author turns it off and saves
 - **THEN** the saved section has no `minimum_wall_percentage`
+
+### Requirement: Difficulty level apart
+The difficulty level SHALL stay with the main fields of a global section, the last of them: under the snake size and just above "Map generation". The two global indexes are optional settings of "Map generation", and each replaces only its part of what the level gives.
+
+#### Scenario: Level and indexes
+- **WHEN** a global section is opened
+- **THEN** the difficulty level is outside "Map generation" and both indexes are inside it
+
+### Requirement: Difficulty notice
+While a global section sets the difficulty level and any "Map generation" setting, the editor SHALL say next to the difficulty that some values related to it may have been changed. The notice MUST NOT block saving.
+
+#### Scenario: A setting turned on
+- **GIVEN** a global section with a difficulty level
+- **WHEN** the author turns on a "Map generation" setting
+- **THEN** the notice appears, and it goes away when no setting is on
+
+### Requirement: Index sliders
+The base difficulty index SHALL be a slider from 0 to 2500 and the increase per level one from 0 to 600, each marked, as "Level 1" to "Level 3" (only the number on narrow screens) and explained by a line above, where its value is that of difficulty level 1, 2 or 3 (0, 1000 and 2000; 300, 400 and 500). A larger saved value MUST stretch its slider and be kept.
+
+#### Scenario: Larger saved value
+- **GIVEN** a saved base difficulty index of 4000
+- **WHEN** the section is opened
+- **THEN** the slider reaches 4000 and shows it
+
+### Requirement: Indexes start at the game's values
+Turning on the base difficulty index or the increase per level SHALL start it at what the game uses at the difficulty in effect: `(difficulty - 1) * 1000` and `300 + 100 * (difficulty - 1)`, with difficulty 1 when none is set.
+
+#### Scenario: Difficulty 2
+- **GIVEN** a global section with difficulty 2
+- **WHEN** the author turns both on
+- **THEN** they start at 1000 and 400
 
 ### Requirement: Sliders for percentages and colour variation
 Every percentage and the colour variation SHALL be edited with a slider that shows its current value, percentages with the `%` sign, and that cannot leave the setting's range: 0 to 60 for the minimum of walls, 50 to 200 for the estimated difficulties, 0 to 200 for the appearance percentages and 0 to 255 for the colour variation.
@@ -40,7 +78,7 @@ Every percentage and the colour variation SHALL be edited with a slider that sho
 - **THEN** its value goes up by 1
 
 ### Requirement: Number inputs for amounts and indexes
-The minimum of fruits (1 to 20), of normal and random enemies (0 to 15) and the difficulty indexes (from 0) SHALL be edited with number inputs that accept only whole numbers in range. A value out of range MUST be marked next to its field.
+The minimum of fruits (1 to 20), of normal and random enemies (0 to 15) and a map's difficulty index (from 0) SHALL be edited with number inputs that accept only whole numbers in range. A value out of range MUST be marked next to its field.
 
 #### Scenario: Out of range
 - **WHEN** the author types 25 in the minimum of fruits
@@ -58,13 +96,13 @@ The base colour SHALL be edited with a colour picker and saved as `{red, green, 
 - **THEN** the picker shows `#C80000`
 
 ### Requirement: Appearance percentages in effect
-The editor SHALL warn when the four appearance percentages in effect for a map on a device add up to 0, naming the map and the device. Each percentage is taken from the first section that sets it, in the game's order, and counts as 100 when none does. The warning MUST NOT block saving.
+The four appearance percentages in effect for a map on a device MUST NOT add up to 0. While an edit would leave them so, the editor SHALL warn next to them, naming the map and the device, and MUST NOT let the section be saved. A section that sets none of the four MUST NOT be blocked by zeros that were already saved. Each percentage is taken from the first section that sets it, in the game's order, and counts as 100 when none does.
 
 #### Scenario: All at zero in one section
 - **WHEN** the author moves the four sliders of a map's section to 0
-- **THEN** the warning appears before saving and disappears when one goes above 0
+- **THEN** the warning appears and the section cannot be saved until one goes above 0
 
 #### Scenario: Zero across sections
 - **GIVEN** walls and normal enemies at 0 in the global general section
 - **WHEN** a map sets random enemies and fruits to 0
-- **THEN** the warning names that map, and maps that set none of them have no warning
+- **THEN** the warning names that map, maps that set none of them have no warning, and the map's section cannot be saved

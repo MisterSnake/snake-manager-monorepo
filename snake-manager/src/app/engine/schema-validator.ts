@@ -22,11 +22,13 @@ const TYPE_WORDS: Readonly<Record<string, string>> = {
 /**
  * Validates values against the engine's configuration schema (snake-engine.schema.json). It interprets the keywords
  * that schema uses (`$ref` to `#/$defs/...`, `type`, `enum`, `minimum`, `maximum`, `minLength`, `minItems`, `required`,
- * `properties`, `items`, `allOf`, `anyOf`, `oneOf`, `if`/`then`, boolean schemas) instead of compiling code, because the
- * site's CSP does not allow `eval`. Other keywords are ignored.
+ * `properties`, `items`, `pattern`, `not`, `allOf`, `anyOf`, `oneOf`, `if`/`then`, boolean schemas) instead of compiling
+ * code, because the site's CSP does not allow `eval`. Other keywords are ignored.
  */
 export class SchemaValidator {
   private readonly defs: JsonObject;
+  /** The problems that say the value has another form than the schema's, not a wrong detail. */
+  private readonly otherForm = new WeakSet<SchemaProblem>();
 
   constructor(readonly schema: unknown) {
     this.defs = isRecord(schema) && isRecord(schema['$defs']) ? schema['$defs'] : {};
@@ -70,6 +72,10 @@ export class SchemaValidator {
     if (typeProblem !== null) {
       return [typeProblem];
     }
+    // the operand of `not` is checked in full: a partial check ignores `required`, which would make it match anything
+    if (schema['not'] !== undefined && this.check(schema['not'], value, path, false).length === 0) {
+      return [this.markOtherForm({ path, message: 'is not one of the allowed forms' })];
+    }
     const problems: SchemaProblem[] = [
       ...this.checkValue(schema, value, path),
       ...this.checkObject(schema, value, path, partial),
@@ -100,13 +106,20 @@ export class SchemaValidator {
     if (types.length === 0 || types.some(name => hasType(name, value))) {
       return null;
     }
-    return { path, message: `must be ${types.map(name => TYPE_WORDS[name] ?? name).join(' or ')}` };
+    const problem = { path, message: `must be ${types.map(name => TYPE_WORDS[name] ?? name).join(' or ')}` };
+    // a decimal where a whole number goes is a wrong detail of a number
+    return typeof value === 'number' && types.includes('integer') ? problem : this.markOtherForm(problem);
+  }
+
+  private markOtherForm(problem: SchemaProblem): SchemaProblem {
+    this.otherForm.add(problem);
+    return problem;
   }
 
   private checkValue(schema: JsonObject, value: unknown, path: string): SchemaProblem[] {
     const problems: SchemaProblem[] = [];
     if (Array.isArray(schema['enum']) && !schema['enum'].some(option => option === value)) {
-      problems.push({ path, message: `must be one of: ${schema['enum'].map(option => JSON.stringify(option)).join(', ')}` });
+      problems.push(this.markOtherForm({ path, message: `must be one of: ${schema['enum'].map(option => JSON.stringify(option)).join(', ')}` }));
     }
     if (typeof value === 'number') {
       if (typeof schema['minimum'] === 'number' && value < schema['minimum']) {
@@ -118,6 +131,9 @@ export class SchemaValidator {
     }
     if (typeof value === 'string' && typeof schema['minLength'] === 'number' && value.length < schema['minLength']) {
       problems.push({ path, message: 'must not be empty' });
+    }
+    if (typeof value === 'string' && typeof schema['pattern'] === 'string' && !new RegExp(schema['pattern'], 'u').test(value)) {
+      problems.push(this.markOtherForm({ path, message: 'is not a value the game knows' }));
     }
     return problems;
   }
@@ -177,9 +193,9 @@ export class SchemaValidator {
       const keys = results.map(problems => problems[0].path.slice(path.length + 1));
       return [{ path, message: `needs ${keys.join(' or ')}` }];
     }
-    const typeFits = results.filter(problems => !problems.some(problem => problem.path === path && problem.message.startsWith('must be ')));
+    const typeFits = results.filter(problems => !problems.some(problem => problem.path === path && this.otherForm.has(problem)));
     if (typeFits.length === 0) {
-      return [{ path, message: 'is not one of the allowed forms' }];
+      return [this.markOtherForm({ path, message: 'is not one of the allowed forms' })];
     }
     // an alternative whose own keys are missing (`{required: [...]}` at this level) does not apply to the value
     const missesOwnKeys = (problems: SchemaProblem[]) => problems.every(problem =>
