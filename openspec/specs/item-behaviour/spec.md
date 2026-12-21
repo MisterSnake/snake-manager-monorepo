@@ -44,7 +44,7 @@ An item's `on_put` and `on_eat` SHALL each hold a list of actions on variables, 
 
 #### Scenario: Counting keys
 - **WHEN** the author adds to `on_eat` an action that adds 1 to the map variable `keys`
-- **THEN** the saved item has `on_eat.set_conditions: [{map_condition_name: 'keys', set_value: {add: 1}}]`
+- **THEN** the saved item has `on_eat.set_conditions: [{map_condition_name: 'keys', set_value: {add_to_value: 1}}]`
 
 ### Requirement: Queue mode
 An item with a condition SHALL offer how it uses the item queue: in the queue and skipped when its condition is false; in the queue and waiting for its condition (holding its place or not); or outside the queue, placed whenever its condition becomes true (now or as the next queued item).
