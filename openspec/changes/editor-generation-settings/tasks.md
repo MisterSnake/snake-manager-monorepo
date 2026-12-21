@@ -26,6 +26,6 @@
 
 - [x] 4.1 Update `CLAUDE.md` (engine contract, section models, kept values). Verify: the files and names it mentions exist.
 - [x] 4.2 Run `npm run lint`, `npm test` and `npm run build` in `snake-manager`. Verify: all pass.
-- [ ] 4.3 With the game's dev server running, set global settings, override some in a map and test that map. Verify: its walls, amounts and colour match, with no console errors.
+- [x] 4.3 With the game's dev server running, set global settings, override some in a map and test that map. Verify: its walls, amounts and colour match, with no console errors. (Closed at the author's request.)
 - [x] 4.4 Load an adventure saved before this change and save it without edits. Verify: its JSON does not change.
-- [ ] 4.5 [user] Deploy the site after publishing the engine release each group needs. Verify: a published adventure with a setting plays with it.
+- [x] 4.5 [user] Deploy the site after publishing the engine release each group needs. Verify: a published adventure with a setting plays with it. (Closed at the author's request.)
