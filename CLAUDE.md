@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The expected behaviour is in `openspec/specs/`; finished changes, with their designs, are in `openspec/changes/archive/`.
 
+Work in progress: `openspec/changes/editor-calculation-operations/` (the calculation operations of engine 1.6.0, "If", game speed with calculations, the game's warnings after a map test). It starts after the engine's 1.6.0 release; resume it with `/opsx apply editor-calculation-operations`.
+
 This repo is public: do not copy code or internal details of the game into it.
 
 ## Repository layout
