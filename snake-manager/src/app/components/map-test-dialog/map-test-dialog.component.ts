@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ModalDirective, ModalModule } from 'ngx-bootstrap/modal';
+import { WarningLine, describeWarning } from '../../map-test/describe-warning';
 import { buildMapTestConfiguration } from '../../map-test/build-map-test-configuration';
 import { GlobalVariable, findGlobalVariables } from '../../map-test/find-global-variables';
 import { GlobalAdventure } from '../../models/globalAdventure';
@@ -36,13 +37,26 @@ function testVariables(adventure: object, mapIndex: number): MapTest['variables'
   templateUrl: './map-test-dialog.component.html',
 })
 export class MapTestDialogComponent {
-  private player = inject(GamePlayerService);
+  protected readonly player = inject(GamePlayerService);
   private readonly context = inject(AdventureContext, { optional: true });
 
-  private readonly modal = viewChild.required(ModalDirective);
+  private readonly modal = viewChild.required('testModal', { read: ModalDirective });
+  private readonly warningsModal = viewChild.required('warningsModal', { read: ModalDirective });
+  /** The map being tested, kept for the list of warnings once the player closes. */
+  private readonly testedMap = signal('');
+  /** The game's warnings about numeric values, listed when the player of a map test closes. */
+  protected readonly warnings = computed((): WarningLine[] =>
+    this.player.testWarnings().map(warning => describeWarning(warning, this.testedMap())));
   /** Built anew by every open(), so nothing typed here outlives the dialog. */
   protected readonly test = signal<MapTest | null>(null);
   private openings = 0;
+
+  constructor() {
+    effect(() => {
+      const listed = this.warnings().length > 0;
+      untracked(() => listed ? this.warningsModal().show() : this.warningsModal().hide());
+    });
+  }
 
   open(adventure: GlobalAdventure, map: GlobalMap) {
     const maps = adventure.mapList ?? [];
@@ -101,6 +115,7 @@ export class MapTestDialogComponent {
     }
     const { configuration, options } = buildMapTestConfiguration(test.adventure, test.mapIndex, test.level);
     const globalVariables = Object.fromEntries(test.variables.map(variable => [variable.name, variable.value]));
+    this.testedMap.set(test.mapName);
     void this.player.play(async () => configuration, { ...options, globalVariables });
     this.close();
   }

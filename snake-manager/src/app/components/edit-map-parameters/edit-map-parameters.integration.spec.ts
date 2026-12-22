@@ -54,6 +54,47 @@ describe('EditMapParametersComponent with real children', () => {
     expect(alerts()).toEqual([]);
   });
 
+  it('keeps the form saveable while an operation is built in the fruits required', async () => {
+    const change = async (id: string, value: string) => {
+      const control = el.querySelector<HTMLSelectElement | HTMLInputElement>('#' + id)!;
+      control.value = value;
+      control.dispatchEvent(new Event('change'));
+      await settle();
+    };
+    const state = () => [component.mapParameterForm.valid, component.mapParameterForm.touched || component.mapParameterForm.dirty];
+    const id = 'map_general_fruitRequired_fixed';
+
+    await change(id + '_kind', 'clamp');
+    expect(state()).toEqual([true, true]);
+    await change(id + '_t0_type', 'if');
+    expect(state()).toEqual([true, true]);
+    await change(id + '_t1_number', '3');
+    expect(state()).toEqual([true, true]);
+  });
+
+  it('keeps the form saveable when a loaded operation is edited, also its condition', async () => {
+    const params = new MapParameters();
+    params.loadConfiguration({ fruit_required: { clamp: { value: { if: { when: '{{game_is_mobile}}', then: 28, else: 21 } }, min: 3, max: 12 } } });
+    fixture.componentRef.setInput('mapParameters', params);
+    await settle();
+    const change = async (id: string, value: string) => {
+      const control = el.querySelector<HTMLSelectElement | HTMLInputElement>('#' + id)!;
+      control.value = value;
+      control.dispatchEvent(new Event('change'));
+      await settle();
+    };
+    const id = 'map_general_fruitRequired_fixed';
+    expect(component.mapParameterForm.touched).toBe(false);
+    el.querySelector<HTMLButtonElement>('#' + id + '_toggle')!.click();
+    await settle();
+
+    await change(id + '_t2_number', '15');
+    expect([component.mapParameterForm.valid, component.mapParameterForm.touched]).toEqual([true, true]);
+    component.mapParameterForm.markAsUntouched();
+    await change(id + '_t0_when_type', 'never');
+    expect([component.mapParameterForm.valid, component.mapParameterForm.touched]).toEqual([true, true]);
+  });
+
   it('shows a validation message when a value is cleared and hides it when fixed', async () => {
     const section = fixture.debugElement.query(By.directive(SectionParametersComponent)).componentInstance as SectionParametersComponent;
     const fruit = section.form.controls.fruitRequiredGroup.controls.inputFixed;

@@ -106,6 +106,48 @@ describe('GamePlayerService', () => {
     expect(overlay.hidden).toBe(true);
   });
 
+  describe('warnings of a map test (spec: Game warnings after a test)', () => {
+    const warning = { campo: 'custom_maps[0].general.game_speed', mapa: 1, motivo: 'fuera_de_rango', valorOriginal: 60, valorUsado: 43 } as const;
+    const warn = () => (engine.montarJuego.mock.lastCall as unknown as [unknown, unknown, OpcionesJuego])[2].alAviso;
+
+    it('collects them and gives them when the player closes', async () => {
+      apiVersion = '1.6.0';
+      await player.play(async () => ({}), { mapa: 1, singleMap: true });
+
+      warn()!(warning);
+      expect(player.testWarnings()).toEqual([]);
+      player.close();
+
+      expect(player.testWarnings()).toEqual([warning]);
+      player.dismissWarnings();
+      expect(player.testWarnings()).toEqual([]);
+    });
+
+    it('gives none when the test had no warnings', async () => {
+      apiVersion = '1.6.0';
+      await player.play(async () => ({}), { mapa: 1, singleMap: true });
+      player.close();
+
+      expect(player.testWarnings()).toEqual([]);
+    });
+
+    it('does not ask an engine older than 1.6.0 for them', async () => {
+      apiVersion = '1.5.0';
+      await player.play(async () => ({}), { mapa: 1, singleMap: true });
+
+      expect(warn()).toBeUndefined();
+      player.close();
+      expect(player.testWarnings()).toEqual([]);
+    });
+
+    it('does not ask for them when a whole adventure is played', async () => {
+      apiVersion = '1.6.0';
+      await player.play(async () => ({}));
+
+      expect(warn()).toBeUndefined();
+    });
+  });
+
   it('offers to return once a loaded adventure is cleared, not when it is lost', async () => {
     await player.play(async () => ({}));
     const [, , options] = engine.montarJuego.mock.lastCall as unknown as [unknown, unknown, OpcionesJuego];

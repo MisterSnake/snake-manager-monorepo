@@ -1,4 +1,4 @@
-<div bsModal class="modal fade" tabindex="-1" role="dialog" aria-labelledby="map-test-title">
+<div bsModal #testModal="bs-modal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="map-test-title">
   <div class="modal-dialog modal-sm">
     <div class="modal-content">
       @if (test(); as test) {
@@ -48,6 +48,32 @@
         </div>
         }
       }
+    </div>
+  </div>
+</div>
+
+<div bsModal #warningsModal="bs-modal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="map-test-warnings-title"
+  (onHidden)="player.dismissWarnings()">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 id="map-test-warnings-title" class="modal-title">The game adjusted some values</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="warningsModal.hide()"></button>
+      </div>
+      <div class="modal-body">
+        <ul class="game-warnings mb-0">
+          @for (line of warnings(); track $index) {
+            <li class="game-warning">
+              <strong>{{ line.field }}</strong> on {{ line.place }} was {{ line.written }};
+              @if (line.used !== null) {
+                the game used {{ line.used }}.
+              } @else {
+                not used{{ line.reason ? ': ' + line.reason : '' }}.
+              }
+            </li>
+          }
+        </ul>
+      </div>
     </div>
   </div>
 </div>

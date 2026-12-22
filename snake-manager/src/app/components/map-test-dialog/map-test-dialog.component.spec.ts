@@ -1,6 +1,7 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { testImports, testProviders } from '../../../testing/test-setup';
-import type { OpcionesJuego } from '../../engine/snake-engine';
+import type { AvisoValor, OpcionesJuego } from '../../engine/snake-engine';
 import { GlobalAdventure } from '../../models/globalAdventure';
 import { GamePlayerService } from '../../services/game-player.service';
 import { MapTestDialogComponent } from './map-test-dialog.component';
@@ -8,7 +9,12 @@ import { AdventureContext } from '../../variables/adventure-context';
 import { withoutSectionIds } from '../../../testing/section-ids';
 
 describe('MapTestDialogComponent', () => {
-  const player = { play: vi.fn<(load: () => Promise<unknown>, options: OpcionesJuego) => Promise<void>>() };
+  const testWarnings = signal<AvisoValor[]>([]);
+  const player = {
+    play: vi.fn<(load: () => Promise<unknown>, options: OpcionesJuego) => Promise<void>>(),
+    testWarnings: testWarnings.asReadonly(),
+    dismissWarnings: vi.fn(() => testWarnings.set([]))
+  };
   let fixture: ComponentFixture<MapTestDialogComponent>;
   let adventure: GlobalAdventure;
 
@@ -17,6 +23,7 @@ describe('MapTestDialogComponent', () => {
 
   beforeEach(async () => {
     player.play.mockClear();
+    testWarnings.set([]);
     await TestBed.configureTestingModule({
       imports: [MapTestDialogComponent, ...testImports],
       providers: [...testProviders, { provide: GamePlayerService, useValue: player }],
@@ -122,5 +129,55 @@ describe('MapTestDialogComponent', () => {
 
     expect(keys().value).toBe('0');
     expect(player.play).not.toHaveBeenCalled();
+  });
+
+  describe('game warnings after a test (spec: map-test)', () => {
+    const warnings = () => Array.from(fixture.nativeElement.querySelectorAll('.game-warning'), (item: Element) => item.textContent?.replace(/\s+/g, ' ').trim());
+    const listShown = () => fixture.componentInstance['warningsModal']().isShown;
+
+    function testAndClose(list: AvisoValor[]) {
+      open(1);
+      find('.accept-button').click();
+      testWarnings.set(list);
+      fixture.detectChanges();
+    }
+
+    it('lists the field, the map, the value written and the value used when the player closes (Speed out of range)', () => {
+      testAndClose([{ campo: 'custom_maps[0].general.game_speed', mapa: 1, motivo: 'fuera_de_rango', valorOriginal: 60, valorUsado: 43 }]);
+
+      expect(listShown()).toBe(true);
+      expect(warnings()).toEqual(['Game speed on b was 60; the game used 43.']);
+    });
+
+    it('writes a calculation as the editor does and says when the game did not use the value', () => {
+      testAndClose([{
+        campo: 'custom_maps[0].general.fruit_required', mapa: 1, motivo: 'no_finito',
+        valorOriginal: { mod: { value: 5, divisor: 0 } }, valorUsado: null
+      }]);
+
+      expect(warnings()).toEqual(['Fruits required on b was 5 mod 0; not used: it is not a finite number.']);
+    });
+
+    it('names a channel of the base colour', () => {
+      testAndClose([{ campo: 'custom_maps[0].general.base_color.red', mapa: 1, motivo: 'fuera_de_rango', valorOriginal: 400, valorUsado: 255 }]);
+
+      expect(warnings()).toEqual(['Base colour, red on b was 400; the game used 255.']);
+    });
+
+    it('shows no list when the test ends without warnings (No warnings)', () => {
+      testAndClose([]);
+
+      expect(listShown()).toBe(false);
+      expect(warnings()).toEqual([]);
+    });
+
+    it('forgets the warnings when the list is closed', () => {
+      testAndClose([{ campo: 'custom_maps[0].general.game_speed', mapa: 1, motivo: 'fuera_de_rango', valorOriginal: 60, valorUsado: 43 }]);
+
+      fixture.nativeElement.querySelector('#map-test-warnings-title').parentElement.querySelector('.btn-close').click();
+      fixture.detectChanges();
+
+      expect(listShown()).toBe(false);
+    });
   });
 });

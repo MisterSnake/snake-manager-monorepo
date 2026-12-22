@@ -1,12 +1,12 @@
 import { JsonPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, output } from '@angular/core';
 import { TemplateUse, editableUse } from 'src/app/models/templateUse';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
 import { VARIABLE_SCOPES } from 'src/app/models/action';
-import { CONDITION_KINDS, Condition } from 'src/app/models/condition';
+import { CONDITION_KINDS, Condition, RESTRICTED_CONDITION_KINDS } from 'src/app/models/condition';
 import { NUMERIC_KINDS, NumericExpression, NumericKind } from 'src/app/models/numericExpression';
-import { variablesAt } from 'src/app/models/engineVariables';
+import { EngineVariable, variablesAt } from 'src/app/models/engineVariables';
 import { isTemplateUse } from 'src/app/utils';
 import { VariableSuggestion } from '../action-list/action-list.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
@@ -18,7 +18,8 @@ import { NumericNodeComponent } from '../numeric-node/numeric-node.component';
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [JsonPipe, TemplatedBadgeComponent, NumericNodeComponent, ConditionNodeComponent, TemplateUseEditorComponent],
+  // numeric-node and condition-node use each other (the condition of an "If"): either may be loaded first
+  imports: [JsonPipe, TemplatedBadgeComponent, forwardRef(() => NumericNodeComponent), ConditionNodeComponent, TemplateUseEditorComponent],
   selector: 'app-condition-node',
   templateUrl: './condition-node.component.html'
 })
@@ -28,19 +29,23 @@ export class ConditionNodeComponent {
   readonly path = input.required<string>();
   readonly revision = input(0);
   readonly suggestions = input<readonly VariableSuggestion[]>([]);
+  /** True for the condition of an "If": only what the game decides when it reads the field, and no author's variables. */
+  readonly restricted = input(false);
+  /** The numeric engine variables the numbers offer; null: all, as known while playing. */
+  readonly variables = input<readonly EngineVariable[] | null>(null);
   readonly changed = output<void>();
 
   private readonly context = inject(SectionContext, { optional: true });
   /** The condition templates this node can be based on. */
-  readonly templateOptions = computed(() => this.context?.templatesOfKind('condition') ?? []);
+  readonly templateOptions = computed(() => this.restricted() ? [] : this.context?.templatesOfKind('condition') ?? []);
   /** The node's template use, when it is based on a template the editor can edit. */
   readonly templateUse = computed(() => { this.revision(); const n = this.node(); return n.kind === 'raw' ? editableUse(n.raw) : null; });
 
-  readonly kinds = CONDITION_KINDS;
+  readonly kinds = computed(() => this.restricted() ? CONDITION_KINDS.filter(option => RESTRICTED_CONDITION_KINDS.includes(option.kind)) : CONDITION_KINDS);
   /** What a range limit can be: a number or a calculation (variables go inside one). */
-  readonly boundKinds = NUMERIC_KINDS.filter(option => ['number', 'add', 'multiply', 'minus'].includes(option.kind));
-  /** The numeric engine variables: all of them are known while playing. */
-  readonly engineVariables = variablesAt('play').filter(variable => variable.type === 'number');
+  readonly boundKinds = NUMERIC_KINDS.filter(option => option.kind === 'number' || option.operation === true);
+  /** The numeric engine variables: all of them are known while playing, unless the host narrows them. */
+  readonly engineVariables = computed(() => this.variables() ?? variablesAt('play').filter(variable => variable.type === 'number'));
   readonly bounds = [{ bound: 'min', label: 'At least', empty: 'no minimum' }, { bound: 'max', label: 'At most', empty: 'no maximum' }] as const;
   readonly scopes = VARIABLE_SCOPES;
 
@@ -72,7 +77,7 @@ export class ConditionNodeComponent {
     }
     const found = CONDITION_KINDS.find(option => option.kind === kind);
     if (found !== undefined) {
-      this.node().setKind(found.kind);
+      this.node().setKind(found.kind, this.restricted());
     }
     this.changed.emit();
   }
@@ -91,7 +96,7 @@ export class ConditionNodeComponent {
   }
 
   addChild(): void {
-    this.node().add(Condition.of('variable'));
+    this.node().add(this.restricted() ? Condition.of('always', true) : Condition.of('variable'));
     this.changed.emit();
   }
 
@@ -109,7 +114,7 @@ export class ConditionNodeComponent {
 
   addNumber(): void {
     const node = this.node();
-    node.addNumber(node.kind === 'verify_range' ? Object.assign(new NumericExpression(), { kind: 'variable' }) : NumericExpression.number());
+    node.addNumber(node.kind === 'verify_range' && !this.restricted() ? Object.assign(new NumericExpression(), { kind: 'variable' }) : NumericExpression.number());
     if (node.kind === 'verify_range') {
       node.valueIsList = true;
     }

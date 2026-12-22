@@ -1,5 +1,5 @@
 import { TemplateUse } from './models/templateUse';
-import { containsTemplateUse, hasKeys, isTemplateUse, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from './utils';
+import { containsTemplateUse, hasKeys, isEngineExpression, isTemplateUse, usesNewOperations, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from './utils';
 
 describe('template uses', () => {
   const forms = {
@@ -79,5 +79,33 @@ describe('unknown keys', () => {
   it('adds them after the built keys', () => {
     expect(Object.keys(withUnknownKeys({ b: 1 }, { a: 2 }))).toEqual(['b', 'a']);
     expect(hasKeys({})).toBe(false);
+  });
+});
+
+describe('calculations of engine 1.6.0', () => {
+  it('knows every well-formed operation', () => {
+    for (const value of [
+      '{{map_current_level}}', { add: [1] }, { multiply: [] }, { minus: 1 }, { lowest: [1, 2] }, { highest: [1, 2, 3] }, { round: 1 }, { floor: 1 }, { ceil: 1 },
+      { abs: 1 }, { clamp: { value: 1, min: 0, max: 2 } }, { map_range: { value: 1, from: [0, 1], to: [0, 2] } },
+      { mod: { value: 1, divisor: 2 } }, { pow: { base: 1, exponent: 2 } }, { if: { when: true, then: 1, else: 2 } }
+    ]) {
+      expect(isEngineExpression(value)).toBe(true);
+    }
+  });
+
+  it('does not take for a calculation what has the wrong shape', () => {
+    for (const value of [
+      5, 'text', null, {}, { add: 1 }, { lowest: [1] }, { round: [1] }, { clamp: { value: 1 } }, { map_range: { value: 1, from: [0], to: [0, 2] } },
+      { mod: 3 }, { pow: { base: 1 } }, { if: { when: true } }, { min: 1, max: 2 }
+    ]) {
+      expect(isEngineExpression(value)).toBe(false);
+    }
+  });
+
+  it('finds the operations that need engine 1.6.0, at any depth', () => {
+    expect(usesNewOperations({ a: [{ b: { floor: 1 } }] })).toBe(true);
+    expect(usesNewOperations({ a: { add: [1, { if: { when: true, then: 1, else: 2 } }] } })).toBe(true);
+    expect(usesNewOperations({ a: { add: [1, { multiply: [2, 3] }], b: { minus: 1 } } })).toBe(false);
+    expect(usesNewOperations({ a: { clamp: { value: 1 } } })).toBe(false);
   });
 });

@@ -176,7 +176,7 @@ export const NUMBER_FIELDS: readonly NumberField[] = [
     template: section => section.templated['lives']
   },
   {
-    key: 'game_speed', numberOnly: true, label: 'Game speed', min: 1, max: 30, defaultValue: 21, scopes: ['global', 'map'],
+    key: 'game_speed', label: 'Game speed', min: 1, max: 30, defaultValue: 21, scopes: ['global', 'map'],
     read: section => section.gameSpeed,
     write: (section, value) => { section.gameSpeed = value; },
     template: section => section.templated['game_speed']

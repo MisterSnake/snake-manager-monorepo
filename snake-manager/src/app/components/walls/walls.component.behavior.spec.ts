@@ -673,6 +673,23 @@ describe('WallsComponent behavior', () => {
       expect(rows()[0].querySelector('.not-drawn')).not.toBeNull();
     });
 
+    it('draws a position rounded down as the game does (spec: Rounded down)', () => {
+      create({ fruits: [item({ x: { floor: { multiply: ['{{map_x_dimension}}', 0.5] } }, y: 3 })] });
+      resize(25, 10);
+      selectRow(0);
+
+      expect(highlighted()).toEqual([[3, 12]]);
+      expect(rows()[0].querySelector('.not-drawn')).toBeNull();
+    });
+
+    it('lists a position with an "If" but does not draw it (spec: Position with If)', () => {
+      create({ fruits: [item({ x: { if: { when: '{{game_is_mobile}}', then: 2, else: 5 } }, y: 3 })] });
+      selectRow(0);
+
+      expect(highlighted()).toEqual([]);
+      expect(rows()[0].querySelector('.not-drawn')).not.toBeNull();
+    });
+
     it('does not draw a calculated position that falls outside the board', () => {
       create({ fruits: [item({ x: '{{map_x_dimension}}', y: 3 }), item({ x: { from: 2, to: lastColumn }, y: { multiply: [2, 2] } })] });
       selectRow(0);

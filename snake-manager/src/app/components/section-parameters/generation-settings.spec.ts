@@ -433,6 +433,54 @@ describe('Generation settings in the section editor', () => {
       expect(section.getSnakeParams()).toEqual({ fruit_required: sum(level, 0) });
     });
 
+    it('shows the Save button after an operation is built in the fruits required', () => {
+      create(loaded(new MapParameters(), { fruit_required: 7 }), 'map');
+      host.markAsPristine();
+      host.markAsUntouched();
+
+      change('k_fruitRequired_fixed_kind', 'clamp');
+      expect([host.touched, host.valid]).toEqual([true, true]);
+      host.markAsUntouched();
+      change('k_fruitRequired_fixed_t0_type', 'if');
+      expect([host.touched, host.valid]).toEqual([true, true]);
+      host.markAsUntouched();
+      change('k_fruitRequired_fixed_t0_t0_number', '28');
+      expect([host.touched, host.valid]).toEqual([true, true]);
+    });
+
+    it('rescales the game speed by the level (spec: Game speed by level)', () => {
+      const section = loaded(new MapParameters(), { game_speed: 10 });
+      create(section, 'map');
+
+      change('game_speed_k_kind', 'map_range');
+      change('game_speed_k_t0_type', 'engine');
+      change('game_speed_k_t0_engine', 'map_current_level');
+      change('game_speed_k_t1_number', '1');
+      change('game_speed_k_t2_number', '10');
+      change('game_speed_k_t3_number', '18');
+      change('game_speed_k_t4_number', '28');
+      save();
+
+      expect(section.getSnakeParams()).toEqual({ game_speed: { map_range: { value: level, from: [1, 10], to: [18, 28] } } });
+    });
+
+    it('sets the game speed by device and does not offer the board size there (spec: Speed by device)', () => {
+      const section = loaded(new AdventureGlobalParameters(), { game_speed: 21 });
+      create(section, 'global');
+
+      change('game_speed_k_kind', 'if');
+      change('game_speed_k_t0_number', '28');
+      change('game_speed_k_t1_number', '21');
+      save();
+      expect(section.getSnakeParams()).toEqual({ game_speed: { if: { when: '{{game_is_mobile}}', then: 28, else: 21 } } });
+
+      change('game_speed_k_kind', 'add');
+      change('game_speed_k_t0_type', 'engine');
+      const names = Array.from(byId<HTMLSelectElement>('game_speed_k_t0_engine').options, option => option.textContent?.trim());
+      expect(names).toContain('Map level');
+      expect(names).not.toContain('Board width');
+    });
+
     it('saves a number in one bound and a calculation in the other (spec: Bounds of an amount)', () => {
       const section = loaded(new AdventureGlobalParameters(), { fruit_required: { min: 5, max: 9 } });
       create(section, 'global');
@@ -533,13 +581,13 @@ describe('Generation settings in the section editor', () => {
       expect(section.getSnakeParams()).toEqual({ fruit_required: 7 });
     });
 
-    it('takes only numbers for maps to complete, lives, game speed, difficulty and the automatic generation', () => {
+    it('takes only numbers for maps to complete, lives, difficulty and the automatic generation', () => {
       create(loaded(new AdventureGlobalParameters(), {
         finish_game_when: { quantity_maps: 5 }, lives: 2, game_speed: 10, difficulty: 2,
         base_difficulty_index: 10, minimum_wall_percentage: 1, wall_estimated_difficulty: 90, walls_appearance_probability: 100
       }), 'global');
 
-      for (const key of ['finish_game_when', 'lives', 'game_speed', 'difficulty', 'base_difficulty_index', 'minimum_wall_percentage',
+      for (const key of ['finish_game_when', 'lives', 'difficulty', 'base_difficulty_index', 'minimum_wall_percentage',
         'wall_estimated_difficulty', 'walls_appearance_probability']) {
         expect(row(key) ?? el.querySelector(`#define_${key}_k`)).not.toBeNull();
         expect(el.querySelector(`#${key}_k_kind`)).toBeNull();
@@ -547,11 +595,11 @@ describe('Generation settings in the section editor', () => {
     });
 
     it('keeps a variable loaded in a number-only field until it is cleared', () => {
-      const kept = { finish_game_when: { quantity_maps: level }, lives: level, game_speed: '{{map_speed}}', difficulty: level, base_difficulty_index: level };
+      const kept = { finish_game_when: { quantity_maps: level }, lives: level, difficulty: level, base_difficulty_index: level };
       const section = loaded(new AdventureGlobalParameters(), kept);
       create(section, 'global');
 
-      expect(el.querySelectorAll('.clear-kept')).toHaveLength(5);
+      expect(el.querySelectorAll('.clear-kept')).toHaveLength(4);
       save();
       expect(section.getSnakeParams()).toEqual(kept);
 

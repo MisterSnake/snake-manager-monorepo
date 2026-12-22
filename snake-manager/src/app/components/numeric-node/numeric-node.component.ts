@@ -1,10 +1,11 @@
 import { JsonPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, forwardRef, input, output } from '@angular/core';
 import { VARIABLE_SCOPES } from 'src/app/models/action';
-import { NUMERIC_KINDS, NumericExpression, NumericKind } from 'src/app/models/numericExpression';
+import { NUMERIC_KINDS, NumericExpression, NumericKind, OPERATION_SLOTS, OperationKind } from 'src/app/models/numericExpression';
 import { EngineVariable, engineVariable, variableWarning } from 'src/app/models/engineVariables';
 import { isTemplateUse } from 'src/app/utils';
 import { VariableSuggestion } from '../action-list/action-list.component';
+import { ConditionNodeComponent } from '../condition-editor/condition-node.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 
 /**
@@ -13,7 +14,7 @@ import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.comp
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [JsonPipe, TemplatedBadgeComponent, NumericNodeComponent],
+  imports: [JsonPipe, TemplatedBadgeComponent, NumericNodeComponent, forwardRef(() => ConditionNodeComponent)],
   selector: 'app-numeric-node',
   templateUrl: './numeric-node.component.html'
 })
@@ -56,6 +57,21 @@ export class NumericNodeComponent {
   setEngineName(name: string): void {
     this.node().name = name;
     this.changed.emit();
+  }
+
+  /** True for the operations that hold a list of terms the author can add to, remove and reorder. */
+  isList(): boolean {
+    const kind = this.node().kind;
+    return kind in OPERATION_SLOTS && OPERATION_SLOTS[kind as OperationKind].shape === 'list';
+  }
+
+  /** The label of a term's slot ("Minimum", "Divisor"...); null in a list or beside a single term. */
+  slotLabel(index: number): string | null {
+    const kind = this.node().kind;
+    if (!(kind in OPERATION_SLOTS) || OPERATION_SLOTS[kind as OperationKind].shape !== 'fixed') {
+      return null;
+    }
+    return OPERATION_SLOTS[kind as OperationKind].labels[index] ?? null;
   }
 
   isTemplateUse(value: unknown): boolean {

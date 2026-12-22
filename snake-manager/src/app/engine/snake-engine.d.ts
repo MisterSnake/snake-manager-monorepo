@@ -1,6 +1,6 @@
 // Public contract of the game engine (/play/engine/snake-engine.js), copied from the game's release.
 // Do not edit by hand: when the major VERSION_API changes, copy the new file and update
-// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.5.0; snake-engine.schema.json is copied from the
+// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.6.0; snake-engine.schema.json is copied from the
 // same release.
 
 export declare const VERSION_API: string;
@@ -27,6 +27,34 @@ export interface OpcionesJuego {
    */
   globalVariables?: Record<string, number | boolean>;
   alTerminar?: (resultado: ResultadoJuego) => void;
+  /**
+   * Called for each warning about a numeric value while the configuration is read (API 1.6.0), once per field and
+   * map. The warning is also logged in the console; an error thrown here is logged and the game goes on loading.
+   */
+  alAviso?: (aviso: AvisoValor) => void;
+}
+
+/** Why a numeric value was not used as written. */
+export type MotivoAviso =
+  /** Outside the field's range: `valorUsado` is the nearest limit. */
+  | 'fuera_de_rango'
+  /** Not a finite number (a text, a malformed calculation, a divisor of 0...): the field is treated as not written. */
+  | 'no_finito'
+  /** A variable that is unknown, or not known yet when the field is read: the field is treated as not written. */
+  | 'no_disponible'
+  /** A condition of `if` that cannot be decided when the field is read: the field is treated as not written. */
+  | 'condicion_no_admitida';
+
+export interface AvisoValor {
+  /** The field's path, such as `custom_maps[1].general.game_speed`. */
+  campo: string;
+  /** The level being prepared (1 = first map), or null for the game settings. */
+  mapa: number | null;
+  motivo: MotivoAviso;
+  /** The value as written, or the number calculated for an out-of-range value. */
+  valorOriginal: unknown;
+  /** The number used, or null when the field is treated as not written. */
+  valorUsado: number | null;
 }
 
 export interface ManejadorJuego {

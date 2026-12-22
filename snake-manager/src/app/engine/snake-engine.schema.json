@@ -3,7 +3,7 @@
   "$id": "snake-engine.schema.json",
   "title": "HiperSnake adventure configuration (resolved)",
   "description": "A configuration after template resolution (resolverConfiguracion): template keys are gone. Objects allow keys the engine does not read. README_CONFIGURACION.md is the human reference; keep both in sync.",
-  "x-engine-api": "1.5.0",
+  "x-engine-api": "1.6.0",
   "$ref": "#/$defs/adventure",
   "$defs": {
     "adventure": {
@@ -43,14 +43,124 @@
       "type": "string",
       "pattern": "^\\s*\\{\\{\\s*(game_is_mobile)\\s*\\}\\}\\s*$"
     },
-    "calculation": {
+    "operation_key": {
+      "description": "An object with an operation key is a calculation, never a written form such as {min, max} or {from, to}.",
       "type": "object",
+      "anyOf": [
+        { "required": ["add"] }, { "required": ["multiply"] }, { "required": ["minus"] }, { "required": ["lowest"] }, { "required": ["highest"] },
+        { "required": ["clamp"] }, { "required": ["map_range"] }, { "required": ["round"] }, { "required": ["floor"] }, { "required": ["ceil"] },
+        { "required": ["abs"] }, { "required": ["mod"] }, { "required": ["pow"] }, { "required": ["if"] }
+      ]
+    },
+    "calculation": {
+      "description": "Exactly one operation per object; the result is then bounded and rounded as the field says (README_CONFIGURACION.md 2.4).",
+      "type": "object",
+      "allOf": [{
+        "oneOf": [
+          { "required": ["add"] }, { "required": ["multiply"] }, { "required": ["minus"] }, { "required": ["lowest"] }, { "required": ["highest"] },
+          { "required": ["clamp"] }, { "required": ["map_range"] }, { "required": ["round"] }, { "required": ["floor"] }, { "required": ["ceil"] },
+          { "required": ["abs"] }, { "required": ["mod"] }, { "required": ["pow"] }, { "required": ["if"] }
+        ]
+      }],
+      "anyOf": [
+        { "$ref": "#/$defs/operation_add" }, { "$ref": "#/$defs/operation_multiply" }, { "$ref": "#/$defs/operation_minus" },
+        { "$ref": "#/$defs/operation_lowest" }, { "$ref": "#/$defs/operation_highest" }, { "$ref": "#/$defs/operation_clamp" },
+        { "$ref": "#/$defs/operation_map_range" }, { "$ref": "#/$defs/operation_round" }, { "$ref": "#/$defs/operation_floor" },
+        { "$ref": "#/$defs/operation_ceil" }, { "$ref": "#/$defs/operation_abs" }, { "$ref": "#/$defs/operation_mod" },
+        { "$ref": "#/$defs/operation_pow" }, { "$ref": "#/$defs/operation_if" }
+      ]
+    },
+    "operation_add": { "description": "The sum.", "type": "object", "required": ["add"], "properties": { "add": { "type": "array", "items": { "$ref": "#/$defs/number_value" } } } },
+    "operation_multiply": { "description": "The product.", "type": "object", "required": ["multiply"], "properties": { "multiply": { "type": "array", "items": { "$ref": "#/$defs/number_value" } } } },
+    "operation_minus": { "description": "The negative.", "type": "object", "required": ["minus"], "properties": { "minus": { "$ref": "#/$defs/number_value" } } },
+    "operation_lowest": { "description": "The smallest of two or more values.", "type": "object", "required": ["lowest"], "properties": { "lowest": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/number_value" } } } },
+    "operation_highest": { "description": "The largest of two or more values.", "type": "object", "required": ["highest"], "properties": { "highest": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/number_value" } } } },
+    "operation_clamp": {
+      "description": "value bounded between min and max, in either order.",
+      "type": "object",
+      "required": ["clamp"],
       "properties": {
-        "add": { "type": "array", "items": { "$ref": "#/$defs/number_value" } },
-        "multiply": { "type": "array", "items": { "$ref": "#/$defs/number_value" } },
-        "minus": { "$ref": "#/$defs/number_value" }
-      },
-      "anyOf": [{ "required": ["add"] }, { "required": ["multiply"] }, { "required": ["minus"] }]
+        "clamp": {
+          "type": "object",
+          "required": ["value", "min", "max"],
+          "properties": { "value": { "$ref": "#/$defs/number_value" }, "min": { "$ref": "#/$defs/number_value" }, "max": { "$ref": "#/$defs/number_value" } }
+        }
+      }
+    },
+    "operation_map_range": {
+      "description": "c + t * (d - c), with t = (value - a) / (b - a) bounded to [0, 1]; c when a equals b.",
+      "type": "object",
+      "required": ["map_range"],
+      "properties": {
+        "map_range": {
+          "type": "object",
+          "required": ["value", "from", "to"],
+          "properties": {
+            "value": { "$ref": "#/$defs/number_value" },
+            "from": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/number_value" } },
+            "to": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/number_value" } }
+          }
+        }
+      }
+    },
+    "operation_round": { "description": "The nearest integer, halves toward +infinity.", "type": "object", "required": ["round"], "properties": { "round": { "$ref": "#/$defs/number_value" } } },
+    "operation_floor": { "description": "Rounded toward -infinity.", "type": "object", "required": ["floor"], "properties": { "floor": { "$ref": "#/$defs/number_value" } } },
+    "operation_ceil": { "description": "Rounded toward +infinity.", "type": "object", "required": ["ceil"], "properties": { "ceil": { "$ref": "#/$defs/number_value" } } },
+    "operation_abs": { "description": "The absolute value.", "type": "object", "required": ["abs"], "properties": { "abs": { "$ref": "#/$defs/number_value" } } },
+    "operation_mod": {
+      "description": "The remainder, with the sign of the divisor; a divisor of 0 leaves the field not written.",
+      "type": "object",
+      "required": ["mod"],
+      "properties": {
+        "mod": { "type": "object", "required": ["value", "divisor"], "properties": { "value": { "$ref": "#/$defs/number_value" }, "divisor": { "$ref": "#/$defs/number_value" } } }
+      }
+    },
+    "operation_pow": {
+      "description": "base to the power exponent; a result that is not a finite number leaves the field not written.",
+      "type": "object",
+      "required": ["pow"],
+      "properties": {
+        "pow": { "type": "object", "required": ["base", "exponent"], "properties": { "base": { "$ref": "#/$defs/number_value" }, "exponent": { "$ref": "#/$defs/number_value" } } }
+      }
+    },
+    "operation_if": {
+      "description": "then when the condition holds, else otherwise. The condition is decided when the field is read.",
+      "type": "object",
+      "required": ["if"],
+      "properties": {
+        "if": {
+          "type": "object",
+          "required": ["when", "then", "else"],
+          "properties": { "when": { "$ref": "#/$defs/when_condition" }, "then": { "$ref": "#/$defs/number_value" }, "else": { "$ref": "#/$defs/number_value" } }
+        }
+      }
+    },
+    "when_condition": {
+      "description": "The conditions an if accepts: what can be decided when the field is read (no author's variables, play values or sequences).",
+      "oneOf": [
+        { "type": "boolean" },
+        { "$ref": "#/$defs/device_variable" },
+        { "type": "object", "required": ["is_not_true"], "properties": { "is_not_true": { "$ref": "#/$defs/when_condition" } } },
+        { "type": "object", "required": ["and"], "properties": { "and": { "type": "array", "items": { "$ref": "#/$defs/when_condition" } } } },
+        { "type": "object", "required": ["or"], "properties": { "or": { "type": "array", "items": { "$ref": "#/$defs/when_condition" } } } },
+        { "type": "object", "required": ["compare_equal"], "properties": { "compare_equal": { "type": "array", "items": { "$ref": "#/$defs/number_value" } } } },
+        {
+          "type": "object",
+          "required": ["verify_range"],
+          "properties": {
+            "verify_range": {
+              "type": "object",
+              "required": ["value"],
+              "properties": {
+                "value": { "oneOf": [{ "$ref": "#/$defs/number_value" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/number_value" } }] },
+                "min": { "$ref": "#/$defs/number_value" },
+                "max": { "$ref": "#/$defs/number_value" }
+              },
+              "anyOf": [{ "required": ["min"] }, { "required": ["max"] }]
+            }
+          }
+        }
+      ]
     },
     "computed": {
       "description": "What a numeric field takes besides a written number.",
@@ -225,7 +335,7 @@
         { "type": "boolean" },
         {
           "type": "object",
-          "not": { "anyOf": [{ "required": ["add"] }, { "required": ["multiply"] }, { "required": ["minus"] }] },
+          "not": { "$ref": "#/$defs/operation_key" },
           "properties": {
             "max": { "anyOf": [{ "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }, { "type": "boolean" }] },
             "use_weight": { "type": "boolean" }
@@ -239,7 +349,7 @@
         { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
         {
           "type": "object",
-          "not": { "anyOf": [{ "required": ["add"] }, { "required": ["multiply"] }, { "required": ["minus"] }] },
+          "not": { "$ref": "#/$defs/operation_key" },
           "properties": {
             "from": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
             "to": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }
@@ -276,7 +386,10 @@
       "properties": {
         "add_score": { "$ref": "#/$defs/amount_setting" },
         "add_to_fruit_count": { "$ref": "#/$defs/amount_setting" },
-        "grow_snake": { "$ref": "#/$defs/amount_setting" },
+        "grow_snake": {
+          "description": "true: the engine default; false: none; a whole number of cells (negative shrinks).",
+          "oneOf": [{ "type": "boolean" }, { "anyOf": [{ "type": "integer" }, { "$ref": "#/$defs/computed" }] }]
+        },
         "remove_item": { "type": "boolean" },
         "continue_with_secuency": { "type": "boolean" },
         "set_conditions": { "$ref": "#/$defs/action_list" },
@@ -288,7 +401,7 @@
         { "type": "boolean" },
         {
           "type": "object",
-          "not": { "anyOf": [{ "required": ["add"] }, { "required": ["multiply"] }, { "required": ["minus"] }] },
+          "not": { "$ref": "#/$defs/operation_key" },
           "properties": {
             "quantity": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] },
             "delay": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }
@@ -465,7 +578,37 @@
         { "$ref": "#/$defs/variable_reference" },
         { "type": "object", "required": ["add"], "properties": { "add": { "type": "array", "items": { "$ref": "#/$defs/numeric_expression" } } } },
         { "type": "object", "required": ["multiply"], "properties": { "multiply": { "type": "array", "items": { "$ref": "#/$defs/numeric_expression" } } } },
-        { "type": "object", "required": ["minus"], "properties": { "minus": { "$ref": "#/$defs/numeric_expression" } } }
+        { "type": "object", "required": ["minus"], "properties": { "minus": { "$ref": "#/$defs/numeric_expression" } } },
+        { "type": "object", "required": ["lowest"], "properties": { "lowest": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/numeric_expression" } } } },
+        { "type": "object", "required": ["highest"], "properties": { "highest": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/numeric_expression" } } } },
+        { "type": "object", "required": ["clamp"], "properties": { "clamp": { "type": "object", "required": ["value", "min", "max"], "properties": { "value": { "$ref": "#/$defs/numeric_expression" }, "min": { "$ref": "#/$defs/numeric_expression" }, "max": { "$ref": "#/$defs/numeric_expression" } } } } },
+        {
+          "type": "object",
+          "required": ["map_range"],
+          "properties": {
+            "map_range": {
+              "type": "object",
+              "required": ["value", "from", "to"],
+              "properties": {
+                "value": { "$ref": "#/$defs/numeric_expression" },
+                "from": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/numeric_expression" } },
+                "to": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/numeric_expression" } }
+              }
+            }
+          }
+        },
+        { "type": "object", "required": ["round"], "properties": { "round": { "$ref": "#/$defs/numeric_expression" } } },
+        { "type": "object", "required": ["floor"], "properties": { "floor": { "$ref": "#/$defs/numeric_expression" } } },
+        { "type": "object", "required": ["ceil"], "properties": { "ceil": { "$ref": "#/$defs/numeric_expression" } } },
+        { "type": "object", "required": ["abs"], "properties": { "abs": { "$ref": "#/$defs/numeric_expression" } } },
+        { "type": "object", "required": ["mod"], "properties": { "mod": { "type": "object", "required": ["value", "divisor"], "properties": { "value": { "$ref": "#/$defs/numeric_expression" }, "divisor": { "$ref": "#/$defs/numeric_expression" } } } } },
+        { "type": "object", "required": ["pow"], "properties": { "pow": { "type": "object", "required": ["base", "exponent"], "properties": { "base": { "$ref": "#/$defs/numeric_expression" }, "exponent": { "$ref": "#/$defs/numeric_expression" } } } } },
+        {
+          "description": "The condition is decided when the map is read, so it takes what an if of a field takes; then and else can read play values.",
+          "type": "object",
+          "required": ["if"],
+          "properties": { "if": { "type": "object", "required": ["when", "then", "else"], "properties": { "when": { "$ref": "#/$defs/when_condition" }, "then": { "$ref": "#/$defs/numeric_expression" }, "else": { "$ref": "#/$defs/numeric_expression" } } } }
+        }
       ]
     },
     "template_definitions": {

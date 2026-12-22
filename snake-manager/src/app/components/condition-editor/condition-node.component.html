@@ -6,7 +6,7 @@
       @if (n.kind === 'raw' && templateUse() === null) {
         <option value="raw" selected disabled>Custom value</option>
       }
-      @for (option of kinds; track option.kind) {
+      @for (option of kinds(); track option.kind) {
         <option [value]="option.kind" [selected]="n.kind === option.kind">{{option.label}}</option>
       }
       @if (templateOptions().length > 0 || templateUse() !== null) {
@@ -40,13 +40,13 @@
 
   @if (n.kind === 'is_not_true') {
     <div class="condition-children border-start ps-3 mt-1">
-      <app-condition-node [node]="n.children[0]" [path]="id + '_0'" [revision]="revision()" [suggestions]="suggestions()" (changed)="changed.emit()"></app-condition-node>
+      <app-condition-node [node]="n.children[0]" [path]="id + '_0'" [revision]="revision()" [suggestions]="suggestions()" [restricted]="restricted()" [variables]="variables()" (changed)="changed.emit()"></app-condition-node>
     </div>
   } @else if (n.holdsList) {
     <div class="condition-children border-start ps-3 mt-1">
       @for (child of n.children; track child; let i = $index) {
         <div class="d-flex align-items-start gap-1 mb-1">
-          <app-condition-node class="flex-grow-1" [node]="child" [path]="id + '_' + i" [revision]="revision()" [suggestions]="suggestions()" (changed)="changed.emit()"></app-condition-node>
+          <app-condition-node class="flex-grow-1" [node]="child" [path]="id + '_' + i" [revision]="revision()" [suggestions]="suggestions()" [restricted]="restricted()" [variables]="variables()" (changed)="changed.emit()"></app-condition-node>
           <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_{{i}}_up" [disabled]="i === 0" (click)="moveChild(i, -1)" title="Move up" aria-label="Move up"><i class="fas fa-arrow-up"></i></button>
           <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_{{i}}_down" [disabled]="i === n.children.length - 1" (click)="moveChild(i, 1)" title="Move down" aria-label="Move down"><i class="fas fa-arrow-down"></i></button>
           <button type="button" class="btn btn-outline-danger btn-sm" id="{{id}}_{{i}}_remove" (click)="removeChild(i)" title="Remove" aria-label="Remove"><i class="fas fa-trash"></i></button>
@@ -59,7 +59,7 @@
       @for (number of n.numbers; track number; let i = $index) {
         <div class="d-flex align-items-start gap-1 mb-1">
           <app-numeric-node class="flex-grow-1" [node]="number" [path]="id + '_v' + i" [revision]="revision()" [suggestions]="suggestions()"
-            [variables]="engineVariables" (changed)="changed.emit()"></app-numeric-node>
+            [variables]="engineVariables()" [authorVariables]="!restricted()" (changed)="changed.emit()"></app-numeric-node>
           <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_v{{i}}_up" [disabled]="i === 0" (click)="moveNumber(i, -1)" title="Move up" aria-label="Move up"><i class="fas fa-arrow-up"></i></button>
           <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_v{{i}}_down" [disabled]="i === n.numbers.length - 1" (click)="moveNumber(i, 1)" title="Move down" aria-label="Move down"><i class="fas fa-arrow-down"></i></button>
           <button type="button" class="btn btn-outline-danger btn-sm" id="{{id}}_v{{i}}_remove" (click)="removeNumber(i)" title="Remove" aria-label="Remove"><i class="fas fa-trash"></i></button>
@@ -75,7 +75,7 @@
             @if (isExpression(end.bound)) {
               @if (n[end.bound]; as expression) {
                 <app-numeric-node class="flex-grow-1" [node]="expression" [path]="id + '_' + end.bound" [revision]="revision()" [suggestions]="suggestions()"
-                  [variables]="engineVariables" [choices]="boundChoices(end.bound)" (changed)="changed.emit()"></app-numeric-node>
+                  [variables]="engineVariables()" [authorVariables]="!restricted()" [choices]="boundChoices(end.bound)" (changed)="changed.emit()"></app-numeric-node>
               }
             } @else {
               <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_{{end.bound}}" #boundInput [value]="boundNumber(end.bound) ?? ''"
@@ -83,7 +83,7 @@
               <select class="form-select form-select-sm w-auto" id="{{id}}_{{end.bound}}_kind" #boundKind [attr.aria-label]="end.label + ': number or calculation'"
                 (change)="setBoundKind(end.bound, boundKind.value)">
                 @for (option of boundKinds; track option.kind; let i = $index) {
-                  @if (option.operation && i > 0 && !boundKinds[i - 1].operation) {
+                  @if (i > 0 && option.group !== boundKinds[i - 1].group) {
                     <hr>
                   }
                   <option [value]="option.kind" [selected]="option.kind === 'number'">{{option.label}}</option>

@@ -163,5 +163,36 @@ describe('ConditionEditorComponent', () => {
       change('c_type', 'mobile');
       expect(condition.getSnakeParams()).toBe('{{game_is_mobile}}');
     });
+
+    it('bounds a range with a new operation (spec: Bound with a new operation)', () => {
+      create(true);
+      condition = Condition.of('verify_range');
+      fixture.componentRef.setInput('condition', condition);
+      fixture.detectChanges();
+      change('c_v0_type', 'engine');
+      change('c_v0_engine', 'current_player_score');
+
+      expect(Array.from(byId<HTMLSelectElement>('c_min_kind').options, option => option.textContent?.trim()))
+        .toEqual(['Number', 'Negative', 'Product', 'Sum', 'Absolute value', 'Remainder', 'Power', 'Smallest of', 'Largest of', 'Kept between',
+          'Rescaled', 'Rounded', 'Rounded down', 'Rounded up', 'If']);
+      change('c_min', '100');
+      change('c_min_kind', 'lowest');
+      change('c_min_t1_type', 'multiply');
+      change('c_min_t1_t0_type', 'engine');
+      change('c_min_t1_t0_engine', 'map_current_level');
+      change('c_min_t1_t1_number', '30');
+
+      expect(condition.getSnakeParams()).toEqual({
+        verify_range: { value: '{{current_player_score}}', min: { lowest: [100, { multiply: ['{{map_current_level}}', 30] }] } }
+      });
+    });
+
+    it('offers a number as a term of a comparison and "If" in a range limit, with a condition of its own', () => {
+      create({ compare_equal: [1, { if: { when: true, then: 2, else: 3 } }] });
+
+      expect(byId('c_v1_when_type')).not.toBeNull();
+      expect(Array.from(byId<HTMLSelectElement>('c_v1_when_type').options, option => option.value))
+        .toEqual(['always', 'never', 'mobile', 'is_not_true', 'and', 'or', 'compare_equal', 'verify_range']);
+    });
   });
 });

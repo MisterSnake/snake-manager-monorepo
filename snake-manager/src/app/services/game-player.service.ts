@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { NavigationStart, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { filter } from 'rxjs';
-import type { ManejadorJuego, OpcionesJuego } from '../engine/snake-engine';
+import type { AvisoValor, ManejadorJuego, OpcionesJuego } from '../engine/snake-engine';
 import { EngineLoadError, EngineLoaderService } from '../engine/engine-loader.service';
 import { apiMessage } from './public-template.service';
 
@@ -10,6 +10,9 @@ export type PlayerState = 'closed' | 'loading' | 'playing' | 'paused';
 
 /** First engine minor version (of the supported major) with single-map games. */
 const SINGLE_MAP_MINOR = 2;
+
+/** First engine minor version (of the supported major) that reports warnings about numeric values (`alAviso`). */
+const WARNINGS_MINOR = 6;
 
 /**
  * Plays one game at a time on top of the application, using the elements that
@@ -26,6 +29,12 @@ export class GamePlayerService {
   private readonly adventureCleared = signal(false);
   /** True once the loaded adventure on screen has been completed; the player then offers to return to the list. */
   readonly cleared = this.adventureCleared.asReadonly();
+
+  private collected: AvisoValor[] = [];
+  private testing = false;
+  private readonly ended = signal<AvisoValor[]>([]);
+  /** The warnings the engine gave during the map test that has just closed; empty when there were none or once dismissed. */
+  readonly testWarnings = this.ended.asReadonly();
 
   private overlay: HTMLElement | null = null;
   private stage: HTMLElement | null = null;
@@ -53,6 +62,9 @@ export class GamePlayerService {
       return;
     }
     const session = ++this.session;
+    this.collected = [];
+    this.testing = options?.singleMap === true;
+    this.ended.set([]);
     this.current.set('loading');
     this.overlay.hidden = false;
     const fullscreen = this.requestFullscreen(); // before any await
@@ -70,7 +82,10 @@ export class GamePlayerService {
         return;
       }
       if (options?.singleMap) {
-        this.game = engine.montarJuego(this.stage, configuration, { ...options, alTerminar: () => this.close() });
+        this.game = engine.montarJuego(this.stage, configuration, {
+          ...options, alTerminar: () => this.close(),
+          ...(this.supportsWarnings() ? { alAviso: (warning: AvisoValor) => { this.collected = [...this.collected, warning]; } } : {})
+        });
       } else if (loadConfiguration !== undefined) {
         this.game = engine.montarJuego(this.stage, configuration,
           { ...options, alTerminar: ({ victoria }) => { if (victoria) { this.adventureCleared.set(true); } } });
@@ -96,6 +111,15 @@ export class GamePlayerService {
     return Number(this.loader.apiVersion?.split('.')[1]) >= SINGLE_MAP_MINOR;
   }
 
+  private supportsWarnings(): boolean {
+    return Number(this.loader.apiVersion?.split('.')[1]) >= WARNINGS_MINOR;
+  }
+
+  /** The author has seen the warnings of the last map test. */
+  dismissWarnings(): void {
+    this.ended.set([]);
+  }
+
   /** Back to full screen; the game stays paused until the player continues. */
   resume() {
     this.blurFocusedElement();
@@ -107,6 +131,11 @@ export class GamePlayerService {
       return;
     }
     this.session++;
+    if (this.testing && this.collected.length > 0) {
+      this.ended.set(this.collected);
+    }
+    this.collected = [];
+    this.testing = false;
     this.current.set('closed');
     this.adventureCleared.set(false);
     this.game?.destruir();
