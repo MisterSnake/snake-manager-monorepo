@@ -1,14 +1,15 @@
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { VARIABLE_SCOPES } from 'src/app/models/action';
-import { NUMERIC_KINDS, NumericExpression } from 'src/app/models/condition';
+import { NUMERIC_KINDS, NumericExpression, NumericKind } from 'src/app/models/numericExpression';
+import { EngineVariable, engineVariable, variableWarning } from 'src/app/models/engineVariables';
 import { isTemplateUse } from 'src/app/utils';
 import { VariableSuggestion } from '../action-list/action-list.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 
 /**
- * One number of a condition, edited in place (see ConditionEditorComponent). It re-renders when `revision` changes,
- * since the model objects are mutable.
+ * One number of a condition or of a numeric field, edited in place (see ConditionEditorComponent and
+ * NumericValueComponent). It re-renders when `revision` changes, since the model objects are mutable.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,9 +23,19 @@ export class NumericNodeComponent {
   readonly path = input.required<string>();
   readonly revision = input(0);
   readonly suggestions = input<readonly VariableSuggestion[]>([]);
+  /** The engine variables the place offers. */
+  readonly variables = input<readonly EngineVariable[]>([]);
+  /** Whether the adventure's own variables can be read (only in conditions). */
+  readonly authorVariables = input(true);
+  /** The kinds this node can change to; null: all of them, and none hides the selector. Its terms offer all. */
+  readonly choices = input<readonly NumericKind[] | null>(null);
   readonly changed = output<void>();
 
-  readonly kinds = NUMERIC_KINDS;
+  readonly kinds = computed(() => {
+    const choices = this.choices();
+    return NUMERIC_KINDS.filter(option => (choices === null || choices.includes(option.kind))
+      && (option.kind !== 'variable' || this.authorVariables()));
+  });
   readonly scopes = VARIABLE_SCOPES;
 
   /** Number variables of the node's scope first; yes/no ones are not suggested. */
@@ -33,6 +44,19 @@ export class NumericNodeComponent {
     const scope = this.node().scope;
     return this.suggestions().filter(suggestion => suggestion.scope === scope && suggestion.type !== 'boolean');
   });
+
+  /** The chosen engine variable: what it is, and why it cannot be read here (null when it can). */
+  chosen(): { variable: EngineVariable | null; offered: boolean; warning: string | null } {
+    const name = this.node().name;
+    const variable = engineVariable(name);
+    const offered = this.variables().some(option => option.name === name);
+    return { variable, offered, warning: variableWarning(name, this.variables()) };
+  }
+
+  setEngineName(name: string): void {
+    this.node().name = name;
+    this.changed.emit();
+  }
 
   isTemplateUse(value: unknown): boolean {
     return isTemplateUse(value);

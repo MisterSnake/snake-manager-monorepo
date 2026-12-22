@@ -3,8 +3,11 @@
     <div class="card card-body mb-2 template-definition" [attr.data-name]="definition.name">
       @if (definition.readable) {
         <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button type="button" class="btn btn-outline-secondary btn-sm template-toggle" id="{{key()}}_{{i}}_toggle" [attr.aria-expanded]="isOpen(definition)"
+            [attr.aria-label]="(isOpen(definition) ? 'Collapse ' : 'Expand ') + (definition.name || 'the template')" (click)="toggle(definition)">{{isOpen(definition) ? '▾' : '▸'}}</button>
           <label for="{{key()}}_{{i}}_name" class="small">Name</label>
           <input class="form-control form-control-sm w-auto" id="{{key()}}_{{i}}_name" #nameInput [value]="definition.name"
+            [class.form-control-plaintext]="!isOpen(definition)" [readOnly]="!isOpen(definition)" [attr.tabindex]="isOpen(definition) ? null : -1"
             [class.is-invalid]="invalid().has(definition)" (change)="rename(definition, nameInput)">
           <span class="badge text-bg-info template-kind">{{kindLabel(definition.kind)}}</span>
           @if (convertible(definition)) {
@@ -55,23 +58,25 @@
         } @else if (invalid().has(definition)) {
           <div class="form-text text-danger name-invalid">Give it a name no other template of this section has. It is not saved until then.</div>
         }
-        @if (definition.kind !== null) {
-          <app-template-definition-editor [definition]="definition" [key]="key() + '_' + i" (changed)="edited()"></app-template-definition-editor>
-        } @else {
-          <div class="mt-2 untyped-template">
-            <p class="small text-body-secondary mb-1">Untyped: saved unchanged.</p>
-            <pre class="small mb-1">{{definition.value | json}}</pre>
-            @if (fittingKinds(definition).length > 0) {
-              <label for="{{key()}}_{{i}}_giveType" class="small">Give it a type</label>
-              <select class="form-select form-select-sm w-auto" id="{{key()}}_{{i}}_giveType" #giveTypeSelect (change)="giveType(definition, giveTypeSelect.value)">
-                <option value="" selected>Choose</option>
-                @for (kind of fittingKinds(definition); track kind) {
-                  <option [value]="kind">{{kindLabel(kind)}}</option>
-                }
-              </select>
-            }
-          </div>
-        }
+        <div class="template-body" [hidden]="!isOpen(definition)">
+          @if (definition.kind !== null) {
+            <app-template-definition-editor [definition]="definition" [key]="key() + '_' + i" (changed)="edited()"></app-template-definition-editor>
+          } @else {
+            <div class="mt-2 untyped-template">
+              <p class="small text-body-secondary mb-1">Untyped: saved unchanged.</p>
+              <pre class="small mb-1">{{definition.value | json}}</pre>
+              @if (fittingKinds(definition).length > 0) {
+                <label for="{{key()}}_{{i}}_giveType" class="small">Give it a type</label>
+                <select class="form-select form-select-sm w-auto" id="{{key()}}_{{i}}_giveType" #giveTypeSelect (change)="giveType(definition, giveTypeSelect.value)">
+                  <option value="" selected>Choose</option>
+                  @for (kind of fittingKinds(definition); track kind) {
+                    <option [value]="kind">{{kindLabel(kind)}}</option>
+                  }
+                </select>
+              }
+            </div>
+          }
+        </div>
       } @else {
         <app-templated-badge [value]="definition.raw"></app-templated-badge>
       }

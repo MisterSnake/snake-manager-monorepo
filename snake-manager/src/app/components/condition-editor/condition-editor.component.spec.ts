@@ -139,4 +139,29 @@ describe('ConditionEditorComponent', () => {
     expect(options('c_0_names')).toEqual(['open', 'any']);
     expect(options('c_1_v0_names')).toEqual(['keys', 'any']);
   });
+
+  describe('engine variables', () => {
+    it('builds a range on the score and a calculated limit, and "on mobile"', () => {
+      create(true);
+      condition = Condition.of('verify_range');
+      fixture.componentRef.setInput('condition', condition);
+      fixture.detectChanges();
+
+      change('c_v0_type', 'engine');
+      change('c_v0_engine', 'current_player_score');
+      change('c_min', '100');
+      expect(condition.getSnakeParams()).toEqual({ verify_range: { value: '{{current_player_score}}', min: 100 } });
+
+      change('c_max_kind', 'multiply');
+      change('c_max_t0_type', 'engine');
+      change('c_max_t0_engine', 'map_required_fruits');
+      change('c_max_t1_number', '0.5');
+      expect(condition.getSnakeParams()).toEqual({
+        verify_range: { value: '{{current_player_score}}', min: 100, max: { multiply: ['{{map_required_fruits}}', 0.5] } }
+      });
+
+      change('c_type', 'mobile');
+      expect(condition.getSnakeParams()).toBe('{{game_is_mobile}}');
+    });
+  });
 });

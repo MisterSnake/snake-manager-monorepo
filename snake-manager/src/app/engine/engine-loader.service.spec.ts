@@ -47,6 +47,34 @@ describe('EngineLoaderService', () => {
     await expect(service.load()).resolves.toBe(engine);
   });
 
+  describe('variables and calculations', () => {
+    it('warns once with an engine older than 1.5.0 (spec: Older engine)', async () => {
+      importer.mockResolvedValue({ VERSION_API: '1.4.0' });
+
+      await service.warnIfVariablesUnsupported();
+      await service.warnIfVariablesUnsupported();
+
+      expect(toastr.warning).toHaveBeenCalledOnce();
+      expect(toastr.warning.mock.calls[0][0]).toContain('need game engine 1.5.0 or later (this one is 1.4.0)');
+    });
+
+    it('warns without an engine', async () => {
+      importer.mockRejectedValue(new TypeError('Failed to fetch'));
+
+      await service.warnIfVariablesUnsupported();
+
+      expect(toastr.warning.mock.calls[0][0]).toContain('it could not be loaded');
+    });
+
+    it('says nothing with engine 1.5.0', async () => {
+      importer.mockResolvedValue({ VERSION_API: '1.5.0' });
+
+      await service.warnIfVariablesUnsupported();
+
+      expect(toastr.warning).not.toHaveBeenCalled();
+    });
+  });
+
   describe('configuration tools', () => {
     const schema = { $defs: { number_node: { type: 'number', minimum: 0 } } };
     const resolver = vi.fn();

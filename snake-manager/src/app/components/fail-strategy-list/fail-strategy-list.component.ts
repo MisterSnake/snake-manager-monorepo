@@ -7,6 +7,9 @@ import {
   CountOrUnlimited, FailStrategy, FailStrategyList, GiveUpStrategy, InheritedStrategies, RawStrategy, SearchStrategy, SeparateMargins
 } from 'src/app/models/failStrategy';
 import { containsKeptValue } from 'src/app/utils';
+import { fieldMoment } from 'src/app/models/engineVariables';
+import { NumericExpression } from 'src/app/models/numericExpression';
+import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { TemplateOption } from 'src/app/variables/template-registry';
 
@@ -41,7 +44,7 @@ export const SEPARATE_MARGIN_COLUMNS: readonly { label: string; margin: MarginCe
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TemplatedBadgeComponent, TemplateUseEditorComponent],
+  imports: [TemplatedBadgeComponent, TemplateUseEditorComponent, NumericValueComponent],
   selector: 'app-fail-strategy-list',
   styles: ['.margin-input { width: 7.5rem; } .margins-table th, .margins-table td { padding-left: 0; }'],
   templateUrl: './fail-strategy-list.component.html'
@@ -63,6 +66,7 @@ export class FailStrategyListComponent {
   /** The extended explanation, opened with the ? button. */
   readonly helpOpen = signal(false);
   readonly separateMarginColumns = SEPARATE_MARGIN_COLUMNS;
+  readonly moment = fieldMoment('default_strategy_item_fail');
   private readonly context = inject(SectionContext, { optional: true });
   /** The strategy templates a row can be based on. */
   readonly templateOptions = computed(() => this.context?.templatesOfKind('fail_strategy') ?? []);
@@ -137,19 +141,71 @@ export class FailStrategyListComponent {
     this.publish();
   }
 
+  /** A field's variable or calculation, or null when the author goes back to a number. */
+  setExpression(strategy: SearchStrategy | GiveUpStrategy, key: string, value: unknown): void {
+    if (value === null) {
+      delete strategy.kept[key];
+      this.setNumber(strategy, key);
+    } else {
+      strategy.kept[key] = value;
+      this.clearNumber(strategy, key);
+    }
+    this.publish();
+  }
+
+  /** Back from a variable: the counts need a number to stay chosen, the other fields are left empty. */
+  private setNumber(strategy: SearchStrategy | GiveUpStrategy, key: string): void {
+    if (strategy instanceof SearchStrategy) {
+      if (key === 'expand' || key === 'retry') {
+        strategy[key] = 1;
+      }
+    } else if (key === 'postpone') {
+      strategy.postpone = 1;
+    }
+  }
+
+  private clearNumber(strategy: SearchStrategy | GiveUpStrategy, key: string): void {
+    if (strategy instanceof GiveUpStrategy) {
+      if (key === 'postpone') {
+        strategy.postpone = null;
+      } else {
+        strategy.times = null;
+      }
+      return;
+    }
+    if (key === 'expand' || key === 'retry') {
+      strategy[key] = null;
+    } else if (key === 'margin') {
+      strategy.margin = null;
+    } else if (key === 'margin_variation') {
+      strategy.marginVariation = null;
+    } else {
+      const cell = SEPARATE_MARGIN_COLUMNS.flatMap(column => [column.margin, column.reduction]).find(c => c.json === key);
+      if (cell !== undefined) {
+        strategy.separate[cell.key] = null;
+      }
+    }
+  }
+
   // ---------- search ----------
 
-  countMode(value: CountOrUnlimited): CountMode {
-    return value === true ? 'unlimited' : typeof value === 'number' ? 'count' : 'off';
+  countMode(value: CountOrUnlimited, kept?: unknown): CountMode {
+    return value === true ? 'unlimited' : typeof value === 'number' || kept !== undefined ? 'count' : 'off';
   }
 
   setExpandMode(strategy: SearchStrategy, mode: string): void {
-    strategy.expand = this.countFromMode(strategy.expand, mode);
+    strategy.expand = mode === 'count' && strategy.kept['expand'] !== undefined ? null : this.countFromMode(strategy.expand, mode);
+    if (mode !== 'count') {
+      delete strategy.kept['expand'];
+    }
     this.publish();
   }
 
   setRetryMode(strategy: SearchStrategy, mode: string): void {
-    strategy.retry = this.countFromMode(strategy.retry, mode);
+    strategy.retry = mode === 'count' && strategy.kept['retry'] !== undefined ? null : this.countFromMode(strategy.retry, mode);
+    if (mode !== 'count') {
+      delete strategy.kept['retry'];
+    }
     this.publish();
   }
 
@@ -202,14 +258,14 @@ export class FailStrategyListComponent {
   explainSearch(strategy: SearchStrategy, last = false): string {
     const area = strategy.expand === true
       ? 'Looks for a free cell anywhere on the board, starting at the item\'s own cell or region and growing outwards without limit.'
-      : typeof strategy.expand === 'number'
-        ? `Looks for a free cell in the item's own cell or region, grown by ${this.plural(strategy.expand, 'cell')} on every side.`
+      : typeof strategy.expand === 'number' || strategy.kept['expand'] !== undefined
+        ? `Looks for a free cell in the item's own cell or region, grown by ${this.amount(strategy.kept['expand'], strategy.expand, 'cell')} on every side.`
         : 'Looks for a free cell only in the item\'s own cell or region.';
     const discarded = 'the item is discarded, because there is no next strategy to go to';
     const retry = strategy.retry === true
       ? `If there is none, it tries again on every turn, without limit${last ? '' : ', so the strategies after this one are never used'}.`
-      : typeof strategy.retry === 'number'
-        ? `If there is none, it tries again on each of the next ${this.plural(strategy.retry, 'turn')}, and then ${last ? discarded : 'goes on to the next strategy'}.`
+      : typeof strategy.retry === 'number' || strategy.kept['retry'] !== undefined
+        ? `If there is none, it tries again on each of the next ${this.amount(strategy.kept['retry'], strategy.retry, 'turn')}, and then ${last ? discarded : 'goes on to the next strategy'}.`
         : `If there is none, ${last ? discarded : 'it goes straight on to the next strategy'}.`;
     return `${area} ${retry}`;
   }
@@ -218,20 +274,23 @@ export class FailStrategyListComponent {
   explainGiveUp(strategy: GiveUpStrategy): string {
     const next = strategy.placeNext ? ' The next item waiting in the queue is placed in its place.' : '';
     const effects = ' When it is discarded, it counts as eaten towards the fruits needed to clear the map (no score and no growth).';
-    if (strategy.postpone === null) {
+    const times = strategy.kept['times'];
+    if (strategy.postpone === null && strategy.kept['postpone'] === undefined) {
       return `The item is discarded.${next}${strategy.takeEffects ? effects : ''}`;
     }
     const where = strategy.postpone === true
       ? 'goes back to the front of the queue of items waiting to be placed, and is tried again at the next placement'
-      : `goes ${this.plural(strategy.postpone, 'place')} back in the queue of items waiting to be placed (queue places, not turns)`;
-    const limit = strategy.times === null
+      : `goes ${this.amount(strategy.kept['postpone'], strategy.postpone, 'place')} back in the queue of items waiting to be placed (queue places, not turns)`;
+    const unlimited = strategy.times === null && times === undefined;
+    const limit = unlimited
       ? ' There is no limit, so it is never discarded.'
-      : ` After being postponed ${this.plural(strategy.times, 'time')}, it is discarded.`;
-    return `The item is postponed: it ${where}.${limit}${next}${strategy.takeEffects && strategy.times !== null ? effects : ''}`;
+      : ` After being postponed ${this.amount(times, strategy.times, 'time')}, it is discarded.`;
+    return `The item is postponed: it ${where}.${limit}${next}${strategy.takeEffects && !unlimited ? effects : ''}`;
   }
 
-  private plural(count: number, word: string): string {
-    return `${count} ${word}${count === 1 ? '' : 's'}`;
+  /** "3 cells", or "(Map level) cells" for a variable or calculation. */
+  private amount(kept: unknown, count: unknown, word: string): string {
+    return kept === undefined ? `${count} ${word}${count === 1 ? '' : 's'}` : `(${NumericExpression.load(kept).describe()}) ${word}s`;
   }
 
   // ---------- give up ----------
@@ -242,13 +301,18 @@ export class FailStrategyListComponent {
   }
 
   postponeMode(strategy: GiveUpStrategy): 'off' | 'front' | 'places' {
-    return strategy.postpone === true ? 'front' : strategy.postpone === null ? 'off' : 'places';
+    return strategy.postpone === true ? 'front' : strategy.postpone === null && strategy.kept['postpone'] === undefined ? 'off' : 'places';
   }
 
   setPostponeMode(strategy: GiveUpStrategy, mode: string): void {
-    strategy.postpone = mode === 'front' ? true : mode === 'places' ? (typeof strategy.postpone === 'number' ? strategy.postpone : 1) : null;
-    if (strategy.postpone === null) {
+    if (mode !== 'places') {
+      delete strategy.kept['postpone'];
+    }
+    strategy.postpone = mode === 'front' ? true : mode !== 'places' || strategy.kept['postpone'] !== undefined ? null
+      : typeof strategy.postpone === 'number' ? strategy.postpone : 1;
+    if (mode === 'off') {
       strategy.times = null;
+      delete strategy.kept['times'];
     }
     this.publish();
   }

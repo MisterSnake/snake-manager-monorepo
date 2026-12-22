@@ -18,11 +18,11 @@ Global and map sections SHALL offer the starting amounts, the estimated difficul
 - **THEN** there is no base difficulty index or increase per level
 
 ### Requirement: Generation and graphics apart
-The base colour and the colour variation SHALL be shown in a "Map graphics" card, and the other settings in a "Map generation" card. Each card MUST say how many of its own settings are on.
+The base colour and the colour variation SHALL be shown in a "Map graphics" card, and the other settings in a "Automatic Map Generation" card. Each card MUST say how many of its own settings are on.
 
 #### Scenario: Colour of one map
 - **WHEN** a map was loaded with only `color_variation` and `base_color`
-- **THEN** "Map graphics" shows 2 set and "Map generation" shows none set
+- **THEN** "Map graphics" shows 2 set and "Automatic Map Generation" shows none set
 
 ### Requirement: Optional settings
 Every setting SHALL be off until the author turns it on, showing that the game decides the value. A setting that is off MUST be absent from the saved configuration, and turning one on MUST start at its suggested value.
@@ -36,11 +36,11 @@ Every setting SHALL be off until the author turns it on, showing that the game d
 - **THEN** the saved section has no `minimum_wall_percentage`
 
 ### Requirement: Difficulty level apart
-The difficulty level SHALL stay with the main fields of a global section, the last of them: under the snake size and just above "Map generation". The two global indexes are optional settings of "Map generation", and each replaces only its part of what the level gives.
+The difficulty level SHALL stay with the main fields of a global section, the last of them: under the snake size and just above "Automatic Map Generation". The two global indexes are optional settings of "Automatic Map Generation", and each replaces only its part of what the level gives.
 
 #### Scenario: Level and indexes
 - **WHEN** a global section is opened
-- **THEN** the difficulty level is outside "Map generation" and both indexes are inside it
+- **THEN** the difficulty level is outside "Automatic Map Generation" and both indexes are inside it
 
 ### Requirement: Default mark
 Each estimated difficulty and appearance slider SHALL mark the game's own value, 100 %, as "Default".
@@ -50,11 +50,11 @@ Each estimated difficulty and appearance slider SHALL mark the game's own value,
 - **THEN** its slider has a "Default" mark at 100 %
 
 ### Requirement: Difficulty notice
-While a global section sets the difficulty level and any "Map generation" setting, the editor SHALL say next to the difficulty that some values related to it may have been changed. The notice MUST NOT block saving.
+While a global section sets the difficulty level and any "Automatic Map Generation" setting, the editor SHALL say next to the difficulty that some values related to it may have been changed. The notice MUST NOT block saving.
 
 #### Scenario: A setting turned on
 - **GIVEN** a global section with a difficulty level
-- **WHEN** the author turns on a "Map generation" setting
+- **WHEN** the author turns on a "Automatic Map Generation" setting
 - **THEN** the notice appears, and it goes away when no setting is on
 
 ### Requirement: Index sliders

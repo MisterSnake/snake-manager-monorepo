@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, forwardRef, inject, input, output, signal } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { Action, ActionList } from 'src/app/models/action';
@@ -46,6 +46,26 @@ export class TemplateBodyComponent {
 
   private readonly context = inject(SectionContext, { optional: true });
   readonly suggestions = computed(() => this.context?.variableSuggestions() ?? []);
+
+  constructor() {
+    // a map section's body is edited in its own section editor: saving the section applies what is typed there
+    const apply = () => { if (this.model()?.kind === 'map_section') { this.applySection(); } };
+    this.context?.beforeSave.add(apply);
+    inject(DestroyRef).onDestroy(() => this.context?.beforeSave.delete(apply));
+    // and an edit there shows the Save button of the section that holds the template
+    effect(onCleanup => {
+      const model = this.model();
+      if (model?.kind === 'map_section') {
+        // the form also emits while the editor registers its controls: only an edit by the author counts
+        const edits = model.host.valueChanges.subscribe(() => {
+          if (model.host.dirty || model.host.touched) {
+            this.context?.markEdited();
+          }
+        });
+        onCleanup(() => edits.unsubscribe());
+      }
+    });
+  }
   /** Bumped on edits of the model (edited in place). */
   readonly revision = signal(0);
 

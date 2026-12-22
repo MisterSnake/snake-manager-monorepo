@@ -3,7 +3,7 @@
     <div class="row">
       @if (template(); as template) {
         <div class="col-sm-3">Item limit:</div>
-        <div class="col-sm-8"><app-templated-badge [value]="template" [clearable]="true" (cleared)="clear()"></app-templated-badge></div>
+        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
       } @else {
         <div class="col-sm-3">
           <div class="form-check form-switch">
@@ -31,12 +31,15 @@
           }
         </div>
         @if (mode() === 'maximum') {
-          <div class="col-sm-2">
-            <input id="itemLimitMaximum_{{key()}}" formControlName="maximum" class="form-control" type="number" step="1" min="1"
-              aria-label="Maximum items">
+          <div class="col-sm-4">
+            <app-numeric-value [value]="expression() ?? form.controls.maximum.value" [moment]="moment" [key]="'itemLimitMaximum_' + key()"
+              label="Maximum items" [revision]="revision()" (valueChange)="setExpression($event)">
+              <input id="itemLimitMaximum_{{key()}}" formControlName="maximum" class="form-control" type="number" step="1" min="1"
+                aria-label="Maximum items">
+            </app-numeric-value>
           </div>
         }
-        <div class="col-sm-3">
+        <div class="col-sm-2">
           <div class="form-check">
             <input type="checkbox" class="form-check-input" id="itemLimitWeight_{{key()}}" formControlName="useWeight">
             <label class="form-check-label" for="itemLimitWeight_{{key()}}" title="Each item counts its weight instead of 1">Count by weight</label>

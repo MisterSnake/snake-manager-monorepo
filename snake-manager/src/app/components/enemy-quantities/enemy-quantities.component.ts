@@ -83,17 +83,9 @@ export class EnemyQuantitiesComponent {
 
    readonly defaultSelection = computed(() => this.syncQuantities() ? eSelectButton.BoardSync: eSelectButton.Free);
 
-  /** The amounts set by a template or a calculation that the author cleared, forgotten on save. */
-  private readonly cleared = signal<ReadonlySet<'normal' | 'erratic'>>(new Set());
-
-  /** The kept value of a type's amount, unless it was cleared. */
+  /** The kept value of a type's amount: a template use, shown read-only. */
   keptQuantity(type: 'normal' | 'erratic'): unknown {
-    return this.cleared().has(type) ? undefined : this.enemyQuantities().quantitiesTemplated[type];
-  }
-
-  clearKept(type: 'normal' | 'erratic'): void {
-    this.cleared.update(types => new Set([...types, type]));
-    this.enemyQuantitiesInput().markAsTouched();
+    return this.enemyQuantities().quantitiesTemplated[type];
   }
 
   constructor() {
@@ -125,8 +117,6 @@ export class EnemyQuantitiesComponent {
     this.eventSave.next(value);
     if(value){
       const enemyQuantities = this.enemyQuantities();
-      this.cleared().forEach(type => delete enemyQuantities.quantitiesTemplated[type]);
-      this.cleared.set(new Set());
       enemyQuantities.normalEnemy = this.enemyNormalRange();
       enemyQuantities.erraticEnemy = this.enemyErraticRange();
       enemyQuantities.defineEnemyQuantities = this.defineEnemyQuantities();
@@ -137,7 +127,6 @@ export class EnemyQuantitiesComponent {
   }
 
   loadControls(){
-    this.cleared.set(new Set());
     const enemyQuantities = this.enemyQuantities();
     let normalRange = new Quantity();
     let erraticRange = new Quantity();

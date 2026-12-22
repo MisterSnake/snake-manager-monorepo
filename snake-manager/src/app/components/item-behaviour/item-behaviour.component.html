@@ -8,17 +8,22 @@
       <div class="d-flex flex-wrap align-items-center gap-2 mb-1" [attr.data-key]="amount.key">
         <label class="item-field-label" for="{{id}}_{{amount.key}}_mode">{{amount.label}}</label>
         @if (templatedField('eat', amount.key); as template) {
-          <app-templated-badge [value]="template" [clearable]="true" (cleared)="clearField('eat', amount.key)"></app-templated-badge>
+          <app-templated-badge [value]="template"></app-templated-badge>
         } @else {
+          @let expression = this.expression('eat', amount.key);
           @let value = eatAmount(amount.field);
+          @let mode = expression === undefined ? amountMode(value) : 'number';
           <select class="form-select form-select-sm w-auto" id="{{id}}_{{amount.key}}_mode" #modeSelect (change)="setEatAmountMode(amount.field, modeSelect.value)">
-            <option value="default" [selected]="amountMode(value) === 'default'">Game default</option>
-            <option value="none" [selected]="amountMode(value) === 'none'">None</option>
-            <option value="number" [selected]="amountMode(value) === 'number'">A number</option>
+            <option value="default" [selected]="mode === 'default'">Game default</option>
+            <option value="none" [selected]="mode === 'none'">None</option>
+            <option value="number" [selected]="mode === 'number'">A number</option>
           </select>
-          @if (amountMode(value) === 'number') {
-            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_{{amount.key}}" #amountInput [attr.aria-label]="amount.label"
-              [value]="value" (change)="setEatAmount(amount.field, amountInput)">
+          @if (mode === 'number') {
+            <app-numeric-value [allowNegative]="true" [value]="expression ?? value" [moment]="moment" [key]="id + '_' + amount.key" [label]="amount.label" [revision]="fruit()"
+              (valueChange)="setEatExpression(amount.field, $event)">
+              <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_{{amount.key}}" #amountInput [attr.aria-label]="amount.label"
+                [value]="value" (change)="setEatAmount(amount.field, amountInput)">
+            </app-numeric-value>
           }
         }
       </div>
@@ -53,17 +58,22 @@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-1" data-key="discount_item">
       <label class="item-field-label" for="{{id}}_discount_item_mode">Weight for the item limit</label>
       @if (templatedField('put', 'discount_item'); as template) {
-        <app-templated-badge [value]="template" [clearable]="true" (cleared)="clearField('put', 'discount_item')"></app-templated-badge>
+        <app-templated-badge [value]="template"></app-templated-badge>
       } @else {
+        @let expression = this.expression('put', 'discount_item');
         @let value = weight();
+        @let mode = expression === undefined ? amountMode(value) : 'number';
         <select class="form-select form-select-sm w-auto" id="{{id}}_discount_item_mode" #weightSelect (change)="setWeightMode(weightSelect.value)">
-          <option value="default" [selected]="amountMode(value) === 'default'">Game default (1)</option>
-          <option value="none" [selected]="amountMode(value) === 'none'">Does not count</option>
-          <option value="number" [selected]="amountMode(value) === 'number'">A number</option>
+          <option value="default" [selected]="mode === 'default'">Game default (1)</option>
+          <option value="none" [selected]="mode === 'none'">Does not count</option>
+          <option value="number" [selected]="mode === 'number'">A number</option>
         </select>
-        @if (amountMode(value) === 'number') {
-          <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_discount_item" #weightInput aria-label="Weight"
-            [value]="value" (change)="setWeight(weightInput)">
+        @if (mode === 'number') {
+          <app-numeric-value [allowNegative]="true" [value]="expression ?? value" [moment]="moment" [key]="id + '_discount_item'" label="Weight" [revision]="fruit()"
+            (valueChange)="setWeightExpression($event)">
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_discount_item" #weightInput aria-label="Weight"
+              [value]="value" (change)="setWeight(weightInput)">
+          </app-numeric-value>
         }
       }
     </div>
@@ -79,7 +89,7 @@
 
   <h6 class="mt-3">Repetition</h6>
   @if (templatedRepeat(); as template) {
-    <app-templated-badge [value]="template" [clearable]="true" (cleared)="clearRepeat()"></app-templated-badge>
+    <app-templated-badge [value]="template"></app-templated-badge>
   } @else if (templatedEvent('on_put') === undefined && templatedEvent('on_eat') === undefined) {
     <div class="d-flex flex-wrap align-items-center gap-2">
       <select class="form-select form-select-sm w-auto" id="{{id}}_repeat" #triggerSelect aria-label="Repeat" (change)="setRepeatTrigger(triggerSelect.value)">
@@ -89,20 +99,27 @@
       </select>
       @if (repeat(); as current) {
         <div class="form-check">
-          <input type="checkbox" class="form-check-input" id="{{id}}_repeatLimited" [checked]="current.quantity !== null" #limitedInput (change)="setRepeatLimited(limitedInput.checked)">
+          <input type="checkbox" class="form-check-input" id="{{id}}_repeatLimited" [checked]="current.quantity !== null || current.kept.quantity !== undefined" #limitedInput (change)="setRepeatLimited(limitedInput.checked)">
           <label class="form-check-label" for="{{id}}_repeatLimited">At most</label>
         </div>
-        @if (current.quantity !== null) {
-          <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_repeatQuantity" min="1" step="1" #quantityInput aria-label="Times"
-            [value]="current.quantity" (change)="setRepeatQuantity(quantityInput)"> <span>times</span>
+        @if (current.quantity !== null || current.kept.quantity !== undefined) {
+          <app-numeric-value [value]="current.kept.quantity ?? current.quantity" [moment]="moment" [key]="id + '_repeatQuantity'" label="Times"
+            [revision]="fruit()" (valueChange)="setRepeatExpression('quantity', $event)">
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_repeatQuantity" min="1" step="1" #quantityInput aria-label="Times"
+              [value]="current.quantity" (change)="setRepeatQuantity(quantityInput)">
+          </app-numeric-value>
+          <span>times</span>
         }
         <select class="form-select form-select-sm w-auto" id="{{id}}_repeatWhere" #whereSelect aria-label="Where it goes back" (change)="setRepeatAtPosition(whereSelect.value === 'position')">
-          <option value="end" [selected]="current.delay === null">at the end of the queue</option>
-          <option value="position" [selected]="current.delay !== null">at a queue position</option>
+          <option value="end" [selected]="current.delay === null && current.kept.delay === undefined">at the end of the queue</option>
+          <option value="position" [selected]="current.delay !== null || current.kept.delay !== undefined">at a queue position</option>
         </select>
-        @if (current.delay !== null) {
-          <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_repeatDelay" min="0" step="1" #delayInput aria-label="Queue position (0: next)"
-            [value]="current.delay" (change)="setRepeatDelay(delayInput)">
+        @if (current.delay !== null || current.kept.delay !== undefined) {
+          <app-numeric-value [value]="current.kept.delay ?? current.delay" [moment]="moment" [key]="id + '_repeatDelay'" label="Queue position"
+            [revision]="fruit()" (valueChange)="setRepeatExpression('delay', $event)">
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_repeatDelay" min="0" step="1" #delayInput aria-label="Queue position (0: next)"
+              [value]="current.delay" (change)="setRepeatDelay(delayInput)">
+          </app-numeric-value>
         }
       }
     </div>

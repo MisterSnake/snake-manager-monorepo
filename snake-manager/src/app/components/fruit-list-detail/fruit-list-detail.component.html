@@ -81,11 +81,9 @@
       <input type="number" class="form-control form-control-sm w-auto" id="item_{{fruit().id}}_repeat" #repeatInput min="1" step="1"
         placeholder="1" [value]="repeat() ?? ''" (change)="setRepeat(repeatInput.value)">
     </div>
-    @if (showPosition()) {
-      <h6>Position</h6>
-      <app-templatable-value [value]="axes().x" valueKind="axis_position" [key]="'item_' + fruit().id + '_x'" label="x" (valueChange)="setAxis('x', $event)"></app-templatable-value>
-      <app-templatable-value [value]="axes().y" valueKind="axis_position" [key]="'item_' + fruit().id + '_y'" label="y" (valueChange)="setAxis('y', $event)"></app-templatable-value>
-    }
+    <h6>Position</h6>
+    <app-templatable-value [value]="axes().x" valueKind="axis_position" [key]="'item_' + fruit().id + '_x'" label="x" (valueChange)="setAxis('x', $event)"></app-templatable-value>
+    <app-templatable-value [value]="axes().y" valueKind="axis_position" [key]="'item_' + fruit().id + '_y'" label="y" (valueChange)="setAxis('y', $event)"></app-templatable-value>
     <h6>Condition to appear</h6>
     @if (templatedConditions() !== undefined) {
       <app-templated-badge [value]="templatedConditions()"></app-templated-badge>

@@ -37,7 +37,9 @@ import { PublicTemplateAlertsComponent } from '../public-template-alerts/public-
 import { BaseColorComponent } from '../base-color/base-color.component';
 import { ALL_ZERO, APPEARANCE_KEYS, blockedAppearance } from 'src/app/models/appearance';
 import { GenerationKey } from 'src/app/models/generationSettings';
-import { JsonObject, asRecord, num } from 'src/app/utils';
+import { JsonObject, asRecord, containsTemplateUse, isEditableExpression, num } from 'src/app/utils';
+import { fieldMoment } from 'src/app/models/engineVariables';
+import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 import { UserTemplateService } from 'src/app/services/user-template.service';
 
 /** The lists a section can base on a template as a whole. */
@@ -55,7 +57,7 @@ export const MAP_EVENTS: readonly { key: EventKey; label: string; defaultRepeat:
   { key: 'on_die', label: 'When a life is lost', defaultRepeat: 'always' }
 ];
 
-/** The parts of the "Map generation" card, in order. */
+/** The parts of the "Automatic Map Generation" card, in order. */
 export const GENERATION_PARTS = ['Difficulty', 'Starting amounts', 'Estimated difficulty', 'Appearance'] as const;
 export type GenerationPart = typeof GENERATION_PARTS[number];
 
@@ -63,17 +65,26 @@ export interface SliderMark {
   value: number;
   /** The difficulty level whose value it is; without one, the game's default. */
   level?: number;
+  /** More to say about the default, after its value. */
+  note?: string;
 }
+
+/** The game's defaults that depend on the context (from the engine's configuration guide). */
+const DESKTOP_SPEED = 21;
+const MOBILE_SPEED = 20;
+const DEFAULT_MAPS = 20;
 
 /** An optional whole number edited with a switch and a slider or a number input. */
 export interface NumberField {
+  /** True for a field that only takes a number: no variable or calculation is offered. */
+  numberOnly?: boolean;
   /** The JSON key (with `_` for a nested one, such as `snake_size`), also used in element ids. */
   key: string;
   label: string;
   min: number;
   /** Null: no upper limit. */
   max: number | null;
-  /** Shown in the "Map generation" card, in that part of it, or (`Graphics`) in the "Map graphics" card. */
+  /** Shown in the "Automatic Map Generation" card, in that part of it, or (`Graphics`) in the "Map graphics" card. */
   part?: GenerationPart | 'Graphics';
   /** A number input instead of a slider. */
   control?: 'number';
@@ -91,7 +102,7 @@ export interface NumberField {
   scopes: readonly SectionScope[];
   read(section: SectionParameters): number | null;
   write(section: SectionParameters, value: number | null): void;
-  /** The raw template use behind the value, if any: the field is then shown read-only. */
+  /** The value kept raw behind the field, if any: a variable or calculation, edited here, or a template use. */
   template(section: SectionParameters): unknown;
 }
 
@@ -102,7 +113,7 @@ const BOTH: readonly SectionScope[] = ['global', 'map'];
 function generationField(part: GenerationPart | 'Graphics', key: GenerationKey, label: string, limits: Pick<NumberField, 'min' | 'max' | 'defaultValue'>,
   options: Partial<Pick<NumberField, 'control' | 'unit' | 'scopes' | 'fromDifficulty'>> = {}): NumberField {
   return {
-    key, label, part, scopes: BOTH, ...limits, ...options,
+    key, label, part, scopes: BOTH, ...(part === 'Graphics' ? {} : { numberOnly: true }), ...limits, ...options,
     read: section => section.generation[key] ?? null,
     write: (section, value) => { if (value === null) { delete section.generation[key]; } else { section.generation[key] = value; } },
     template: section => section.templated[key]
@@ -130,9 +141,10 @@ function globalIndex(key: GenerationKey, label: string, sliderMax: number, step:
 /** The map generation and graphics settings, in the order they are shown. */
 const GENERATION_FIELDS: readonly NumberField[] = [
   globalIndex('base_difficulty_index', 'Base difficulty index', 2500, 50, difficulty => (difficulty - 1) * 1000),
-  globalIndex('difficulty_increase_per_level_index', 'Difficulty increase per level', 600, 10, difficulty => 300 + 100 * (difficulty - 1)),
+  // the one setting of the card that also takes a calculation
+  { ...globalIndex('difficulty_increase_per_level_index', 'Difficulty increase per level', 600, 10, difficulty => 300 + 100 * (difficulty - 1)), numberOnly: false },
   generationField('Difficulty', 'difficulty_index', 'Difficulty index', { min: 0, max: null, defaultValue: 1000 }, { control: 'number', scopes: ['map'] }),
-  percentage('Starting amounts', 'minimum_wall_percentage', 'Minimum of walls', 0, 60, 6),
+  { ...percentage('Starting amounts', 'minimum_wall_percentage', 'Minimum of walls', 0, 60, 6), marks: [{ value: 6 }] },
   amount('minimum_fruit_required', 'Minimum of fruits', 1, 20, 5),
   amount('minimum_normal_enemy_required', 'Minimum of normal enemies', 0, 15, 3),
   amount('minimum_random_enemy_required', 'Minimum of random enemies', 0, 15, 0),
@@ -150,33 +162,34 @@ const GENERATION_FIELDS: readonly NumberField[] = [
 
 export const NUMBER_FIELDS: readonly NumberField[] = [
   {
-    key: 'finish_game_when', label: 'Maps to complete', min: 1, max: 100, defaultValue: 20, scopes: ['global'],
+    key: 'finish_game_when', numberOnly: true, label: 'Maps to complete', min: 1, max: 100, defaultValue: 20, scopes: ['global'],
     read: section => asGlobal(section)?.winAt ?? null,
     write: (section, value) => { const global = asGlobal(section); if (global !== null) { global.winAt = value; } },
     template: section => asGlobal(section)?.winAtTemplate
   },
   {
     // without it the game derives the lives from the difficulty
-    key: 'lives', label: 'Lives', min: 1, max: 20, defaultValue: 3, scopes: ['global'],
+    key: 'lives', numberOnly: true, label: 'Lives', min: 1, max: 20, defaultValue: 5, scopes: ['global'],
+    fromDifficulty: difficulty => Math.max(1, 6 - difficulty),
     read: section => asGlobal(section)?.lives ?? null,
     write: (section, value) => { const global = asGlobal(section); if (global !== null) { global.lives = value; } },
     template: section => section.templated['lives']
   },
   {
-    key: 'game_speed', label: 'Game speed', min: 1, max: 30, defaultValue: 20, scopes: ['global', 'map'],
+    key: 'game_speed', numberOnly: true, label: 'Game speed', min: 1, max: 30, defaultValue: 21, scopes: ['global', 'map'],
     read: section => section.gameSpeed,
     write: (section, value) => { section.gameSpeed = value; },
     template: section => section.templated['game_speed']
   },
   {
     // `snake.size`: the game ignores it where a snake is drawn on the board (see `drawnSnake`)
-    key: 'snake_size', label: 'Snake size', min: 1, max: 50, defaultValue: 4, scopes: ['global', 'map'],
+    key: 'snake_size', label: 'Snake size', min: 1, max: 50, defaultValue: 3, marks: [{ value: 3 }], scopes: ['global', 'map'],
     read: section => section.snakeSize,
     write: (section, value) => { section.snakeSize = value; },
     template: section => section.snakeSizeTemplate
   },
   {
-    key: 'difficulty', label: 'Difficulty', min: 1, max: 3, defaultValue: 1, scopes: ['global'],
+    key: 'difficulty', numberOnly: true, label: 'Difficulty', min: 1, max: 3, defaultValue: 1, marks: [{ value: 1 }], scopes: ['global'],
     read: section => asGlobal(section)?.difficulty ?? null,
     write: (section, value) => { const global = asGlobal(section); if (global !== null) { global.difficulty = value; } },
     template: section => section.templated['difficulty']
@@ -235,9 +248,15 @@ export interface SectionHostControls {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, ActionListComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
-    OnDieParametersComponent, RangeDetailsComponent, TemplatedBadgeComponent, BaseColorComponent, NgTemplateOutlet, forwardRef(() => TemplateLibraryComponent), TemplateUseEditorComponent, PublicTemplateSearchComponent, PublicTemplateAlertsComponent],
+    OnDieParametersComponent, RangeDetailsComponent, TemplatedBadgeComponent, NumericValueComponent, BaseColorComponent, NgTemplateOutlet, forwardRef(() => TemplateLibraryComponent), TemplateUseEditorComponent, PublicTemplateSearchComponent, PublicTemplateAlertsComponent],
   selector: 'app-section-parameters',
   templateUrl: './section-parameters.component.html',
+  // one gap between the blocks, whether each is a card of this template or the root of a nested editor
+  styles: [`
+    .section-blocks > .card,
+    .section-blocks > app-item-limit, .section-blocks > app-enemy-quantities, .section-blocks > app-board, .section-blocks > app-on-die-parameters
+      { display: block; margin-bottom: .5rem; }
+  `],
   providers: [SectionContext]
 })
 export class SectionParametersComponent {
@@ -388,6 +407,32 @@ export class SectionParametersComponent {
     return Math.max(field.sliderMax ?? field.max ?? 0, field.read(this.section()) ?? 0);
   }
 
+  /**
+   * What the game uses when the field is not set, where that depends on something else: the difficulty (lives), the
+   * device (game speed) or the adventure's maps (maps to complete). The global indexes have their own marks.
+   */
+  private contextualDefault(field: NumberField): number | null {
+    switch (field.key) {
+      case 'lives': return field.fromDifficulty?.(this.difficultyInEffect()) ?? null;
+      case 'game_speed': return this.device() === 'mobile' ? MOBILE_SPEED : DESKTOP_SPEED;
+      case 'finish_game_when': {
+        const maps = asRecord(this.adventure?.configuration() ?? {})['custom_maps'];
+        return Array.isArray(maps) && maps.length > 0 ? Math.min(maps.length, field.max ?? maps.length) : DEFAULT_MAPS;
+      }
+      default: return null;
+    }
+  }
+
+  /** The marks under a field's slider: the game's default, or what each difficulty level uses. */
+  marksOf(field: NumberField): readonly SliderMark[] | null {
+    const value = this.contextualDefault(field);
+    if (value === null) {
+      return field.marks ?? null;
+    }
+    const general = field.key === 'game_speed' && this.device() === 'general';
+    return [general ? { value, note: ` on a computer, ${MOBILE_SPEED} on mobile` } : { value }];
+  }
+
   /** Where a mark sits under a slider, allowing for the width of its 1rem thumb. */
   markPosition(field: NumberField, mark: number): string {
     const share = (mark - field.min) / (this.maxOf(field) - field.min);
@@ -409,21 +454,65 @@ export class SectionParametersComponent {
     return cleared.size === 0 ? templated : Object.fromEntries(Object.entries(templated).filter(([key]) => !cleared.has(key)));
   });
 
-  /** The kept value behind a field, unless it was cleared. */
+  /**
+   * The kept value of a field that is shown read-only, unless it was cleared: a template use, or anything but a number
+   * in a field that only takes numbers.
+   */
   keptValue(field: NumberField): unknown {
-    return this.cleared().has(field.key) ? undefined : field.template(this.section());
+    const kept = field.template(this.section());
+    return this.cleared().has(field.key) || this.isEditable(field, kept) ? undefined : kept;
   }
 
-  readonly dimensionsKept = computed(() => this.cleared().has('dimensions') ? undefined : this.section().dimensionsTemplate);
+  /** True for a kept value that the field edits: a variable or a calculation, where the field takes them. */
+  private isEditable(field: NumberField, kept: unknown): boolean {
+    return !field.numberOnly && isEditableExpression(kept);
+  }
+
+  /** The variables and calculations of the fields, by field key (`dimension_x` and `dimension_y` for the board). */
+  readonly expressions = signal<Readonly<Record<string, unknown>>>({});
+  /** Bumped on every load, so the value controls drop what was half built. */
+  readonly formRevision = signal(0);
+  readonly fieldMoment = fieldMoment;
+
+  /** The template use behind the board dimensions, if any: they are then shown read-only. */
+  readonly dimensionsKept = computed(() => {
+    const kept = this.section().dimensionsTemplate;
+    return kept !== undefined && (this.section().templated['dimensions'] !== undefined || containsTemplateUse(kept)) ? kept : undefined;
+  });
 
   clearKept(field: string): void {
     this.cleared.update(keys => new Set([...keys, field]));
-    if (field === 'dimensions') {
-      // the switch was on because a calculated size was loaded
-      this.form.controls.defineDimensions.setValue(false);
-      this.setDefineDimensions(false);
-    }
     this.markEdited();
+  }
+
+  /** A field's variable or calculation, or null when the author goes back to a number. */
+  setExpression(field: NumberField, value: unknown): void {
+    this.storeExpression(field.key, value);
+    this.enableNumber(field, this.numberDefined()[field.key] === true);
+    this.markEdited();
+  }
+
+  setDimensionExpression(axis: 'x' | 'y', value: unknown): void {
+    this.storeExpression('dimension_' + axis, value);
+    const control = axis === 'x' ? this.form.controls.dimensions.controls.inputDimensionX : this.form.controls.dimensions.controls.inputDimensionY;
+    // a size loaded as a calculation has no number to go back to
+    if (value === null && (control.value ?? 0) <= 0) {
+      control.setValue(20);
+    }
+    this.enableDimensions();
+    this.markEdited();
+  }
+
+  private storeExpression(key: string, value: unknown): void {
+    this.expressions.update(all => {
+      const next = { ...all };
+      if (value === null) {
+        delete next[key];
+      } else {
+        next[key] = value;
+      }
+      return next;
+    });
   }
 
   setBaseColor(color: JsonObject | null): void {
@@ -476,7 +565,7 @@ export class SectionParametersComponent {
       const kept = this.keptValue(field);
       const { define, value } = this.numberGroup(field).getRawValue();
       if (kept !== undefined || define) {
-        edited[field.key] = kept ?? value;
+        edited[field.key] = kept ?? this.expressions()[field.key] ?? value;
       }
     }
     const blocked = blockedAppearance(this.adventure?.configuration() ?? {}, this.place(), edited);
@@ -664,6 +753,7 @@ export class SectionParametersComponent {
 
   constructor() {
     this.context.hasUnsavedChanges = () => this.form.touched;
+    this.context.markEdited = () => this.markEdited();
     effect(() => {
       const ids = this.storedPublic();
       untracked(() => void this.publicTemplates.ensure(ids));
@@ -706,10 +796,14 @@ export class SectionParametersComponent {
   }
 
   setNumberDefined(field: NumberField, defined: boolean): void {
-    if (defined && field.fromDifficulty !== undefined) {
-      this.numberGroup(field).controls.value.setValue(field.fromDifficulty(this.difficultyInEffect()));
+    const start = this.contextualDefault(field) ?? field.fromDifficulty?.(this.difficultyInEffect());
+    if (defined && start !== undefined) {
+      this.numberGroup(field).controls.value.setValue(start);
     }
     this.numberDefined.update(values => ({ ...values, [field.key]: defined }));
+    if (!defined) {
+      this.storeExpression(field.key, null);
+    }
     this.enableNumber(field, defined);
   }
 
@@ -729,7 +823,7 @@ export class SectionParametersComponent {
   private enableNumber(field: NumberField, defined: boolean): void {
     if (field.control === 'number') {
       const control = this.numberGroup(field).controls.value;
-      if (defined) {
+      if (defined && this.expressions()[field.key] === undefined) {
         control.enable({ emitEvent: false });
       } else {
         control.disable({ emitEvent: false });
@@ -747,6 +841,13 @@ export class SectionParametersComponent {
     const group = this.form.controls.dimensions;
     if (this.scope() === 'global' && this.defineDimensions()) {
       group.enable({ emitEvent: false });
+      // a variable or a calculation takes the number's place
+      if (this.expressions()['dimension_x'] !== undefined) {
+        group.controls.inputDimensionX.disable({ emitEvent: false });
+      }
+      if (this.expressions()['dimension_y'] !== undefined) {
+        group.controls.inputDimensionY.disable({ emitEvent: false });
+      }
     } else {
       group.disable({ emitEvent: false });
     }
@@ -759,11 +860,27 @@ export class SectionParametersComponent {
   load(): void {
     const section = this.section();
     const defined: Record<string, boolean> = {};
+    const expressions: Record<string, unknown> = {};
+    for (const field of NUMBER_FIELDS) {
+      const kept = field.template(section);
+      if (this.isEditable(field, kept)) {
+        expressions[field.key] = kept;
+      }
+    }
+    for (const axis of ['x', 'y'] as const) {
+      const size = section.dimensions?.templated['size_' + axis];
+      if (isEditableExpression(size)) {
+        expressions['dimension_' + axis] = size;
+      }
+    }
+    this.expressions.set(expressions);
+    this.formRevision.update(n => n + 1);
     for (const field of NUMBER_FIELDS) {
       const value = field.read(section);
-      defined[field.key] = value !== null;
-      this.numberGroup(field).setValue({ define: value !== null, value: value ?? field.defaultValue });
-      this.enableNumber(field, value !== null);
+      const set = value !== null || expressions[field.key] !== undefined;
+      defined[field.key] = set;
+      this.numberGroup(field).setValue({ define: set, value: value ?? this.contextualDefault(field) ?? field.defaultValue });
+      this.enableNumber(field, set);
     }
     this.cleared.set(new Set());
     this.baseColor.set(section.baseColor);
@@ -771,7 +888,10 @@ export class SectionParametersComponent {
     const dimensions = section.dimensions;
     this.form.controls.defineDimensions.setValue(dimensions !== null);
     this.defineDimensions.set(dimensions !== null);
-    this.form.controls.dimensions.setValue({ inputDimensionX: dimensions?.x ?? 20, inputDimensionY: dimensions?.y ?? 20 });
+    this.form.controls.dimensions.setValue({
+      inputDimensionX: expressions['dimension_x'] === undefined ? dimensions?.x ?? 20 : 20,
+      inputDimensionY: expressions['dimension_y'] === undefined ? dimensions?.y ?? 20 : 20
+    });
     this.enableDimensions();
     this.form.controls.defineFruitRequired.setValue(section.fruitRequired !== null);
     this.defineFruitRequired.set(section.fruitRequired !== null);
@@ -821,18 +941,16 @@ export class SectionParametersComponent {
 
   private save(): void {
     const section = this.section();
+    this.context.beforeSave.forEach(apply => apply());
     this.cleared().forEach(field => section.clearKept(field));
     this.cleared.set(new Set());
     section.baseColor = this.baseColor();
     // the children write first: their objects are set to null below when their switch is off
     this.eventSave.next(true);
     for (const field of this.numberFields()) {
-      if (field.template(section) === undefined) {
-        const { define, value } = this.numberGroup(field).getRawValue();
-        field.write(section, define ? value : null);
-      }
+      this.saveNumber(section, field);
     }
-    if (this.scope() === 'global' && section.dimensionsTemplate === undefined) {
+    if (this.scope() === 'global' && this.dimensionsKept() === undefined) {
       this.saveDimensions(section);
     }
     if (!this.defineFruitRequired()) {
@@ -848,6 +966,28 @@ export class SectionParametersComponent {
       section.failStrategies = strategies.getSnakeParams() === null ? null : strategies;
     }
     this.saveTemplates(section);
+  }
+
+  /** Writes a field's number, variable or calculation; one a template sets is left as it is. */
+  private saveNumber(section: SectionParameters, field: NumberField): void {
+    const kept = field.template(section);
+    if (kept !== undefined && !this.isEditable(field, kept)) {
+      return;
+    }
+    const { define, value } = this.numberGroup(field).getRawValue();
+    const expression = define ? this.expressions()[field.key] : undefined;
+    if (expression !== undefined) {
+      // an unedited one stays where and as it was loaded
+      if (expression !== kept) {
+        field.write(section, null);
+        section.setKept(field.key, expression);
+      }
+      return;
+    }
+    if (kept !== undefined) {
+      section.clearKept(field.key);
+    }
+    field.write(section, define ? value : null);
   }
 
   /** Writes the templates (only the valid ones are saved) and the profile; asks to rename the uses of renamed ones. */
@@ -919,8 +1059,16 @@ export class SectionParametersComponent {
     }
     const { inputDimensionX, inputDimensionY } = this.form.controls.dimensions.getRawValue();
     const dimensions = section.dimensions ??= new Dimensions();
-    dimensions.x = inputDimensionX;
-    dimensions.y = inputDimensionY;
+    for (const [axis, key, value] of [['x', 'size_x', inputDimensionX], ['y', 'size_y', inputDimensionY]] as const) {
+      const expression = this.expressions()['dimension_' + axis];
+      if (expression === undefined) {
+        delete dimensions.templated[key];
+        dimensions[axis] = value;
+      } else {
+        dimensions.templated[key] = structuredClone(expression);
+        dimensions[axis] = 0;
+      }
+    }
   }
 
   private dimensionXValidations(): NumericValidationParameters {

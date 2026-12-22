@@ -36,6 +36,8 @@ export class FruitListComponent {
    /** The list is shuffled every time the map starts (`t_random_order`). */
    readonly shuffle = input(false);
    readonly shuffleChange = output<boolean>();
+   /** The ids of the items whose calculated position the board does not draw. */
+   readonly notDrawn = input<ReadonlySet<string>>(new Set());
   /** The section this list belongs to (none when the board is used on its own). */
   private readonly section = inject(SectionContext, { optional: true });
   /** The strategies an item without its own uses. */

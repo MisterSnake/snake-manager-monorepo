@@ -16,6 +16,9 @@
                             } @else {
                                 <span class="item-name d-inline-block">{{position()}}</span>
                             }
+                            @if (!drawn()) {
+                                <span class="d-block small not-drawn" [class.text-body-secondary]="!isSelected()">Not drawn on the board: its position is only known in the game, or falls outside it.</span>
+                            }
                             @for (base of templates(); track base; let first = $first) {
                                 <span class="badge text-bg-info ms-1 archetype-badge">{{first ? '' : '+ '}}{{baseName(base)}}</span>
                             }

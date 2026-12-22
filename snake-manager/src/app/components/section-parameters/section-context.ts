@@ -34,6 +34,12 @@ export class SectionContext {
     this.pickedPublic.update(ids => ids.includes(id) ? ids : [...ids, id]);
   }
 
+  /** What nested editors that keep their own unsaved copy (a map-section template's body) do first when the section is saved. */
+  readonly beforeSave = new Set<() => void>();
+
+  /** Shows the section's Save and Cancel buttons, for an edit made in a nested editor that has its own form. */
+  markEdited: () => void = () => undefined;
+
   /** True while the section editor holds changes that are not saved. */
   hasUnsavedChanges: () => boolean = () => false;
 

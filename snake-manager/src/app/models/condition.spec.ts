@@ -1,4 +1,5 @@
-import { CONDITION_KINDS, Condition, NumericExpression } from './condition';
+import { CONDITION_KINDS, Condition } from './condition';
+import { NumericExpression } from './numericExpression';
 
 describe('Condition', () => {
   const keyAndNotHurt = {
@@ -8,7 +9,7 @@ describe('Condition', () => {
   it('builds "all of: map keys at least 3; is not true: life hurt" (spec: Key and not hurt)', () => {
     const range = Condition.of('verify_range');
     Object.assign(range.numbers[0], { scope: 'map', name: 'keys' });
-    range.min = 3;
+    range.min = NumericExpression.number(3);
     const notHurt = Condition.of('is_not_true');
     Object.assign(notHurt.children[0], { scope: 'life', name: 'hurt' });
     const root = Condition.of('and');
@@ -39,7 +40,7 @@ describe('Condition', () => {
     sum.setKind('add');
     Object.assign(sum.terms[0], { kind: 'variable', scope: 'map', name: 'red' });
     Object.assign(sum.terms[1], { kind: 'variable', scope: 'map', name: 'blue' });
-    range.min = 5;
+    range.min = NumericExpression.number(5);
 
     expect(range.getSnakeParams()).toEqual({ verify_range: { value: { add: [{ map_condition_name: 'red' }, { map_condition_name: 'blue' }] }, min: 5 } });
     expect(range.describe()).toBe('map red + map blue ≥ 5');
@@ -111,5 +112,34 @@ describe('Condition', () => {
     expect(number.getSnakeParams()).toEqual({ minus: 2 });
     number.setKind('variable');
     expect(number.invalid).toBe(true);
+  });
+
+  describe('engine variables', () => {
+    it('saves a range on the score, and reads it in words (spec: Item at a score)', () => {
+      const condition = Condition.of('verify_range');
+      condition.numbers = [NumericExpression.engine('current_player_score')];
+      condition.min = NumericExpression.number(100);
+
+      expect(condition.invalid).toBe(false);
+      expect(condition.getSnakeParams()).toEqual({ verify_range: { value: '{{current_player_score}}', min: 100 } });
+      expect(condition.describe()).toBe('Score ≥ 100');
+    });
+
+    it('saves "on mobile" as the variable (spec: Only on mobile)', () => {
+      expect(Condition.of('mobile').getSnakeParams()).toBe('{{game_is_mobile}}');
+      const loaded = Condition.load({ is_not_true: '{{ game_is_mobile }}' });
+      expect(loaded.describe()).toBe('not on mobile');
+      expect(loaded.getSnakeParams()).toEqual({ is_not_true: '{{ game_is_mobile }}' });
+    });
+
+    it('saves a calculated limit of a range (spec: Half of the fruits left)', () => {
+      const saved = { verify_range: { value: '{{current_remaining_fruits}}', max: { multiply: ['{{map_required_fruits}}', 0.5] } } };
+      const loaded = Condition.load(saved);
+
+      expect(loaded.kind).toBe('verify_range');
+      expect(loaded.describe()).toBe('Remaining fruits ≤ Fruits required × 0.5');
+      expect(loaded.getSnakeParams()).toEqual(saved);
+      expect(loaded.clone().getSnakeParams()).toEqual(saved);
+    });
   });
 });

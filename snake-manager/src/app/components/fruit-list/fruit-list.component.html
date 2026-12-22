@@ -22,6 +22,7 @@
             [name] = "fruit.name"
             [position] = "fruit.getDisplayText()"
             [badges] = "badgesOf(fruit)"
+          [drawn] = "!notDrawn().has(fruit.id)"
             [enableSort] = "!isDeleting()"
             (eventDeleteFruit) = deleteFruit($event)
             (eventSelectFruit) = selectFruit($event)

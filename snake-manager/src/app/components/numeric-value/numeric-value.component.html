@@ -1,0 +1,40 @@
+<div class="numeric-value d-flex flex-wrap align-items-start gap-2" [attr.data-mode]="mode()">
+  @if (!numberOnly()) {
+    <select class="form-select form-select-sm w-auto value-kind" id="{{key()}}_kind" #modeSelect
+      [attr.aria-label]="label() + ': number or calculation'" (change)="setMode(modeSelect.value)">
+      <option value="number" [selected]="mode() === 'number'">Number</option>
+      @if (mode() === 'variable') {
+        <option value="variable" selected disabled>Saved game value</option>
+      }
+      <hr>
+      @for (operation of operations(); track operation.kind) {
+        <option [value]="operation.kind" [selected]="working()?.kind === operation.kind">{{operation.label}}</option>
+      }
+    </select>
+  }
+  @if (working(); as node) {
+    <div class="flex-grow-1">
+      @if (mode() === 'calculation') {
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="value-summary flex-grow-1">{{summary()}}</span>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_toggle" [attr.aria-expanded]="open()"
+            [attr.aria-label]="(open() ? 'Collapse the calculation of ' : 'Edit the calculation of ') + label()" (click)="open.set(!open())">{{open() ? 'Collapse' : 'Edit'}}</button>
+        </div>
+      }
+      @if (mode() === 'variable') {
+        <span class="value-summary">{{summary()}}</span>
+        @if (warning(); as warning) {
+          <div class="form-text text-warning variable-warning">{{warning}} It is saved unchanged.</div>
+        }
+      } @else if (open()) {
+        <app-numeric-node [node]="node" [path]="key()" [revision]="edits()" [variables]="variables()" [authorVariables]="false"
+          [choices]="noKinds" (changed)="edited()"></app-numeric-node>
+      }
+      @if (invalid()) {
+        <div class="form-text text-danger value-incomplete">Incomplete: the previous value is kept until every part is filled in.</div>
+      }
+    </div>
+  } @else {
+    <div class="flex-grow-1 number-control"><ng-content></ng-content></div>
+  }
+</div>

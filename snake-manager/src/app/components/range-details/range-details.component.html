@@ -4,7 +4,7 @@
     {{valueName()}}
   </div>
   <div class="col-sm-8">
-    <app-templated-badge [value]="templated" [clearable]="true" (cleared)="clearKept()"></app-templated-badge>
+    <app-templated-badge [value]="templated"></app-templated-badge>
   </div>
   } @else {
   <div class="col-sm-1">
@@ -22,10 +22,13 @@
   @switch (selectedOption()) {
     @case (enumSelectButton.Fixed) {
       <ng-container [formGroup]="conditionalInput()">
-        <div class="col-sm-2" >
-          <input  class="form-control" type="number"   step="1" formControlName="inputFixed"  [min]=min() [max]=max() >
-        </div>
         <div class="col-sm-5">
+          <app-numeric-value [value]="expressions().fixed ?? conditionalInput().controls.inputFixed?.value" [moment]="moment" [key]="key() + '_fixed'"
+            [label]="valueName()" [revision]="revision()" (valueChange)="setExpression('fixed', $event)">
+            <input  class="form-control" type="number"   step="1" formControlName="inputFixed"  [min]=min() [max]=max() >
+          </app-numeric-value>
+        </div>
+        <div class="col-sm-4">
           <app-number-validation-messages
             [inputForm] =conditionalInput()
             [inputs] ="fixedValueValidations"
@@ -35,15 +38,21 @@
     }
     @case (enumSelectButton.Range) {
       <ng-container  [formGroup]="conditionalInput()">
-        <div class="col-sm-2" >
+        <div class="col-sm-3 range-min">
           <label for="inputRangeMin_{{key()}}">Min</label>
-          <input id="inputRangeMin_{{key()}}" formControlName="inputMin" class="form-control" type="number"   step="1"  [min]=min() [max]=max()/>
+          <app-numeric-value [value]="expressions().min ?? conditionalInput().controls.inputMin?.value" [moment]="moment" [key]="key() + '_min'"
+            [label]="valueName() + ', minimum'" [revision]="revision()" (valueChange)="setExpression('min', $event)">
+            <input id="inputRangeMin_{{key()}}" formControlName="inputMin" class="form-control" type="number"   step="1"  [min]=min() [max]=max()/>
+          </app-numeric-value>
         </div>
-        <div class="col-sm-2">
+        <div class="col-sm-3 range-max">
           <label for="inputRangeMax_{{key()}}">Max</label>
-          <input id="inputRangeMax_{{key()}}" formControlName="inputMax" class="form-control" type="number"  step="1" [min]=min() [max]=max() />
+          <app-numeric-value [value]="expressions().max ?? conditionalInput().controls.inputMax?.value" [moment]="moment" [key]="key() + '_max'"
+            [label]="valueName() + ', maximum'" [revision]="revision()" (valueChange)="setExpression('max', $event)">
+            <input id="inputRangeMax_{{key()}}" formControlName="inputMax" class="form-control" type="number"  step="1" [min]=min() [max]=max() />
+          </app-numeric-value>
         </div>
-        <div class="col-sm-5">
+        <div class="col-sm-3">
           <app-number-validation-messages
             [inputForm] =conditionalInput()
             [inputs] ="[minValueValidations, maxValueValidations]"

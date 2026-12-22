@@ -44,4 +44,28 @@ describe('BoardComponent', () => {
 
     expect(parameters.getSnakeParams()).toEqual({ dimensions: { size_x: 30, size_y: 20, wrap: true } });
   });
+
+  it('saves a calculation as a side of a board without walls, and keeps it on cancel', () => {
+    const parameters = new MapParameters();
+    parameters.loadConfiguration({ dimensions: { size_x: 30, size_y: 20 } });
+    fixture.componentRef.setInput('parameters', parameters);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const change = (id: string, value: string) => {
+      const control = el.querySelector<HTMLSelectElement>('#' + id)!;
+      control.value = value;
+      control.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    change('dimension_x_test_kind', 'add');
+    change('dimension_x_test_t0_type', 'engine');
+    change('dimension_x_test_t0_engine', 'map_current_level');
+    component.saveForm(true);
+
+    expect(parameters.getSnakeParams()).toEqual({ dimensions: { size_x: { add: ['{{map_current_level}}', 0] }, size_y: 20 } });
+    component.saveForm(false);
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLSelectElement>('#dimension_x_test_kind')!.value).toBe('add');
+  });
 });

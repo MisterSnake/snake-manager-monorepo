@@ -3,9 +3,11 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { TemplateUse, editableUse } from 'src/app/models/templateUse';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
-import { ACTION_OPERATIONS, Action, ActionItem, RawAction, ActionList, ActionOperation, VARIABLE_SCOPES, VariableScope } from 'src/app/models/action';
+import { ACTION_OPERATIONS, Action, ActionAmount, ActionItem, RawAction, ActionList, ActionOperation, VARIABLE_SCOPES, VariableScope } from 'src/app/models/action';
 import { isTemplateUse } from 'src/app/utils';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
+import { fieldMoment } from 'src/app/models/engineVariables';
+import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 
 /**
  * What a repeat left unset means in the list's place: once for a map start, always elsewhere. `place` is for a
@@ -34,7 +36,7 @@ const OPERATION_LABELS: Readonly<Record<ActionOperation, string>> = {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [JsonPipe, TemplatedBadgeComponent, TemplateUseEditorComponent],
+  imports: [JsonPipe, TemplatedBadgeComponent, TemplateUseEditorComponent, NumericValueComponent],
   selector: 'app-action-list',
   templateUrl: './action-list.component.html'
 })
@@ -51,6 +53,8 @@ export class ActionListComponent {
 
   readonly rows = signal<readonly ActionItem[]>([]);
   readonly scopes = VARIABLE_SCOPES;
+  /** When the game reads actions: the score and other values that change during play are not offered. */
+  readonly moment = fieldMoment('set_conditions');
   readonly operations = ACTION_OPERATIONS.map(operation => ({ operation, label: OPERATION_LABELS[operation] }));
 
   /** The suggestions of each scope, for the name field's list. */
@@ -140,13 +144,30 @@ export class ActionListComponent {
     return value.value === true ? 'yes' : value.value === false ? 'no' : 'number';
   }
 
-  /** The number of a value that has one. */
-  amount(action: Action): number | null {
+  /** The number, variable or calculation of a value that has one. */
+  amount(action: Action): ActionAmount | null {
     const value = action.value;
     if (value === null) {
       return null;
     }
-    return value.kind === 'set' ? (typeof value.value === 'number' ? value.value : null) : value.amount;
+    return value.kind === 'set' ? (typeof value.value === 'boolean' ? null : value.value) : value.amount;
+  }
+
+  /** The amount when it is a number. */
+  numberAmount(action: Action): number | null {
+    const amount = this.amount(action);
+    return typeof amount === 'number' ? amount : null;
+  }
+
+  /** The amount's variable or calculation, or null when the author goes back to a number. */
+  setExpression(action: Action, expression: unknown): void {
+    const current = action.value;
+    if (current === null) {
+      return;
+    }
+    const amount = (expression ?? (current.kind === 'set' ? 0 : 1)) as ActionAmount;
+    action.value = current.kind === 'set' ? { kind: 'set', value: amount } : { kind: current.kind, amount };
+    this.publish();
   }
 
   setValueChoice(action: Action, choice: string): void {
@@ -168,7 +189,7 @@ export class ActionListComponent {
     if (input.value.trim() !== '' && Number.isFinite(value) && current !== null) {
       action.value = current.kind === 'set' ? { kind: 'set', value } : { kind: current.kind, amount: value };
     }
-    input.value = String(this.amount(action) ?? '');
+    input.value = String(this.numberAmount(action) ?? '');
     this.publish();
   }
 

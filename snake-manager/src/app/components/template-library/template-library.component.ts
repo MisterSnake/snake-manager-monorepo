@@ -75,8 +75,31 @@ export class TemplateLibraryComponent {
     });
   }
 
+  /**
+   * The templates shown open; those loaded start collapsed, and one just added starts open so it can be edited (their
+   * editors stay rendered, only hidden, and the name is read-only). One with an empty or repeated name is shown open,
+   * since its name must be fixed.
+   */
+  private readonly opened = signal<ReadonlySet<TemplateDefinition>>(new Set());
+
+  isOpen(definition: TemplateDefinition): boolean {
+    return this.opened().has(definition) || this.invalid().has(definition);
+  }
+
+  toggle(definition: TemplateDefinition): void {
+    this.opened.update(open => {
+      const next = new Set(open);
+      if (!next.delete(definition)) {
+        next.add(definition);
+      }
+      return next;
+    });
+  }
+
   add(name: string, kind: string): void {
-    this.library().definitions.push(TemplateDefinition.create(name.trim(), kind, initialTemplateBody(kind)));
+    const definition = TemplateDefinition.create(name.trim(), kind, initialTemplateBody(kind));
+    this.library().definitions.push(definition);
+    this.opened.update(open => new Set([...open, definition]));
     this.edited();
   }
 

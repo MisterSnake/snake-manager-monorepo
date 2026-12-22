@@ -1,6 +1,9 @@
 import { ToastrService } from 'ngx-toastr';
 import { Coordinates } from 'src/app/models/coordinates';
 import { FruitData } from 'src/app/models/FruitData';
+import { MapRange } from 'src/app/models/MapRange';
+import { KnownValues, evaluateKnown } from 'src/app/models/evaluateKnown';
+import { isEditableExpression } from 'src/app/utils';
 import { BoardState, BoardTool, eCell, eMark } from '../board/board-state';
 
 export enum eFruitMode {
@@ -37,6 +40,10 @@ export class FruitTool implements BoardTool {
    * `HIGHLIGHT_IN` plus the `HIGHLIGHT_*` sides on the region's outline (all four for a point).
    */
   highlight: number[][] = [];
+  /** The ids of the items with a calculated position that is not drawn; replaced on every draw. */
+  notDrawn: ReadonlySet<string> = new Set();
+  /** The map's level (1 for the first), for calculated positions. */
+  level: number | null = null;
 
   readonly reducedSelection = false;
 
@@ -127,14 +134,19 @@ export class FruitTool implements BoardTool {
   /** Recount every fruit, after the list changed. */
   draw(): void {
     this.clearCounts();
+    const notDrawn = new Set<string>();
     for (const fruit of this.list) {
       const place = this.placeOf(fruit);
+      if (place === null && fruit.calculatedPosition) {
+        notDrawn.add(fruit.id);
+      }
       if (place?.kind === 'point') {
         this.pointCounts[place.i][place.j] += fruit.repeat ?? 1;
       } else if (place?.kind === 'range') {
         this.countRange(place.fromI, place.toI, place.fromJ, place.toJ);
       }
     }
+    this.notDrawn = notDrawn;
     this.drawHighlight();
   }
 
@@ -144,20 +156,48 @@ export class FruitTool implements BoardTool {
     this.drawHighlight();
   }
 
+  /** What the editor knows of the values a calculated position can use. */
+  get known(): KnownValues {
+    return { level: this.level, width: this.board.dimX, height: this.board.dimY };
+  }
+
   /**
-   * Where an item is drawn: one cell, a region (a free axis spans the board), or nowhere (free on both axes). A
-   * template-based item is drawn where the engine puts it, on the axes it leaves free.
+   * Where an item is drawn: one cell, a region (a free axis spans the board), or nowhere (free on both axes, or a
+   * calculated position that only the game knows or that falls outside the board). A template-based item is drawn
+   * where the engine puts it, on the axes it leaves free.
    */
   private placeOf(fruit: FruitData): { kind: 'point'; i: number; j: number } | { kind: 'range'; fromI: number; toI: number; fromJ: number; toJ: number } | null {
-    const i = fruit.iPoint ?? (fruit.iRange === null ? fruit.resolvedI : null);
-    const j = fruit.jPoint ?? (fruit.jRange === null ? fruit.resolvedJ : null);
-    if (i !== null && j !== null && i < this.board.dimY && j < this.board.dimX) {
-      return { kind: 'point', i, j };
-    }
-    if (fruit.freeRange) {
+    const rows = this.axisOf(fruit.iPoint, fruit.iRange, fruit.templated['y'], fruit.resolvedI, this.board.dimY);
+    const columns = this.axisOf(fruit.jPoint, fruit.jRange, fruit.templated['x'], fruit.resolvedJ, this.board.dimX);
+    if (fruit.resolvedUnknown || rows === null || columns === null || (rows === 'free' && columns === 'free')) {
       return null;
     }
-    return { kind: 'range', fromI: fruit.fromI ?? 0, toI: fruit.toI ?? this.board.dimY - 1, fromJ: fruit.fromJ ?? 0, toJ: fruit.toJ ?? this.board.dimX - 1 };
+    if (rows !== 'free' && columns !== 'free' && rows.point && columns.point) {
+      return { kind: 'point', i: rows.from, j: columns.from };
+    }
+    const [fromI, toI] = rows === 'free' ? [0, this.board.dimY - 1] : [rows.from, rows.to];
+    const [fromJ, toJ] = columns === 'free' ? [0, this.board.dimX - 1] : [columns.from, columns.to];
+    return { kind: 'range', fromI, toI, fromJ, toJ };
+  }
+
+  /** The cells an item takes on one axis: 'free' (all of them), or null when it cannot be drawn. */
+  private axisOf(point: number | null, range: MapRange | null, kept: unknown, resolved: number | null, size: number):
+    { point: boolean; from: number; to: number } | 'free' | null {
+    const inside = (value: number | null) => value !== null && value >= 0 && value < size;
+    if (range !== null) {
+      const end = (key: 'from' | 'to', fallback: number) => {
+        const expression = range.templated[key];
+        return isEditableExpression(expression) ? evaluateKnown(expression, this.known) : range[key] ?? fallback;
+      };
+      const from = end('from', 0);
+      const to = end('to', size - 1);
+      return from !== null && to !== null && inside(from) && inside(to) ? { point: false, from, to } : null;
+    }
+    const value = point ?? (isEditableExpression(kept) ? evaluateKnown(kept, this.known) : resolved);
+    if (value !== null && inside(value)) {
+      return { point: true, from: value, to: value };
+    }
+    return value === null && !isEditableExpression(kept) ? 'free' : null;
   }
 
   /** Marks the cells of the selected item; nothing when it is no longer in the list (a Cancel or reload replaces the items). */

@@ -29,11 +29,25 @@
         </div>
         <div class="col-sm-2" >
           <label for="inputDimensionX_{{key()}}">X</label>
-          <input id="inputDimensionX_{{key()}}" [formControl]="dimensionXInput" class="form-control" type="number"   step="1" (blur)=generateDimensions() />
+          @if (defineBoard()) {
+            <input id="inputDimensionX_{{key()}}" [formControl]="dimensionXInput" class="form-control" type="number"   step="1" (blur)=generateDimensions() />
+          } @else {
+            <app-numeric-value [value]="expressions().x ?? dimensionX" [moment]="moment" [key]="'dimension_x_' + key()" label="Board width"
+              [revision]="revision()" (valueChange)="setExpression('x', $event)">
+              <input id="inputDimensionX_{{key()}}" [formControl]="dimensionXInput" class="form-control" type="number" step="1" />
+            </app-numeric-value>
+          }
         </div>
         <div class="col-sm-2">
           <label for="inputDimensionY_{{key()}}">Y</label>
-          <input id="inputDimensionY_{{key()}}" [formControl]="dimensionYInput" class="form-control" type="number"  step="1"  (blur)=generateDimensions()/>
+          @if (defineBoard()) {
+            <input id="inputDimensionY_{{key()}}" [formControl]="dimensionYInput" class="form-control" type="number"  step="1"  (blur)=generateDimensions()/>
+          } @else {
+            <app-numeric-value [value]="expressions().y ?? dimensionY" [moment]="moment" [key]="'dimension_y_' + key()" label="Board height"
+              [revision]="revision()" (valueChange)="setExpression('y', $event)">
+              <input id="inputDimensionY_{{key()}}" [formControl]="dimensionYInput" class="form-control" type="number" step="1" />
+            </app-numeric-value>
+          }
         </div>
         <div class="col-sm-5">
           <app-number-validation-messages

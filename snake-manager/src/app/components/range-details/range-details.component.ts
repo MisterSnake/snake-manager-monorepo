@@ -9,7 +9,13 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
-import { hasKeys } from 'src/app/utils';
+import { containsTemplateUse, isEditableExpression } from 'src/app/utils';
+import { fieldMoment } from 'src/app/models/engineVariables';
+import { NumericValueComponent } from '../numeric-value/numeric-value.component';
+
+/** The inputs that can hold a variable or a calculation. */
+type Bound = 'fixed' | 'min' | 'max';
+const CONTROL_NAMES = { fixed: 'inputFixed', min: 'inputMin', max: 'inputMax' } as const;
 
 /** The controls this component adds to the `conditionalInput` group it receives, depending on the selected option. */
 export interface RangeControls {
@@ -20,7 +26,7 @@ export interface RangeControls {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, TemplatedBadgeComponent],
+  imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, TemplatedBadgeComponent, NumericValueComponent],
   selector: 'app-range-details',
   templateUrl: './range-details.component.html',
   styleUrls: ['./range-details.component.css']
@@ -50,14 +56,25 @@ export class RangeDetailsComponent {
   /** The quantity as saved when a bound comes from a template: it is shown read-only and kept unchanged. */
   readonly templatedValue = computed(() => {
     const quantity = this.rangeQuantity();
-    return hasKeys(quantity.templated) && !this.cleared() ? quantity.getSnakeParams() : null;
+    return containsTemplateUse(quantity.templated) ? quantity.getSnakeParams() : null;
   });
-  /** True once the author clears a calculated bound: the quantity is chosen again, from not defined. */
-  private readonly cleared = signal(false);
 
-  clearKept(): void {
-    this.cleared.set(true);
-    this.selectOption(eSelectButton.Free);
+  /** When the game reads the amounts of fruits and enemies. */
+  readonly moment = fieldMoment('fruit_required');
+  /** The variables and calculations of the inputs. */
+  readonly expressions = signal<Partial<Record<Bound, unknown>>>({});
+  /** Bumped on every load, so the value controls drop what was half built. */
+  readonly revision = signal(0);
+
+  /** An input's variable or calculation, or null when the author goes back to a number. */
+  setExpression(bound: Bound, value: unknown): void {
+    this.expressions.update(all => ({ ...all, [bound]: value ?? undefined }));
+    const control = this.conditionalInput().controls[CONTROL_NAMES[bound]];
+    if (value === null) {
+      control?.enable();
+    } else {
+      control?.disable();
+    }
     this.conditionalInput().markAsTouched();
   }
 
@@ -147,8 +164,12 @@ export class RangeDetailsComponent {
         this.createRangeValueForm();
         break;
     }
+    for (const bound of ['fixed', 'min', 'max'] as const) {
+      if (this.expressions()[bound] !== undefined) {
+        this.conditionalInput().controls[CONTROL_NAMES[bound]]?.disable();
+      }
+    }
     this.selectedOption.set(option);
- 
   }
 
   createFixedValueForm(){
@@ -180,19 +201,25 @@ export class RangeDetailsComponent {
     if(this.templatedValue() !== null){
       return;
     }
-    if(this.cleared()){
-      rangeQuantity.templated = {};
-      this.cleared.set(false);
-    }
+    const { fixed, min, max } = this.expressions();
+    rangeQuantity.fixed = undefined;
+    rangeQuantity.templated = {};
     switch(this.selectedOption()){
       case  eSelectButton.Fixed:
-        rangeQuantity.value1 = this.fixedValue;
-        rangeQuantity.value2 = this.fixedValue;
+        rangeQuantity.fixed = structuredClone(fixed);
+        rangeQuantity.value1 = fixed === undefined ? this.fixedValue : null;
+        rangeQuantity.value2 = rangeQuantity.value1;
         rangeQuantity.boardSync = false;
         break;
       case  eSelectButton.Range:
-        rangeQuantity.value1 = this.minValue;
-        rangeQuantity.value2 = this.maxValue;
+        rangeQuantity.value1 = min === undefined ? this.minValue : null;
+        rangeQuantity.value2 = max === undefined ? this.maxValue : null;
+        if(min !== undefined){
+          rangeQuantity.templated['min'] = structuredClone(min);
+        }
+        if(max !== undefined){
+          rangeQuantity.templated['max'] = structuredClone(max);
+        }
         rangeQuantity.boardSync = false;
         break;
       case  eSelectButton.None:
@@ -214,10 +241,24 @@ export class RangeDetailsComponent {
   }
 
   loadControls(){
-    this.cleared.set(false);
     const rangeQuantity = this.rangeQuantity();
+    const { min, max } = rangeQuantity.templated;
+    const expressions: Partial<Record<Bound, unknown>> = {};
+    for (const [bound, value] of [['fixed', rangeQuantity.fixed], ['min', min], ['max', max]] as const) {
+      if (isEditableExpression(value)) {
+        expressions[bound] = value;
+      }
+    }
+    this.expressions.set(expressions);
+    this.revision.update(n => n + 1);
     this.selectedOption.set(this.defaultSelection());
-    if(rangeQuantity.boardSync){
+    if(expressions.fixed !== undefined){
+      this.selectOption(eSelectButton.Fixed);
+    }
+    else if(expressions.min !== undefined || expressions.max !== undefined){
+      this.selectOption(eSelectButton.Range);
+    }
+    else if(rangeQuantity.boardSync){
       this.selectOption(eSelectButton.BoardSync);  
     }
     else if(rangeQuantity.value1 === 0   &&  rangeQuantity.value2 === 0)

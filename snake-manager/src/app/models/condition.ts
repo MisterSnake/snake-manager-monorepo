@@ -1,149 +1,21 @@
-import { JsonObject, asRecord, isRecord, isTemplateUse, num, unknownKeys, withUnknownKeys } from '../utils';
-import { SCOPE_KEYS, VARIABLE_SCOPES, VariableScope, variableReference } from './action';
+import { engineVariableName } from './engineVariables';
+import { JsonObject, asRecord, isRecord, isTemplateUse, unknownKeys, withUnknownKeys } from '../utils';
+import { SCOPE_KEYS, VariableScope, variableReference } from './action';
+import { SCOPE_WORDS, rawSummary, scopeKeyCount, variableParams } from './expressionParts';
+import { NumericExpression } from './numericExpression';
 
-// The boolean conditions of an item (`fruit_list[i].conditions`) and the numbers they compare, as trees. Each node is
-// edited in place: changing its kind keeps its children where the new kind accepts them. A node the editor cannot read
-// (an unknown operator, a template use) is kept raw and saved unchanged; keys a node does not model stay in `extra`.
-
-const SCOPE_WORDS: Readonly<Record<VariableScope, string>> = { global: 'game', map: 'map', life: 'life' };
-
-function scopeKeyCount(value: JsonObject): number {
-    return VARIABLE_SCOPES.filter(({ scope }) => value[SCOPE_KEYS[scope]] !== undefined).length;
-}
-
-function variableParams(scope: VariableScope, name: string, extra: JsonObject): JsonObject {
-    return withUnknownKeys({ [SCOPE_KEYS[scope]]: name }, extra);
-}
-
-function asList(value: unknown): unknown[] | null {
-    return Array.isArray(value) ? (value as unknown[]) : null;
-}
-
-function rawSummary(raw: unknown): string {
-    return isTemplateUse(raw) ? `template "${String(asRecord(raw).template)}"` : 'a custom value';
-}
-
-export type NumericKind = 'number' | 'variable' | 'add' | 'multiply' | 'minus' | 'raw';
-
-export const NUMERIC_KINDS: readonly { kind: Exclude<NumericKind, 'raw'>; label: string }[] = [
-    { kind: 'number', label: 'Number' },
-    { kind: 'variable', label: 'Variable' },
-    { kind: 'add', label: 'Sum' },
-    { kind: 'multiply', label: 'Product' },
-    { kind: 'minus', label: 'Negative' }
-];
-
-/** A number: a constant, a variable's value, a sum, a product or a negative (`{minus: n}`). */
-export class NumericExpression {
-    kind: NumericKind = 'number';
-    value = 0;
-    scope: VariableScope = 'global';
-    name = '';
-    /** The terms of a sum or a product; a negative holds one. */
-    terms: NumericExpression[] = [];
-    extra: JsonObject = {};
-    /** The value of a raw node, saved unchanged. */
-    raw: unknown = null;
-
-    static number(value = 0): NumericExpression {
-        return Object.assign(new NumericExpression(), { value });
-    }
-
-    static load(value: unknown): NumericExpression {
-        const node = new NumericExpression();
-        if (typeof value === 'number') {
-            node.value = value;
-            return node;
-        }
-        if (isRecord(value) && !isTemplateUse(value)) {
-            const operators = ['add', 'multiply', 'minus'].filter(key => value[key] !== undefined);
-            const reference = variableReference(value);
-            const count = scopeKeyCount(value);
-            if (operators.length === 0 && reference !== null && count === 1) {
-                return Object.assign(node, { kind: 'variable', scope: reference.scope, name: reference.name, extra: unknownKeys(value, [SCOPE_KEYS[reference.scope]]) });
-            }
-            const operator = operators[0];
-            if (operators.length === 1 && count === 0) {
-                const operand = value[operator];
-                const list = asList(operand);
-                if (operator === 'minus' && list === null) {
-                    return Object.assign(node, { kind: 'minus', terms: [NumericExpression.load(operand)], extra: unknownKeys(value, ['minus']) });
-                }
-                if (operator !== 'minus' && list !== null) {
-                    return Object.assign(node, { kind: operator, terms: list.map(term => NumericExpression.load(term)), extra: unknownKeys(value, [operator]) });
-                }
-            }
-        }
-        return Object.assign(node, { kind: 'raw', raw: structuredClone(value) });
-    }
-
-    /** Changes the kind in place, keeping the terms where the new kind holds them. */
-    setKind(kind: Exclude<NumericKind, 'raw'>): void {
-        if (kind === this.kind) {
-            return;
-        }
-        const terms = this.kind === 'raw' ? [] : this.terms;
-        if (kind === 'add' || kind === 'multiply') {
-            this.terms = terms.length > 0 ? terms : [NumericExpression.number(), NumericExpression.number()];
-        } else if (kind === 'minus') {
-            this.terms = [terms[0] ?? NumericExpression.number()];
-        } else {
-            this.terms = [];
-        }
-        this.kind = kind;
-        this.raw = null;
-    }
-
-    /** Problems that keep the condition from being saved. */
-    get invalid(): boolean {
-        switch (this.kind) {
-            case 'variable': return this.name.trim() === '';
-            case 'add': case 'multiply': return this.terms.length === 0 || this.terms.some(term => term.invalid);
-            case 'minus': return this.terms.length !== 1 || this.terms[0].invalid;
-            default: return false;
-        }
-    }
-
-    getSnakeParams(): unknown {
-        switch (this.kind) {
-            case 'number': return this.value;
-            case 'variable': return variableParams(this.scope, this.name.trim(), this.extra);
-            case 'add': case 'multiply': return withUnknownKeys({ [this.kind]: this.terms.map(term => term.getSnakeParams()) }, this.extra);
-            case 'minus': return withUnknownKeys({ minus: this.terms[0]?.getSnakeParams() ?? 0 }, this.extra);
-            case 'raw': return structuredClone(this.raw);
-        }
-    }
-
-    describe(): string {
-        switch (this.kind) {
-            case 'number': return String(this.value);
-            case 'variable': return `${SCOPE_WORDS[this.scope]} ${this.name}`;
-            case 'add': return this.terms.map(term => term.describeIn('add')).join(' + ');
-            case 'multiply': return this.terms.map(term => term.describeIn('multiply')).join(' × ');
-            case 'minus': return `-${this.terms[0]?.describeIn('minus') ?? '0'}`;
-            case 'raw': return rawSummary(this.raw);
-        }
-    }
-
-    private describeIn(parent: 'add' | 'multiply' | 'minus'): string {
-        const needsParentheses = (this.kind === 'add' && parent !== 'add') || (this.kind === 'multiply' && parent === 'minus')
-            || (this.kind === 'variable' && parent === 'minus');
-        return needsParentheses ? `(${this.describe()})` : this.describe();
-    }
-
-    clone(): NumericExpression {
-        return Object.assign(new NumericExpression(), this, {
-            terms: this.terms.map(term => term.clone()), extra: structuredClone(this.extra), raw: structuredClone(this.raw)
-        });
-    }
-}
+// The boolean conditions of an item (`fruit_list[i].conditions`), as trees over the numbers of `numericExpression.ts`.
+// Each node is edited in place: changing its kind keeps its children where the new kind accepts them. A node the editor
+// cannot read (an unknown operator, a template use) is kept raw and saved unchanged; keys a node does not model stay in
+// `extra`.
 
 export type ConditionKind =
-    'always' | 'never' | 'variable' | 'is_not_true' | 'and' | 'or' | 'secuency' | 'compare_equal' | 'verify_range' | 'raw';
+    'always' | 'never' | 'mobile' | 'variable' | 'is_not_true' | 'and' | 'or' | 'secuency' | 'compare_equal' | 'verify_range' | 'raw';
 
 export const CONDITION_KINDS: readonly { kind: Exclude<ConditionKind, 'raw'>; label: string }[] = [
     { kind: 'always', label: 'Always' },
     { kind: 'never', label: 'Never' },
+    { kind: 'mobile', label: 'On mobile' },
     { kind: 'variable', label: 'A variable is true' },
     { kind: 'is_not_true', label: 'Not' },
     { kind: 'and', label: 'All of' },
@@ -157,7 +29,10 @@ const LIST_KINDS: readonly ConditionKind[] = ['and', 'or', 'secuency'];
 const NOT_KINDS: readonly ConditionKind[] = ['is_not_true'];
 const OPERATORS = ['is_not_true', 'and', 'or', 'secuency', 'compare_equal', 'verify_range'] as const;
 
-/** A boolean condition: `true`/`false`, a variable, or an operator over other conditions or numbers. */
+/** The engine's yes/no variable that is a condition of its own. */
+const MOBILE = 'game_is_mobile';
+
+/** A boolean condition: `true`/`false`, "on mobile", a variable, or an operator over other conditions or numbers. */
 export class Condition {
     kind: ConditionKind = 'always';
     scope: VariableScope = 'global';
@@ -168,13 +43,14 @@ export class Condition {
     numbers: NumericExpression[] = [];
     /** True when `verify_range` checks a list of values (each must be within the range). */
     valueIsList = false;
-    min: number | null = null;
-    max: number | null = null;
+    /** The bounds of `verify_range`; null: none. */
+    min: NumericExpression | null = null;
+    max: NumericExpression | null = null;
     /** Keys of the node the editor does not model. */
     extra: JsonObject = {};
     /** Keys of the `verify_range` object the editor does not model. */
     rangeExtra: JsonObject = {};
-    /** The value of a raw node, saved unchanged. */
+    /** The value of a raw node, saved unchanged; of "on mobile", the text it was loaded with. */
     raw: unknown = null;
 
     static of(kind: Exclude<ConditionKind, 'raw'>): Condition {
@@ -188,6 +64,9 @@ export class Condition {
         if (typeof value === 'boolean') {
             node.kind = value ? 'always' : 'never';
             return node;
+        }
+        if (engineVariableName(value) === MOBILE) {
+            return Object.assign(node, { kind: 'mobile', raw: value });
         }
         if (isRecord(value) && !isTemplateUse(value) && node.read(value)) {
             return node;
@@ -230,10 +109,9 @@ export class Condition {
         }
         // verify_range
         const range = asRecord(operand);
-        const min = range.min === undefined ? null : num(range.min);
-        const max = range.max === undefined ? null : num(range.max);
-        if (!isRecord(operand) || isTemplateUse(operand) || range.value === undefined || (range.min !== undefined && min === null)
-            || (range.max !== undefined && max === null)) {
+        const min = range.min === undefined ? null : NumericExpression.load(range.min);
+        const max = range.max === undefined ? null : NumericExpression.load(range.max);
+        if (!isRecord(operand) || isTemplateUse(operand) || range.value === undefined || min?.kind === 'raw' || max?.kind === 'raw') {
             return false;
         }
         const values = Array.isArray(range.value) ? range.value : [range.value];
@@ -268,7 +146,7 @@ export class Condition {
             this.numbers = numbers.length > 0 ? numbers : [Object.assign(new NumericExpression(), { kind: 'variable' })];
             this.valueIsList = this.numbers.length > 1;
         }
-        if (kind === 'always' || kind === 'never') {
+        if (kind === 'always' || kind === 'never' || kind === 'mobile') {
             this.extra = {};
         }
         this.kind = kind;
@@ -287,7 +165,8 @@ export class Condition {
     get invalid(): boolean {
         switch (this.kind) {
             case 'variable': return this.name.trim() === '';
-            case 'verify_range': return (this.min === null && this.max === null) || this.numbers.length === 0 || this.numbers.some(number => number.invalid);
+            case 'verify_range': return (this.min === null && this.max === null) || this.numbers.length === 0 || this.numbers.some(number => number.invalid)
+                || (this.min?.invalid ?? false) || (this.max?.invalid ?? false);
             case 'compare_equal': return this.numbers.some(number => number.invalid);
             default: return this.children.some(child => child.invalid);
         }
@@ -297,6 +176,7 @@ export class Condition {
         switch (this.kind) {
             case 'always': return true;
             case 'never': return false;
+            case 'mobile': return engineVariableName(this.raw) === MOBILE ? this.raw : `{{${MOBILE}}}`;
             case 'variable': return variableParams(this.scope, this.name.trim(), this.extra);
             case 'is_not_true': return withUnknownKeys({ [this.kind]: this.children[0]?.getSnakeParams() ?? true }, this.extra);
             case 'and': case 'or': case 'secuency':
@@ -306,10 +186,10 @@ export class Condition {
                 const values = this.numbers.map(number => number.getSnakeParams());
                 const range: JsonObject = { value: this.valueIsList || values.length !== 1 ? values : values[0] };
                 if (this.min !== null) {
-                    range.min = this.min;
+                    range.min = this.min.getSnakeParams();
                 }
                 if (this.max !== null) {
-                    range.max = this.max;
+                    range.max = this.max.getSnakeParams();
                 }
                 return withUnknownKeys({ verify_range: withUnknownKeys(range, this.rangeExtra) }, this.extra);
             }
@@ -322,6 +202,7 @@ export class Condition {
         switch (this.kind) {
             case 'always': return 'always';
             case 'never': return 'never';
+            case 'mobile': return 'on mobile';
             case 'variable': return `${SCOPE_WORDS[this.scope]} ${this.name}`;
             case 'is_not_true': return `not ${this.children[0]?.describeInside() ?? ''}`;
             case 'and': case 'or':
@@ -331,10 +212,12 @@ export class Condition {
             case 'compare_equal': return this.numbers.map(number => number.describe()).join(' = ');
             case 'verify_range': {
                 const value = this.numbers.length === 1 ? this.numbers[0].describe() : `each of ${this.numbers.map(number => number.describe()).join(', ')}`;
-                if (this.min !== null && this.max !== null) {
-                    return `${value} between ${this.min} and ${this.max}`;
+                const min = this.min?.describe() ?? null;
+                const max = this.max?.describe() ?? null;
+                if (min !== null && max !== null) {
+                    return `${value} between ${min} and ${max}`;
                 }
-                return this.min !== null ? `${value} ≥ ${this.min}` : this.max !== null ? `${value} ≤ ${this.max}` : `${value} (no range)`;
+                return min !== null ? `${value} ≥ ${min}` : max !== null ? `${value} ≤ ${max}` : `${value} (no range)`;
             }
             case 'raw': return rawSummary(this.raw);
         }
@@ -348,6 +231,7 @@ export class Condition {
     clone(): Condition {
         return Object.assign(new Condition(), this, {
             children: this.children.map(child => child.clone()), numbers: this.numbers.map(number => number.clone()),
+            min: this.min?.clone() ?? null, max: this.max?.clone() ?? null,
             extra: structuredClone(this.extra), rangeExtra: structuredClone(this.rangeExtra), raw: structuredClone(this.raw)
         });
     }

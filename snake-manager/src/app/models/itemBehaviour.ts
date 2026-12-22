@@ -1,4 +1,4 @@
-import { JsonObject, TEMPLATE_USE_KEYS, asRecord, hasKeys, isRecord, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { JsonObject, TEMPLATE_USE_KEYS, asRecord, hasKeys, isEditableExpression, isRecord, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 import { ActionList, isActionListValue } from './action';
 
 // What a fruit-list item does when the engine places it (`on_put`) and when the snake eats it (`on_eat`), how it
@@ -29,6 +29,8 @@ export class ItemRepeat {
     quantity: number | null = null;
     /** The queue position it goes back to (0: it is the next one); null: the end of the queue. */
     delay: number | null = null;
+    /** An engine variable or a calculation in place of a number, which is then null. */
+    kept: Partial<Record<'quantity' | 'delay', unknown>> = {};
     extra: JsonObject = {};
 
     /** `true` or an object; null when the value cannot be read. */
@@ -37,12 +39,18 @@ export class ItemRepeat {
         if (value === true) {
             return repeat;
         }
-        if (!isRecord(value) || TEMPLATE_USE_KEYS.some(key => key in value)) {
+        if (!isRecord(value) || TEMPLATE_USE_KEYS.some(key => key in value) || isEditableExpression(value)) {
             return null;
+        }
+        for (const key of ['quantity', 'delay'] as const) {
+            if (isEditableExpression(value[key])) {
+                repeat.kept[key] = structuredClone(value[key]);
+            }
         }
         const quantity = value.quantity === undefined ? null : num(value.quantity);
         const delay = value.delay === undefined ? null : num(value.delay);
-        if ((value.quantity !== undefined && quantity === null) || (value.delay !== undefined && delay === null)) {
+        if ((value.quantity !== undefined && quantity === null && repeat.kept.quantity === undefined)
+            || (value.delay !== undefined && delay === null && repeat.kept.delay === undefined)) {
             return null;
         }
         return Object.assign(repeat, { quantity, delay, extra: unknownKeys(value, ['quantity', 'delay']) });
@@ -50,18 +58,18 @@ export class ItemRepeat {
 
     getSnakeParams(): true | JsonObject {
         const params: JsonObject = {};
-        if (this.quantity !== null) {
-            params.quantity = this.quantity;
-        }
-        if (this.delay !== null) {
-            params.delay = this.delay;
+        for (const key of ['quantity', 'delay'] as const) {
+            const value = this.kept[key] ?? this[key];
+            if (value !== null) {
+                params[key] = structuredClone(value);
+            }
         }
         const result = withUnknownKeys(params, this.extra);
         return hasKeys(result) ? result : true;
     }
 
     clone(): ItemRepeat {
-        return Object.assign(new ItemRepeat(), this, { extra: structuredClone(this.extra) });
+        return Object.assign(new ItemRepeat(), this, { kept: structuredClone(this.kept), extra: structuredClone(this.extra) });
     }
 }
 

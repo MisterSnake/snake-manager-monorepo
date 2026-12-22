@@ -34,29 +34,72 @@ describe('FruitListDetailComponent', () => {
     fixture.detectChanges();
   }
 
-  describe('calculated values', () => {
-    const lastColumn = { add: ['{{map_x_dimension}}', -1] };
+  describe('variables and calculations', () => {
+    const level = '{{map_current_level}}';
 
-    it('shows a calculated position read-only, keeps it on other edits and clears it (spec: Calculated coordinate)', () => {
-      const fruit = show({ x: lastColumn, y: 2 });
-      expect(el.textContent).toContain('Set by a calculation: map_x_dimension + -1');
+    function change(suffix: string, value: string) {
+      const control = el.querySelector<HTMLInputElement | HTMLSelectElement>(`[id$="${suffix}"]`)!;
+      control.value = value;
+      control.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
 
-      fruit.name = 'edge';
-      expect(fruit.getSnakeParams()).toEqual({ x: lastColumn, y: 2, _editor: { name: 'edge' } });
+    it('builds the last column of an item (spec: Last column)', () => {
+      const fruit = show({ x: 5, y: 2 });
 
-      click('.clear-kept');
-      expect(fruit.getSnakeParams()).toEqual({ y: 2, _editor: { name: 'edge' } });
-      expect(el.querySelector('.clear-kept')).toBeNull();
-      expect(changes).toBe(1);
+      change('_x_value_kind', 'add');
+      change('_x_value_t0_type', 'engine');
+      change('_x_value_t0_engine', 'map_x_dimension');
+      change('_x_value_t1_number', '-1');
+
+      expect(fruit.getSnakeParams()).toEqual({ x: { add: ['{{map_x_dimension}}', -1] }, y: 2 });
     });
 
-    it('clears a calculated effect and repetition', () => {
-      const fruit = show({ x: 1, y: 2, on_eat: { add_score: '{{map_current_level}}', enable_repeat: { quantity: '{{map_current_level}}' } } });
+    it('takes a calculation in a bound of a range', () => {
+      const fruit = show({ x: { from: 1, to: 4 }, y: 2 });
 
-      click('.clear-kept');
-      click('.clear-kept');
+      change('_x_to_kind', 'add');
+      change('_x_to_t0_type', 'engine');
+      change('_x_to_t0_engine', 'map_current_level');
 
-      expect(fruit.getSnakeParams()).toEqual({ x: 1, y: 2 });
+      expect(fruit.getSnakeParams()).toEqual({ x: { from: 1, to: { add: [level, 0] } }, y: 2 });
+    });
+
+    it('offers the fruits required, not the score, for the score of an item (spec: Item)', () => {
+      const fruit = show({ x: 1, y: 2, on_eat: { add_score: 3 } });
+
+      change('_add_score_kind', 'add');
+      change('_add_score_t0_type', 'engine');
+      const offered = Array.from(el.querySelector<HTMLSelectElement>('[id$="_add_score_t0_engine"]')!.options, o => o.textContent?.trim());
+      expect(offered).toContain('Fruits required');
+      expect(offered).not.toContain('Score');
+
+      change('_add_score_t0_engine', 'map_current_level');
+      expect(fruit.getSnakeParams()).toEqual({ x: 1, y: 2, on_eat: { add_score: { add: [level, 0] } } });
+    });
+
+    it('edits loaded effects and repetitions, and goes back to numbers', () => {
+      const fruit = show({ x: 1, y: 2, on_eat: { add_score: level, enable_repeat: { quantity: level } } });
+      expect(fruit.getSnakeParams()).toEqual({ x: 1, y: 2, on_eat: { add_score: level, enable_repeat: { quantity: level } } });
+
+      change('_add_score_kind', 'number');
+      change('_repeatQuantity_kind', 'number');
+
+      expect(fruit.getSnakeParams()).toEqual({ x: 1, y: 2, on_eat: { add_score: 1, enable_repeat: { quantity: 1 } } });
+    });
+
+    it('takes a calculation in a strategy', () => {
+      const fruit = show({ x: 1, y: 2, fail: { expand: 2, margin: 4 } });
+
+      change('_margin_kind', 'add');
+      change('_margin_t0_type', 'engine');
+      change('_margin_t0_engine', 'map_current_level');
+      change('_expand_kind', 'add');
+      change('_expand_t0_type', 'engine');
+      change('_expand_t0_engine', 'map_current_level');
+
+      expect(fruit.getSnakeParams()).toEqual({ x: 1, y: 2, fail: { expand: { add: [level, 0] }, margin: { add: [level, 0] } } });
+      expect(el.querySelector('.strategy-explanation')?.textContent).toContain('grown by (Map level + 0) cells');
     });
   });
 
