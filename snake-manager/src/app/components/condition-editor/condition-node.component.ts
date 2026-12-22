@@ -1,6 +1,6 @@
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, output } from '@angular/core';
-import { TemplateUse, editableUse } from 'src/app/models/templateUse';
+import { TemplateUse, editableUse, referenceTo } from 'src/app/models/templateUse';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
 import { VARIABLE_SCOPES } from 'src/app/models/action';
@@ -71,7 +71,8 @@ export class ConditionNodeComponent {
       node.children = [];
       node.numbers = [];
       node.kind = 'raw';
-      node.raw = { template: this.templateOptions()[0]?.name ?? '' };
+      const option = this.templateOptions()[0];
+      node.raw = option === undefined ? { template: '' } : referenceTo(option);
       this.changed.emit();
       return;
     }

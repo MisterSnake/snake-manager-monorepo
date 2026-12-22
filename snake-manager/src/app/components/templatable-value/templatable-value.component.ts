@@ -4,6 +4,8 @@ import { fieldMoment } from 'src/app/models/engineVariables';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplatePreviewComponent } from '../template-preview/template-preview.component';
+import { referenceTo } from 'src/app/models/templateUse';
+import { optionKey } from 'src/app/variables/template-registry';
 
 export type ValueKind = 'number' | 'quantity' | 'axis_position';
 type Mode = 'unset' | 'exact' | 'range' | 'template' | 'raw';
@@ -45,12 +47,17 @@ export class TemplatableValueComponent {
       return 'exact';
     }
     if (isTemplateUse(value)) {
-      return typeof value['template'] === 'string' && Object.keys(value).length === 1 ? 'template' : 'raw';
+      return plainUse(value) !== null ? 'template' : 'raw';
     }
     return isRecord(value) && this.rangeKeys() !== null ? 'range' : 'raw';
   });
   readonly exact = computed(() => num(this.value()));
-  readonly templateName = computed(() => str(asRecord(this.value())['template']));
+  /** The template it is based on (a local or an inner one, by name); null when it is not. */
+  readonly chosen = computed(() => plainUse(this.value()));
+  readonly chosenKey = computed(() => { const chosen = this.chosen(); return chosen === null ? null : optionKey(chosen); });
+  readonly localOptions = computed(() => this.options().filter(option => option.source === undefined));
+  readonly innerOptions = computed(() => this.options().filter(option => option.source === 'inner'));
+  readonly optionKey = optionKey;
 
   rangeEnd(index: 0 | 1): number | null {
     const keys = this.rangeKeys();
@@ -81,7 +88,11 @@ export class TemplatableValueComponent {
       case 'unset': this.valueChange.emit(undefined); break;
       case 'exact': this.valueChange.emit(this.rangeValue(0) ?? this.exact() ?? 0); break;
       case 'range': this.valueChange.emit(keys === null ? 0 : { [keys[0]]: isEditableExpression(this.value()) ? this.value() : this.exact() ?? 0 }); break;
-      case 'template': this.valueChange.emit({ template: this.options()[0]?.name ?? '' }); break;
+      case 'template': {
+        const option = this.options()[0];
+        this.valueChange.emit(option === undefined ? { template: '' } : referenceTo(option));
+        break;
+      }
     }
   }
 
@@ -107,7 +118,22 @@ export class TemplatableValueComponent {
     this.valueChange.emit(range);
   }
 
-  setTemplate(name: string): void {
-    this.valueChange.emit({ template: name });
+  /** Bases it on the option of that key (an inner template is used with `inner_template`, a local one with `template`). */
+  setTemplate(key: string): void {
+    const option = this.options().find(o => optionKey(o) === key);
+    if (option !== undefined) {
+      this.valueChange.emit(referenceTo(option));
+    }
   }
+}
+
+/** A value that is only a use of a local or inner template by name, with nothing else: {template: name} or {inner_template: name}. */
+function plainUse(value: unknown): { name: string; source?: 'inner' } | null {
+  const record = asRecord(value);
+  if (Object.keys(record).length !== 1) {
+    return null;
+  }
+  const local = str(record['template']);
+  const inner = str(record['inner_template']);
+  return local !== null ? { name: local } : inner !== null ? { name: inner, source: 'inner' } : null;
 }
