@@ -8,7 +8,7 @@ function parseJsonWithComments(text) {
     return JSON.parse(withoutComments.replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (_, string) => string ?? ''))
 }
 
-const mentionsTemplates = text => /user_template|public_template|__ut_|__pt_/.test(text)
+const mentionsTemplates = text => /user_template|public_template|inner_template|__ut_|__pt_|__it_/.test(text)
 
 // The configuration as an object. Text that names no library template is returned unchanged: there is nothing to do
 // with it.
@@ -30,4 +30,32 @@ function mapsOf(configuration) {
     return Array.isArray(list) ? list.filter(isRecord) : [maps]
 }
 
-module.exports = { readConfiguration, mapsOf, parseJsonWithComments }
+const DEVICES = ['general', 'desktop', 'mobile']
+
+// Every section that may define templates, in order: the global ones, then each map's; `map` is the map's index, or
+// null for the global level.
+function sectionsOf(configuration) {
+    const levels = [[null, configuration?.general_configurations], ...mapsOf(configuration).map((map, index) => [index, map])]
+    return levels.flatMap(([map, level]) => isRecord(level)
+        ? DEVICES.filter(device => isRecord(level[device])).map(device => ({ map, device, section: level[device] }))
+        : [])
+}
+
+// A section's `define_templates` as a list (it may be written as one entry).
+function definitionsIn(section) {
+    const value = section?.define_templates
+    return value === undefined || value === null ? [] : Array.isArray(value) ? value : [value]
+}
+
+// The definitions the API reads: entries with a name.
+const namedDefinitionsIn = section => definitionsIn(section).filter(entry => isRecord(entry) && typeof entry.template_name === 'string')
+
+const sectionLabel = ({ map, device }, configuration) => {
+    if (map === null) return `the general configuration (${device})`
+    const name = mapsOf(configuration)[map]?.name
+    return `${typeof name === 'string' && name !== '' ? `the map "${name}"` : `map ${map + 1}`} (${device})`
+}
+
+module.exports = {
+    readConfiguration, mapsOf, parseJsonWithComments, sectionsOf, definitionsIn, namedDefinitionsIn, sectionLabel, DEVICES
+}

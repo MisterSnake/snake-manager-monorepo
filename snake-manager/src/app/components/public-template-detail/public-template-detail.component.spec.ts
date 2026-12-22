@@ -43,6 +43,13 @@ describe('PublicTemplateDetailComponent (spec: public-templates)', () => {
     expect(element.querySelector('textarea, app-template-definition-editor, app-json-viewer')).toBeNull();
   });
 
+  it('lists the names and types of its inner templates, and none of their bodies (Opening a detail)', () => {
+    const { element, respond } = render();
+    respond({ ...template, inner_templates: [{ template_name: 'bonus', kind: 'fruit_item' }, { template_name: 'safe', kind: 'fail_strategy_list' }] });
+    const items = Array.from(element.querySelectorAll('.inner-templates li'), li => li.textContent!.replace(/\s+/g, ' ').trim());
+    expect(items).toEqual(['bonus Item', 'safe Failure strategy list']);
+  });
+
   it("offers no state action on another creator's template (Another creator's template)", () => {
     const { element, respond } = render();
     respond(template);

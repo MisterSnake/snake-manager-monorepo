@@ -7,11 +7,10 @@ async function creator(user, creator_name) {
     assert.strictEqual(response.status, 201, response.body.message)
 }
 
-// Publishes a user template with its saved body, or with `body` as the editor consolidated it.
+// Publishes a user template as it is saved.
 async function publish(user, id, extra = {}) {
     const { body: template } = await as(user).get(`/user-templates/${id}`)
     return as(user).post(`/user-templates/${id}/publish`).send({
-        body: template.template,
         source_hash: template.template_hash,
         ...(template.public_name === '' && { public_name: template.name }),
         ...extra

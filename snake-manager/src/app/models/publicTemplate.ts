@@ -20,6 +20,8 @@ export interface PublicTemplate {
     publication_date: string;
     state: PublicTemplateState;
     parameters: PublicTemplateParameter[];
+    /** The names and types of its inner templates (never their bodies). */
+    inner_templates?: { template_name: string; kind: string | null }[];
     /** True for the signed-in user's own. */
     mine: boolean;
     /** The user template it was published from; only for `mine`. */
@@ -61,4 +63,20 @@ export interface PublicTemplateFilters {
     latest?: boolean;
     page?: number;
     limit?: number;
+}
+
+/** A rename in a version to publish: the inner template `inner` of `template` (null: the template itself) becomes `name`. */
+export interface PublishRename {
+    template: string;
+    inner: string | null;
+    name: string;
+}
+
+/** The version publishing would create, as the API builds it from the saved templates. */
+export interface PublishPreview {
+    template: unknown;
+    inner_templates: Record<string, unknown>[];
+    renames: PublishRename[];
+    /** True when it is the version published last. */
+    published: boolean;
 }

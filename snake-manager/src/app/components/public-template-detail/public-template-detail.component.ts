@@ -6,6 +6,7 @@ import { ToastrService } from 'ngx-toastr';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { PublicTemplate } from '../../models/publicTemplate';
 import { userTemplateTypeLabel } from '../../models/userTemplate';
+import { kindLabel } from '../../models/templateLibrary';
 import { PublicTemplateService, apiMessage } from '../../services/public-template.service';
 import { PublicTemplateParametersComponent } from '../public-template-parameters/public-template-parameters.component';
 
@@ -24,6 +25,7 @@ export class PublicTemplateDetailComponent {
   /** Why it cannot be shown. */
   readonly failed = signal<string | null>(null);
   readonly typeLabel = userTemplateTypeLabel;
+  readonly kindLabel = kindLabel;
 
   constructor() {
     inject(ActivatedRoute).paramMap.pipe(

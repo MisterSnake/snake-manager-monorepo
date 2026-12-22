@@ -6,20 +6,21 @@ import { ToastrService } from 'ngx-toastr';
 import { EMPTY, Observable, catchError, combineLatest, switchMap } from 'rxjs';
 import { ConfigurationTools, EngineLoaderService } from '../../engine/engine-loader.service';
 import { SchemaProblem } from '../../engine/schema-validator';
-import { TemplateDefinition, initialTemplateBody } from '../../models/templateLibrary';
-import { USER_TEMPLATE_TYPES, UserTemplate, UserTemplateType, userTemplateTypeLabel } from '../../models/userTemplate';
+import { TemplateDefinition, TemplateLibrary, initialTemplateBody } from '../../models/templateLibrary';
+import { InnerTemplateEntry, USER_TEMPLATE_TYPES, UserTemplate, UserTemplateType, userTemplateTypeLabel } from '../../models/userTemplate';
 import { UserTemplateService } from '../../services/user-template.service';
 import { publicTemplateOptions, userTemplateOptions } from '../../variables/template-registry';
 import { PublicTemplateService } from '../../services/public-template.service';
 import { PublishTemplateComponent, Replacement } from '../publish-template/publish-template.component';
 import { collectPublicReferences, replacePublicReferences } from '../../models/templateUse';
 import { SectionContext } from '../section-parameters/section-context';
+import { asRecord } from '../../utils';
 import { TemplateDefinitionEditorComponent } from '../template-definition-editor/template-definition-editor.component';
 
 /** Asks before leaving a template with unsaved changes. */
 export const confirmLeaveTemplate: CanDeactivateFn<UserTemplateDetailComponent> = component => component.canLeave();
 
-/** One template of the library (or a new one of the type in `?type=`): name, description, body, enabled. */
+/** One template of the library (or a new one of the type in `?type=`): name, description, body, inner templates, enabled. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, TemplateDefinitionEditorComponent, PublishTemplateComponent],
@@ -46,17 +47,28 @@ export class UserTemplateDetailComponent {
   /** Bumped on every edit of the body (edited in place). */
   private readonly bodyEdits = signal(0);
   private readonly tools = signal<ConfigurationTools | null>(null);
-  /** The body as last loaded or saved, to tell whether there is something to save. */
+  /** The body and inner templates as last loaded or saved, to tell whether there is something to save. */
   private readonly savedBody = signal('');
+  private readonly savedInner = signal('');
 
   readonly bodyChanged = computed(() => {
     this.bodyEdits();
     const definition = this.definition();
     return definition !== null && JSON.stringify(definition.value) !== this.savedBody();
   });
+  readonly innerChanged = computed(() => {
+    this.bodyEdits();
+    const definition = this.definition();
+    return definition !== null && JSON.stringify(innerEntries(definition)) !== this.savedInner();
+  });
+  /** True when an inner template has an empty or repeated name: it would not be saved. */
+  readonly innerInvalid = computed(() => {
+    this.bodyEdits();
+    return (this.definition()?.inner.invalid().size ?? 0) > 0;
+  });
   readonly dirty = computed(() => {
     const saved = this.saved();
-    return this.bodyChanged() || this.name().trim() !== (saved?.name ?? '') || this.description() !== (saved?.description ?? '');
+    return this.bodyChanged() || this.innerChanged() || this.name().trim() !== (saved?.name ?? '') || this.description() !== (saved?.description ?? '');
   });
 
   /** What the engine would reject in the body (with engine 1.3.0 or later). */
@@ -91,7 +103,7 @@ export class UserTemplateDetailComponent {
     ).subscribe(template => this.show(template));
 
     // the library templates the body can use: the enabled ones (not itself), and the public ones it uses or were picked
-    const used = computed(() => new Set(collectPublicReferences(this.saved()?.template)));
+    const used = computed(() => new Set(collectPublicReferences([this.saved()?.template, this.saved()?.inner_templates ?? []])));
     effect(() => {
       const ids = used();
       untracked(() => void this.publicTemplates.ensure(ids));
@@ -116,19 +128,22 @@ export class UserTemplateDetailComponent {
     this.saved.set(null);
     this.name.set('');
     this.description.set('');
-    this.edit(type, initialTemplateBody(type));
+    this.edit(type, initialTemplateBody(type), []);
   }
 
   private show(template: UserTemplate): void {
     this.saved.set(template);
     this.name.set(template.name);
     this.description.set(template.description);
-    this.edit(template.template_type, template.template);
+    this.edit(template.template_type, template.template, template.inner_templates ?? []);
   }
 
-  private edit(type: UserTemplateType, body: unknown): void {
-    this.definition.set(TemplateDefinition.create('', type, body));
+  private edit(type: UserTemplateType, body: unknown, inner: readonly InnerTemplateEntry[]): void {
+    const definition = TemplateDefinition.create('', type, body);
+    definition.inner = TemplateLibrary.from(inner, true);
+    this.definition.set(definition);
     this.savedBody.set(JSON.stringify(body));
+    this.savedInner.set(JSON.stringify(innerEntries(definition)));
     this.bodyEdits.update(n => n + 1);
   }
 
@@ -139,15 +154,17 @@ export class UserTemplateDetailComponent {
   save(): void {
     const definition = this.definition();
     const name = this.name().trim();
-    if (definition === null || definition.kind === null || name === '') {
+    if (definition === null || definition.kind === null || name === '' || this.innerInvalid()) {
       return;
     }
     const saved = this.saved();
     const content = { name, description: this.description() };
     const body = definition.value;
+    const inner = innerEntries(definition);
     const request = saved === null
-      ? this.library.create({ ...content, template_type: definition.kind as UserTemplateType, template: body })
-      : this.library.update(saved._id, { ...content, ...(this.bodyChanged() ? { template: body } : {}) });
+      ? this.library.create({ ...content, template_type: definition.kind as UserTemplateType, template: body, inner_templates: inner })
+      // the body and its inner templates refer to each other: both are sent when either changed
+      : this.library.update(saved._id, { ...content, ...(this.bodyChanged() || this.innerChanged() ? { template: body, inner_templates: inner } : {}) });
     this.saving.set(true);
     request.subscribe({
       next: template => {
@@ -156,6 +173,7 @@ export class UserTemplateDetailComponent {
         this.saved.set(template);
         this.name.set(template.name);
         this.savedBody.set(JSON.stringify(body));
+        this.savedInner.set(JSON.stringify(inner));
         this.bodyEdits.update(n => n + 1);
         this.toastr.success('Template saved.');
         if (saved === null) {
@@ -184,11 +202,14 @@ export class UserTemplateDetailComponent {
       return;
     }
     const { value, count } = replacePublicReferences(definition.value, from, to);
-    if (count === 0) {
+    const inner = replacePublicReferences(innerEntries(definition), from, to);
+    if (count + inner.count === 0) {
       this.toastr.warning('It is used by another of your templates that this one uses. Change it there.');
       return;
     }
-    this.definition.set(TemplateDefinition.create('', definition.kind ?? '', value));
+    const replaced = TemplateDefinition.create('', definition.kind ?? '', value);
+    replaced.inner = TemplateLibrary.from(inner.value, true);
+    this.definition.set(replaced);
     this.bodyEdits.update(n => n + 1);
   }
 
@@ -220,4 +241,9 @@ export class UserTemplateDetailComponent {
       event.preventDefault();
     }
   }
+}
+
+/** The inner templates as the API stores them. */
+function innerEntries(definition: TemplateDefinition): InnerTemplateEntry[] {
+  return definition.inner.validValues().map(value => asRecord(value));
 }

@@ -47,7 +47,7 @@ export class FruitListElementComponent {
 
   /** The name of a template the item is based on (a library template is referred to by id). */
   baseName(base: TemplateUse): string {
-    if(base.source === null){
+    if(base.source === null || base.source === 'inner'){
       return base.name ?? '';
     }
     if(base.source === 'public'){

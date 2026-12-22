@@ -2,12 +2,14 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, firstValueFrom, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { KnownPublicTemplate, PublicTemplate, PublicTemplateFilters, PublicTemplatePage, PublicTemplateState } from '../models/publicTemplate';
+import {
+  KnownPublicTemplate, PublicTemplate, PublicTemplateFilters, PublicTemplatePage, PublicTemplateState, PublishPreview
+} from '../models/publicTemplate';
 import { UserTemplate } from '../models/userTemplate';
 import { asRecord, num, str } from '../utils';
 
+/** A publication request: the server builds the version from the saved state `source_hash` names. */
 export interface Publication {
-  body: unknown;
   source_hash: string;
   public_name?: string;
 }
@@ -51,9 +53,9 @@ export class PublicTemplateService {
     return this.http.get<PublicTemplate[]>(`${environment.baseUrl}/user-templates/${userTemplateId}/versions`);
   }
 
-  /** Whether that body is what was published last. */
-  isPublished(userTemplateId: string, body: unknown): Observable<{ published: boolean }> {
-    return this.http.post<{ published: boolean }>(`${environment.baseUrl}/user-templates/${userTemplateId}/publish-check`, { body });
+  /** The version publishing the saved template would create, its renames, and whether it is the one published last. */
+  preview(userTemplateId: string): Observable<PublishPreview> {
+    return this.http.post<PublishPreview>(`${environment.baseUrl}/user-templates/${userTemplateId}/publish-preview`, {});
   }
 
   publish(userTemplateId: string, publication: Publication): Observable<{ public_template: PublicTemplate; user_template: UserTemplate }> {

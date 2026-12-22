@@ -2,6 +2,7 @@ import { SectionDevice } from '../engine/configuration-check';
 import { TemplateDefinition } from '../models/templateLibrary';
 import { UserTemplate, UserTemplateType } from '../models/userTemplate';
 import { JsonObject, asRecord, isRecord, str } from '../utils';
+import { BroughtTemplate, FlattenRename, flattenTemplates } from './flatten-templates';
 
 /** A local template's definition: its name and the section that defines it. */
 export interface LocalTemplate {
@@ -10,20 +11,14 @@ export interface LocalTemplate {
   device: SectionDevice;
 }
 
-/** A local template that becomes a user template. */
-export interface ConversionItem extends LocalTemplate {
-  /** The temporary key the other items refer to it by. */
-  key: string;
-  userName: string;
-  type: UserTemplateType;
-  /** Its body, with the uses of the other converted templates pointing at their keys. */
-  body: unknown;
-}
-
 export interface ConversionPlan {
-  /** The template asked for first, then the local templates it uses. */
-  items: ConversionItem[];
-  /** The disabled user templates the converted bodies refer to: they must be enabled. */
+  /** The user template to create: its name, type, body and inner templates. */
+  template: { name: string; template_type: UserTemplateType; template: unknown; inner_templates: JsonObject[] } | null;
+  /** The local templates it uses, directly or through each other, brought along as inner templates (they stay defined). */
+  brought: string[];
+  /** The inner templates renamed on the way. */
+  renames: FlattenRename[];
+  /** The disabled user templates it refers to: they must be enabled. */
   disabled: UserTemplate[];
   /** Why nothing can be converted; null when it can. */
   error: string | null;
@@ -78,8 +73,15 @@ function walk(value: unknown, visit: (record: JsonObject) => void): void {
   }
 }
 
+type Located = TemplateDefinition & LocalTemplate;
+
+/** A definition's body and its inner templates' bodies: where the templates it uses are written. */
+function contentOf(definition: TemplateDefinition): unknown[] {
+  return [definition.value, ...definition.inner.definitions.map(inner => inner.value)];
+}
+
 class Definitions {
-  private readonly all = new Map<string, TemplateDefinition & LocalTemplate>();
+  private readonly all = new Map<string, Located>();
   private readonly maps: number;
 
   constructor(sections: readonly Section[]) {
@@ -95,7 +97,7 @@ class Definitions {
     this.maps = Math.max(0, ...sections.map(section => (section.mapIndex ?? -1) + 1));
   }
 
-  get(template: LocalTemplate): (TemplateDefinition & LocalTemplate) | undefined {
+  get(template: LocalTemplate): Located | undefined {
     return this.all.get(idOf(template));
   }
 
@@ -103,10 +105,10 @@ class Definitions {
    * The definitions a use of `name` in that section can resolve to: per device and map, the map's device section, its
    * general one, then the global ones. A global section is read by every map.
    */
-  resolve(name: string, mapIndex: number | null, device: SectionDevice): (TemplateDefinition & LocalTemplate)[] {
+  resolve(name: string, mapIndex: number | null, device: SectionDevice): Located[] {
     const devices: SectionDevice[] = device === 'general' ? ['desktop', 'mobile'] : [device];
     const maps = mapIndex !== null ? [mapIndex] : this.maps === 0 ? [null] : Array.from({ length: this.maps }, (_, i) => i);
-    const found = new Set<TemplateDefinition & LocalTemplate>();
+    const found = new Set<Located>();
     for (const map of maps) {
       for (const played of devices) {
         const places: [number | null, SectionDevice][] = [[map, played], [map, 'general'], [null, played], [null, 'general']];
@@ -121,95 +123,140 @@ class Definitions {
 }
 
 /**
- * What converting a local template takes: the local templates it uses come with it. Nothing is changed; `error` says
- * what blocks the conversion.
+ * What converting a local template takes: one user template, holding as inner templates the local templates it uses,
+ * directly or through each other (of any type), with their own inner templates, named by the rule of
+ * `flattenTemplates`. Those stay defined in the adventure. Nothing is changed; `error` says what blocks the conversion.
  */
 export function planConversion(
   configuration: unknown, root: LocalTemplate, userName: string, library: readonly UserTemplate[]
 ): ConversionPlan {
   const sections = sectionsOf(configuration);
   const definitions = new Definitions(sections);
-  const items: ConversionItem[] = [];
-  const keys = new Map<string, string>();
-  const failed = (error: string): ConversionPlan => ({ items, disabled: [], error });
+  const failed = (error: string): ConversionPlan => ({ template: null, brought: [], renames: [], disabled: [], error });
 
   const first = definitions.get(root);
   if (first === undefined) {
     return failed('Save the section before converting this template.');
   }
-  const queue = [first];
-  keys.set(idOf(first), 't0');
-  for (let index = 0; index < queue.length; index++) {
-    const definition = queue[index];
-    const name = index === 0 ? userName.trim() : definition.name;
-    if (definition.kind === null || !CONVERTIBLE_KINDS.includes(definition.kind)) {
-      return failed(`"${definition.name}" is not a Fruit template or a Failure Strategy List, so it cannot be converted.`);
-    }
-    if (name === '' || name.length > 100) {
-      return failed('Give the template a name of up to 100 characters.');
-    }
-    const lower = name.toLowerCase();
-    if (library.some(template => template.name.toLowerCase() === lower) || items.some(item => item.userName.toLowerCase() === lower)) {
-      return failed(`You already have a template named "${name}".`);
-    }
-    items.push({
-      name: definition.name, mapIndex: definition.mapIndex, device: definition.device,
-      key: `t${index}`, userName: name, type: definition.kind as UserTemplateType, body: structuredClone(definition.value)
-    });
-    let problem: string | null = null;
-    walk(definition.value, record => {
-      const used = usedName(record);
-      if (used === null) {
-        return;
-      }
-      const targets = definitions.resolve(used, definition.mapIndex, definition.device);
-      if (targets.length !== 1) {
-        problem ??= targets.length === 0
-          ? `"${definition.name}" uses the template "${used}", which does not exist.`
-          : `"${used}" is defined differently depending on the device or map, so it cannot be converted.`;
-      } else if (!keys.has(idOf(targets[0]))) {
-        keys.set(idOf(targets[0]), `t${queue.length}`);
-        queue.push(targets[0]);
-      }
-    });
-    if (problem !== null) {
-      return failed(problem);
-    }
+  if (first.kind === null || !CONVERTIBLE_KINDS.includes(first.kind)) {
+    return failed(`"${first.name}" is not a Fruit template or a Failure Strategy List, so it cannot be converted.`);
+  }
+  const name = userName.trim();
+  if (name === '' || name.length > 100) {
+    return failed('Give the template a name of up to 100 characters.');
+  }
+  if (library.some(template => template.name.toLowerCase() === name.toLowerCase())) {
+    return failed(`You already have a template named "${name}".`);
   }
 
-  // every use must mean either a converted template or another one, not both
+  // the templates it reaches, in the order they are found, and what each uses
+  const uses = new Map<Located, Located[]>();
+  const queue: Located[] = [first];
+  let problem: string | null = null;
+  for (let index = 0; index < queue.length && problem === null; index++) {
+    const definition = queue[index];
+    const targets: Located[] = [];
+    contentOf(definition).forEach(value => walk(value, record => {
+      const used = usedName(record);
+      if (used === null || problem !== null) {
+        return;
+      }
+      const found = definitions.resolve(used, definition.mapIndex, definition.device);
+      if (found.length !== 1) {
+        problem = found.length === 0
+          ? `"${definition.name}" uses the template "${used}", which does not exist.`
+          : `"${used}" is defined differently depending on the device or map, so it cannot be converted.`;
+        return;
+      }
+      targets.push(found[0]);
+      if (!queue.includes(found[0])) {
+        queue.push(found[0]);
+      }
+    }));
+    uses.set(definition, targets);
+  }
+  if (problem !== null) {
+    return failed(problem);
+  }
+  const cycle = findCycle(first, uses);
+  if (cycle !== null) {
+    return failed(`Templates refer to each other in a cycle: ${cycle.map(d => `"${d.name}"`).join(' → ')}.`);
+  }
+  const brought = queue.slice(1);
+  const names = new Set<string>();
+  for (const definition of brought) {
+    if (names.has(definition.name)) {
+      return failed(`It uses two different templates named "${definition.name}", so it cannot be converted.`);
+    }
+    names.add(definition.name);
+  }
+
+  // every use of it must mean it or another template, not both
   for (const section of sections) {
-    let problem: string | null = null;
     walk(section.value, record => {
       const used = usedName(record);
-      if (used === null) {
+      if (used === null || problem !== null) {
         return;
       }
       const targets = definitions.resolve(used, section.mapIndex, section.device);
-      if (targets.length > 1 && targets.some(target => keys.has(idOf(target)))) {
-        problem ??= `A use of "${used}" means a different template depending on the device or map, so it cannot be converted.`;
+      if (targets.length > 1 && targets.includes(first)) {
+        problem = `A use of "${used}" means a different template depending on the device or map, so it cannot be converted.`;
       }
     });
-    if (problem !== null) {
-      return failed(problem);
-    }
+  }
+  if (problem !== null) {
+    return failed(problem);
   }
 
-  for (const item of items) {
-    rewriteUses(item.body, name => {
-      const target = definitions.resolve(name, item.mapIndex, item.device)[0];
-      return target === undefined ? null : keys.get(idOf(target)) ?? null;
-    });
-  }
+  const flattened = flattenTemplates(
+    { template: first.value, inner_templates: first.inner.validValues() },
+    brought.map((definition): BroughtTemplate => ({
+      key: definition.name, name: definition.name, kind: definition.kind,
+      template: definition.value, inner_templates: definition.inner.validValues()
+    })),
+    'template'
+  );
   const referred = new Set<string>();
-  items.forEach(item => walk(item.body, record => {
+  walk([flattened.template, flattened.inner_templates], record => {
     const reference = record['user_template'];
     const id = str(reference) ?? str(asRecord(reference)['template_name']);
     if (id !== null) {
       referred.add(id);
     }
-  }));
-  return { items, disabled: library.filter(template => !template.enabled && referred.has(template._id)), error: null };
+  });
+  return {
+    template: { name, template_type: first.kind as UserTemplateType, template: flattened.template, inner_templates: flattened.inner_templates },
+    brought: brought.map(definition => definition.name),
+    renames: flattened.renames,
+    disabled: library.filter(template => !template.enabled && referred.has(template._id)),
+    error: null
+  };
+}
+
+/** A chain of uses from `start` that comes back to a template on it, or null. */
+function findCycle(start: Located, uses: ReadonlyMap<Located, readonly Located[]>): Located[] | null {
+  const done = new Set<Located>();
+  const path: Located[] = [];
+  const visit = (definition: Located): Located[] | null => {
+    const at = path.indexOf(definition);
+    if (at >= 0) {
+      return [...path.slice(at), definition];
+    }
+    if (done.has(definition)) {
+      return null;
+    }
+    path.push(definition);
+    for (const target of uses.get(definition) ?? []) {
+      const cycle = visit(target);
+      if (cycle !== null) {
+        return cycle;
+      }
+    }
+    path.pop();
+    done.add(definition);
+    return null;
+  };
+  return visit(start);
 }
 
 /** Turns, in place, each `template` use whose name has a new reference into a `user_template` use of it. */

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, firstValueFrom, map, tap } from 'rxjs';
+import { Observable, firstValueFrom, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { NewUserTemplate, UserTemplate, UserTemplateSummary, UserTemplateUpdate } from '../models/userTemplate';
 
@@ -53,12 +53,7 @@ export class UserTemplateService {
     return this.http.patch<UserTemplate>(`${this.url()}/${id}`, changes).pipe(tap(updated => this.keep(updated)));
   }
 
-  /** Creates several templates that refer to each other by `key`, all or none; emits the id given to each key. */
-  createBatch(templates: readonly (NewUserTemplate & { key: string })[]): Observable<Record<string, string>> {
-    return this.http.post<{ ids: Record<string, string> }>(`${this.url()}/batch`, { templates }).pipe(map(response => response.ids));
-  }
-
-  /** Reloads the library (after a batch creation). */
+  /** Reloads the library (after a template was created from the adventure). */
   async reload(): Promise<void> {
     this.loading = null;
     await this.ensureLoaded();

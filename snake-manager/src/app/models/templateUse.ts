@@ -6,6 +6,7 @@ import { JsonObject, TEMPLATE_USE_KEYS, TemplateUseKey, isRecord, isTemplateUse,
  * - the same with `base_template` (the game's built-in templates);
  * - `{user_template: id, ...}` or `{user_template: {template_name: id, ...parameters}, ...}` (the user's library);
  * - the same with `public_template` (a published template);
+ * - the same with `inner_template` (an inner template of the template that holds the value, by name);
  * - `{t_complement: [...], ...own keys}` and `{t_random_order: [...]}`.
  * It saves exactly what it loaded until it is edited.
  */
@@ -28,9 +29,10 @@ export class TemplateUse {
         return this.form === 'base_template';
     }
 
-    /** Where the template is kept, for one of the user's library or a public one; null for any other use. */
-    get source(): LibrarySource | null {
-        return this.form === 'user_template' ? 'user' : this.form === 'public_template' ? 'public' : null;
+    /** Where the template is kept, for one of the user's library, a public one or an inner one; null for any other use. */
+    get source(): TemplateSource | null {
+        return this.form === 'user_template' ? 'user' : this.form === 'public_template' ? 'public'
+            : this.form === 'inner_template' ? 'inner' : null;
     }
 
     /** The use described by the value, or null when it is not a template use. */
@@ -43,7 +45,7 @@ export class TemplateUse {
         use.form = form;
         const reference = value[form];
         use.overrides = without(value, form);
-        if (form === 'template' || form === 'user_template' || form === 'public_template' || form === 'base_template') {
+        if (form === 'template' || form === 'user_template' || form === 'public_template' || form === 'inner_template' || form === 'base_template') {
             const name = str(reference);
             const nameKey = isRecord(reference) ? str(reference.template_name) : null;
             if (name !== null) {
@@ -83,13 +85,21 @@ export class TemplateUse {
 /** Where a library template is kept. */
 export type LibrarySource = 'user' | 'public';
 
+/** Where a template used by name is, besides the section's own templates: the library, or its container (inner). */
+export type TemplateSource = LibrarySource | 'inner';
+
+/** True for a template of the user's library or a public one. */
+export function isLibrarySource(source: TemplateSource | null | undefined): source is LibrarySource {
+    return source === 'user' || source === 'public';
+}
+
 /** The key that refers to a template of each source (a local one has none). */
-export function referenceForm(source: LibrarySource | undefined): 'template' | 'user_template' | 'public_template' {
+export function referenceForm(source: TemplateSource | undefined): 'template' | `${TemplateSource}_template` {
     return source === undefined ? 'template' : `${source}_template`;
 }
 
-/** A use of the chosen template: a local one by name, a library one by id. */
-export function referenceTo(option: { name: string; source?: LibrarySource }): JsonObject {
+/** A use of the chosen template: a local or inner one by name, a library one by id. */
+export function referenceTo(option: { name: string; source?: TemplateSource }): JsonObject {
     return { [referenceForm(option.source)]: option.name };
 }
 

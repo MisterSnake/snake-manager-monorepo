@@ -1,7 +1,7 @@
 import { SectionDevice } from '../engine/configuration-check';
 import { KnownPublicTemplate, PublicTemplate, publicTemplateLabel } from '../models/publicTemplate';
 import { TemplateDefinition, TemplateParameter, extractParameters } from '../models/templateLibrary';
-import { LibrarySource } from '../models/templateUse';
+import { TemplateSource } from '../models/templateUse';
 import { UserTemplate } from '../models/userTemplate';
 import { asRecord } from '../utils';
 
@@ -22,8 +22,8 @@ export interface TemplateOption {
   parameters: TemplateParameter[];
   /** Defined with the same name in more than one section seen from the place (per device, for example). */
   perDevice: boolean;
-  /** A template of the user's library or a public one: `name` is then its id. */
-  source?: LibrarySource;
+  /** A template of the user's library or a public one (`name` is then its id), or an inner template of the container being edited. */
+  source?: TemplateSource;
   /** How the editor shows it, when that is not its `name`. */
   label?: string;
   /** A disabled library template, offered only where the section already uses it. */
@@ -31,7 +31,7 @@ export interface TemplateOption {
 }
 
 /** What identifies an option in a list of local and library templates. */
-export function optionKey(option: { name: string; source?: LibrarySource }): string {
+export function optionKey(option: { name: string; source?: TemplateSource }): string {
   return option.source === undefined ? option.name : `${option.source}:${option.name}`;
 }
 

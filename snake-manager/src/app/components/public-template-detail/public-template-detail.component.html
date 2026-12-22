@@ -25,6 +25,14 @@
     </dl>
     <h5>Parameters</h5>
     <app-public-template-parameters [parameters]="template.parameters"></app-public-template-parameters>
+    @if (template.inner_templates?.length) {
+      <h5 class="mt-3">Inner templates</h5>
+      <ul class="inner-templates">
+        @for (inner of template.inner_templates; track $index) {
+          <li>{{inner.template_name}} <span class="badge text-bg-light">{{kindLabel(inner.kind)}}</span></li>
+        }
+      </ul>
+    }
     @if (template.mine && template.user_template_id) {
       <p class="mt-3"><a [routerLink]="['/templates/mine', template.user_template_id]">Open the template it was published from</a></p>
     }

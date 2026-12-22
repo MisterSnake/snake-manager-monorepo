@@ -21,9 +21,14 @@ export interface UserTemplateSummary {
     modification_date: string;
 }
 
+/** An inner template as the API stores it: a local template definition, `{template_name, _editor: {kind}, template_value}`. */
+export type InnerTemplateEntry = Record<string, unknown>;
+
 export interface UserTemplate extends UserTemplateSummary {
     template: unknown;
-    /** The hash of the saved body, which a publication is prepared from. */
+    /** Its own building blocks, used only by it and by each other; absent from the list, which has no bodies. */
+    inner_templates?: InnerTemplateEntry[];
+    /** The hash of the saved body and inner templates, which a publication is prepared from. */
     template_hash?: string;
     /** The name of its public templates; empty until first published. */
     public_name?: string;
@@ -34,6 +39,7 @@ export interface NewUserTemplate {
     description?: string;
     template_type: UserTemplateType;
     template: unknown;
+    inner_templates?: InnerTemplateEntry[];
 }
 
 export interface UserTemplateUpdate {
@@ -41,4 +47,5 @@ export interface UserTemplateUpdate {
     description?: string;
     enabled?: boolean;
     template?: unknown;
+    inner_templates?: InnerTemplateEntry[];
 }

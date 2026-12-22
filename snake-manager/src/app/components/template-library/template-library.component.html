@@ -10,11 +10,38 @@
             [class.form-control-plaintext]="!isOpen(definition)" [readOnly]="!isOpen(definition)" [attr.tabindex]="isOpen(definition) ? null : -1"
             [class.is-invalid]="invalid().has(definition)" (change)="rename(definition, nameInput)">
           <span class="badge text-bg-info template-kind">{{kindLabel(definition.kind)}}</span>
+          @if (definition.inner.definitions.length > 0) {
+            <span class="small text-body-secondary inner-count">{{definition.inner.definitions.length}} inner {{definition.inner.definitions.length === 1 ? 'template' : 'templates'}}</span>
+          }
+          @for (target of promotions(definition); track target) {
+            <button type="button" class="btn btn-outline-primary btn-sm" [class.ms-auto]="$first" id="{{key()}}_{{i}}_promote_{{target}}"
+              (click)="startPromotion(definition, target)">{{target === 'map' ? 'Make a map template' : 'Make a user template'}}</button>
+          }
           @if (convertible(definition)) {
             <button type="button" class="btn btn-outline-primary btn-sm ms-auto" id="{{key()}}_{{i}}_convert" (click)="startConversion(definition)">Convert to user template</button>
           }
-          <button type="button" class="btn btn-outline-danger btn-sm" [class.ms-auto]="!convertible(definition)" id="{{key()}}_{{i}}_remove" (click)="remove(definition)">Remove</button>
+          <button type="button" class="btn btn-outline-danger btn-sm" [class.ms-auto]="!convertible(definition) && promotions(definition).length === 0" id="{{key()}}_{{i}}_remove" (click)="remove(definition)">Remove</button>
         </div>
+        @if (promotion(); as promotion) {
+          @if (promotion.definition === definition) {
+            <div class="card card-body mt-2 promotion">
+              <p class="small mb-1">
+                {{promotion.target === 'map' ? 'A copy becomes a template of this section' : 'A copy becomes one of your templates'}}, with the
+                inner templates it uses. This template keeps it.
+              </p>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <label for="{{key()}}_{{i}}_promoteName" class="small">Name</label>
+                <input class="form-control form-control-sm w-auto" id="{{key()}}_{{i}}_promoteName" #promoteName maxlength="100" [value]="promotion.name"
+                  (keydown.enter)="promote(promoteName.value)">
+                <button type="button" class="btn btn-primary btn-sm" id="{{key()}}_{{i}}_promoteConfirm" (click)="promote(promoteName.value)">Create</button>
+                <button type="button" class="btn btn-link btn-sm" id="{{key()}}_{{i}}_promoteCancel" (click)="cancelPromotion()">Cancel</button>
+              </div>
+              @if (promotion.error; as error) {
+                <div class="alert alert-danger mt-2 mb-0 promotion-error" role="alert">{{error}}</div>
+              }
+            </div>
+          }
+        }
         @if (conversion(); as conversion) {
           @if (conversion.definition === definition) {
             <div class="card card-body mt-2 conversion">
@@ -26,13 +53,23 @@
               @if (conversion.plan.error; as error) {
                 <div class="alert alert-danger mt-2 mb-0 conversion-error" role="alert">{{error}}</div>
               } @else {
-                @if (conversion.plan.items.length > 1) {
+                @if (conversion.plan.brought.length > 0) {
                   <p class="small mt-2 mb-0 conversion-chain">
-                    Converted too, because it is used:
-                    @for (item of conversion.plan.items.slice(1); track item.key) {
-                      "{{item.userName}}"{{$last ? '.' : ', '}}
+                    Brought along as inner templates, because it uses them (they stay in this section):
+                    @for (name of conversion.plan.brought; track name) {
+                      "{{name}}"{{$last ? '.' : ', '}}
                     }
                   </p>
+                }
+                @if (conversion.plan.renames.length > 0) {
+                  <div class="small mt-1 conversion-renames">
+                    Some names were taken, so they change in it:
+                    <ul class="mb-0">
+                      @for (rename of conversion.plan.renames; track $index) {
+                        <li>{{renameText(rename)}}</li>
+                      }
+                    </ul>
+                  </div>
                 }
                 @if (conversion.plan.disabled.length > 0) {
                   <div class="alert alert-warning mt-2 mb-0 conversion-disabled" role="alert">
@@ -54,9 +91,9 @@
           }
         }
         @if (isReserved(definition.name)) {
-          <div class="form-text text-danger name-reserved">Names starting with __ut_ or __pt_ are reserved. It is not saved with this name.</div>
+          <div class="form-text text-danger name-reserved">Names starting with __ut_, __pt_ or __it_ are reserved. It is not saved with this name.</div>
         } @else if (invalid().has(definition)) {
-          <div class="form-text text-danger name-invalid">Give it a name no other template of this section has. It is not saved until then.</div>
+          <div class="form-text text-danger name-invalid">Give it a name no other {{container() === null ? 'template of this section' : 'inner template of this template'}} has. It is not saved until then.</div>
         }
         <div class="template-body" [hidden]="!isOpen(definition)">
           @if (definition.kind !== null) {
@@ -82,13 +119,15 @@
       }
     </div>
   }
-  <div class="d-flex align-items-center gap-2 flex-wrap">
-    <input class="form-control form-control-sm w-auto" id="{{key()}}_newName" #newName placeholder="template name" aria-label="New template name">
-    <select class="form-select form-select-sm w-auto" id="{{key()}}_newKind" #newKind aria-label="New template type">
-      @for (kind of kinds; track kind.kind) {
-        <option [value]="kind.kind">{{kind.label}}</option>
-      }
-    </select>
-    <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_add" (click)="add(newName.value, newKind.value); newName.value = ''">Add template</button>
-  </div>
+  @if (kinds().length > 0) {
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <input class="form-control form-control-sm w-auto" id="{{key()}}_newName" #newName [placeholder]="container() === null ? 'template name' : 'inner template name'" [attr.aria-label]="container() === null ? 'New template name' : 'New inner template name'">
+      <select class="form-select form-select-sm w-auto" id="{{key()}}_newKind" #newKind aria-label="New template type">
+        @for (kind of kinds(); track kind.kind) {
+          <option [value]="kind.kind">{{kind.label}}</option>
+        }
+      </select>
+      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_add" (click)="add(newName.value, newKind.value); newName.value = ''">{{container() === null ? 'Add template' : 'Add inner template'}}</button>
+    </div>
+  }
 </div>

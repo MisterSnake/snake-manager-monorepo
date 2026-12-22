@@ -4,14 +4,13 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, output, sign
 import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
-import { EngineLoaderService } from '../../engine/engine-loader.service';
-import { PublicTemplate } from '../../models/publicTemplate';
+import { PublicTemplate, PublishPreview, PublishRename } from '../../models/publicTemplate';
 import { UserTemplate } from '../../models/userTemplate';
-import { consolidate, loadUsedTemplates } from '../../publish/consolidate';
 import { AuthService } from '../../services/auth.service';
 import { PublicTemplateService, apiMessage } from '../../services/public-template.service';
 import { UserTemplateService } from '../../services/user-template.service';
 import { asRecord, str } from '../../utils';
+import { kindLabel } from '../../models/templateLibrary';
 
 /** A public template another one replaces in the body being edited. */
 export interface Replacement {
@@ -23,12 +22,14 @@ type Step =
   | { kind: 'creator' }
   | { kind: 'publicName' }
   | { kind: 'working' }
+  | { kind: 'preview'; preview: PublishPreview }
   | { kind: 'replace'; from: string; alternatives: { id: string; name: string; version: number }[] }
   | { kind: 'disableEarlier'; version: number; earlier: PublicTemplate[] };
 
 /**
  * Publishing one saved user template, and its published versions. The dialog asks for what is missing (creator name,
- * public name), consolidates the body with the engine, and offers to disable the earlier versions.
+ * public name), shows the version the API would publish (its inner templates and the renames made: the user templates it
+ * uses become inner templates of it), publishes it, and offers to disable the earlier versions.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,7 +40,6 @@ type Step =
 export class PublishTemplateComponent {
   private readonly publicTemplates = inject(PublicTemplateService);
   private readonly library = inject(UserTemplateService);
-  private readonly loader = inject(EngineLoaderService);
   private readonly toastr = inject(ToastrService);
   private readonly auth = inject(AuthService);
 
@@ -72,13 +72,6 @@ export class PublishTemplateComponent {
     });
   }
 
-  /** The body to publish from a saved template: the templates of the library it uses are put in it. */
-  private async prepare(template: UserTemplate): Promise<unknown> {
-    const used = await loadUsedTemplates(template.template, ids => firstValueFrom(this.library.byIds(ids)));
-    const tools = used.size === 0 ? null : await this.loader.loadConfigurationTools();
-    return consolidate(template.template_type, template.template, used, tools?.resolve ?? null);
-  }
-
   /** When it cannot be told, publishing stays offered: the API refuses a repeated version anyway. */
   private async checkUnchanged(template: UserTemplate): Promise<void> {
     const check = ++this.checks;
@@ -88,8 +81,7 @@ export class PublishTemplateComponent {
       return;
     }
     try {
-      const body = await this.prepare(template);
-      const { published } = await firstValueFrom(this.publicTemplates.isPublished(template._id, body));
+      const { published } = await firstValueFrom(this.publicTemplates.preview(template._id));
       // a later save asks again
       if (check === this.checks) {
         this.unchanged.set(published);
@@ -160,7 +152,7 @@ export class PublishTemplateComponent {
       this.suggestion.set(this.template().name);
       this.step.set({ kind: 'publicName' });
     } else {
-      await this.send();
+      await this.showPreview();
     }
   }
 
@@ -171,17 +163,46 @@ export class PublishTemplateComponent {
     }
     this.publicName = name.trim();
     this.message.set(null);
-    await this.send();
+    await this.showPreview();
   }
 
-  private async send(): Promise<void> {
+  /** Shows what would be published, before publishing it. */
+  private async showPreview(): Promise<void> {
     this.step.set({ kind: 'working' });
     try {
-      // the saved state, as the API has it now: its hash proves what the body was prepared from
+      const preview = await firstValueFrom(this.publicTemplates.preview(this.template()._id));
+      if (preview.published) {
+        this.unchanged.set(true);
+        this.step.set(null);
+        this.toastr.info('No changes since the last published version.');
+        return;
+      }
+      this.step.set({ kind: 'preview', preview });
+    } catch (error) {
+      this.stop(error);
+    }
+  }
+
+  /** A rename in words: `"b1" of "B" becomes "B__b1"`. */
+  renameText(rename: PublishRename): string {
+    return rename.inner === null
+      ? `"${rename.template}" becomes "${rename.name}"`
+      : `"${rename.inner}" of "${rename.template}" becomes "${rename.name}"`;
+  }
+
+  /** The name and type of an inner template of the version to publish. */
+  innerText(entry: Record<string, unknown>): string {
+    const kind = str(asRecord(entry['_editor'])['kind']);
+    return `"${str(entry['template_name']) ?? ''}"${kind === null ? '' : ' (' + kindLabel(kind) + ')'}`;
+  }
+
+  async confirmPublish(): Promise<void> {
+    this.step.set({ kind: 'working' });
+    try {
+      // the saved state, as the API has it now: the hash proves what was previewed is what is published
       const template = await firstValueFrom(this.library.get(this.template()._id));
-      const body = await this.prepare(template);
       const response = await firstValueFrom(this.publicTemplates.publish(template._id,
-        { body, source_hash: template.template_hash ?? '', ...(this.publicName !== undefined && { public_name: this.publicName }) }));
+        { source_hash: template.template_hash ?? '', ...(this.publicName !== undefined && { public_name: this.publicName }) }));
       this.published.emit(response.user_template);
       await this.offerToDisable(response.public_template);
     } catch (error) {

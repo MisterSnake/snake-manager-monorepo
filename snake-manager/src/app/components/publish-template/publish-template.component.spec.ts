@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { testImports, testProviders } from '../../../testing/test-setup';
 import { environment } from '../../../environments/environment';
 import { EngineLoaderService } from '../../engine/engine-loader.service';
-import { PublicTemplate } from '../../models/publicTemplate';
+import { PublicTemplate, PublishPreview } from '../../models/publicTemplate';
 import { UserTemplate } from '../../models/userTemplate';
 import { AuthService } from '../../services/auth.service';
 import { PublishTemplateComponent, Replacement } from './publish-template.component';
@@ -15,6 +15,7 @@ const userTemplate = (more: Partial<UserTemplate> = {}): UserTemplate => ({
   _id: 't1', name: 'Golden fruit', description: '', enabled: true, template_type: 'fruit_item',
   template: { x: 1 }, template_hash: 'h1', public_name: '', creation_date: '', modification_date: '', ...more
 });
+const preview = (more: Partial<PublishPreview> = {}): PublishPreview => ({ template: { x: 1 }, inner_templates: [], renames: [], published: false, ...more });
 const version = (number: number, state: PublicTemplate['state'] = 'available'): PublicTemplate => ({
   _id: `p${number}`, template_name: 'Golden fruit', description: '', template_type: 'fruit_item', template_version: number,
   creator_name: 'Ana', publication_date: '2026-12-20T00:00:00Z', state, parameters: [], mine: true, user_template_id: 't1'
@@ -35,7 +36,8 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
       imports: [PublishTemplateComponent, ...testImports],
       providers: [
         ...testProviders,
-        { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } },
+        // publishing needs no engine: any use of it fails the spec
+        { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.reject(new Error('The engine is not used')) } },
         { provide: AuthService, useValue: { user$: of({ name: 'Ana Account' }), isAuthenticated$: of(true) } },
         { provide: ToastrService, useValue: { info: toast, error: toast, warning: toast, success: toast } }
       ]
@@ -54,7 +56,7 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     fixture.detectChanges();
     if (template.public_name !== '') {
       await settle();
-      await answer('/user-templates/t1/publish-check', { published: unchanged });
+      await answer('/user-templates/t1/publish-preview', preview({ published: unchanged }));
     }
   }
 
@@ -77,8 +79,10 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
   };
   const refused = { status: 409, statusText: 'Conflict' };
 
-  /** Answers the reload of the saved template, and gives the publication request. */
-  async function publication(template: UserTemplate): Promise<TestRequest> {
+  /** Answers the preview, confirms it, answers the reload of the saved template, and gives the publication request. */
+  async function publication(template: UserTemplate, shown = preview()): Promise<TestRequest> {
+    await answer('/user-templates/t1/publish-preview', shown);
+    await click('#confirmPublish');
     await answer('/user-templates/t1', template);
     return http.expectOne(`${api}/user-templates/t1/publish`);
   }
@@ -113,7 +117,7 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     expect(find<HTMLInputElement>('#publicName').value).toBe('Golden fruit');
     await click('#choosePublicName');
     const request = await publication(userTemplate());
-    expect(request.request.body).toEqual({ body: { x: 1 }, source_hash: 'h1', public_name: 'Golden fruit' });
+    expect(request.request.body).toEqual({ source_hash: 'h1', public_name: 'Golden fruit' });
     const updated = userTemplate({ public_name: 'Golden fruit' });
     request.flush({ public_template: version(1), user_template: updated });
     await settle();
@@ -141,7 +145,7 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     expect(element.querySelector('#creatorName')).toBeNull();
     expect(element.querySelector('#publicName')).toBeNull();
     const request = await publication(template);
-    expect(request.request.body).toEqual({ body: { x: 1 }, source_hash: 'h1' });
+    expect(request.request.body).toEqual({ source_hash: 'h1' });
     request.flush({ public_template: version(3), user_template: template });
     await settle();
     await answer('/user-templates/t1/versions', [version(3), version(2), version(1)]);
@@ -184,7 +188,7 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     expect(element.querySelector('.publish-dialog')).toBeNull();
   });
 
-  it('does not offer publishing while nothing changed since the last version (Nothing new to publish)', async () => {
+  it('does not offer publishing while nothing changed since the last version (Unchanged since the last version)', async () => {
     await render(userTemplate({ public_name: 'Gold' }), [version(1, 'disabled')], false, true);
     expect(find<HTMLButtonElement>('#publishTemplate').disabled).toBe(true);
     expect(find('.unchanged').textContent).toContain('No changes since');
@@ -194,6 +198,39 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     fixture.detectChanges();
     expect(find<HTMLButtonElement>('#publishTemplate').disabled).toBe(true);
     expect(element.querySelector('.unchanged')).toBeNull();
+  });
+
+  it('shows the inner templates of the version to publish and the renames made (Preview with renames)', async () => {
+    const template = userTemplate({ public_name: 'Gold', name: 'A' });
+    await render(template);
+    await click('#publishTemplate');
+    await answer('/creator-profile/me', { creator_name: 'Ana' });
+    await answer('/user-templates/t1/publish-preview', preview({
+      inner_templates: [
+        { template_name: 'b1', _editor: { kind: 'fruit_item' }, template_value: {} },
+        { template_name: 'B', _editor: { kind: 'fruit_item' }, template_value: {} },
+        { template_name: 'B__b1', _editor: { kind: 'fruit_item' }, template_value: {} }
+      ],
+      renames: [{ template: 'B', inner: 'b1', name: 'B__b1' }]
+    }));
+    const inner = Array.from(element.querySelectorAll('.publish-inner li'), li => li.textContent!.trim());
+    expect(inner).toEqual(['"b1" (Item)', '"B" (Item)', '"B__b1" (Item)']);
+    expect(find('.publish-renames').textContent).toContain('"b1" of "B" becomes "B__b1"');
+    // nothing is published before it is confirmed
+    http.verify();
+  });
+
+  it('publishes without the engine a template that uses others (Publishing does not need the engine)', async () => {
+    const template = userTemplate({ public_name: 'Gold', template: { fail: { user_template: 'u2' } } });
+    await render(template);
+    await click('#publishTemplate');
+    await answer('/creator-profile/me', { creator_name: 'Ana' });
+    const request = await publication(template, preview({ inner_templates: [{ template_name: 'Safe', template_value: [] }] }));
+    expect(request.request.body).toEqual({ source_hash: 'h1' });
+    request.flush({ public_template: version(2), user_template: template });
+    await settle();
+    await answer('/user-templates/t1/versions', [version(2)]);
+    expect(toasts).toContain('Version 2 published.');
   });
 
   it('lists a disabled version with an action to make it available again (Re-enabling a hidden version)', async () => {

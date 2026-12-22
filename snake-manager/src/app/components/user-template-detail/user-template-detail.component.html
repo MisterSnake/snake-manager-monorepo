@@ -39,7 +39,11 @@
         <app-template-definition-editor [definition]="current" key="userTemplate" (changed)="edited()"></app-template-definition-editor>
       }
     </div>
-    <button type="button" class="btn btn-primary mb-4" id="saveTemplate" [disabled]="!dirty() || name().trim() === '' || saving()" (click)="save()">Save</button>
+    @if (innerInvalid()) {
+      <p class="small text-danger inner-invalid">Give each inner template a name no other inner template of this template has.</p>
+    }
+    <button type="button" class="btn btn-primary mb-4" id="saveTemplate" [disabled]="!dirty() || name().trim() === '' || innerInvalid() || saving()"
+      (click)="save()">Save</button>
     @if (saved(); as template) {
       <app-publish-template [template]="template" [dirty]="dirty()" (published)="published($event)"
         (replaced)="replacePublic($event)"></app-publish-template>

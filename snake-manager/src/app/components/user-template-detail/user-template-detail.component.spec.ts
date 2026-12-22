@@ -35,9 +35,9 @@ describe('UserTemplateDetailComponent (spec: user-templates)', () => {
     fixture.detectChanges();
   }
 
-  function open() {
+  function open(template: UserTemplate = stored) {
     render({ id: 't1' });
-    http.expectOne(`${url}/t1`).flush(stored);
+    http.expectOne(`${url}/t1`).flush(template);
     http.expectOne(url).flush([]);
     fixture.detectChanges();
   }
@@ -66,10 +66,42 @@ describe('UserTemplateDetailComponent (spec: user-templates)', () => {
     button('saveTemplate').click();
     const request = http.expectOne(`${url}/t1`);
     expect(request.request.method).toBe('PATCH');
-    expect(request.request.body).toEqual({ name: 'Golden', description: 'old', template: { on_eat: { add_score: 25 } } });
+    expect(request.request.body).toEqual({ name: 'Golden', description: 'old', template: { on_eat: { add_score: 25 } }, inner_templates: [] });
     request.flush({ ...stored, template: request.request.body.template });
     fixture.detectChanges();
     expect(fixture.componentInstance.canLeave()).toBe(true);
+  });
+
+  it('shows its inner templates collapsed with their count, and saves one added with the body (User template with an inner template)', () => {
+    const bonus = { template_name: 'bonus', _editor: { kind: 'fruit_item' }, template_value: { on_eat: { add_score: 5 } } };
+    open({ ...stored, template: { on_eat: { add_score: 10 } }, inner_templates: [bonus] });
+    expect(element.querySelector('#userTemplate_innerList')!.hasAttribute('hidden')).toBe(false);
+    button('userTemplate_innerToggle').click();
+    fixture.detectChanges();
+    expect(element.querySelector('.inner-count')!.textContent).toContain('1 template');
+    button('userTemplate_innerToggle').click();
+    fixture.detectChanges();
+
+    element.querySelector<HTMLInputElement>('#userTemplate_inner_newName')!.value = 'extra';
+    element.querySelector<HTMLSelectElement>('#userTemplate_inner_newKind')!.value = 'condition';
+    button('userTemplate_inner_add').click();
+    fixture.detectChanges();
+    expect(button('saveTemplate').disabled).toBe(false);
+    button('saveTemplate').click();
+    const request = http.expectOne(`${url}/t1`);
+    expect(request.request.body.template).toEqual({ on_eat: { add_score: 10 } });
+    expect(request.request.body.inner_templates.map((entry: { template_name: string }) => entry.template_name)).toEqual(['bonus', 'extra']);
+  });
+
+  it('does not save while an inner template name repeats another (Repeated inner name)', () => {
+    open();
+    for (const name of ['bonus', 'bonus']) {
+      element.querySelector<HTMLInputElement>('#userTemplate_inner_newName')!.value = name;
+      button('userTemplate_inner_add').click();
+      fixture.detectChanges();
+    }
+    expect(element.querySelector('.inner-invalid')).not.toBeNull();
+    expect(button('saveTemplate').disabled).toBe(true);
   });
 
   it('disables and enables, with no delete action (Disabling, No delete action)', () => {
@@ -103,7 +135,7 @@ describe('UserTemplateDetailComponent (spec: user-templates)', () => {
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       name: 'Golden', description: '', template_type: 'fruit_item',
-      template: { on_eat: { add_score: { template_parameter: 'score', default_value: 10 } } }
+      template: { on_eat: { add_score: { template_parameter: 'score', default_value: 10 } } }, inner_templates: []
     });
     request.flush({ ...stored, template: request.request.body.template });
     expect(navigate).toHaveBeenCalledWith(['/templates/mine', 't1'], { replaceUrl: true });

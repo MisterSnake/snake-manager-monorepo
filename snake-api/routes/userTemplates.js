@@ -7,8 +7,11 @@ const CreatorProfile = require('../models/creatorProfile')
 const { requireUser } = require('../auth')
 const { httpError } = require('../errors')
 const { hashTemplate } = require('../templates/hash')
-const { PUBLIC, collectReferences, isRecord } = require('../templates/references')
-const { resolveTemplates } = require('../templates/resolve')
+const { USER, PUBLIC, collectReferences, isRecord } = require('../templates/references')
+const { resolveTemplates, usedByTemplate } = require('../templates/resolve')
+const { innerTemplatesOf, checkContainer, checkUserTemplateInnerTemplates } = require('../templates/inner')
+const { refuseInnerCycles } = require('../templates/graph')
+const { flattenTemplates } = require('../templates/flatten')
 const { loadUserTemplates, loadPublicTemplates } = require('../templates/loader')
 const { checkPublicReferences } = require('../templates/public-checks')
 const { extractParameters } = require('../templates/parameters')
@@ -53,6 +56,8 @@ function newTemplate(input, userId, _id) {
         throw httpError(400, `template_type must be one of: ${TEMPLATE_TYPES.join(', ')}`)
     }
     checkBody(input.template_type, input.template)
+    const inner = input.inner_templates ?? []
+    checkUserTemplateInnerTemplates({ name, template: input.template, inner_templates: inner }, null)
     return new UserTemplate({
         ...(_id !== undefined && { _id }),
         userId,
@@ -61,14 +66,26 @@ function newTemplate(input, userId, _id) {
         description: input.description === undefined ? '' : readDescription(input.description),
         template_type: input.template_type,
         template: input.template,
-        template_hash: hashTemplate(input.template)
+        inner_templates: inner,
+        template_hash: hashTemplate(input.template, inner)
     })
 }
 
-// Writes the public templates the body reaches. `had` holds the references the stored body already made.
+// The body and the inner templates, where references are looked for.
+const contentOf = template => [template.template, ...innerTemplatesOf(template).map(inner => inner.template_value)]
+
+// Writes the public templates the body and the inner templates reach. `had` holds the references the stored template
+// already made.
 async function setDependencies(template, had = []) {
-    const references = collectReferences(template.template, PUBLIC)
+    const references = collectReferences(contentOf(template), PUBLIC)
     template.template_dependency_list = await checkPublicReferences(references, had, loadPublicTemplates)
+}
+
+// Refuses unknown references and cycles, with `template` as it is about to be saved.
+async function checkUses(template, ownerId) {
+    const id = String(template._id)
+    const overlay = new Map([[id, { name: template.name, template: template.template, inner_templates: template.inner_templates }]])
+    await resolveTemplates([id], ownerId, loadUserTemplates, overlay)
 }
 
 // The list without bodies; `ids` returns those templates with their bodies.
@@ -88,7 +105,7 @@ router.get('/', async (req, res) => {
         filter._id = { $in: ids.split(',').filter(id => mongoose.isValidObjectId(id)) }
     }
     const query = UserTemplate.find(filter).sort({ nameKey: 1 })
-    if (ids === undefined) query.select('-template')
+    if (ids === undefined) query.select('-template -inner_templates.template_value')
     res.json((await query.lean()).map(toResponse))
 })
 
@@ -106,8 +123,8 @@ router.get('/:id', async (req, res) => {
 
 router.post('/', async (req, res) => {
     const template = newTemplate(req.body ?? {}, req.auth.sub)
-    // refuses unknown references (a new template cannot be in a cycle: nothing refers to it yet)
-    await resolveTemplates(collectReferences(template.template), req.auth.sub, loadUserTemplates)
+    // refuses unknown references, and inner templates that use each other in a cycle
+    await checkUses(template, req.auth.sub)
     await setDependencies(template)
     try {
         await template.save()
@@ -142,8 +159,11 @@ router.post('/batch', async (req, res) => {
             return [key, useIds(item)]
         }))
     }
-    const templates = inputs.map(input =>
-        newTemplate({ ...input, template: useIds(input.template) }, req.auth.sub, ids.get(input.key)))
+    const templates = inputs.map(input => newTemplate({
+        ...input,
+        template: useIds(input.template),
+        ...(input.inner_templates !== undefined && { inner_templates: useIds(input.inner_templates) })
+    }, req.auth.sub, ids.get(input.key)))
 
     const names = new Set()
     for (const template of templates) {
@@ -182,15 +202,20 @@ router.patch('/:id', async (req, res) => {
         if (typeof body.enabled !== 'boolean') throw httpError(400, 'enabled must be true or false')
         template.enabled = body.enabled
     }
-    if (body.template !== undefined) {
-        checkBody(template.template_type, body.template)
-        const hash = hashTemplate(body.template)
+    if (body.template !== undefined || body.inner_templates !== undefined) {
+        const next = {
+            name: template.name,
+            template: body.template ?? template.template,
+            inner_templates: body.inner_templates ?? innerTemplatesOf(template)
+        }
+        checkBody(template.template_type, next.template)
+        checkUserTemplateInnerTemplates(next, String(template._id))
+        const hash = hashTemplate(next.template, next.inner_templates)
         if (hash !== template.template_hash) {
-            const id = String(template._id)
-            const overlay = new Map([[id, { name: template.name, template: body.template }]])
-            await resolveTemplates([id], req.auth.sub, loadUserTemplates, overlay)
-            const had = collectReferences(template.template, PUBLIC)
-            template.template = body.template
+            const had = collectReferences(contentOf(template), PUBLIC)
+            template.template = next.template
+            template.inner_templates = next.inner_templates
+            await checkUses(template, req.auth.sub)
             await setDependencies(template, had)
             template.template_hash = hash
         }
@@ -206,7 +231,7 @@ router.patch('/:id', async (req, res) => {
 router.get('/:id/versions', async (req, res) => {
     const template = await findOwn(req)
     const versions = await PublicTemplate.find({ user_template_id: String(template._id) })
-        .select('-template').sort({ template_version: -1 }).lean()
+        .select('-template -inner_templates.template_value').sort({ template_version: -1 }).lean()
     res.json(versions.map(version => toSummary(version, req.auth.sub)))
 })
 
@@ -224,19 +249,60 @@ function readPublicName(template, value) {
 
 const racing = () => httpError(409, 'This template was published meanwhile; try again')
 
-// Whether publishing `body` would repeat the last published version: the editor does not offer it then.
-router.post('/:id/publish-check', async (req, res) => {
+// The version publishing would create, from the saved templates: every user template it reaches becomes an inner
+// template of it (`templates/flatten.js`). Throws a 422 when the version would break a rule of public templates.
+async function buildVersion(document, ownerId) {
+    const saved = document.toObject()
+    const id = String(saved._id)
+    const self = { name: saved.name, template: saved.template, inner_templates: innerTemplatesOf(saved) }
+    const templates = await resolveTemplates([id], ownerId, loadUserTemplates, new Map([[id, self]]))
+    // breadth-first from its own uses, so the order follows the body
+    const order = []
+    const seen = new Set([id])
+    for (let index = -1; index < order.length; index++) {
+        for (const used of usedByTemplate(templates.get(index === -1 ? id : order[index]))) {
+            if (!seen.has(used)) {
+                seen.add(used)
+                order.push(used)
+            }
+        }
+    }
+    const brought = order.map(key => {
+        const template = templates.get(key)
+        return { key, name: template.name, kind: template.template_type, template: template.template, inner_templates: innerTemplatesOf(template) }
+    })
+    const version = flattenTemplates(self, brought, USER)
+    const content = [version.template, ...version.inner_templates.map(inner => inner.template_value)]
+    if (collectReferences(content, USER).length > 0) throw httpError(422, 'The version still refers to a user template')
+    checkContainer({
+        kind: 'public', label: `the template "${saved.name}"`, body: version.template, inner: version.inner_templates,
+        isSelf: () => false
+    })
+    refuseInnerCycles(saved.name, version.template, version.inner_templates)
+    return version
+}
+
+// The version publishing would create, the inner templates renamed in it, and whether it is the one published last
+// (the editor does not offer to publish it then).
+router.post('/:id/publish-preview', async (req, res) => {
     const template = await findOwn(req)
-    const body = req.body?.body
-    if (!isRecord(body) && !Array.isArray(body)) throw httpError(400, 'body is required')
-    res.json({ published: hashTemplate(body) === template.last_published_hash })
+    const { template: body, inner_templates, renames } = await buildVersion(template, req.auth.sub)
+    res.json({
+        template: body,
+        inner_templates,
+        renames,
+        published: hashTemplate(body, inner_templates) === template.last_published_hash
+    })
 })
 
-// Publishes a new version. `body` is the template as the editor consolidated it from the saved state that
-// `source_hash` names.
+// Publishes a new version, built by the server from the saved state that `source_hash` names and the user templates
+// it uses.
 router.post('/:id/publish', async (req, res) => {
     const template = await findOwn(req)
-    const { body, source_hash, public_name } = req.body ?? {}
+    const { source_hash, public_name } = req.body ?? {}
+    if (req.body !== undefined && 'body' in req.body) {
+        throw httpError(400, 'The server builds the version to publish: send no body')
+    }
     if (!template.enabled) throw httpError(409, 'A disabled template cannot be published')
     if (source_hash !== template.template_hash) {
         throw httpError(409, 'The template changed since it was prepared; save it and publish again')
@@ -252,11 +318,11 @@ router.post('/:id/publish', async (req, res) => {
         throw httpError(409, `You already have a public template named "${name}"`, { code: 'public_name_taken' })
     }
 
-    checkBody(template.template_type, body)
-    if (collectReferences(body).length > 0) throw httpError(422, 'The body still refers to a user template')
-    const hash = hashTemplate(body)
+    const { template: body, inner_templates } = await buildVersion(template, req.auth.sub)
+    const hash = hashTemplate(body, inner_templates)
     if (hash === template.last_published_hash) throw httpError(409, 'This version is already published')
-    const dependencies = await checkPublicReferences(collectReferences(body, PUBLIC), [], loadPublicTemplates)
+    const content = [body, ...inner_templates.map(inner => inner.template_value)]
+    const dependencies = await checkPublicReferences(collectReferences(content, PUBLIC), [], loadPublicTemplates)
 
     let published
     try {
@@ -271,6 +337,7 @@ router.post('/:id/publish', async (req, res) => {
             user_id: req.auth.sub,
             user_template_id: id,
             template: body,
+            inner_templates,
             template_dependency_list: dependencies,
             parameters: extractParameters(body)
         })

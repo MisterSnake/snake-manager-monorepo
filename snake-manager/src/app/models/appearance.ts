@@ -8,7 +8,7 @@ export const APPEARANCE_KEYS = [
 
 /** How the warnings about a sum of 0 end. The game would ignore the four and use 100 for each. */
 export const ALL_ZERO = 'the four appearance percentages are 0. Set at least one above 0.';
-const PROFILE_KEYS = ['template', 'user_template', 'public_template'];
+const PROFILE_KEYS = ['template', 'user_template', 'public_template', 'inner_template'];
 
 /**
  * The sum of the four appearance percentages in effect, given the sections in the order the game reads them: each one

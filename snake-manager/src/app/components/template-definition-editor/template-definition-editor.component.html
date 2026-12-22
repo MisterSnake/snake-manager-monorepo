@@ -40,3 +40,19 @@
       (click)="addParameter(paramField.value, paramNew.value); paramNew.value = ''">Mark as parameter</button>
   </div>
 }
+@if (showInner()) {
+  <div class="mt-2 inner-templates">
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_innerToggle" [attr.aria-expanded]="innerOpen()"
+        attr.aria-controls="{{key()}}_innerList" (click)="innerOpen.set(!innerOpen())">{{innerOpen() ? '▾' : '▸'}}</button>
+      <h6 class="small mb-0">Inner templates</h6>
+      @if (!innerOpen()) {
+        <span class="small text-body-secondary inner-count">{{innerCount() === 0 ? 'none' : innerCount() + (innerCount() === 1 ? ' template' : ' templates')}}</span>
+      }
+    </div>
+    <div id="{{key()}}_innerList" class="ms-3" [hidden]="!innerOpen()">
+      <p class="small text-body-secondary mb-1">Building blocks only this template and its other inner templates can use.</p>
+      <app-template-library [library]="definition().inner" [container]="definition()" [kinds]="innerKinds()" [key]="key() + '_inner'" (changed)="innerChanged()"></app-template-library>
+    </div>
+  </div>
+}

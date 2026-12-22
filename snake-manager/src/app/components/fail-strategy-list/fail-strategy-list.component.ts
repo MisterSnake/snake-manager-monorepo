@@ -1,6 +1,6 @@
 import { SchemaProblem } from 'src/app/engine/schema-validator';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { TemplateUse, editableUse } from 'src/app/models/templateUse';
+import { TemplateUse, editableUse, isLibrarySource } from 'src/app/models/templateUse';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
 import {
@@ -72,8 +72,13 @@ export class FailStrategyListComponent {
   readonly templateOptions = computed(() => this.context?.templatesOfKind('fail_strategy') ?? []);
   /** A library template is always a whole list (a Failure Strategy List), so a row using one is offered those. */
   optionsFor(use: TemplateUse): readonly TemplateOption[] {
-    return use.source === null ? this.templateOptions()
-      : this.context?.templatesOfKind('fail_strategy_list').filter(option => option.source !== undefined) ?? [];
+    return !this.isLibrary(use) ? this.templateOptions()
+      : this.context?.templatesOfKind('fail_strategy_list').filter(option => isLibrarySource(option.source)) ?? [];
+  }
+
+  /** A row based on a library template, which is a whole list. */
+  isLibrary(use: TemplateUse): boolean {
+    return isLibrarySource(use.source);
   }
   /** The keys of a strategy a row based on a template can override. */
   readonly strategyKeys = ['expand', 'retry', 'margin', 'margin_variation', 'ignore', 'another', 'discount_item'];
