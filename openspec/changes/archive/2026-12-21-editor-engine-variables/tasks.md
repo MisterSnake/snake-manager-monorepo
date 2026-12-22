@@ -32,7 +32,7 @@
 - [x] 6.1 Update `CLAUDE.md`: the expression model, the list of variables and its check on each engine release. Verify: the files and names it mentions exist.
 - [x] 6.2 Run `npm run lint`, `npm test` and `npm run build` in `snake-manager`. Verify: all pass.
 - [x] 6.3 With the game's dev server running, build from the interface an item in the last column, fruits by level, an item that appears at 100 points and an action that adds the level, then test the map. Verify: each behaves as shown in the editor, with no console errors.
-- [ ] 6.4 [user] Deploy the site after publishing engine 1.5.0. Verify: a published adventure with a calculation plays with it.
+- [x] 6.4 [user] Deploy the site after publishing engine 1.5.0. Verify: a published adventure with a calculation plays with it.
 
 ## 7. Refinements while using it
 
