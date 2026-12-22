@@ -23,6 +23,11 @@ class HostComponent {
   }
 }
 
+/** What the selector of a field offers around "Negative", in the order of its groups. */
+const BEFORE_NEGATIVE = ['Number'];
+const AFTER_NEGATIVE = ['Product', 'Sum', 'Absolute value', 'Remainder', 'Power', 'Smallest of', 'Largest of', 'Kept between', 'Rescaled',
+  'Rounded', 'Rounded down', 'Rounded up', 'If'];
+
 describe('NumericValueComponent', () => {
   let fixture: ComponentFixture<HostComponent>;
   let host: HostComponent;
@@ -65,9 +70,11 @@ describe('NumericValueComponent', () => {
 
   it('offers a number or a calculation, never a variable on its own', () => {
     create(5);
-    expect(offered('v_kind')).toEqual(['Number', 'Product', 'Sum']);
-    expect(el.querySelectorAll('#v_kind hr')).toHaveLength(1);
-    expect(Array.from(el.querySelector('#v_kind')!.children, child => child.tagName)).toEqual(['OPTION', 'HR', 'OPTION', 'OPTION']);
+    expect(offered('v_kind')).toEqual([...BEFORE_NEGATIVE, ...AFTER_NEGATIVE]);
+    // a separator after Number and between the groups of operations
+    const children = Array.from(el.querySelector('#v_kind')!.children, child => child.tagName === 'HR' ? '|' : child.textContent?.trim());
+    expect(children.join(',')).toBe('Number,|,Product,Sum,Absolute value,Remainder,Power,|,Smallest of,Largest of,Kept between,Rescaled,|,'
+      + 'Rounded,Rounded down,Rounded up,|,If');
 
     change('v_kind', 'add');
     change('v_t0_type', 'engine');
@@ -151,16 +158,16 @@ describe('NumericValueComponent', () => {
 
   it('does not offer Negative as the value itself unless the field takes negatives', () => {
     create(5);
-    expect(offered('v_kind')).toEqual(['Number', 'Product', 'Sum']);
+    expect(offered('v_kind')).toEqual([...BEFORE_NEGATIVE, ...AFTER_NEGATIVE]);
 
     host.allowNegative.set(true);
     fixture.detectChanges();
-    expect(offered('v_kind')).toEqual(['Number', 'Negative', 'Product', 'Sum']);
+    expect(offered('v_kind')).toEqual([...BEFORE_NEGATIVE, 'Negative', ...AFTER_NEGATIVE]);
 
     host.allowNegative.set(false);
     host.value.set({ minus: 5 });
     fixture.detectChanges();
-    expect(offered('v_kind')).toEqual(['Number', 'Negative', 'Product', 'Sum']);
+    expect(offered('v_kind')).toEqual([...BEFORE_NEGATIVE, 'Negative', ...AFTER_NEGATIVE]);
     expect(byId<HTMLSelectElement>('v_kind').value).toBe('minus');
   });
 
@@ -186,5 +193,99 @@ describe('NumericValueComponent', () => {
       expect(control.getAttribute('aria-label') ?? control.textContent?.trim()).toBeTruthy();
     }
     expect(byId('v_kind').getAttribute('aria-label')).toBe('Score: number or calculation');
+  });
+
+  describe('the operations of engine 1.6.0', () => {
+    const labels = () => Array.from(el.querySelectorAll('.slot-label'), label => label.textContent?.trim());
+
+    it('builds "Map level × 2, kept between 3 and 12" with a label on each slot (spec: Kept between)', () => {
+      create(5);
+
+      change('v_kind', 'clamp');
+      expect(host.value()).toEqual({ clamp: { value: 5, min: 0, max: 10 } });
+      expect(labels()).toEqual(['Value', 'Minimum', 'Maximum']);
+      change('v_t0_type', 'multiply');
+      change('v_t0_t0_type', 'engine');
+      change('v_t0_t0_engine', 'map_current_level');
+      change('v_t0_t1_number', '2');
+      change('v_t1_number', '3');
+      change('v_t2_number', '12');
+
+      expect(host.value()).toEqual({ clamp: { value: { multiply: ['{{map_current_level}}', 2] }, min: 3, max: 12 } });
+      expect(byId('v_toggle').parentElement?.querySelector('.value-summary')?.textContent).toBe('Map level × 2, between 3 and 12');
+    });
+
+    it('groups the kinds of a term, after Number and Game value (spec: groups shown in a term)', () => {
+      create(5);
+      change('v_kind', 'add');
+
+      const kinds = Array.from(byId('v_t0_type').children, child => child.tagName === 'HR' ? '|' : child.textContent?.trim());
+      expect(kinds.join(',')).toBe('Number,Game value,|,Negative,Product,Sum,Absolute value,Remainder,Power,|,Smallest of,Largest of,'
+        + 'Kept between,Rescaled,|,Rounded,Rounded down,Rounded up,|,If');
+    });
+
+    it('lists the values of "Smallest of" and keeps at least the two the game needs to be complete', () => {
+      create(5);
+      change('v_kind', 'lowest');
+      click('v_t1_remove');
+
+      expect(el.querySelector('.value-incomplete')).not.toBeNull();
+      expect(host.sent[host.sent.length - 1]).toEqual({ lowest: [5, 0] });
+      click('v_addTerm');
+      change('v_t1_number', '9');
+      expect(host.value()).toEqual({ lowest: [5, 9] });
+    });
+
+    it('sets the speed by device with "If" (spec: Speed by device)', () => {
+      host.moment.set('map2');
+      create(21);
+
+      change('v_kind', 'if');
+      change('v_t0_number', '28');
+      change('v_t1_number', '21');
+
+      expect(host.value()).toEqual({ if: { when: '{{game_is_mobile}}', then: 28, else: 21 } });
+      expect(el.querySelector('.value-summary')?.textContent).toBe('If on mobile: 28, otherwise 21');
+      expect(labels()).toEqual(['Then', 'Otherwise']);
+    });
+
+    it('offers only the conditions the game decides when it reads the field (spec: What the condition offers)', () => {
+      host.moment.set('map4');
+      create({ if: { when: true, then: 3, else: 5 } });
+      click('v_toggle');
+
+      expect(offered('v_when_type')).toEqual(['Always', 'Never', 'On mobile', 'Not', 'All of', 'Any of', 'Numbers are equal', 'Number within a range']);
+      change('v_when_type', 'verify_range');
+      expect(byId('v_when_v0_type').querySelector('option[value="variable"]')).toBeNull();
+      change('v_when_v0_type', 'engine');
+      const names = Array.from(byId<HTMLSelectElement>('v_when_v0_engine').options, option => option.textContent?.trim());
+      expect(names).toContain('Map level');
+      expect(names).not.toContain('Score');
+      expect(names).not.toContain('Board width');
+      // the moment of the field limits what a condition inside it can read
+      expect(host.sent).toEqual([]);
+      change('v_when_v0_engine', 'map_current_level');
+      change('v_when_min', '2');
+      expect(host.value()).toEqual({ if: { when: { verify_range: { value: '{{map_current_level}}', min: 2 } }, then: 3, else: 5 } });
+    });
+
+    it('starts the condition of an "If" without author variables when nested conditions are added', () => {
+      create({ if: { when: { and: [] }, then: 3, else: 5 } });
+      click('v_toggle');
+      click('v_when_add');
+
+      expect(host.value()).toEqual({ if: { when: { and: [true] }, then: 3, else: 5 } });
+    });
+
+    it('shows a loaded "If" whose condition the game does not accept read-only, and saves it unchanged (spec: Loaded condition the game does not accept)', () => {
+      const value = { if: { when: { global_condition_name: 'door' }, then: 3, else: 5 } };
+      create(value);
+      click('v_toggle');
+
+      expect(el.querySelector('.raw-node')?.textContent).toContain('door');
+      expect(el.querySelector('#v_t0_number')).toBeNull();
+      expect(host.sent).toEqual([]);
+      expect(host.value()).toEqual(value);
+    });
   });
 });

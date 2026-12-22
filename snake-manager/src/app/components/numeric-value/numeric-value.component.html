@@ -7,7 +7,10 @@
         <option value="variable" selected disabled>Saved game value</option>
       }
       <hr>
-      @for (operation of operations(); track operation.kind) {
+      @for (operation of operations(); track operation.kind; let i = $index) {
+        @if (i > 0 && operation.group !== operations()[i - 1].group) {
+          <hr>
+        }
         <option [value]="operation.kind" [selected]="working()?.kind === operation.kind">{{operation.label}}</option>
       }
     </select>

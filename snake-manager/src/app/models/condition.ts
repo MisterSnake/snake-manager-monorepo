@@ -25,6 +25,13 @@ export const CONDITION_KINDS: readonly { kind: Exclude<ConditionKind, 'raw'>; la
     { kind: 'verify_range', label: 'Number within a range' }
 ];
 
+/**
+ * The kinds the condition of an "If" can be: what the game can decide when it reads the field (no author's variables,
+ * play values or sequences). The condition editor offers only these in its `restricted` mode.
+ */
+export const RESTRICTED_CONDITION_KINDS: readonly ConditionKind[] =
+    ['always', 'never', 'mobile', 'is_not_true', 'and', 'or', 'compare_equal', 'verify_range'];
+
 const LIST_KINDS: readonly ConditionKind[] = ['and', 'or', 'secuency'];
 const NOT_KINDS: readonly ConditionKind[] = ['is_not_true'];
 const OPERATORS = ['is_not_true', 'and', 'or', 'secuency', 'compare_equal', 'verify_range'] as const;
@@ -53,9 +60,9 @@ export class Condition {
     /** The value of a raw node, saved unchanged; of "on mobile", the text it was loaded with. */
     raw: unknown = null;
 
-    static of(kind: Exclude<ConditionKind, 'raw'>): Condition {
+    static of(kind: Exclude<ConditionKind, 'raw'>, restricted = false): Condition {
         const condition = new Condition();
-        condition.setKind(kind);
+        condition.setKind(kind, restricted);
         return condition;
     }
 
@@ -122,13 +129,23 @@ export class Condition {
         return true;
     }
 
+    /** True when the game accepts this condition as the one of an "If" (see `RESTRICTED_CONDITION_KINDS`). */
+    get acceptedByIf(): boolean {
+        const numbers = [...this.numbers, ...(this.min === null ? [] : [this.min]), ...(this.max === null ? [] : [this.max])];
+        return RESTRICTED_CONDITION_KINDS.includes(this.kind) && this.children.every(child => child.acceptedByIf)
+            && numbers.every(number => number.knownWhenRead);
+    }
+
     /** True for the kinds that hold conditions (`and`, `or`, `secuency`). */
     get holdsList(): boolean {
         return LIST_KINDS.includes(this.kind);
     }
 
-    /** Changes the kind in place, keeping the children (or numbers) where the new kind accepts them. */
-    setKind(kind: Exclude<ConditionKind, 'raw'>): void {
+    /**
+     * Changes the kind in place, keeping the children (or numbers) where the new kind accepts them. `restricted` (the
+     * condition of an "If") starts new nodes with what that condition accepts: no author's variables.
+     */
+    setKind(kind: Exclude<ConditionKind, 'raw'>, restricted = false): void {
         if (kind === this.kind) {
             return;
         }
@@ -139,11 +156,11 @@ export class Condition {
         if (LIST_KINDS.includes(kind)) {
             this.children = children;
         } else if (NOT_KINDS.includes(kind)) {
-            this.children = [children[0] ?? Condition.of('variable')];
+            this.children = [children[0] ?? Condition.of(restricted ? 'always' : 'variable', restricted)];
         } else if (kind === 'compare_equal') {
             this.numbers = numbers.length >= 2 ? numbers : [...numbers, ...[NumericExpression.number(), NumericExpression.number()].slice(numbers.length)];
         } else if (kind === 'verify_range') {
-            this.numbers = numbers.length > 0 ? numbers : [Object.assign(new NumericExpression(), { kind: 'variable' })];
+            this.numbers = numbers.length > 0 ? numbers : [restricted ? NumericExpression.number() : Object.assign(new NumericExpression(), { kind: 'variable' })];
             this.valueIsList = this.numbers.length > 1;
         }
         if (kind === 'always' || kind === 'never' || kind === 'mobile') {

@@ -7,7 +7,7 @@
         <option value="raw" selected disabled>Custom value</option>
       }
       @for (option of kinds(); track option.kind; let i = $index) {
-        @if (option.operation && i > 0 && !kinds()[i - 1].operation) {
+        @if (i > 0 && option.group !== kinds()[i - 1].group) {
           <hr>
         }
         <option [value]="option.kind" [selected]="n.kind === option.kind">{{option.label}}</option>
@@ -62,18 +62,28 @@
     }
     @default {
       <div class="numeric-terms border-start ps-2 w-100">
+        @if (n.kind === 'if' && n.when) {
+          <div class="mb-1 slot-when">
+            <div class="form-text mt-0">When</div>
+            <app-condition-node [node]="n.when" [path]="id + '_when'" [revision]="revision()" [restricted]="true" [variables]="variables()"
+              (changed)="changed.emit()"></app-condition-node>
+          </div>
+        }
         @for (term of n.terms; track term; let i = $index) {
           <div class="d-flex align-items-start gap-1 mb-1">
+            @if (slotLabel(i); as label) {
+              <span class="slot-label form-text mt-1 me-1">{{label}}</span>
+            }
             <app-numeric-node class="flex-grow-1" [node]="term" [path]="id + '_t' + i" [revision]="revision()" [suggestions]="suggestions()"
               [variables]="variables()" [authorVariables]="authorVariables()" (changed)="changed.emit()"></app-numeric-node>
-            @if (n.kind !== 'minus') {
+            @if (isList()) {
               <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_t{{i}}_up" [disabled]="i === 0" (click)="moveTerm(i, -1)" title="Move up" aria-label="Move up"><i class="fas fa-arrow-up"></i></button>
               <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_t{{i}}_down" [disabled]="i === n.terms.length - 1" (click)="moveTerm(i, 1)" title="Move down" aria-label="Move down"><i class="fas fa-arrow-down"></i></button>
               <button type="button" class="btn btn-outline-danger btn-sm" id="{{id}}_t{{i}}_remove" (click)="removeTerm(i)" title="Remove" aria-label="Remove"><i class="fas fa-trash"></i></button>
             }
           </div>
         }
-        @if (n.kind !== 'minus') {
+        @if (isList()) {
           <button type="button" class="btn btn-outline-primary btn-sm" id="{{id}}_addTerm" (click)="addTerm()">Add a number</button>
         }
       </div>

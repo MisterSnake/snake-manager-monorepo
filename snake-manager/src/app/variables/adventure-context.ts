@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { AdventureService } from '../services/adventure.service';
-import { asRecord, containsEngineExpression, containsLibraryTemplate, str } from '../utils';
+import { asRecord, containsEngineExpression, containsLibraryTemplate, str, usesNewOperations } from '../utils';
 import { ConfigurationProblem, checkConfiguration } from '../engine/configuration-check';
 import { EngineLoaderService } from '../engine/engine-loader.service';
 import { VariableRegistry, buildVariableRegistry } from './variable-registry';
@@ -109,7 +109,10 @@ export class AdventureContext {
   async refresh(configuration: object): Promise<void> {
     this.update(configuration);
     if (containsEngineExpression(configuration)) {
-      void this.loader.warnIfVariablesUnsupported();
+      void this.loader.warnIfUnsupported('variables');
+    }
+    if (usesNewOperations(configuration)) {
+      void this.loader.warnIfUnsupported('operations');
     }
     const run = ++this.expansions;
     const expanded = await this.expand(configuration);

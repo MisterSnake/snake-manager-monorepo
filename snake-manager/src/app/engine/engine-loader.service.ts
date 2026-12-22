@@ -21,6 +21,16 @@ export const CONFIGURATION_TOOLS_MINOR = 3;
 /** Minor version of the contract that lets numeric fields hold an engine variable or a calculation. */
 export const VARIABLES_MINOR = 5;
 
+/** Minor version of the contract that adds the calculation operations beyond sums and products, and `alAviso`. */
+export const OPERATIONS_MINOR = 6;
+
+/** The features that need a minor version of the engine; the editor warns once per session for each one in use. */
+export const ENGINE_FEATURES = {
+  variables: { minor: VARIABLES_MINOR, uses: 'game values or calculations' },
+  operations: { minor: OPERATIONS_MINOR, uses: 'calculations such as "Kept between", "Rescaled", "Rounded" or "If"' }
+} as const;
+export type EngineFeature = keyof typeof ENGINE_FEATURES;
+
 /** What the engine gives the editor to work with configurations: its template resolver and its schema. */
 export interface ConfigurationTools {
   resolve: SnakeEngine['resolverConfiguracion'];
@@ -61,7 +71,7 @@ export class EngineLoaderService {
   private loaded: Promise<SnakeEngine> | null = null;
   private version: string | null = null;
   private tools: Promise<ConfigurationTools | null> | null = null;
-  private variablesChecked: Promise<void> | null = null;
+  private featuresChecked = new Map<EngineFeature, Promise<void>>();
 
   /** `VERSION_API` of the loaded engine; null until it has loaded. */
   get apiVersion(): string | null {
@@ -94,20 +104,24 @@ export class EngineLoaderService {
   }
 
   /**
-   * For an adventure that uses engine variables or calculations: says once per session when the installed game is
-   * older than engine 1.5.0, or missing, and so ignores them. The editor keeps editing and saving them.
+   * For an adventure that uses a feature of the engine (see `ENGINE_FEATURES`): says once per session and feature when
+   * the installed game is older than the engine that added it, or missing, and so ignores it. The editor keeps editing
+   * and saving what the adventure uses.
    */
-  warnIfVariablesUnsupported(): Promise<void> {
-    this.variablesChecked ??= this.loadEngine().then(
-      engine => Number(engine.VERSION_API.split('.')[1]) >= VARIABLES_MINOR ? null : `this one is ${engine.VERSION_API}`,
-      () => 'it could not be loaded'
-    ).then(problem => {
-      if (problem !== null) {
-        this.toastr.warning(`This adventure uses game values or calculations, which need game engine 1.${VARIABLES_MINOR}.0 or later (${problem}). `
-          + 'The game installed does not use them; they are saved unchanged.', 'Game engine');
-      }
-    });
-    return this.variablesChecked;
+  warnIfUnsupported(feature: EngineFeature): Promise<void> {
+    const { minor, uses } = ENGINE_FEATURES[feature];
+    if (!this.featuresChecked.has(feature)) {
+      this.featuresChecked.set(feature, this.loadEngine().then(
+        engine => Number(engine.VERSION_API.split('.')[1]) >= minor ? null : `this one is ${engine.VERSION_API}`,
+        () => 'it could not be loaded'
+      ).then(problem => {
+        if (problem !== null) {
+          this.toastr.warning(`This adventure uses ${uses}, which need game engine 1.${minor}.0 or later (${problem}). `
+            + 'The game installed does not use them; they are saved unchanged.', 'Game engine');
+        }
+      }));
+    }
+    return this.featuresChecked.get(feature)!;
   }
 
   private async fetchConfigurationTools(): Promise<ConfigurationTools> {

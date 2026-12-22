@@ -51,8 +51,8 @@ describe('EngineLoaderService', () => {
     it('warns once with an engine older than 1.5.0 (spec: Older engine)', async () => {
       importer.mockResolvedValue({ VERSION_API: '1.4.0' });
 
-      await service.warnIfVariablesUnsupported();
-      await service.warnIfVariablesUnsupported();
+      await service.warnIfUnsupported('variables');
+      await service.warnIfUnsupported('variables');
 
       expect(toastr.warning).toHaveBeenCalledOnce();
       expect(toastr.warning.mock.calls[0][0]).toContain('need game engine 1.5.0 or later (this one is 1.4.0)');
@@ -61,7 +61,7 @@ describe('EngineLoaderService', () => {
     it('warns without an engine', async () => {
       importer.mockRejectedValue(new TypeError('Failed to fetch'));
 
-      await service.warnIfVariablesUnsupported();
+      await service.warnIfUnsupported('variables');
 
       expect(toastr.warning.mock.calls[0][0]).toContain('it could not be loaded');
     });
@@ -69,7 +69,36 @@ describe('EngineLoaderService', () => {
     it('says nothing with engine 1.5.0', async () => {
       importer.mockResolvedValue({ VERSION_API: '1.5.0' });
 
-      await service.warnIfVariablesUnsupported();
+      await service.warnIfUnsupported('variables');
+
+      expect(toastr.warning).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('new calculation operations', () => {
+    it('warns once with an engine older than 1.6.0 (spec: Older engine)', async () => {
+      importer.mockResolvedValue({ VERSION_API: '1.5.0' });
+
+      await service.warnIfUnsupported('operations');
+      await service.warnIfUnsupported('operations');
+
+      expect(toastr.warning).toHaveBeenCalledOnce();
+      expect(toastr.warning.mock.calls[0][0]).toContain('need game engine 1.6.0 or later (this one is 1.5.0)');
+    });
+
+    it('keeps one warning per feature', async () => {
+      importer.mockResolvedValue({ VERSION_API: '1.4.0' });
+
+      await service.warnIfUnsupported('variables');
+      await service.warnIfUnsupported('operations');
+
+      expect(toastr.warning).toHaveBeenCalledTimes(2);
+    });
+
+    it('says nothing with engine 1.6.0', async () => {
+      importer.mockResolvedValue({ VERSION_API: '1.6.0' });
+
+      await service.warnIfUnsupported('operations');
 
       expect(toastr.warning).not.toHaveBeenCalled();
     });

@@ -83,12 +83,37 @@ export function isTemplateUse(value: unknown): value is JsonObject {
 
 const ENGINE_VARIABLE = /^\s*\{\{\s*\w+\s*\}\}\s*$/;
 
-/** True when the value is an engine variable (`"{{name}}"`) or a calculation (`{add}`, `{multiply}` or `{minus}`). */
+/** The operations engine 1.6.0 added to the sum, the product and the negative. */
+const NEW_OPERATIONS = ['lowest', 'highest', 'clamp', 'map_range', 'round', 'floor', 'ceil', 'abs', 'mod', 'pow', 'if'];
+
+/** True when the value is, or holds at any depth, a calculation that needs engine 1.6.0 (see `NEW_OPERATIONS`). */
+export function usesNewOperations(value: unknown): boolean {
+    if (isRecord(value) && isEngineExpression(value) && NEW_OPERATIONS.some(key => value[key] !== undefined)) {
+        return true;
+    }
+    const children = Array.isArray(value) ? value : isRecord(value) ? Object.values(value) : [];
+    return children.some(usesNewOperations);
+}
+
+/** True when the value is an engine variable (`"{{name}}"`) or a calculation with the shape the game accepts. */
 export function isEngineExpression(value: unknown): boolean {
     if (typeof value === 'string') {
         return ENGINE_VARIABLE.test(value);
     }
-    return isRecord(value) && (Array.isArray(value.add) || Array.isArray(value.multiply) || value.minus !== undefined);
+    if (!isRecord(value)) {
+        return false;
+    }
+    const has = (...keys: string[]) => (object: unknown): boolean => isRecord(object) && keys.every(key => object[key] !== undefined);
+    const pair = (list: unknown): boolean => Array.isArray(list) && list.length === 2;
+    const operation = (key: string, check: (operand: unknown) => boolean): boolean => value[key] !== undefined && check(value[key]);
+    return operation('add', Array.isArray) || operation('multiply', Array.isArray)
+        || operation('lowest', list => Array.isArray(list) && list.length >= 2) || operation('highest', list => Array.isArray(list) && list.length >= 2)
+        || value['minus'] !== undefined
+        || ['round', 'floor', 'ceil', 'abs'].some(key => operation(key, operand => !Array.isArray(operand)))
+        || operation('clamp', has('value', 'min', 'max'))
+        || operation('map_range', operand => has('value', 'from', 'to')(operand) && pair(asRecord(operand)['from']) && pair(asRecord(operand)['to']))
+        || operation('mod', has('value', 'divisor')) || operation('pow', has('base', 'exponent'))
+        || operation('if', has('when', 'then', 'else'));
 }
 
 /** True when the value is, or holds at any depth, an engine variable or a calculation. */
