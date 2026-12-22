@@ -12,6 +12,11 @@ export interface SectionFallback {
   section: SectionParameters;
 }
 
+/** What the editor of a template changes in the options of the pickers nested in it (InnerTemplateScope). */
+export interface InnerOptions {
+  offered(options: readonly TemplateOption[]): TemplateOption[];
+}
+
 /**
  * What the editors nested in a section (the board's fruit list) need to know about it. Provided by each
  * SectionParametersComponent, so nested components inject the one of their own section.
@@ -43,8 +48,22 @@ export class SectionContext {
   /** True while the section editor holds changes that are not saved. */
   hasUnsavedChanges: () => boolean = () => false;
 
+  /** Inside the editor of a template: what it changes in the options (its inner templates; see `withInner`). */
+  private inner: InnerOptions | null = null;
+
   /** The templates of one type that values in this section can use. */
   templatesOfKind(...kinds: string[]): TemplateOption[] {
-    return this.templateOptions().filter(option => option.kind !== null && kinds.includes(option.kind));
+    const options = this.templateOptions();
+    return (this.inner?.offered(options) ?? options).filter(option => option.kind !== null && kinds.includes(option.kind));
+  }
+
+  /**
+   * The same section for the editors nested in a template's editor, with the options `inner` gives. Everything else is
+   * this context's (read through it, so later changes are seen).
+   */
+  withInner(inner: InnerOptions): SectionContext {
+    const child = Object.create(this) as SectionContext;
+    child.inner = inner;
+    return child;
   }
 }

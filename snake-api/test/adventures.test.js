@@ -90,12 +90,66 @@ test('adventures and user templates', async t => {
 
     await t.test('reserved local names are refused', async () => {
         const id = await createAdventure('ana')
-        for (const name of ['__ut_gold', '__pt_gold']) {
+        for (const name of ['__ut_gold', '__pt_gold', '__it_gold']) {
             const response = await ana.patch(`/adventures/${id}`).send({ configuration: {
                 custom_maps: [{ general: { define_templates: [{ template_name: name, template_value: {} }] } }]
             } })
             assert.strictEqual(response.status, 422)
             assert.ok(response.body.message.includes(name))
         }
+    })
+
+    const templates = (...definitions) => ({ custom_maps: [{ name: 'One', _editor: { id: 'm1' }, general: { define_templates: definitions } }] })
+    const definition = (name, value, inner) => ({ template_name: name, template_value: value, ...(inner && { inner_templates: inner }) })
+    const save = async configuration => ana.patch(`/adventures/${await createAdventure('ana')}`).send({ configuration })
+
+    await t.test('inner templates are saved; reserved, repeated and nested inner names are refused', async () => {
+        const accepted = await save(templates(definition('golden', { on_eat: { inner_template: 'bonus' } }, [definition('bonus', [])])))
+        assert.strictEqual(accepted.status, 200, accepted.body.message)
+        assert.deepStrictEqual(accepted.body.configuration.custom_maps[0].general.define_templates[0].inner_templates, [definition('bonus', [])])
+        const refused = async (inner, message) => {
+            const response = await save(templates(definition('golden', {}, inner)))
+            assert.strictEqual(response.status, 422)
+            assert.match(response.body.message, message)
+        }
+        await refused([definition('__it_bonus', [])], /"__it_bonus" is a reserved/)
+        await refused([definition('a', 1), definition('a', 2)], /two inner templates named "a"/)
+        await refused([definition('a', 1, [])], /"a".*cannot hold inner templates/)
+    })
+
+    await t.test('an inner template used outside its container is refused', async () => {
+        const configuration = templates(definition('golden', {}, [definition('bonus', [])]))
+        configuration.custom_maps[0].general.fruit_list = [{ inner_template: 'bonus' }]
+        const response = await save(configuration)
+        assert.strictEqual(response.status, 422)
+        assert.match(response.body.message, /"bonus" is not available there/)
+    })
+
+    await t.test('cycles through map and inner templates are refused and named', async () => {
+        const between = await save(templates(definition('a', { template: 'b' }), definition('b', { template: 'a' })))
+        assert.strictEqual(between.status, 422)
+        assert.match(between.body.message, /cycle: "a" → "b" → "a"/)
+        const through = await save(templates(
+            definition('golden', { on_eat: { inner_template: 'bonus' } }, [definition('bonus', { template: 'extra' })]),
+            definition('extra', { template: 'golden' })))
+        assert.strictEqual(through.status, 422)
+        assert.match(through.body.message, /"golden" → "bonus" → "extra" → "golden"/)
+        const reached = await save(templates(
+            definition('golden', {}, [definition('bonus', { template: 'extra' })]),
+            definition('extra', { template: 'golden' })))
+        assert.strictEqual(reached.status, 200, reached.body.message)
+    })
+
+    await t.test('an inner template of a map template may use a user template, which is listed and expanded', async () => {
+        const { _id: template } = await fruit()
+        const id = await createAdventure('ana', templates(definition('golden', { on_eat: { inner_template: 'bonus' } },
+            [definition('bonus', { user_template: template })])))
+        const stored = (await ana.get(`/adventures/${id}?view=stored`)).body.configuration
+        assert.deepStrictEqual(stored.custom_maps[0].template_dependency_list, [{ kind: 'user', id: template, name: 'Gold' }])
+        const played = (await ana.get(`/adventures/${id}`)).body.configuration
+        assert.deepStrictEqual(played.custom_maps[0].general.define_templates.map(d => [d.template_name, d.template_value]), [
+            ['golden', { on_eat: { template: '__it_1_bonus' } }],
+            ['__it_1_bonus', { template: `__ut_${template}` }]
+        ])
     })
 })

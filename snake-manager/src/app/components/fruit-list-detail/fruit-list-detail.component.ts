@@ -73,6 +73,7 @@ export class FruitListDetailComponent {
   readonly publicArchetypes = computed(() => this.freeArchetypes().filter(option => option.source === 'public'));
   readonly localArchetypes = computed(() => this.freeArchetypes().filter(option => option.source === undefined));
   readonly userArchetypes = computed(() => this.freeArchetypes().filter(option => option.source === 'user'));
+  readonly innerArchetypes = computed(() => this.freeArchetypes().filter(option => option.source === 'inner'));
   readonly optionKey = optionKey;
   /** A `t_complement` list the editor cannot read: kept unchanged and shown read-only. */
   readonly keptComplement = computed(() => { this.revision(); return this.fruit().templated['t_complement']; });

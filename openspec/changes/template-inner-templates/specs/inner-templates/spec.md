@@ -114,7 +114,15 @@ Promoting an inner template SHALL propose its name, editable by the author. A na
 - **THEN** the editor asks for another name and nothing changes until one is accepted
 
 ### Requirement: Editing inner templates
-Each template of a section's template library and the user template detail SHALL show a collapsible "Inner templates" list, where the author adds, edits, renames, removes and promotes inner templates with the same editor as a template. An inner template's editor MUST NOT show an inner template list.
+Each template of a section's template library and the user template detail SHALL show a collapsible "Inner templates" list, where the author adds, edits, renames, removes and promotes inner templates with the same editor as a template. An inner template's editor MUST NOT show an inner template list. Only the types the container's body can use SHALL be offered when adding one (an Item: action, axis position, condition, failure strategy; a Failure Strategy List: failure strategy; a Map section: action, action list, failure strategy, failure strategy list; a Condition: condition; an Action list: action); a template whose body can use none (an Action, a Failure strategy, a Number, a Quantity, an Axis position) MUST NOT offer adding one, and shows its list only while it holds inner templates.
+
+#### Scenario: Types offered for an Item
+- **WHEN** the author adds an inner template to an Item template
+- **THEN** only Action, Axis position, Condition and Failure strategy are offered
+
+#### Scenario: Template whose body cannot use one
+- **WHEN** the author opens a Number template that holds no inner template
+- **THEN** no inner template list is shown
 
 #### Scenario: Adding an inner template
 - **WHEN** the author opens the map template "golden" and adds an inner template

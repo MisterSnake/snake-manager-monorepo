@@ -57,13 +57,63 @@ test('publishing', async t => {
         assert.strictEqual(refused.body.code, 'creator_name_required')
     })
 
-    await t.test('nothing new to publish, until the consolidated body changes', async () => {
-        const { userTemplateId } = await published('ana', 'Gold', 'fruit_item', { x: 1 })
+    await t.test('nothing new to publish, until a used template changes', async () => {
+        const safe = await createTemplate('ana', 'Safe', 'fail_strategy_list', [{ retry: 1 }])
+        const { userTemplateId, id } = await published('ana', 'Gold', 'fruit_item', { fail: { user_template: safe._id } })
         const again = await publish('ana', userTemplateId)
         assert.strictEqual(again.status, 409)
         assert.match(again.body.message, /already published/)
-        // a used template changed: same saved state, another consolidated body
-        assert.strictEqual((await publish('ana', userTemplateId, { body: { x: 2 } })).status, 201)
+        // only the used template changed: the version to publish is new
+        await saveBody('ana', safe._id, [{ retry: 2 }])
+        const second = await publish('ana', userTemplateId)
+        assert.strictEqual(second.status, 201)
+        const stored = await PublicTemplate.findById(second.body.public_template._id).lean()
+        assert.deepStrictEqual(stored.inner_templates[0].template_value, [{ retry: 2 }])
+        // the first version keeps the used template as it was
+        assert.deepStrictEqual((await PublicTemplate.findById(id).lean()).inner_templates[0].template_value, [{ retry: 1 }])
+    })
+
+    await t.test('used user templates become inner templates, with their parameters and chains', async () => {
+        const retry = await createTemplate('ana', 'retry', 'fail_strategy_list', [{ retry: 1 }])
+        const safe = await createTemplate('ana', 'safe', 'fail_strategy_list',
+            { t_complement: [{ user_template: retry._id }], n: { template_parameter: 'n' } })
+        const gold = await createTemplate('ana', 'gold', 'fruit_item', {
+            x: { template_parameter: 'points', default_value: 1 },
+            fail: { user_template: { template_name: safe._id, n: 2 } }
+        })
+        const response = await publish('ana', gold._id)
+        assert.strictEqual(response.status, 201, response.body.message)
+        assert.deepStrictEqual(response.body.public_template.parameters, [{ name: 'points', optional: false, default_value: 1 }])
+        assert.deepStrictEqual(response.body.public_template.inner_templates, [
+            { template_name: 'safe', kind: 'fail_strategy_list' }, { template_name: 'retry', kind: 'fail_strategy_list' }
+        ])
+        const stored = await PublicTemplate.findById(response.body.public_template._id).lean()
+        assert.deepStrictEqual(stored.template.fail, { inner_template: { template_name: 'safe', n: 2 } })
+        assert.deepStrictEqual(stored.inner_templates[0].template_value.t_complement, [{ inner_template: 'retry' }])
+        assert.doesNotMatch(JSON.stringify(stored), /"user_template"/)
+        const { hashTemplate } = require('../templates/hash')
+        assert.strictEqual(response.body.user_template.last_published_hash, hashTemplate(stored.template, stored.inner_templates))
+    })
+
+    await t.test('a body sent with the publication is refused', async () => {
+        const { _id } = await createTemplate('ana', 'Gold', 'fruit_item', {})
+        const response = await publish('ana', _id, { body: { x: 2 } })
+        assert.strictEqual(response.status, 400)
+        assert.strictEqual(await PublicTemplate.countDocuments(), 0)
+    })
+
+    await t.test('no response holds an inner template\'s body', async () => {
+        const safe = await createTemplate('ana', 'Safe', 'fail_strategy_list', [{ retry: 7 }])
+        const { userTemplateId, id } = await published('ana', 'Gold', 'fruit_item', { fail: { user_template: safe._id } })
+        const responses = [
+            (await ana.get(`/public-templates/${id}`)).body,
+            (await ana.get('/public-templates')).body,
+            (await ana.get(`/user-templates/${userTemplateId}/versions`)).body
+        ]
+        for (const body of responses) {
+            assert.match(JSON.stringify(body), /"template_name":"Safe","kind":"fail_strategy_list"/)
+            assert.doesNotMatch(JSON.stringify(body), /template_value|retry/)
+        }
     })
 
     await t.test('a second version keeps the first one and its body', async () => {
@@ -92,12 +142,6 @@ test('publishing', async t => {
         assert.strictEqual(taken.body.code, 'public_name_taken')
         await creator('ben', 'Ben')
         await published('ben', 'Golden fruit', 'fruit_item', {})
-    })
-
-    await t.test('a body with a user template reference left is refused', async () => {
-        const { _id } = await createTemplate('ana', 'Gold', 'fruit_item', {})
-        const response = await publish('ana', _id, { body: { fail: { user_template: _id } } })
-        assert.strictEqual(response.status, 422)
     })
 
     await t.test('public dependencies are listed, transitively', async () => {
@@ -135,15 +179,27 @@ test('publishing', async t => {
     })
 })
 
-test('the check tells whether a body is what was published last', async t => {
+test('the preview shows the version to publish, its renames and whether it was published last', async t => {
     const api = await startApi()
     t.after(api.stop)
     await creator('ana', 'Ana')
-    const { userTemplateId } = await published('ana', 'Gold', 'fruit_item', { x: 1, y: 2 })
-    const check = (user, body) => as(user).post(`/user-templates/${userTemplateId}/publish-check`).send({ body })
+    const inner = (name, value) => ({ template_name: name, _editor: { kind: 'condition' }, template_value: value })
+    const b = (await as('ana').post('/user-templates').send({
+        name: 'B', template_type: 'fail_strategy_list', template: [{ retry: 1, conditions: { inner_template: 'b1' } }],
+        inner_templates: [inner('b1', false)]
+    })).body
+    const a = (await as('ana').post('/user-templates').send({
+        name: 'A', template_type: 'fruit_item', template: { fail: { user_template: b._id }, conditions: { inner_template: 'b1' } },
+        inner_templates: [inner('b1', true)]
+    })).body
+    const preview = user => as(user).post(`/user-templates/${a._id}/publish-preview`).send({})
 
-    assert.deepStrictEqual((await check('ana', { y: 2, x: 1 })).body, { published: true })
-    assert.deepStrictEqual((await check('ana', { x: 2, y: 2 })).body, { published: false })
-    assert.strictEqual((await check('ana', undefined)).status, 400)
-    assert.strictEqual((await check('ben', { x: 1 })).status, 404)
+    const before = (await preview('ana')).body
+    assert.deepStrictEqual(before.inner_templates.map(item => item.template_name), ['b1', 'B', 'B__b1'])
+    assert.deepStrictEqual(before.renames, [{ template: 'B', inner: 'b1', name: 'B__b1' }])
+    assert.deepStrictEqual(before.template.fail, { inner_template: 'B' })
+    assert.strictEqual(before.published, false)
+    assert.strictEqual((await publish('ana', a._id)).status, 201)
+    assert.strictEqual((await preview('ana')).body.published, true)
+    assert.strictEqual((await preview('ben')).status, 404)
 })

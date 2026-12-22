@@ -19,6 +19,8 @@ const publicTemplateSchema = new mongoose.Schema({
     publication_date: frozen(Date, { default: Date.now }),
     state: { type: String, required: true, enum: STATES, default: 'available' },
     template: frozen(mongoose.Schema.Types.Mixed),
+    // the user templates it used, and its own inner templates, as inner templates of this version
+    inner_templates: { type: [mongoose.Schema.Types.Mixed], default: [], immutable: true },
     template_dependency_list: { type: [mongoose.Schema.Types.Mixed], default: [], immutable: true },
     // taken from the body at publication, for the detail page
     parameters: { type: [mongoose.Schema.Types.Mixed], default: [], immutable: true }

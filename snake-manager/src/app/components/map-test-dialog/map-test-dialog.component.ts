@@ -7,7 +7,7 @@ import { GlobalAdventure } from '../../models/globalAdventure';
 import { GlobalMap } from '../../models/globalMap';
 import { GamePlayerService } from '../../services/game-player.service';
 import { AdventureContext } from '../../variables/adventure-context';
-import { containsLibraryTemplate } from '../../utils';
+import { needsExpansion } from '../../utils';
 
 interface MapTest {
   /** Which open() this is: the template renders new fields for each, so none keeps what was typed before. */
@@ -66,7 +66,7 @@ export class MapTestDialogComponent {
     }
     const json = adventure.getSnakeParams();
     const opening = ++this.openings;
-    const expands = containsLibraryTemplate(json);
+    const expands = needsExpansion(json);
     this.test.set({
       opening,
       adventure: json,

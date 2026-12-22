@@ -16,6 +16,8 @@ router.use(requireUser)
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 100
 const ORDER = { nameKey: 1, creatorKey: 1, template_version: -1, _id: 1 }
+// the response never holds them: `toSummary` keeps only the inner templates' names and types
+const WITHOUT_BODIES = '-template -inner_templates.template_value'
 
 function readText(value, name) {
     if (value === undefined) return ''
@@ -60,7 +62,7 @@ router.get('/', async (req, res) => {
     ]
     const [result] = await PublicTemplate.aggregate([
         { $match: filter },
-        { $project: { template: 0 } },
+        { $project: { template: 0, 'inner_templates.template_value': 0 } },
         ...(readFlag(req.query.latest, 'latest') ? newest : []),
         { $facet: {
             items: [{ $sort: ORDER }, { $skip: (page - 1) * limit }, { $limit: limit }],
@@ -77,7 +79,7 @@ router.get('/', async (req, res) => {
 
 async function find(req) {
     const template = mongoose.isValidObjectId(req.params.id)
-        ? await PublicTemplate.findById(req.params.id).select('-template').lean()
+        ? await PublicTemplate.findById(req.params.id).select(WITHOUT_BODIES).lean()
         : null
     if (template === null) throw httpError(404, 'cannot find public template')
     return template
@@ -108,7 +110,7 @@ router.patch('/:id/state', async (req, res) => {
     const state = req.body?.state
     if (state !== 'available' && state !== 'disabled') throw httpError(400, 'state must be available or disabled')
     const updated = await PublicTemplate.findOneAndUpdate(
-        { _id: template._id, state: { $ne: 'removed' } }, { state }, { returnDocument: 'after' }).select('-template').lean()
+        { _id: template._id, state: { $ne: 'removed' } }, { state }, { returnDocument: 'after' }).select(WITHOUT_BODIES).lean()
     if (updated === null) throw httpError(409, 'A removed template cannot change')
     res.json(toSummary(updated, req.auth.sub))
 })

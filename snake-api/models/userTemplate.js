@@ -12,6 +12,8 @@ const userTemplateSchema = new mongoose.Schema({
     description: { type: String, default: '', maxlength: 2000 },
     template_type: { type: String, required: true, enum: TEMPLATE_TYPES, immutable: true },
     template: { type: mongoose.Schema.Types.Mixed, required: true },
+    // its own building blocks: `{ template_name, _editor: { kind }, template_value }`, usable only by it
+    inner_templates: { type: [mongoose.Schema.Types.Mixed], default: [] },
     template_hash: { type: String, required: true },
     last_published_hash: { type: String, default: '' },
     last_published_version: { type: Number, default: 0 },

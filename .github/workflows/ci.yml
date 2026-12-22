@@ -25,6 +25,8 @@ jobs:
           filters: |
             manager:
               - 'snake-manager/**'
+              # the editor's specs read the API's flattening cases
+              - 'snake-api/test/fixtures/**'
               - '.github/workflows/ci.yml'
             api:
               - 'snake-api/**'

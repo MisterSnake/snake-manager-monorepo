@@ -1,19 +1,22 @@
 // What a save of an adventure's configuration must satisfy, and the dependency lists the server writes into it.
 const { httpError } = require('../errors')
-const { USER, PUBLIC, isRecord, collectReferences } = require('./references')
+const { USER, PUBLIC, isRecord, isReservedName, collectReferences } = require('./references')
 const { readConfiguration, mapsOf } = require('./configuration')
-const { RESERVED_PREFIXES } = require('./expand')
 const { unknownTemplate, removedTemplate, dependencyEntry } = require('./public')
 const { loadPublicTemplates } = require('./loader')
+const { checkConfigurationInnerTemplates } = require('./inner')
+const { refuseConfigurationCycles } = require('./graph')
 
+// Local and inner template names, at any depth.
 function checkReservedNames(value) {
     if (Array.isArray(value)) return value.forEach(checkReservedNames)
     if (!isRecord(value)) return
-    const definitions = value.define_templates
-    for (const definition of Array.isArray(definitions) ? definitions : [definitions]) {
-        const name = definition?.template_name
-        if (typeof name === 'string' && RESERVED_PREFIXES.some(prefix => name.startsWith(prefix))) {
-            throw httpError(422, `"${name}" is a reserved template name`)
+    for (const list of [value.define_templates, value.inner_templates]) {
+        for (const definition of Array.isArray(list) ? list : [list]) {
+            const name = definition?.template_name
+            if (typeof name === 'string' && isReservedName(name)) {
+                throw httpError(422, `"${name}" is a reserved template name`)
+            }
         }
     }
     Object.values(value).forEach(checkReservedNames)
@@ -50,6 +53,8 @@ async function prepareConfiguration(configuration, previous, ownerId, loader, pu
     const source = readConfiguration(configuration)
     if (!isRecord(source)) return configuration
     checkReservedNames(source)
+    checkConfigurationInnerTemplates(source)
+    refuseConfigurationCycles(source)
 
     const next = structuredClone(source)
     const before = previousReferences(previous)

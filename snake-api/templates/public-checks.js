@@ -9,7 +9,7 @@ function alternativesOf(template) {
         user_template_id: template.user_template_id,
         state: 'available',
         _id: { $ne: template._id }
-    }).select('-template').sort({ template_version: -1 }).lean()
+    }).select('-template -inner_templates.template_value').sort({ template_version: -1 }).lean()
 }
 
 const alternative = template => ({ id: String(template._id), name: template.template_name, version: template.template_version })

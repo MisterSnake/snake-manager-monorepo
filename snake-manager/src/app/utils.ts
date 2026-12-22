@@ -66,12 +66,15 @@ export function hasKeys(record: JsonObject): boolean {
 // Where the editor does not offer templates, a model keeps the value raw in `templated` and saves it unchanged.
 
 /** The keys that make an object a template use, in the order the editor looks for them. */
-export const TEMPLATE_USE_KEYS = ['template', 'user_template', 'public_template', 'base_template', 't_complement', 't_random_order'] as const;
+export const TEMPLATE_USE_KEYS = [
+    'template', 'user_template', 'public_template', 'inner_template', 'base_template', 't_complement', 't_random_order'
+] as const;
 export type TemplateUseKey = typeof TEMPLATE_USE_KEYS[number];
 
 /**
- * True when the value is an object replaced through a template: `template`, `user_template` or `public_template` (which the API turns into a
- * `template` before the game reads it), `base_template`, `t_complement` or `t_random_order`.
+ * True when the value is an object replaced through a template: `template`, `user_template`, `public_template` or
+ * `inner_template` (which the API turns into a `template` before the game reads it), `base_template`, `t_complement` or
+ * `t_random_order`.
  */
 export function isTemplateUse(value: unknown): value is JsonObject {
     return isRecord(value) && TEMPLATE_USE_KEYS.some(key => key in value);
@@ -168,6 +171,26 @@ export function containsLibraryTemplate(value: unknown): boolean {
         return value.some(containsLibraryTemplate);
     }
     return isRecord(value) && ('user_template' in value || 'public_template' in value || Object.values(value).some(containsLibraryTemplate));
+}
+
+/** True when the value is, or holds at any depth, a use of an inner template. */
+export function containsInnerTemplateUse(value: unknown): boolean {
+    if (Array.isArray(value)) {
+        return value.some(containsInnerTemplateUse);
+    }
+    return isRecord(value) && ('inner_template' in value || Object.values(value).some(containsInnerTemplateUse));
+}
+
+/**
+ * True when only the API can turn the value into what the game reads: it holds a library reference, an inner template
+ * list or an inner template use, at any depth.
+ */
+export function needsExpansion(value: unknown): boolean {
+    if (Array.isArray(value)) {
+        return value.some(needsExpansion);
+    }
+    return isRecord(value) && ('user_template' in value || 'public_template' in value || 'inner_template' in value
+        || 'inner_templates' in value || Object.values(value).some(needsExpansion));
 }
 
 /** A configuration stored as text may carry comments and trailing commas, which the game accepts. */

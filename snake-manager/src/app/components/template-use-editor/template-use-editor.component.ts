@@ -72,6 +72,7 @@ export class TemplateUseEditorComponent {
   readonly publicOptions = computed(() => this.options().filter(option => option.source === 'public'));
   readonly localOptions = computed(() => this.options().filter(option => option.source === undefined));
   readonly userOptions = computed(() => this.options().filter(option => option.source === 'user'));
+  readonly innerOptions = computed(() => this.options().filter(option => option.source === 'inner'));
   readonly selectedKey = computed(() => {
     const option = this.selected();
     return option === null ? null : optionKey(option);
@@ -80,7 +81,7 @@ export class TemplateUseEditorComponent {
   /** How a selection that is not among the options is shown. */
   readonly missingLabel = computed(() => {
     const source = this.source();
-    if (source === null) {
+    if (source === null || source === 'inner') {
       return `${this.name()} (not found here)`;
     }
     if (source === 'public') {

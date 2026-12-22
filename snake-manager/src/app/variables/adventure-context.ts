@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { AdventureService } from '../services/adventure.service';
-import { asRecord, containsEngineExpression, containsLibraryTemplate, str, usesNewOperations } from '../utils';
+import { asRecord, containsEngineExpression, containsInnerTemplateUse, containsLibraryTemplate, needsExpansion, str, usesNewOperations } from '../utils';
 import { ConfigurationProblem, checkConfiguration } from '../engine/configuration-check';
 import { EngineLoaderService } from '../engine/engine-loader.service';
 import { VariableRegistry, buildVariableRegistry } from './variable-registry';
@@ -74,8 +74,8 @@ export class AdventureContext {
     this.registry.set(buildVariableRegistry(configuration));
     this.templates.set(collectTemplateEntries(configuration));
     this.configuration.set(configuration);
-    // without library references there is nothing for the API to expand
-    if (!containsLibraryTemplate(configuration)) {
+    // without library references nor inner templates there is nothing for the API to expand
+    if (!needsExpansion(configuration)) {
       this.expanded.set(configuration);
     }
   }
@@ -131,7 +131,7 @@ export class AdventureContext {
 
   /** The configuration as the game would receive it, or null when the API could not expand it (warned once). */
   async expand(configuration: object): Promise<object | null> {
-    if (!containsLibraryTemplate(configuration)) {
+    if (!needsExpansion(configuration)) {
       return configuration;
     }
     if (this.adventures === null || this.adventureId === null) {
@@ -158,6 +158,10 @@ export class AdventureContext {
    * references is expanded together with the configuration. Null while either is not available.
    */
   async resolvable(value: unknown): Promise<{ configuration: object; value: unknown } | null> {
+    // an inner template is known only inside its container: a use of one alone cannot be resolved
+    if (containsInnerTemplateUse(value)) {
+      return null;
+    }
     if (!containsLibraryTemplate(value)) {
       const configuration = this.expanded();
       return configuration === null ? null : { configuration, value };

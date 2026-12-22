@@ -87,7 +87,7 @@ describe('Converting a local template (spec: user-templates)', () => {
   const text = (selector: string) => element.querySelector(selector)?.textContent?.replace(/\s+/g, ' ') ?? '';
   const confirmButton = () => element.querySelector<HTMLButtonElement>('#t_0_convertConfirm')!;
 
-  it('creates the templates, points their uses at them and removes the local ones (Template that uses another one)', async () => {
+  it('creates one user template holding what it uses, points the uses at it and keeps the others (Template that uses another one)', async () => {
     const configuration = adventure();
     await open(configuration);
     expect(text('.conversion-chain')).toContain('"safe"');
@@ -95,22 +95,48 @@ describe('Converting a local template (spec: user-templates)', () => {
     click('t_0_convertConfirm');
     await tick();
 
-    const request = http.expectOne(`${url}/batch`);
-    expect(request.request.body.templates).toEqual([
-      { key: 't0', name: 'Golden fruit', template_type: 'fruit_item', template: { x: 1, fail: { user_template: 't1' } } },
-      { key: 't1', name: 'safe', template_type: 'fail_strategy_list', template: [{ retry: 1 }] }
-    ]);
-    request.flush({ ids: { t0: 'u0', t1: 'u1' } });
+    const request = http.expectOne({ method: 'POST', url });
+    expect(request.request.body).toEqual({
+      name: 'Golden fruit', description: '', template_type: 'fruit_item',
+      template: { x: 1, fail: { inner_template: 'safe' } },
+      inner_templates: [{ template_name: 'safe', _editor: { kind: 'fail_strategy_list' }, template_value: [{ retry: 1 }] }]
+    });
+    request.flush({ ...userTemplate('u0', 'Golden fruit'), template_type: 'fruit_item' });
     await tick();
-    http.expectOne(url).flush([]);
+    http.expectOne({ method: 'GET', url }).flush([]);
     await tick();
 
     expect(saves).toBe(1);
     expect(applyConversion(configuration, context.takeConversions())).toEqual({
-      custom_maps: [{ general: { fruit_list: [{ user_template: 'u0', x: 4 }, { user_template: { template_name: 'u0', score: 2 } }] } }]
+      custom_maps: [{ general: {
+        define_templates: [definition('safe', 'fail_strategy_list', [{ retry: 1 }])],
+        fruit_list: [{ user_template: 'u0', x: 4 }, { user_template: { template_name: 'u0', score: 2 } }]
+      } }]
     });
   });
 
+  it('lists what is brought along and the renames before confirming (Inner templates of the templates brought along, Summary before confirming)', async () => {
+    const configuration = adventure();
+    const [gold, safe] = configuration.custom_maps[0].general.define_templates as Record<string, unknown>[];
+    gold['inner_templates'] = [definition('edge', 'condition', true)];
+    safe['inner_templates'] = [definition('edge', 'condition', false)];
+    safe['template_value'] = [{ retry: 1, conditions: { inner_template: 'edge' } }];
+    await open(configuration);
+
+    expect(text('.conversion-renames')).toContain('"edge" of "safe" becomes "safe__edge"');
+    click('t_0_convertConfirm');
+    await tick();
+    const request = http.expectOne({ method: 'POST', url });
+    expect(request.request.body.inner_templates.map((entry: { template_name: string }) => entry.template_name)).toEqual(['edge', 'safe', 'safe__edge']);
+    expect(request.request.body.inner_templates[1].template_value).toEqual([{ retry: 1, conditions: { inner_template: 'safe__edge' } }]);
+  });
+
+  it('brings along a template of another type (Template of another type brought along)', async () => {
+    await open(adventure({ template: 'safe' }, 'condition'));
+    expect(element.querySelector('.conversion-error')).toBeNull();
+    expect(text('.conversion-chain')).toContain('"safe"');
+    expect(confirmButton().disabled).toBe(false);
+  });
   it('refuses a name in use before anything changes (Name already used)', async () => {
     await open(adventure(), [userTemplate('a', 'Golden fruit')]);
     name('golden FRUIT');
@@ -120,14 +146,15 @@ describe('Converting a local template (spec: user-templates)', () => {
     http.verify();
   });
 
-  it('refuses when a used template cannot be converted, naming it (Blocked conversion)', async () => {
-    await open(adventure({ template: 'safe' }, 'condition'));
+  it('refuses a cycle, naming it, and changes nothing (Blocked conversion)', async () => {
+    const configuration = adventure();
+    (configuration.custom_maps[0].general.define_templates[1] as Record<string, unknown>)['template_value'] = { t_complement: [{ template: 'gold' }] };
+    await open(configuration);
 
-    expect(text('.conversion-error')).toContain('"safe"');
+    expect(text('.conversion-error')).toContain('"gold" → "safe" → "gold"');
     expect(confirmButton().disabled).toBe(true);
     http.verify();
   });
-
   it('offers to enable a disabled user template it uses (Enabling during conversion)', async () => {
     await open(adventure({ user_template: 'off' }), [userTemplate('off', 'Old', false)]);
     expect(text('.conversion-disabled')).toContain('"Old"');
@@ -138,7 +165,7 @@ describe('Converting a local template (spec: user-templates)', () => {
     expect(enable.request.body).toEqual({ enabled: true });
     enable.flush(userTemplate('off', 'Old'));
     await tick();
-    expect(http.expectOne(`${url}/batch`).request.body.templates.length).toBe(1);
+    expect(http.expectOne({ method: 'POST', url }).request.body.template).toEqual({ x: 1, fail: { user_template: 'off' } });
   });
 
   it('changes nothing when cancelled', async () => {

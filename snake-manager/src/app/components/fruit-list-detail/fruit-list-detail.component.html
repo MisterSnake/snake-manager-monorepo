@@ -66,6 +66,13 @@
                   }
                 </optgroup>
               }
+              @if (innerArchetypes().length > 0) {
+                <optgroup label="Inner templates">
+                  @for (option of innerArchetypes(); track option.name) {
+                    <option [value]="optionKey(option)">{{option.name}}</option>
+                  }
+                </optgroup>
+              }
             </select>
           </div>
           @if (bases().length > 0) {

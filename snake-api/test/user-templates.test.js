@@ -78,6 +78,66 @@ test('user templates', async t => {
         assert.strictEqual(itself.status, 422)
     })
 
+    const inner = (name, value, kind = 'action_list') => ({ template_name: name, _editor: { kind }, template_value: value })
+
+    await t.test('a new template has no inner templates; inner templates are saved and hashed', async () => {
+        const created = await createTemplate('ana', 'Gold', 'fruit_item', { on_eat: [] })
+        assert.deepStrictEqual(created.inner_templates, [])
+        const url = `/user-templates/${created._id}`
+        const saved = await ana.patch(url)
+            .send({ template: { on_eat: { inner_template: 'bonus' } }, inner_templates: [inner('bonus', [{ add_score: 1 }])] })
+        assert.strictEqual(saved.status, 200, saved.body.message)
+        assert.notStrictEqual(saved.body.template_hash, created.template_hash)
+        await new Promise(resolve => setTimeout(resolve, 5))
+        const edited = (await ana.patch(url).send({ inner_templates: [inner('bonus', [{ add_score: 2 }])] })).body
+        assert.notStrictEqual(edited.template_hash, saved.body.template_hash)
+        assert.notStrictEqual(edited.modification_date, saved.body.modification_date)
+        assert.deepStrictEqual((await ana.get(url)).body.inner_templates, [inner('bonus', [{ add_score: 2 }])])
+        const listed = (await ana.get('/user-templates')).body[0]
+        assert.deepStrictEqual(listed.inner_templates, [{ template_name: 'bonus', _editor: { kind: 'action_list' } }])
+    })
+
+    await t.test('repeated, nested and reserved inner names are refused', async () => {
+        const create = inner_templates => ana.post('/user-templates')
+            .send({ name: 'Gold', template_type: 'fruit_item', template: {}, inner_templates })
+        const repeated = await create([inner('a', []), inner('a', [])])
+        assert.strictEqual(repeated.status, 422)
+        assert.match(repeated.body.message, /two inner templates named "a"/)
+        const nested = await create([{ ...inner('a', []), inner_templates: [inner('b', [])] }])
+        assert.strictEqual(nested.status, 422)
+        assert.match(nested.body.message, /"a".*cannot hold inner templates/)
+        const reserved = await create([inner('__it_bonus', [])])
+        assert.strictEqual(reserved.status, 422)
+        assert.match(reserved.body.message, /"__it_bonus" is a reserved/)
+        assert.deepStrictEqual((await ana.get('/user-templates')).body, [])
+    })
+
+    await t.test('an inner template may not use a map template nor an unknown inner name', async () => {
+        const create = (template, inner_templates) => ana.post('/user-templates')
+            .send({ name: 'Gold', template_type: 'fruit_item', template, inner_templates })
+        const local = await create({}, [inner('bonus', [{ template: 'extra' }])])
+        assert.strictEqual(local.status, 422)
+        assert.match(local.body.message, /map templates/)
+        const unknown = await create({ on_eat: { inner_template: 'nope' } }, [])
+        assert.strictEqual(unknown.status, 422)
+        assert.match(unknown.body.message, /"nope" is not available/)
+    })
+
+    await t.test('a cycle through an inner template is refused and named', async () => {
+        const second = await createTemplate('ana', 'u2', 'fruit_item', {})
+        const first = (await ana.post('/user-templates').send({
+            name: 'u1', template_type: 'fruit_item', template: { on_eat: { inner_template: 'bonus' } },
+            inner_templates: [inner('bonus', { user_template: second._id })]
+        })).body
+        const closed = await ana.patch(`/user-templates/${second._id}`).send({ template: { fail: { user_template: first._id } } })
+        assert.strictEqual(closed.status, 422)
+        assert.match(closed.body.message, /cycle: "u2" → "u1" → "bonus" → "u2"/)
+        const siblings = await ana.patch(`/user-templates/${first._id}`)
+            .send({ template: {}, inner_templates: [inner('x', { inner_template: 'y' }), inner('y', { inner_template: 'x' })] })
+        assert.strictEqual(siblings.status, 422)
+        assert.match(siblings.body.message, /cycle/)
+    })
+
     await t.test('a batch creates every template and links them by key', async () => {
         const response = await ana.post('/user-templates/batch').send({ templates: [
             { key: 'gold', name: 'Gold', template_type: 'fruit_item', template: { fail: { user_template: { template_name: 'safe', n: 1 } } } },

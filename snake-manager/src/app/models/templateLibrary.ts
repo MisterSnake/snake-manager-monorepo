@@ -20,6 +20,26 @@ export const TEMPLATE_KINDS: readonly TemplateKind[] = [
     { kind: 'quantity', label: 'Quantity' }
 ];
 
+/**
+ * The types of inner template a template of each type can use: those its body's editors offer a template for (and the
+ * ones those bodies can use in turn, which are the same). An Item body, for instance, has conditions, actions,
+ * strategies and x/y, but no item based on a template. A type missing here (a single action or strategy, a number, a
+ * quantity, an axis position) has nothing to gain from them: its body is one value.
+ */
+const USEFUL_INNER_KINDS: Readonly<Record<string, readonly string[]>> = {
+    fruit_item: ['action', 'axis_position', 'condition', 'fail_strategy'],
+    fail_strategy_list: ['fail_strategy'],
+    map_section: ['action', 'action_list', 'fail_strategy', 'fail_strategy_list'],
+    condition: ['condition'],
+    action_list: ['action']
+};
+
+/** The template types offered when adding an inner template to a template of that type; empty: none is offered. */
+export function innerTemplateKinds(kind: string | null): TemplateKind[] {
+    const useful = kind === null ? [] : USEFUL_INNER_KINDS[kind] ?? [];
+    return TEMPLATE_KINDS.filter(k => useful.includes(k.kind));
+}
+
 export function kindLabel(kind: string | null): string {
     return TEMPLATE_KINDS.find(k => k.kind === kind)?.label ?? (kind === null ? 'Untyped' : kind);
 }
@@ -34,11 +54,74 @@ export function initialTemplateBody(kind: string): unknown {
     }
 }
 
-/** Name prefixes the API uses for the library templates it turns into local ones. */
-export const RESERVED_TEMPLATE_PREFIXES: readonly string[] = ['__ut_', '__pt_'];
+/** Name prefixes the API uses for the library and inner templates it turns into local ones. */
+export const RESERVED_TEMPLATE_PREFIXES: readonly string[] = ['__ut_', '__pt_', '__it_'];
 
 export function isReservedTemplateName(name: string): boolean {
     return RESERVED_TEMPLATE_PREFIXES.some(prefix => name.startsWith(prefix));
+}
+
+/** Calls `visit` for each object of the value, at any depth. */
+function forEachRecord(value: unknown, visit: (record: JsonObject) => void): void {
+    if (Array.isArray(value)) {
+        value.forEach(item => forEachRecord(item, visit));
+    } else if (isRecord(value)) {
+        visit(value);
+        Object.values(value).forEach(item => forEachRecord(item, visit));
+    }
+}
+
+/** True when the object uses the inner template `name` (`inner_template: name` or `{template_name: name}`). */
+function usesInner(record: JsonObject, name: string): boolean {
+    const reference = record['inner_template'];
+    return reference === name || (isRecord(reference) && reference['template_name'] === name);
+}
+
+/** Where a container's body and its inner templates use its inner template `name`, in words. */
+export function findInnerTemplateUses(container: TemplateDefinition, name: string): string[] {
+    const parts: [string, unknown][] = [
+        [`the template "${container.name}"`, container.value],
+        ...container.inner.definitions.map((inner): [string, unknown] => [`the inner template "${inner.name}"`, inner.value])
+    ];
+    return parts.flatMap(([label, value]) => {
+        let count = 0;
+        forEachRecord(value, record => { if (usesInner(record, name)) { count++; } });
+        return count === 0 ? [] : [count === 1 ? label : `${label} (${count} uses)`];
+    });
+}
+
+/** The other inner templates of the container that `inner` uses, directly or through each other, in the container's order. */
+export function reachedInnerTemplates(container: TemplateDefinition, inner: TemplateDefinition): TemplateDefinition[] {
+    const invalid = container.inner.invalid();
+    const siblings = container.inner.definitions.filter(d => d.readable && !invalid.has(d) && d !== inner);
+    const reached = new Set<TemplateDefinition>();
+    const queue: TemplateDefinition[] = [inner];
+    // the loop also visits the templates pushed while it runs
+    for (const current of queue) {
+        forEachRecord(current.value, record => {
+            for (const sibling of siblings) {
+                if (!reached.has(sibling) && usesInner(record, sibling.name)) {
+                    reached.add(sibling);
+                    queue.push(sibling);
+                }
+            }
+        });
+    }
+    return siblings.filter(sibling => reached.has(sibling));
+}
+
+/** Renames, in place, the uses of a container's inner template `from` in its body and its inner templates. */
+export function renameInnerTemplateUses(container: TemplateDefinition, from: string, to: string): void {
+    for (const value of [container.value, ...container.inner.definitions.map(inner => inner.value)]) {
+        forEachRecord(value, record => {
+            const reference = record['inner_template'];
+            if (reference === from) {
+                record['inner_template'] = to;
+            } else if (isRecord(reference) && reference['template_name'] === from) {
+                reference['template_name'] = to;
+            }
+        });
+    }
 }
 
 /** A field of a template body that takes the value of a parameter: `{template_parameter: name, default_value}`. */
@@ -147,36 +230,46 @@ export function leafPaths(value: unknown, path: (string | number)[] = []): (stri
 }
 
 /**
- * One `define_templates` entry: `{template_name, template_value, _editor: {kind}}`. The engine reads only the name and
- * the value; `_editor.kind` is the editor's type for it (a node type of the engine's schema). An entry the editor
- * cannot read (not an object, or no name) is kept in `raw` and saved unchanged.
+ * One `define_templates` entry: `{template_name, template_value, _editor: {kind}, inner_templates?}`. The engine reads
+ * only the name and the value (the API turns the inner templates into local ones before); `_editor.kind` is the
+ * editor's type for it (a node type of the engine's schema). An entry the editor cannot read (not an object, or no
+ * name) is kept in `raw` and saved unchanged. An inner template is written the same way, without inner templates of
+ * its own (a list it holds is kept as loaded, and the API refuses it).
  */
 export class TemplateDefinition {
     name = '';
     kind: string | null = null;
     value: unknown = {};
+    /** Its inner templates: its own building blocks, used only by it and by each other. Always empty for an inner template. */
+    inner = new TemplateLibrary(true);
+    /** True for an inner template. */
+    isInner = false;
+    /** Loaded with an `inner_templates` list: it is saved even when empty. */
+    private hadInner = false;
     /** `_editor`'s other keys. */
     editorExtra: JsonObject = {};
     /** The entry's other keys. */
     extra: JsonObject = {};
     raw: unknown = undefined;
 
-    static create(name: string, kind: string | null, value: unknown): TemplateDefinition {
+    static create(name: string, kind: string | null, value: unknown, isInner = false): TemplateDefinition {
         const definition = new TemplateDefinition();
         definition.name = name;
         definition.kind = kind;
         definition.value = structuredClone(value);
+        definition.isInner = isInner;
         return definition;
     }
 
-    static fromConfiguration(entry: unknown): TemplateDefinition {
+    static fromConfiguration(entry: unknown, isInner = false): TemplateDefinition {
         const definition = new TemplateDefinition();
+        definition.isInner = isInner;
         const name = isRecord(entry) ? str(entry.template_name) : null;
         if (!isRecord(entry) || name === null) {
             definition.raw = structuredClone(entry);
             return definition;
         }
-        const { template_name, template_value, _editor, ...extra } = entry;
+        const { template_name, template_value, _editor, inner_templates, ...extra } = entry;
         void template_name;
         const editor = asRecord(_editor);
         const { kind, ...editorExtra } = editor;
@@ -185,6 +278,12 @@ export class TemplateDefinition {
         definition.value = structuredClone(template_value);
         definition.editorExtra = structuredClone(editorExtra);
         definition.extra = structuredClone(extra);
+        if (!isInner && Array.isArray(inner_templates)) {
+            definition.inner = TemplateLibrary.from(inner_templates, true);
+            definition.hadInner = true;
+        } else if (inner_templates !== undefined) {
+            definition.extra['inner_templates'] = structuredClone(inner_templates);
+        }
         return definition;
     }
 
@@ -198,7 +297,7 @@ export class TemplateDefinition {
     }
 
     clone(): TemplateDefinition {
-        const copy = TemplateDefinition.fromConfiguration(this.getSnakeParams());
+        const copy = TemplateDefinition.fromConfiguration(this.getSnakeParams(), this.isInner);
         return copy;
     }
 
@@ -215,20 +314,36 @@ export class TemplateDefinition {
             result._editor = editor;
         }
         result.template_value = structuredClone(this.value);
+        const inner = this.inner.validValues();
+        if (inner.length > 0 || this.hadInner) {
+            result.inner_templates = inner;
+        }
         return { ...result, ...structuredClone(this.extra) };
     }
 }
 
-/** A section's `define_templates`: a list, or one entry (saved the same way while it holds exactly one). */
+/**
+ * A section's `define_templates`: a list, or one entry (saved the same way while it holds exactly one). Also a
+ * template's `inner_templates` (`inner`), always a list.
+ */
 export class TemplateLibrary {
     definitions: TemplateDefinition[] = [];
     private single = false;
 
-    static from(value: unknown): TemplateLibrary {
-        const library = new TemplateLibrary();
-        library.single = !Array.isArray(value);
-        library.definitions = (Array.isArray(value) ? value : [value]).map(entry => TemplateDefinition.fromConfiguration(entry));
+    /** True for a template's inner templates. */
+    constructor(readonly ofInnerTemplates = false) {}
+
+    static from(value: unknown, ofInnerTemplates = false): TemplateLibrary {
+        const library = new TemplateLibrary(ofInnerTemplates);
+        library.single = !ofInnerTemplates && !Array.isArray(value);
+        library.definitions = (Array.isArray(value) ? value : [value]).map(entry => TemplateDefinition.fromConfiguration(entry, ofInnerTemplates));
         return library;
+    }
+
+    /** The saved values of its valid definitions. */
+    validValues(): unknown[] {
+        const invalid = this.invalid();
+        return this.definitions.filter(d => !invalid.has(d)).map(d => d.getSnakeParams());
     }
 
     /** The definitions whose name is empty, reserved or repeats an earlier one: invalid, and not saved. */
@@ -245,15 +360,14 @@ export class TemplateLibrary {
     }
 
     clone(): TemplateLibrary {
-        const copy = TemplateLibrary.from(this.definitions.map(d => d.getSnakeParams()));
+        const copy = TemplateLibrary.from(this.definitions.map(d => d.getSnakeParams()), this.ofInnerTemplates);
         copy.single = this.single;
         return copy;
     }
 
     /** The saved value; null when it holds no valid definition. */
     getSnakeParams(): unknown {
-        const invalid = this.invalid();
-        const values = this.definitions.filter(d => !invalid.has(d)).map(d => d.getSnakeParams());
+        const values = this.validValues();
         if (values.length === 0) {
             return null;
         }

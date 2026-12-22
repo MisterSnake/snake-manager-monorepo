@@ -61,7 +61,28 @@
               <input class="form-control mb-1" id="publicName" #publicName maxlength="100" [value]="suggestion()"
                 (keydown.enter)="choosePublicName(publicName.value)">
               <p class="form-text">The name of this template for everyone, in every version. It cannot be changed later.</p>
-              <button type="button" class="btn btn-primary" id="choosePublicName" (click)="choosePublicName(publicName.value)">Publish</button>
+              <button type="button" class="btn btn-primary" id="choosePublicName" (click)="choosePublicName(publicName.value)">Continue</button>
+            }
+            @case ('preview') {
+              @if (step.preview.inner_templates.length > 0) {
+                <p class="mb-1">The version to publish holds these inner templates (the templates of yours it uses become part of it):</p>
+                <ul class="publish-inner">
+                  @for (entry of step.preview.inner_templates; track $index) {
+                    <li>{{innerText(entry)}}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="publish-inner-none">The version to publish holds no inner templates.</p>
+              }
+              @if (step.preview.renames.length > 0) {
+                <p class="mb-1">Some names were taken, so they change in it:</p>
+                <ul class="publish-renames">
+                  @for (rename of step.preview.renames; track $index) {
+                    <li>{{renameText(rename)}}</li>
+                  }
+                </ul>
+              }
+              <button type="button" class="btn btn-primary" id="confirmPublish" (click)="confirmPublish()">Publish</button>
             }
             @case ('replace') {
               @if (step.alternatives.length > 0) {

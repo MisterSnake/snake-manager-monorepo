@@ -9,7 +9,7 @@ import { FailStrategyList, isFailStrategyValue } from './failStrategy';
 import { Condition } from './condition';
 import { ItemOnEat, ItemOnPut, QueueMode, queueModeValue, readQueueMode } from './itemBehaviour';
 
-const OWNED_KEYS = ['x', 'y', 'fail', 'conditions', 'on_put', 'on_eat', 'template', 'user_template', 'public_template', 't_repeat', '_editor', 't_complement'];
+const OWNED_KEYS = ['x', 'y', 'fail', 'conditions', 'on_put', 'on_eat', 'template', 'user_template', 'public_template', 'inner_template', 't_repeat', '_editor', 't_complement'];
 
 export class FruitData implements ISnakeParams, IPresentableObject{
 
@@ -322,7 +322,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         this.loadConditions(c.conditions)
         this.bases = []
         // the keys that name the item's own template; both at once cannot be read
-        const referenceKeys = (['template', 'user_template', 'public_template'] as const).filter(key => isSet(c[key]))
+        const referenceKeys = (['template', 'user_template', 'public_template', 'inner_template'] as const).filter(key => isSet(c[key]))
         const keepReferences = () => referenceKeys.forEach(key => this.templated[key] = structuredClone(c[key]))
         if(referenceKeys.length > 0 && c.t_complement === undefined){
             const base = referenceKeys.length === 1 ? TemplateUse.fromConfiguration({ [referenceKeys[0]]: c[referenceKeys[0]] }) : null

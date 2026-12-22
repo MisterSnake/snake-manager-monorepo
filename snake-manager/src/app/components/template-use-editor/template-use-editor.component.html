@@ -22,6 +22,13 @@
           }
         </optgroup>
       }
+      @if (innerOptions().length > 0) {
+        <optgroup label="Inner templates">
+          @for (option of innerOptions(); track option.name) {
+            <option [value]="optionKey(option)" [selected]="optionKey(option) === selectedKey()">{{option.name}}</option>
+          }
+        </optgroup>
+      }
       @if (missing()) {
         <option [value]="name()" selected>{{missingLabel()}}</option>
       }
@@ -36,6 +43,8 @@
         {{missingLabel()}}: this public template cannot be chosen here. It is saved unchanged.
       } @else if (source() === 'user') {
         {{missingLabel()}}: this template of your library cannot be chosen here. It is saved unchanged.
+      } @else if (source() === 'inner') {
+        No inner template "{{name()}}" of this type is held by the template being edited. It is saved unchanged.
       } @else {
         No template "{{name()}}" of this type is visible from here. It is saved unchanged.
       }

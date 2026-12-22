@@ -76,18 +76,24 @@ The caller's template library. Other users' templates answer 404. There is no de
 |---|---|---|
 | GET | `/user-templates` | Plain array without bodies. Query: `type`, `enabled`, `ids=a,b` (those templates, with bodies) |
 | GET | `/user-templates/:id` | One template |
-| POST | `/user-templates` | Create: `{ name, template_type, template, description? }`. Types: `fruit_item`, `fail_strategy_list` |
-| POST | `/user-templates/batch` | Create several, all or none: `{ templates: [{ key, name, template_type, template }] }`. Bodies refer to each other by `key`; returns `{ ids: { key: id } }` |
-| PATCH | `/user-templates/:id` | Applies `name`, `description`, `enabled`, `template`. The type cannot change |
+| POST | `/user-templates` | Create: `{ name, template_type, template, inner_templates?, description? }`. Types: `fruit_item`, `fail_strategy_list` |
+| POST | `/user-templates/batch` | Create several, all or none: `{ templates: [{ key, name, template_type, template, inner_templates? }] }`. Bodies refer to each other by `key`; returns `{ ids: { key: id } }` |
+| PATCH | `/user-templates/:id` | Applies `name`, `description`, `enabled`, `template`, `inner_templates`. The type cannot change |
 | GET | `/user-templates/:id/versions` | Its published versions, newest first |
-| POST | `/user-templates/:id/publish` | Publish a new version: `{ body, source_hash, public_name? }` (see below) |
-| POST | `/user-templates/:id/publish-check` | `{ body }` → `{ published }`: whether that body is what was published last |
+| POST | `/user-templates/:id/publish-preview` | → `{ template, inner_templates, renames, published }`: the version publishing would create, the inner templates renamed in it, and whether it is the one published last |
+| POST | `/user-templates/:id/publish` | Publish a new version: `{ source_hash, public_name? }` (see below). A `body` is refused (400) |
 
-Names are unique per user, ignoring case (409). A configuration or a template body refers to a user template with `{ "user_template": "<id>" }`, or `{ "user_template": { "template_name": "<id>", ...parameters } }`. Expanding turns each into a local template named `__ut_<id>`; the `__ut_` and `__pt_` prefixes are reserved. A save is refused (422) for an unknown reference, a cycle, or a disabled template added to a section (`general_configurations`, or a map by its `_editor.id`) that did not already use it. The server writes each section's `template_dependency_list`.
+Names are unique per user, ignoring case (409). A configuration or a template body refers to a user template with `{ "user_template": "<id>" }`, or `{ "user_template": { "template_name": "<id>", ...parameters } }`. Expanding turns each into a local template named `__ut_<id>`; the `__ut_`, `__pt_` and `__it_` prefixes are reserved. A save is refused (422) for an unknown reference, a cycle, or a disabled template added to a section (`general_configurations`, or a map by its `_editor.id`) that did not already use it. The server writes each section's `template_dependency_list`.
+
+### Inner templates
+
+A local template (`define_templates`), a user template and a public template may hold `inner_templates`: its own building blocks, each written like a local template definition, `{ template_name, _editor: { kind }, template_value }`, with a name unique in its container and no inner templates of its own. Only the container's body and its other inner templates use one, with `{ "inner_template": "<name>" }` or `{ "inner_template": { "template_name": "<name>", ...parameters } }`, and the same options as `template`. An inner template never uses its container directly; besides its siblings, one of a local template may use local, user and public templates, one of a user template user and public templates, and one of a public template public templates. A save that breaks a rule, uses an inner template elsewhere, or holds a chain of template uses (local, inner, user or public) that comes back on itself is refused (422) with a message that names it (`templates/graph.js` resolves local names per map and device, as the engine does).
+
+Expanding gives each inner template a local definition `__it_<n>_<name>`: next to its container for a local template, in the global general section for a user or public one. A user template's `template_hash` covers its body and its inner templates (the body alone while it has none).
 
 ### Public templates
 
-A public template is one frozen, published version of a user template. Its state is `available`, `disabled` (set by its creator: no new uses) or `removed` (set by the moderation script: no longer served). No response holds its body or anything of the creator's account.
+A public template is one frozen, published version of a user template. Its state is `available`, `disabled` (set by its creator: no new uses) or `removed` (set by the moderation script: no longer served). No response holds its body, the bodies of its inner templates (only `inner_templates: [{ template_name, kind }]`) or anything of the creator's account.
 
 | Method | Path | Description |
 |---|---|---|
@@ -98,7 +104,7 @@ A public template is one frozen, published version of a user template. Its state
 | GET | `/creator-profile/me` | `{ creator_name }`, null until chosen |
 | POST | `/creator-profile` | `{ creator_name }`, once; unique ignoring case (409) |
 
-Publishing needs an enabled template, a creator name, `source_hash` equal to the saved `template_hash`, and a `body` with no `user_template` reference that differs from the last published one. `public_name` is given on the first publication only and is unique per creator. The 409 answers the editor acts on carry a `code`: `creator_name_required`, `public_name_taken`, `dependency_disabled` (with `id` and `alternatives`).
+The server builds the version to publish from the saved template (`templates/flatten.js`): every user template it reaches becomes an inner template of the version, and each `user_template` use an `inner_template` use with the same parameters and overrides; public references stay. The template's own inner templates keep their names and so does each template brought in; an inner template brought in that clashes becomes `<its template's name>__<its name>`, and a name that still clashes gets the suffix ` 2`, ` 3`, and so on (`test/fixtures/flatten-cases.json`, which the editor's conversion runs too). Publishing needs an enabled template, a creator name, `source_hash` equal to the saved `template_hash`, and a version (body and inner templates) whose hash differs from the last published one, so a change in a used template allows a new version. `public_name` is given on the first publication only and is unique per creator. The 409 answers the editor acts on carry a `code`: `creator_name_required`, `public_name_taken`, `dependency_disabled` (with `id` and `alternatives`).
 
 A configuration or a user template body refers to a public template with `{ "public_template": "<id>" }`, with the same options as `user_template`. Expanding turns it, and those it depends on, into `__pt_<id>`. A save is refused for a disabled one newly added to a section, and for a removed or unknown one newly added anywhere.
 

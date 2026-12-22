@@ -21,6 +21,7 @@ import { ActionListComponent, DefaultRepeat, VariableSuggestion } from '../actio
 import { AdventureContext } from 'src/app/variables/adventure-context';
 import { ConfigurationProblem, SectionDevice, sectionPath } from 'src/app/engine/configuration-check';
 import { SectionContext, SectionFallback } from './section-context';
+import { InnerTemplateScope } from '../template-definition-editor/inner-template-scope';
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
 import { OnDieControls, OnDieParametersComponent } from '../on-die-parameters/on-die-parameters.component';
 import { RangeControls, RangeDetailsComponent } from '../range-details/range-details.component';
@@ -309,17 +310,23 @@ export class SectionParametersComponent {
   private readonly storedDependencies = computed(() => this.adventure?.storedDependencies(this.place().mapIndex) ?? new Set<string>());
   /** The public templates it used then. */
   readonly storedPublic = computed(() => this.adventure?.storedDependencies(this.place().mapIndex, 'public') ?? new Set<string>());
+  /** Inside a template's editor (a map-section template's body): offers its inner templates. */
+  private readonly innerScope = inject(InnerTemplateScope, { optional: true });
   /**
    * The templates values in this section can use: the public ones it uses, the adventure's, as last saved, and the
    * user's library.
    */
-  readonly templateOptions = computed(() => [
-    ...publicTemplateOptions(this.publicTemplates.known(), this.storedPublic(),
-      // with those just put in place of others
-      [...this.context.pickedPublic(), ...this.adventure?.replaced().map(r => r.to) ?? []]),
-    ...visibleTemplates(this.adventure?.templates() ?? [], this.place().mapIndex, this.place().device),
-    ...userTemplateOptions(this.library.templates(), this.storedDependencies())
-  ]);
+  readonly templateOptions = computed(() => {
+    const options = [
+      ...publicTemplateOptions(this.publicTemplates.known(), this.storedPublic(),
+        // with those just put in place of others
+        [...this.context.pickedPublic(), ...this.adventure?.replaced().map(r => r.to) ?? []]),
+      ...visibleTemplates(this.adventure?.templates() ?? [], this.place().mapIndex, this.place().device),
+      ...userTemplateOptions(this.library.templates(), this.storedDependencies())
+    ];
+    // a map-section template's body: with the inner templates of the template being edited
+    return this.innerScope?.offered(options) ?? options;
+  });
   /** The disabled library templates the section uses. */
   readonly disabledTemplates = computed(() => this.library.templates()
     .filter(template => !template.enabled && this.storedDependencies().has(template._id)));

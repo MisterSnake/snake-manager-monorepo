@@ -1,0 +1,114 @@
+[
+    {
+        "description": "clashing inner names: an inner template brought in takes its template's name as a prefix",
+        "use": "user_template",
+        "container": {
+            "template": { "fail": { "user_template": "idB" } },
+            "inner_templates": [{ "template_name": "b1", "_editor": { "kind": "condition" }, "template_value": true }]
+        },
+        "brought": [{
+            "key": "idB", "name": "B", "kind": "fail_strategy_list",
+            "template": [{ "retry": 1, "conditions": { "inner_template": "b1" } }],
+            "inner_templates": [{ "template_name": "b1", "_editor": { "kind": "condition" }, "template_value": false }]
+        }],
+        "expected": {
+            "template": { "fail": { "inner_template": "B" } },
+            "inner_templates": [
+                { "template_name": "b1", "_editor": { "kind": "condition" }, "template_value": true },
+                { "template_name": "B", "_editor": { "kind": "fail_strategy_list" }, "template_value": [{ "retry": 1, "conditions": { "inner_template": "B__b1" } }] },
+                { "template_name": "B__b1", "_editor": { "kind": "condition" }, "template_value": false }
+            ],
+            "renames": [{ "template": "B", "inner": "b1", "name": "B__b1" }]
+        }
+    },
+    {
+        "description": "a template brought in that clashes with an inner template gets a numeric suffix",
+        "use": "user_template",
+        "container": {
+            "template": { "fail": { "user_template": "idB" }, "on_eat": { "inner_template": "B" } },
+            "inner_templates": [{ "template_name": "B", "_editor": { "kind": "action_list" }, "template_value": [] }]
+        },
+        "brought": [{ "key": "idB", "name": "B", "kind": "fail_strategy_list", "template": [] }],
+        "expected": {
+            "template": { "fail": { "inner_template": "B 2" }, "on_eat": { "inner_template": "B" } },
+            "inner_templates": [
+                { "template_name": "B", "_editor": { "kind": "action_list" }, "template_value": [] },
+                { "template_name": "B 2", "_editor": { "kind": "fail_strategy_list" }, "template_value": [] }
+            ],
+            "renames": [{ "template": "B", "inner": null, "name": "B 2" }]
+        }
+    },
+    {
+        "description": "a prefixed name that still clashes gets a numeric suffix",
+        "use": "user_template",
+        "container": {
+            "template": { "fail": { "user_template": "idB" } },
+            "inner_templates": [
+                { "template_name": "b1", "template_value": 1 },
+                { "template_name": "B__b1", "template_value": 2 }
+            ]
+        },
+        "brought": [{
+            "key": "idB", "name": "B", "kind": "fail_strategy_list",
+            "template": { "t_complement": [{ "inner_template": "b1" }] },
+            "inner_templates": [{ "template_name": "b1", "template_value": 3 }]
+        }],
+        "expected": {
+            "template": { "fail": { "inner_template": "B" } },
+            "inner_templates": [
+                { "template_name": "b1", "template_value": 1 },
+                { "template_name": "B__b1", "template_value": 2 },
+                { "template_name": "B", "_editor": { "kind": "fail_strategy_list" }, "template_value": { "t_complement": [{ "inner_template": "B__b1 2" }] } },
+                { "template_name": "B__b1 2", "template_value": 3 }
+            ],
+            "renames": [{ "template": "B", "inner": "b1", "name": "B__b1 2" }]
+        }
+    },
+    {
+        "description": "uses keep their parameters and overrides; a chain is followed; public references stay",
+        "use": "user_template",
+        "container": {
+            "template": {
+                "x": { "template_parameter": "points", "default_value": 1 },
+                "fail": { "user_template": { "template_name": "idS", "n": 2 }, "extra": 1 }
+            }
+        },
+        "brought": [
+            { "key": "idS", "name": "safe", "kind": "fail_strategy_list", "template": { "t_complement": [{ "user_template": "idR" }, { "public_template": "p1" }] } },
+            { "key": "idR", "name": "retry", "kind": "fail_strategy_list", "template": [{ "retry": { "template_parameter": "n" } }] }
+        ],
+        "expected": {
+            "template": {
+                "x": { "template_parameter": "points", "default_value": 1 },
+                "fail": { "inner_template": { "template_name": "safe", "n": 2 }, "extra": 1 }
+            },
+            "inner_templates": [
+                { "template_name": "safe", "_editor": { "kind": "fail_strategy_list" }, "template_value": { "t_complement": [{ "inner_template": "retry" }, { "public_template": "p1" }] } },
+                { "template_name": "retry", "_editor": { "kind": "fail_strategy_list" }, "template_value": [{ "retry": { "template_parameter": "n" } }] }
+            ],
+            "renames": []
+        }
+    },
+    {
+        "description": "local templates (converting one): uses by name become inner template uses",
+        "use": "template",
+        "container": {
+            "template": { "fail": { "template": "safe" }, "on_eat": { "inner_template": "edge" } },
+            "inner_templates": [{ "template_name": "edge", "_editor": { "kind": "action_list" }, "template_value": [] }]
+        },
+        "brought": [{
+            "key": "safe", "name": "safe", "kind": "fail_strategy_list",
+            "template": [{ "retry": 1, "conditions": { "inner_template": "edge" } }, { "user_template": "u1" }],
+            "inner_templates": [{ "template_name": "edge", "_editor": { "kind": "condition" }, "template_value": true }]
+        }],
+        "expected": {
+            "template": { "fail": { "inner_template": "safe" }, "on_eat": { "inner_template": "edge" } },
+            "inner_templates": [
+                { "template_name": "edge", "_editor": { "kind": "action_list" }, "template_value": [] },
+                { "template_name": "safe", "_editor": { "kind": "fail_strategy_list" }, "template_value": [{ "retry": 1, "conditions": { "inner_template": "safe__edge" } }, { "user_template": "u1" }] },
+                { "template_name": "safe__edge", "_editor": { "kind": "condition" }, "template_value": true }
+            ],
+            "renames": [{ "template": "safe", "inner": "edge", "name": "safe__edge" }]
+        }
+    }
+]
