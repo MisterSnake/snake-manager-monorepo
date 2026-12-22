@@ -109,7 +109,7 @@ describe('Generation settings in the section editor', () => {
 
   const slider = (key: string) => el.querySelector<HTMLInputElement>(`[data-key="${key}"] input[type="range"]`)!;
 
-  it('keeps the difficulty level outside "Map generation" (spec: Difficulty level apart)', () => {
+  it('keeps the difficulty level outside "Automatic Map Generation" (spec: Difficulty level apart)', () => {
     create(new AdventureGlobalParameters(), 'global');
 
     expect(el.querySelector('.number-field[data-key="difficulty"]')).not.toBeNull();
@@ -124,7 +124,7 @@ describe('Generation settings in the section editor', () => {
     expect(notice()).toBeNull();
 
     toggle('difficulty');
-    expect(notice()).toBe('Some values related to difficulty may have been changed in "Map generation".');
+    expect(notice()).toBe('Some values related to difficulty may have been changed in "Automatic Map Generation".');
 
     toggle('wall_estimated_difficulty');
     expect(notice()).toBeNull();
@@ -257,6 +257,53 @@ describe('Generation settings in the section editor', () => {
     });
   });
 
+  describe('base colour channels', () => {
+    const change = (id: string, value: string) => {
+      const control = el.querySelector<HTMLSelectElement | HTMLInputElement>('#' + id)!;
+      control.value = value;
+      control.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    it('edits a channel as a number and keeps the picker', () => {
+      const map = loaded(new MapParameters(), { base_color: { red: 10, green: 20, blue: 30 } });
+      create(map, 'map');
+
+      change('base_color_green_k_number', '300');
+      save();
+
+      expect(map.getSnakeParams()).toEqual({ base_color: { red: 10, green: 255, blue: 30 } });
+      expect(el.querySelector('#base_color_k')).not.toBeNull();
+    });
+
+    it('saves a calculation in a channel and puts the picker away', () => {
+      const map = loaded(new MapParameters(), { base_color: { red: 10, green: 20, blue: 30 } });
+      create(map, 'map');
+
+      change('base_color_red_k_kind', 'add');
+      change('base_color_red_k_t0_type', 'engine');
+      change('base_color_red_k_t0_engine', 'game_chosen_difficulty');
+      save();
+
+      expect(map.getSnakeParams()).toEqual({ base_color: { red: { add: ['{{game_chosen_difficulty}}', 0] }, green: 20, blue: 30 } });
+      expect(el.querySelector('#base_color_k')).toBeNull();
+
+      change('base_color_red_k_kind', 'number');
+      save();
+      expect(map.getSnakeParams()).toEqual({ base_color: { red: 0, green: 20, blue: 30 } });
+    });
+
+    it('loads a calculated channel editable and saves it unchanged', () => {
+      const color = { red: { multiply: ['{{game_chosen_difficulty}}', 2] }, green: 20 };
+      const map = loaded(new MapParameters(), { base_color: color });
+      create(map, 'map');
+
+      expect(el.querySelector('#base_color_red_k_kind')).not.toBeNull();
+      save();
+      expect(map.getSnakeParams()).toEqual({ base_color: color });
+    });
+  });
+
   describe('appearance percentages at 0', () => {
     const KEYS = ['walls', 'normal_enemy', 'random_enemy', 'necessary_fruit'].map(kind => `${kind}_appearance_probability`);
     const zero = (keys: string[]) => Object.fromEntries(keys.map(key => [key, 0]));
@@ -301,52 +348,224 @@ describe('Generation settings in the section editor', () => {
     });
   });
 
-  describe('calculated values', () => {
-    const fruitRequired = { multiply: ['{{map_current_level}}', 3] };
+  it("starts the snake size slider at the game's default, and marks it", () => {
+    create(new AdventureGlobalParameters(), 'global');
+    toggle('snake_size');
 
-    it('shows the calculation read-only and saves it unchanged (spec: Fruits by level)', () => {
-      const section = loaded(new AdventureGlobalParameters(), { fruit_required: fruitRequired, game_speed: '{{map_speed}}', lives: 2 });
+    const size = row('snake_size')!;
+    expect(size.querySelector<HTMLInputElement>('input[type="range"]')!.value).toBe('3');
+    expect(size.querySelector('.slider-mark')?.getAttribute('title')).toBe('Default: 3');
+  });
+
+  it('restores a slider and its switch on cancel', () => {
+    create(loaded(new AdventureGlobalParameters(), { game_speed: 10 }), 'global');
+    const value = () => row('game_speed')!.querySelector<HTMLInputElement>('input[type="range"]')?.value;
+
+    slide('game_speed', 15);
+    expect(value()).toBe('15');
+    events.next(false);
+    fixture.detectChanges();
+    expect(value()).toBe('10');
+
+    toggle('lives');
+    events.next(false);
+    fixture.detectChanges();
+    expect(row('lives')!.querySelector('input[type="range"]')).toBeNull();
+  });
+
+  it('marks the default of every slider the game has one for', () => {
+    create(new AdventureGlobalParameters(), 'global');
+    const title = (key: string) => row(key)!.querySelector('.slider-mark')?.getAttribute('title');
+    const value = (key: string) => row(key)!.querySelector<HTMLInputElement>('input[type="range"]')!.value;
+    for (const key of ['finish_game_when', 'difficulty', 'lives', 'game_speed', 'minimum_wall_percentage']) {
+      toggle(key);
+    }
+
+    expect(title('finish_game_when')).toBe('Default: 20');
+    expect(title('difficulty')).toBe('Default: 1');
+    expect(title('lives')).toBe('Default: 5');
+    expect(title('game_speed')).toBe('Default: 21 on a computer, 20 on mobile');
+    expect(title('minimum_wall_percentage')).toBe('Default: 6 %');
+    expect([value('finish_game_when'), value('difficulty'), value('lives'), value('game_speed')]).toEqual(['20', '1', '5', '21']);
+
+    slide('difficulty', 3);
+    expect(title('lives')).toBe('Default: 3');
+  });
+
+  it('marks the default speed of the device', () => {
+    create(new MapParameters(), 'map', { device: 'mobile' });
+    toggle('game_speed');
+
+    expect(row('game_speed')!.querySelector('.slider-mark')?.getAttribute('title')).toBe('Default: 20');
+  });
+
+  describe('variables and calculations', () => {
+    const level = '{{map_current_level}}';
+    const triple = { multiply: [level, 3] };
+    const byId = <T extends HTMLElement>(id: string) => {
+      const found = el.querySelector<T>('#' + id);
+      if (found === null) {
+        throw new Error(`#${id} not found`);
+      }
+      return found;
+    };
+    function change(id: string, value: string) {
+      const control = byId<HTMLSelectElement | HTMLInputElement>(id);
+      control.value = value;
+      control.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+    /** Chooses a calculation and puts the variable in its first term. */
+    function variable(id: string, name: string) {
+      change(`${id}_kind`, 'add');
+      change(`${id}_t0_type`, 'engine');
+      change(`${id}_t0_engine`, name);
+    }
+    const sum = (first: string, second: number) => ({ add: [first, second] });
+
+    it('saves a variable inside a calculation as the fruits required (spec: Variable)', () => {
+      const section = loaded(new AdventureGlobalParameters(), { fruit_required: 7 });
       create(section, 'global');
 
-      expect(el.textContent).toContain('Set by a calculation: map_current_level × 3');
-      expect(row('game_speed')!.textContent).toContain('Set by a calculation: map_speed');
-      slide('lives', 4);
+      variable('k_fruitRequired_fixed', 'map_current_level');
       save();
 
-      expect(section.getSnakeParams()).toEqual({ fruit_required: fruitRequired, game_speed: '{{map_speed}}', lives: 4 });
+      expect(section.getSnakeParams()).toEqual({ fruit_required: sum(level, 0) });
     });
 
-    it('leaves a cleared field not defined once saved, and keeps it on cancel', () => {
+    it('saves a number in one bound and a calculation in the other (spec: Bounds of an amount)', () => {
+      const section = loaded(new AdventureGlobalParameters(), { fruit_required: { min: 5, max: 9 } });
+      create(section, 'global');
+
+      change('k_fruitRequired_max_kind', 'multiply');
+      change('k_fruitRequired_max_t0_type', 'engine');
+      change('k_fruitRequired_max_t0_engine', 'map_current_level');
+      change('k_fruitRequired_max_t1_number', '3');
+      save();
+
+      expect(section.getSnakeParams()).toEqual({ fruit_required: { min: 5, max: triple } });
+    });
+
+    it('puts the calculation in place of the slider, which returns for a number (spec: Setting with a slider)', () => {
+      const section = loaded(new MapParameters(), { color_variation: 40 });
+      create(section, 'map');
+      const slider = () => row('color_variation')!.querySelector('input[type="range"]');
+
+      variable('color_variation_k', 'map_current_level');
+      expect(slider()).toBeNull();
+      save();
+      expect(section.getSnakeParams()).toEqual({ color_variation: sum(level, 0) });
+
+      change('color_variation_k_kind', 'number');
+      expect(slider()).not.toBeNull();
+      save();
+      expect(typeof asRecord(section.getSnakeParams())['color_variation']).toBe('number');
+    });
+
+    it('saves a calculation in the difficulty increase per level, and only there in its card', () => {
+      const section = loaded(new AdventureGlobalParameters(), { difficulty_increase_per_level_index: 300, base_difficulty_index: 0 });
+      create(section, 'global');
+
+      expect(el.querySelector('#base_difficulty_index_k_kind')).toBeNull();
+      variable('difficulty_increase_per_level_index_k', 'game_chosen_difficulty');
+      save();
+
+      expect(section.getSnakeParams()).toEqual({
+        difficulty_increase_per_level_index: sum('{{game_chosen_difficulty}}', 0), base_difficulty_index: 0
+      });
+    });
+
+    it('saves a calculation with a variable in the colour variation', () => {
+      const section = loaded(new AdventureGlobalParameters(), { color_variation: 5 });
+      create(section, 'global');
+
+      variable('color_variation_k', 'game_chosen_difficulty');
+      save();
+      expect(section.getSnakeParams()).toEqual({ color_variation: sum('{{game_chosen_difficulty}}', 0) });
+    });
+
+    it('loads variables and calculations editable, and saves them unchanged', () => {
       const kept = {
-        game_speed: '{{map_speed}}', fruit_required: fruitRequired, dimensions: { size_x: '{{map_current_level}}', size_y: 20 },
-        limit_item_quantity: '{{map_current_level}}', base_color: { red: '{{map_color_variation}}' },
-        enemy_details: { quantities: { normal: '{{map_current_level}}' } }
+        color_variation: level, fruit_required: triple, dimensions: { size_x: level, size_y: 20 }, lives: 2,
+        limit_item_quantity: level, enemy_details: { quantities: { normal: level, erratic: { min: 1, max: level } } }
       };
       const section = loaded(new AdventureGlobalParameters(), kept);
       create(section, 'global');
-      const clearAll = () => {
-        el.querySelectorAll<HTMLButtonElement>('.clear-kept').forEach(button => button.click());
-        fixture.detectChanges();
-      };
-      expect(el.querySelectorAll('.clear-kept')).toHaveLength(6);
 
-      clearAll();
-      expect(el.querySelectorAll('.clear-kept')).toHaveLength(0);
-      events.next(false);
-      fixture.detectChanges();
-      expect(el.querySelectorAll('.clear-kept')).toHaveLength(6);
-      expect(section.getSnakeParams()).toEqual(kept);
-
-      clearAll();
+      expect(el.querySelector('.clear-kept')).toBeNull();
+      expect(el.textContent).toContain('Map level × 3');
+      expect(byId<HTMLSelectElement>('color_variation_k_kind').value).toBe('variable');
+      expect(el.querySelector('#color_variation_k_engine')).toBeNull();
+      slide('lives', 4);
       save();
-      expect(section.getSnakeParams()).toEqual({ enemy_details: { quantities: {} } });
+
+      expect(section.getSnakeParams()).toEqual({ ...kept, lives: 4 });
     });
 
-    it('offers no Clear for a template', () => {
+    it('saves a board size, an item limit and enemy amounts that are variables', () => {
+      const section = loaded(new AdventureGlobalParameters(), {
+        dimensions: { size_x: 30, size_y: 20 }, limit_item_quantity: 5, enemy_details: { quantities: { normal: 2 } }
+      });
+      create(section, 'global');
+
+      variable('dimension_x_k', 'map_current_level');
+      variable('itemLimitMaximum_k_itemLimit', 'map_current_level');
+      const enemy = el.querySelector<HTMLSelectElement>('app-enemy-quantities .value-kind')!.id.replace(/_kind$/, '');
+      variable(enemy, 'map_current_level');
+      save();
+
+      expect(section.getSnakeParams()).toEqual({
+        dimensions: { size_x: sum(level, 0), size_y: 20 }, limit_item_quantity: sum(level, 0), enemy_details: { quantities: { normal: sum(level, 0) } }
+      });
+    });
+
+    it('drops a variable on cancel, and with the field switched off', () => {
+      const section = loaded(new AdventureGlobalParameters(), { color_variation: level, fruit_required: 7 });
+      create(section, 'global');
+
+      variable('k_fruitRequired_fixed', 'game_chosen_difficulty');
+      events.next(false);
+      fixture.detectChanges();
+      expect(byId<HTMLSelectElement>('k_fruitRequired_fixed_kind').value).toBe('number');
+
+      toggle('color_variation');
+      save();
+      expect(section.getSnakeParams()).toEqual({ fruit_required: 7 });
+    });
+
+    it('takes only numbers for maps to complete, lives, game speed, difficulty and the automatic generation', () => {
+      create(loaded(new AdventureGlobalParameters(), {
+        finish_game_when: { quantity_maps: 5 }, lives: 2, game_speed: 10, difficulty: 2,
+        base_difficulty_index: 10, minimum_wall_percentage: 1, wall_estimated_difficulty: 90, walls_appearance_probability: 100
+      }), 'global');
+
+      for (const key of ['finish_game_when', 'lives', 'game_speed', 'difficulty', 'base_difficulty_index', 'minimum_wall_percentage',
+        'wall_estimated_difficulty', 'walls_appearance_probability']) {
+        expect(row(key) ?? el.querySelector(`#define_${key}_k`)).not.toBeNull();
+        expect(el.querySelector(`#${key}_k_kind`)).toBeNull();
+      }
+    });
+
+    it('keeps a variable loaded in a number-only field until it is cleared', () => {
+      const kept = { finish_game_when: { quantity_maps: level }, lives: level, game_speed: '{{map_speed}}', difficulty: level, base_difficulty_index: level };
+      const section = loaded(new AdventureGlobalParameters(), kept);
+      create(section, 'global');
+
+      expect(el.querySelectorAll('.clear-kept')).toHaveLength(5);
+      save();
+      expect(section.getSnakeParams()).toEqual(kept);
+
+      el.querySelectorAll<HTMLButtonElement>('.clear-kept').forEach(button => button.click());
+      fixture.detectChanges();
+      save();
+      expect(section.getSnakeParams()).toBeNull();
+    });
+
+    it('shows a value set by a template read-only', () => {
       create(loaded(new MapParameters(), { game_speed: { template: 'fast' } }), 'map');
 
       expect(row('game_speed')!.querySelector('.templated-badge')).not.toBeNull();
-      expect(el.querySelector('.clear-kept')).toBeNull();
+      expect(row('game_speed')!.querySelector('.value-kind')).toBeNull();
     });
   });
 

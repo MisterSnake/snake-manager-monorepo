@@ -29,8 +29,11 @@
             }
           </select>
           @if (amount(item) !== null) {
-            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_amount" #amountInput aria-label="Number"
-              [value]="amount(item)" (change)="setAmount(item, amountInput)">
+            <app-numeric-value [allowNegative]="true" [value]="amount(item)" [moment]="moment" [key]="id + '_amount'" label="Number" [revision]="list()"
+              (valueChange)="setExpression(item, $event)">
+              <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_amount" #amountInput aria-label="Number"
+                [value]="numberAmount(item)" (change)="setAmount(item, amountInput)">
+            </app-numeric-value>
           }
           <select class="form-select form-select-sm w-auto" id="{{id}}_repeat" #repeatSelect aria-label="How many times"
             (change)="setRepeatChoice(item, repeatSelect.value)">

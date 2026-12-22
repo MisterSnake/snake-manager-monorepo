@@ -45,7 +45,7 @@ describe('Actions (set_conditions)', () => {
     expect(action.getSnakeParams()).toEqual({ map_condition_name: 'doors', set_value: { add_to_value: 6 } });
   });
 
-  it('reads the current names, and keeps calculations raw', () => {
+  it('reads the current names, variables and calculations', () => {
     const values = [
       { global_condition_name: 'a', set_value: { multiply_value_by: 2 } },
       { global_condition_name: 'a', set_value: { add: ['{{map_current_level}}', 1] } },
@@ -54,7 +54,18 @@ describe('Actions (set_conditions)', () => {
     ];
     const list = ActionList.from(values);
 
-    expect(list.actions.map(action => action.kind)).toEqual(['action', 'raw', 'raw', 'raw']);
+    expect(list.actions.map(action => action.kind)).toEqual(['action', 'action', 'action', 'action']);
+    expect((list.actions[1] as Action).describe()).toBe('global a = Map level + 1');
+    expect((list.actions[2] as Action).describe()).toBe('global a add Map level');
+    expect(list.getSnakeParams()).toEqual(values);
+    expect(list.clone().getSnakeParams()).toEqual(values);
+  });
+
+  it('keeps a variable in a previous operation name raw: the game does not read it there', () => {
+    const values = [{ global_condition_name: 'a', set_value: { subtract: '{{map_current_level}}' } }];
+    const list = ActionList.from(values);
+
+    expect(list.actions[0].kind).toBe('raw');
     expect(list.getSnakeParams()).toEqual(values);
   });
 

@@ -12,6 +12,9 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
 import { WallsComponent } from '../walls/walls.component';
+import { fieldMoment } from 'src/app/models/engineVariables';
+import { JsonObject, isEditableExpression } from 'src/app/utils';
+import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 
 /** The controls this component adds to the `inputGroup` it receives. */
 export interface BoardControls {
@@ -22,7 +25,7 @@ export interface BoardControls {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, WallsComponent],
+  imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, WallsComponent, NumericValueComponent],
   selector: 'app-board',
   templateUrl: './board.component.html',
   styleUrls: ['./board.component.css']
@@ -105,7 +108,7 @@ export class BoardComponent {
   get dimensionX(): number | null{
     return this.dimensionXInput.value;
   }
-  
+
   set dimensionX(value : number | null){
     this.dimensionXInput.setValue(value);
   }
@@ -147,8 +150,36 @@ export class BoardComponent {
     this.dimensionsForWalls.set({ dimensionX: this.dimensionX ?? 0, dimensionY: this.dimensionY ?? 0});
   }
 
+  readonly moment = fieldMoment('dimensions');
+  /** The size's variables and calculations, used only without walls (a grid takes numbers). */
+  readonly expressions = signal<Partial<Record<'x' | 'y', unknown>>>({});
+  /** Bumped on every load, so the value controls drop what was half built. */
+  readonly revision = signal(0);
+
+  setExpression(axis: 'x' | 'y', value: unknown): void {
+    this.expressions.update(all => ({ ...all, [axis]: value ?? undefined }));
+    this.enableDimensionInputs();
+    this.inputGroup().markAsTouched();
+  }
+
+  /** An input takes part in validation while it holds the size: not while a variable or a calculation does. */
+  private enableDimensionInputs(): void {
+    const axes = [['x', this.dimensionXInput, 35], ['y', this.dimensionYInput, 20]] as const;
+    for (const [axis, control, fallback] of axes) {
+      if (!this.defineBoard() && this.expressions()[axis] !== undefined) {
+        control.disable();
+      } else {
+        control.enable();
+        if ((control.value ?? 0) <= 0 && !this.defineBoard()) {
+          control.setValue(fallback);
+        }
+      }
+    }
+  }
+
   changeSelectedOptionBoard(option: eSelectButton){
     this.selectedOptionBoard.set(option);
+    this.enableDimensionInputs();
     if(option !== eSelectButton.DefineBoardWalls){
       this.snakeLength.emit(0);
     }
@@ -173,6 +204,15 @@ export class BoardComponent {
 
   loadParameters(){
     const parameters = this.parameters();
+    const expressions: Partial<Record<'x' | 'y', unknown>> = {};
+    for (const axis of ['x', 'y'] as const) {
+      const size = parameters.walls === null ? parameters.dimensions?.templated['size_' + axis] : undefined;
+      if (isEditableExpression(size)) {
+        expressions[axis] = size;
+      }
+    }
+    this.expressions.set(expressions);
+    this.revision.update(n => n + 1);
     if(parameters.walls !== null){
       this.selectedOptionBoard.set(eSelectButton.DefineBoardWalls);
       this.setDefineBoardParameters(true);
@@ -186,13 +226,16 @@ export class BoardComponent {
       this.setDefineBoardParameters(true);
       this.dimensionY = parameters.dimensions.y;
       this.dimensionX = parameters.dimensions.x;
-    
+      this.enableDimensionInputs();
     }else{
       this.snakeLength.emit(0);
       this.setDefineBoardParameters(false);
       this.selectedOptionBoard.set(eSelectButton.DefineBoardWalls);
       this.wallsParameters.set(new WallParameters());
     //  this.wallsParameters.setDimensions(this.dimensionX, this.dimensionY)
+    }
+    if(parameters.walls !== null || parameters.dimensions === null){
+      this.enableDimensionInputs();
     }
 
   }
@@ -207,7 +250,7 @@ export class BoardComponent {
   }
 
   saveForm(save: boolean){
-    
+
     if(save){
       const parameters = this.parameters();
       this.eventSave.next(true);
@@ -220,7 +263,21 @@ export class BoardComponent {
           parameters.walls = this.wallsParameters();
           parameters.walls.setDimensions(this.dimensionX, this.dimensionY);
         }else if (this.selectedOptionBoard() === eSelectButton.DefineOnlyDimensions && this.dimensionX !== null && this.dimensionY !== null){
-          parameters.dimensions = Object.assign(this.dimensions, { extra: dimensionsExtra, templated: dimensionsTemplated });
+          const templated: JsonObject = { ...dimensionsTemplated };
+          const dimensions = Object.assign(this.dimensions, { extra: dimensionsExtra, templated });
+          for (const axis of ['x', 'y'] as const) {
+            const expression = this.expressions()[axis];
+            if (expression !== undefined) {
+              templated['size_' + axis] = structuredClone(expression);
+              dimensions[axis] = 0;
+            } else {
+              if (isEditableExpression(templated['size_' + axis])) {
+                delete templated['size_' + axis];
+              }
+              dimensions[axis] = axis === 'x' ? this.dimensionX : this.dimensionY;
+            }
+          }
+          parameters.dimensions = dimensions;
         }
       }
     }else{

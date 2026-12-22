@@ -1,6 +1,7 @@
 import { IPresentableObject } from '../interfaces/presentableObject';
 import { ISnakeParams } from '../interfaces/snakeParams';
-import { JsonObject, asRecord, hasKeys, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { NumericExpression } from './numericExpression';
+import { JsonObject, asRecord, hasKeys, isEditableExpression, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 
 const OWNED_KEYS = ['from', 'to'];
 
@@ -19,11 +20,21 @@ export class MapRange implements ISnakeParams, IPresentableObject{
         this.valid = this.from !== null  ||  this.to !== null
     }
     getDisplayText(): string {
-        const freeText = 'free';
-        if(this.from === null && this.to === null){
-            return freeText;
+        const from = this.endText('from');
+        const to = this.endText('to');
+        if(from === null && to === null){
+            return 'free';
         }
-        return this.from !== this.to ? `[${this.from}-${this.to}]` : `${this.from}`
+        return from !== to ? `[${from ?? 'free'}-${to ?? 'free'}]` : `${from}`
+    }
+
+    /** An end as text, a variable or calculation in words; null when it is free. */
+    private endText(end: 'from' | 'to'): string | null {
+        const kept = this.templated[end];
+        if(isEditableExpression(kept)){
+            return NumericExpression.load(kept).describe();
+        }
+        return this[end] === null ? null : String(this[end]);
     }
 
     getSnakeParams(): number | object | null {

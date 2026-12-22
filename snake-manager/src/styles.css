@@ -211,3 +211,8 @@
     display: none !important;
   }
 }
+
+/* Small selects of the editors share one minimum width, so a row of them lines up. */
+.form-select.form-select-sm.w-auto {
+  min-width: 8.5rem;
+}

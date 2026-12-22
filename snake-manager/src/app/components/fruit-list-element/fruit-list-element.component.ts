@@ -23,6 +23,8 @@ export class FruitListElementComponent {
   readonly position = input('');
   /** Changes when the item's templates or copies do: the item is edited in place, which the row cannot see. */
   readonly badges = input('');
+  /** False for a calculated position the board does not draw. */
+  readonly drawn = input(true);
   readonly templates = computed(() => { this.badges(); return [...this.fruit().bases]; });
   readonly repeat = computed(() => { this.badges(); return this.fruit().repeat; });
   readonly enableSort = input.required<boolean>();

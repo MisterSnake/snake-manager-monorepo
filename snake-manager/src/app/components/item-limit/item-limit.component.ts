@@ -6,6 +6,8 @@ import { NumericValidationParameters } from 'src/app/models/numericValidationPar
 import { SectionParameters } from 'src/app/models/sectionParameters';
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
+import { fieldMoment } from 'src/app/models/engineVariables';
+import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 
 export interface ItemLimitControls {
   define: FormControl<boolean>;
@@ -32,7 +34,7 @@ export const ITEM_LIMIT_MODES: readonly { mode: ItemLimitMode; label: string }[]
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NumberValidationMessagesComponent, TemplatedBadgeComponent],
+  imports: [ReactiveFormsModule, NumberValidationMessagesComponent, TemplatedBadgeComponent, NumericValueComponent],
   selector: 'app-item-limit',
   templateUrl: './item-limit.component.html'
 })
@@ -60,12 +62,17 @@ export class ItemLimitComponent {
   readonly mode = signal<ItemLimitMode>('automatic');
 
   /** The raw value when it holds a template use (or a form the editor does not read): shown read-only. */
-  readonly template = computed(() => this.cleared() ? undefined : this.section().templated['limit_item_quantity']);
-  /** True once the author clears a calculated limit: it is forgotten on save. */
-  private readonly cleared = signal(false);
+  readonly template = computed(() => this.section().templated['limit_item_quantity']);
 
-  clear(): void {
-    this.cleared.set(true);
+  readonly moment = fieldMoment('limit_item_quantity');
+  /** The maximum's variable or calculation; undefined while it is a number. */
+  readonly expression = signal<unknown>(undefined);
+  /** Bumped on every load, so the value control drops what was half built. */
+  readonly revision = signal(0);
+
+  setExpression(value: unknown): void {
+    this.expression.set(value ?? undefined);
+    this.updateEnabled();
     this.form.markAsTouched();
   }
 
@@ -96,8 +103,9 @@ export class ItemLimitComponent {
   }
 
   load(): void {
-    this.cleared.set(false);
     const limit = this.section().itemLimit;
+    this.expression.set(limit?.maximumKept);
+    this.revision.update(n => n + 1);
     this.form.setValue({
       define: limit !== null,
       mode: limit?.mode ?? 'automatic',
@@ -114,10 +122,6 @@ export class ItemLimitComponent {
     if (this.template() !== undefined) {
       return;
     }
-    if (this.cleared()) {
-      delete section.templated['limit_item_quantity'];
-      this.cleared.set(false);
-    }
     if (!this.defined()) {
       section.itemLimit = null;
       return;
@@ -126,8 +130,11 @@ export class ItemLimitComponent {
     // the loaded object is edited, not replaced, so it keeps the keys the editor does not model and its form
     const limit = section.itemLimit ??= new ItemLimit();
     limit.mode = mode;
-    if (mode === 'maximum' && maximum !== null) {
-      limit.maximum = maximum;
+    if (mode === 'maximum') {
+      limit.maximumKept = structuredClone(this.expression());
+      if (this.expression() === undefined && maximum !== null) {
+        limit.maximum = maximum;
+      }
     }
     limit.useWeight = mode !== 'none' && useWeight;
   }
@@ -135,7 +142,7 @@ export class ItemLimitComponent {
   /** The maximum only takes part in validation while it is shown; weight means nothing without a limit. */
   private updateEnabled(): void {
     const { maximum, useWeight } = this.form.controls;
-    if (this.defined() && this.mode() === 'maximum') {
+    if (this.defined() && this.mode() === 'maximum' && this.expression() === undefined) {
       maximum.enable({ emitEvent: false });
     } else {
       maximum.disable({ emitEvent: false });

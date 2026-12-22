@@ -1,4 +1,5 @@
-import { JsonObject, asRecord, bool, containsTemplateUse, hasKeys, isRecord, isTemplateUse, num, str, unknownKeys, withUnknownKeys } from '../utils';
+import { NumericExpression } from './numericExpression';
+import { JsonObject, asRecord, bool, containsTemplateUse, hasKeys, isEditableExpression, isRecord, isTemplateUse, num, str, unknownKeys, withUnknownKeys } from '../utils';
 
 // `set_conditions`: actions that change the adventure's variables, run by map events (`on_start`, `on_finish`,
 // `on_die`) and by items (`on_put`, `on_eat`). It holds one action or a list.
@@ -45,10 +46,18 @@ const PREVIOUS_KEYS: Readonly<Record<PreviousKey, ActionOperation>> = {
 };
 const VALUE_KEYS: readonly string[] = [...ACTION_OPERATIONS, ...Object.keys(PREVIOUS_KEYS)];
 
+/** A number, or an engine variable or calculation as saved. */
+export type ActionAmount = number | string | JsonObject;
+
 /** The new value: set a yes/no or a number, or change the number. */
 export type ActionValue =
-    | { kind: 'set'; value: boolean | number }
-    | { kind: ActionOperation; amount: number };
+    | { kind: 'set'; value: boolean | ActionAmount }
+    | { kind: ActionOperation; amount: ActionAmount };
+
+/** An amount as text, a variable or calculation in words. */
+function words(amount: ActionAmount): string {
+    return typeof amount === 'number' ? String(amount) : NumericExpression.load(amount).describe();
+}
 
 /** One action: `{<scope>_condition_name, set_value, repeat?}`. */
 export class Action {
@@ -92,10 +101,10 @@ export class Action {
         action.scope = reference.scope;
         action.name = reference.name;
         action.value = actionValue;
-        action.previousKey = Action.readPreviousKey(value.set_value);
+        action.previousKey = actionValue.kind === 'set' ? null : Action.readPreviousKey(value.set_value);
         action.repeat = num(repeat) ?? bool(repeat);
         action.extra = unknownKeys(value, [SCOPE_KEYS[reference.scope], 'set_value', 'repeat']);
-        action.valueExtra = isRecord(value.set_value) ? unknownKeys(value.set_value, VALUE_KEYS) : {};
+        action.valueExtra = actionValue.kind !== 'set' && isRecord(value.set_value) ? unknownKeys(value.set_value, VALUE_KEYS) : {};
         return action;
     }
 
@@ -103,13 +112,22 @@ export class Action {
         if (typeof value === 'boolean' || typeof value === 'number') {
             return { kind: 'set', value };
         }
+        // `{add: [...]}` is a calculation to set; `{add: 5}` is the previous name of an operation
+        if (isEditableExpression(value)) {
+            return { kind: 'set', value: structuredClone(value) as ActionAmount };
+        }
         const record = asRecord(value);
         const keys = VALUE_KEYS.filter(key => record[key] !== undefined);
-        const amount = keys.length === 1 ? num(record[keys[0]]) : null;
-        if (amount === null) {
+        if (keys.length !== 1) {
             return null;
         }
         const previous = Action.readPreviousKey(value);
+        // the previous names take numbers only
+        const kept = previous === null && isEditableExpression(record[keys[0]]) ? structuredClone(record[keys[0]]) as ActionAmount : null;
+        const amount = num(record[keys[0]]) ?? kept;
+        if (amount === null) {
+            return null;
+        }
         return { kind: previous === null ? keys[0] as ActionOperation : PREVIOUS_KEYS[previous], amount };
     }
 
@@ -135,7 +153,8 @@ export class Action {
         const result: JsonObject = { [SCOPE_KEYS[this.scope]]: this.name };
         const value = this.value;
         if (value !== null) {
-            result.set_value = value.kind === 'set' ? value.value : withUnknownKeys({ [this.previousKey ?? value.kind]: value.amount }, this.valueExtra);
+            result.set_value = value.kind === 'set' ? structuredClone(value.value)
+                : withUnknownKeys({ [this.previousKey ?? value.kind]: structuredClone(value.amount) }, this.valueExtra);
         }
         if (this.repeat !== null) {
             result.repeat = this.repeat;
@@ -145,7 +164,7 @@ export class Action {
 
     clone(): Action {
         return Object.assign(new Action(), this, {
-            _value: this.value === null ? null : { ...this.value },
+            _value: structuredClone(this.value),
             extra: structuredClone(this.extra),
             valueExtra: structuredClone(this.valueExtra)
         });
@@ -154,8 +173,8 @@ export class Action {
     describe(): string {
         const value = this.value;
         const change = value === null ? '?' : value.kind === 'set'
-            ? `= ${value.value === true ? 'yes' : value.value === false ? 'no' : value.value}`
-            : `${OPERATION_WORDS[value.kind]} ${value.amount}`;
+            ? `= ${value.value === true ? 'yes' : value.value === false ? 'no' : words(value.value)}`
+            : `${OPERATION_WORDS[value.kind]} ${words(value.amount)}`;
         return `${this.scope} ${this.name} ${change}`;
     }
 }

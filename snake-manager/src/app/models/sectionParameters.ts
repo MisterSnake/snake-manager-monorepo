@@ -1,5 +1,5 @@
 import { ISnakeParams } from '../interfaces/snakeParams';
-import { JsonObject, TEMPLATE_USE_KEYS, asRecord, hasKeys, isKeptValue, isRecord, isSet, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { JsonObject, TEMPLATE_USE_KEYS, asRecord, hasKeys, isEditableExpression, isKeptValue, isRecord, isSet, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 import { MapEvent } from './action';
 import { Dimensions } from './dimensions';
 import { EnemyDefinitions } from './enemyDefinitions';
@@ -101,6 +101,12 @@ export abstract class SectionParameters implements ISnakeParams {
         const c = asRecord(configurationObject);
         this.extra = unknownKeys(c, this.ownedKeys());
         this.templated = this.loadTemplated(c);
+        // these read a variable or a calculation themselves
+        for(const key of ['fruit_required', 'simultaneous_fruits', 'limit_item_quantity']){
+            if(isEditableExpression(this.templated[key])){
+                delete this.templated[key];
+            }
+        }
         const gameSpeed = num(c.game_speed);
         if(gameSpeed !== null){
             this.gameSpeed = gameSpeed;
@@ -288,6 +294,17 @@ export abstract class SectionParameters implements ISnakeParams {
             this.snakeSizeTemplated = undefined;
         }else if(field === 'dimensions'){
             this.dimensions = null;
+        }
+    }
+
+    /** Sets a field to an engine variable or a calculation, in place of the number it held. */
+    setKept(field: string, value: unknown): void {
+        this.clearKept(field);
+        if(field === 'snake_size'){
+            this.snakeSizeTemplated = structuredClone(value);
+            this.snakeSize = null;
+        }else{
+            this.templated[field] = structuredClone(value);
         }
     }
 

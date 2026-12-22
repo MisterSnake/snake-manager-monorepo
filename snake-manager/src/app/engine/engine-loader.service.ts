@@ -18,6 +18,9 @@ export class EngineLoadError extends Error {
 /** Minor version of the contract that adds `resolverConfiguracion` and publishes `snake-engine.schema.json`. */
 export const CONFIGURATION_TOOLS_MINOR = 3;
 
+/** Minor version of the contract that lets numeric fields hold an engine variable or a calculation. */
+export const VARIABLES_MINOR = 5;
+
 /** What the engine gives the editor to work with configurations: its template resolver and its schema. */
 export interface ConfigurationTools {
   resolve: SnakeEngine['resolverConfiguracion'];
@@ -58,6 +61,7 @@ export class EngineLoaderService {
   private loaded: Promise<SnakeEngine> | null = null;
   private version: string | null = null;
   private tools: Promise<ConfigurationTools | null> | null = null;
+  private variablesChecked: Promise<void> | null = null;
 
   /** `VERSION_API` of the loaded engine; null until it has loaded. */
   get apiVersion(): string | null {
@@ -87,6 +91,23 @@ export class EngineLoaderService {
       return null;
     });
     return this.tools;
+  }
+
+  /**
+   * For an adventure that uses engine variables or calculations: says once per session when the installed game is
+   * older than engine 1.5.0, or missing, and so ignores them. The editor keeps editing and saving them.
+   */
+  warnIfVariablesUnsupported(): Promise<void> {
+    this.variablesChecked ??= this.loadEngine().then(
+      engine => Number(engine.VERSION_API.split('.')[1]) >= VARIABLES_MINOR ? null : `this one is ${engine.VERSION_API}`,
+      () => 'it could not be loaded'
+    ).then(problem => {
+      if (problem !== null) {
+        this.toastr.warning(`This adventure uses game values or calculations, which need game engine 1.${VARIABLES_MINOR}.0 or later (${problem}). `
+          + 'The game installed does not use them; they are saved unchanged.', 'Game engine');
+      }
+    });
+    return this.variablesChecked;
   }
 
   private async fetchConfigurationTools(): Promise<ConfigurationTools> {

@@ -1,4 +1,5 @@
-import { JsonObject, bool, containsKeptValue, hasKeys, isRecord, num, unknownKeys, withUnknownKeys } from '../utils';
+import { JsonObject, bool, containsTemplateUse, hasKeys, isEditableExpression, isRecord, num, unknownKeys, withUnknownKeys } from '../utils';
+import { NumericExpression } from './numericExpression';
 
 // What the game does when an item cannot be placed where it should: `default_strategy_item_fail` in a section and
 // `fail` in a fruit-list item hold one strategy or a list, tried in order until one finds a cell.
@@ -28,6 +29,16 @@ const NO_SEPARATE_MARGINS: SeparateMargins = {
     opponents: null, snake: null, items: null, variationOpponents: null, variationSnake: null, variationItems: null
 };
 
+/** The fields among `keys` that hold an engine variable or a calculation, by their JSON name. */
+function expressionsOf(value: JsonObject, keys: readonly string[]): JsonObject {
+    return structuredClone(Object.fromEntries(keys.filter(key => isEditableExpression(value[key])).map(key => [key, value[key]])));
+}
+
+/** A number, or the variable or calculation in words. */
+function words(kept: unknown, value: unknown): string {
+    return kept === undefined ? String(value) : `(${NumericExpression.load(kept).describe()})`;
+}
+
 /** Reads a count: a number, or a boolean; anything else is unset. */
 function count(value: unknown): CountOrUnlimited {
     return num(value) ?? bool(value);
@@ -52,6 +63,8 @@ export class SearchStrategy {
     margin: number | null = null;
     marginVariation: number | null = null;
     separate: SeparateMargins = { ...NO_SEPARATE_MARGINS };
+    /** Variables and calculations in place of numbers (which are then null), by JSON name. */
+    kept: JsonObject = {};
     extra: JsonObject = {};
 
     /**
@@ -64,6 +77,7 @@ export class SearchStrategy {
         strategy.extra = unknownKeys(value, [...SEARCH_KEYS, ...(strategy.separateMargins ? SEPARATE_MARGIN_KEYS : SINGLE_MARGIN_KEYS)]);
         strategy.expand = count(value.expand);
         strategy.retry = count(value.retry);
+        strategy.kept = expressionsOf(value, [...SEARCH_KEYS, ...(strategy.separateMargins ? SEPARATE_MARGIN_KEYS : SINGLE_MARGIN_KEYS)]);
         strategy.readMargins(value);
         return strategy;
     }
@@ -93,9 +107,13 @@ export class SearchStrategy {
         this.margin = null;
         this.marginVariation = null;
         this.separate = { ...NO_SEPARATE_MARGINS };
+        for(const key of [...SINGLE_MARGIN_KEYS, ...SEPARATE_MARGIN_KEYS]){
+            delete this.kept[key];
+        }
         // values of the new form kept as unmodelled keys are edited from now on
         const keys = separate ? SEPARATE_MARGIN_KEYS : SINGLE_MARGIN_KEYS;
         this.readMargins(this.extra);
+        Object.assign(this.kept, expressionsOf(this.extra, keys));
         this.extra = unknownKeys(this.extra, keys);
     }
 
@@ -103,6 +121,7 @@ export class SearchStrategy {
         const result: JsonObject = {};
         put(result, 'retry', this.retry);
         put(result, 'expand', this.expand);
+        Object.assign(result, structuredClone(this.kept));
         // the game takes an entry for a search only when it has `retry` or `expand`: without them it skips it
         if(result.retry === undefined && result.expand === undefined && this.extra.retry === undefined && this.extra.expand === undefined){
             result.expand = false;
@@ -122,25 +141,30 @@ export class SearchStrategy {
     }
 
     clone(): SearchStrategy {
-        return Object.assign(new SearchStrategy(), this, { separate: { ...this.separate }, extra: structuredClone(this.extra) });
+        return Object.assign(new SearchStrategy(), this, {
+            separate: { ...this.separate }, kept: structuredClone(this.kept), extra: structuredClone(this.extra)
+        });
     }
 
     describe(): string {
-        const expand = this.expand === true ? 'expand without limit' : typeof this.expand === 'number' ? `expand ${this.expand}` : 'original place';
+        const expand = this.expand === true ? 'expand without limit'
+            : typeof this.expand === 'number' || this.kept.expand !== undefined ? `expand ${words(this.kept.expand, this.expand)}` : 'original place';
         const parts = [expand];
         if(this.retry === true){
             parts.push('retry without limit');
-        }else if(typeof this.retry === 'number'){
-            parts.push(`retry ${this.retry}`);
+        }else if(typeof this.retry === 'number' || this.kept.retry !== undefined){
+            parts.push(`retry ${words(this.kept.retry, this.retry)}`);
         }
         if(this.separateMargins){
-            const margins = [['enemies', this.separate.opponents], ['snake', this.separate.snake], ['items', this.separate.items]]
-                .filter(([, value]) => value !== null).map(([name, value]) => `${name} ${value}`);
+            const margins = ([['enemies', 'margin_oponents', this.separate.opponents], ['snake', 'margin_snake', this.separate.snake],
+                ['items', 'margin_items', this.separate.items]] as const)
+                .filter(([, key, value]) => value !== null || this.kept[key] !== undefined)
+                .map(([name, key, value]) => `${name} ${words(this.kept[key], value)}`);
             if(margins.length > 0){
                 parts.push(`margins: ${margins.join(', ')}`);
             }
-        }else if(this.margin !== null){
-            parts.push(`margin ${this.margin}`);
+        }else if(this.margin !== null || this.kept.margin !== undefined){
+            parts.push(`margin ${words(this.kept.margin, this.margin)}`);
         }
         return `Search: ${parts.join(', ')}`;
     }
@@ -160,6 +184,8 @@ export class GiveUpStrategy {
     takeEffects = false;
     /** `take_effects` as loaded (it may be `{discount_fruit: true}`), saved unchanged while it stays on. */
     private takeEffectsLoaded: unknown = undefined;
+    /** Variables and calculations in place of `postpone` and `times`. */
+    kept: JsonObject = {};
     /** Keys next to `ignore` / `another`. */
     extra: JsonObject = {};
     /** Keys of the options object the editor does not model. */
@@ -178,6 +204,7 @@ export class GiveUpStrategy {
             const postpone = options.postpone;
             strategy.postpone = postpone === true ? true : num(postpone);
             strategy.times = num(options.times);
+            strategy.kept = expressionsOf(options, ['postpone', 'times']);
             strategy.takeEffects = options.take_effects === true || isRecord(options.take_effects);
             strategy.takeEffectsLoaded = strategy.takeEffects ? structuredClone(options.take_effects) : undefined;
         }
@@ -188,6 +215,7 @@ export class GiveUpStrategy {
         const options: JsonObject = {};
         put(options, 'postpone', this.postpone);
         put(options, 'times', this.times);
+        Object.assign(options, structuredClone(this.kept));
         if(this.takeEffects){
             options.take_effects = this.takeEffectsLoaded !== undefined ? structuredClone(this.takeEffectsLoaded) : true;
         }
@@ -197,18 +225,20 @@ export class GiveUpStrategy {
     }
 
     clone(): GiveUpStrategy {
-        return Object.assign(new GiveUpStrategy(), this, { extra: structuredClone(this.extra), optionsExtra: structuredClone(this.optionsExtra) });
+        return Object.assign(new GiveUpStrategy(), this, {
+            kept: structuredClone(this.kept), extra: structuredClone(this.extra), optionsExtra: structuredClone(this.optionsExtra)
+        });
     }
 
     describe(): string {
         const parts = [this.placeNext ? 'Discard and place the next one' : 'Discard'];
         if(this.postpone === true){
             parts.push('postpone to the front');
-        }else if(this.postpone !== null){
-            parts.push(`postpone ${this.postpone} places`);
+        }else if(this.postpone !== null || this.kept.postpone !== undefined){
+            parts.push(`postpone ${words(this.kept.postpone, this.postpone)} places`);
         }
-        if(this.postpone !== null && this.times !== null){
-            parts.push(`at most ${this.times} times`);
+        if((this.postpone !== null || this.kept.postpone !== undefined) && (this.times !== null || this.kept.times !== undefined)){
+            parts.push(`at most ${words(this.kept.times, this.times)} times`);
         }
         if(this.takeEffects){
             parts.push('then apply its fruit discount');
@@ -237,9 +267,9 @@ export class RawStrategy {
 
 export type FailStrategy = SearchStrategy | GiveUpStrategy | RawStrategy;
 
-/** Reads one strategy. A value with both search and give-up keys, or holding a template use or an engine expression, is kept raw. */
+/** Reads one strategy. A value with both search and give-up keys, holding a template use, or itself a calculation is kept raw. */
 export function loadFailStrategy(value: unknown): FailStrategy {
-    if(!isRecord(value) || containsKeptValue(value)){
+    if(!isRecord(value) || containsTemplateUse(value) || isEditableExpression(value)){
         return new RawStrategy(structuredClone(value));
     }
     const givesUp = GIVE_UP_KEYS.filter(key => value[key] !== undefined);
@@ -248,7 +278,7 @@ export function loadFailStrategy(value: unknown): FailStrategy {
         return SearchStrategy.load(value);
     }
     const options = value[givesUp[0]];
-    const readable = givesUp.length === 1 && !searches && (options === true || isRecord(options));
+    const readable = givesUp.length === 1 && !searches && (options === true || (isRecord(options) && !isEditableExpression(options)));
     return readable ? GiveUpStrategy.load(value) : new RawStrategy(structuredClone(value));
 }
 

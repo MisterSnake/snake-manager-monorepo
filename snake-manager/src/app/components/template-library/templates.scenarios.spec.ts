@@ -155,6 +155,52 @@ describe('Template library (spec: configuration-templates)', () => {
     expect(library.getSnakeParams()).toEqual([{ template_name: 'golden', _editor: { kind: 'number' }, template_value: 1 }]);
   });
 
+  it('keeps what is typed in a map section template when the section is saved without applying it', () => {
+    setup();
+    const { fixture, library } = createLibrary([{ template_name: 'night', _editor: { kind: 'map_section' }, template_value: {} }]);
+    const context = fixture.debugElement.injector.get(SectionContext);
+
+    let edited = 0;
+    context.markEdited = () => { edited++; };
+    fixture.detectChanges();
+    expect(edited).toBe(0);
+
+    click(fixture, 'define_color_variation_t_0_section');
+    expect(edited).toBeGreaterThan(0);
+    context.beforeSave.forEach(apply => apply());
+
+    expect(library.getSnakeParams()).toEqual([{ template_name: 'night', _editor: { kind: 'map_section' }, template_value: { color_variation: 55 } }]);
+  });
+
+  it('shows each loaded template collapsed, with its name read-only, opens a new one and forces open a template with a repeated name', () => {
+    setup();
+    const { fixture } = createLibrary([
+      { template_name: 'a', _editor: { kind: 'number' }, template_value: 1 },
+      { template_name: 'b', _editor: { kind: 'number' }, template_value: 2 }
+    ]);
+    const body = (i: number) => byId(`t_${i}_toggle`).closest('.template-definition')!.querySelector<HTMLElement>('.template-body')!;
+
+    expect([body(0).hidden, body(1).hidden]).toEqual([true, true]);
+    click(fixture, 't_1_toggle');
+    expect([body(0).hidden, body(1).hidden]).toEqual([true, false]);
+    expect(byId('t_1_toggle').getAttribute('aria-expanded')).toBe('true');
+    click(fixture, 't_1_toggle');
+    expect(body(1).hidden).toBe(true);
+
+    expect(byId<HTMLInputElement>('t_1_name').readOnly).toBe(true);
+    click(fixture, 't_1_toggle');
+    expect(byId<HTMLInputElement>('t_1_name').readOnly).toBe(false);
+    click(fixture, 't_1_toggle');
+
+    addTemplate(fixture, 'c', 'number');
+    expect(body(2).hidden).toBe(false);
+    expect(byId<HTMLInputElement>('t_2_name').readOnly).toBe(false);
+
+    change(fixture, 't_0_name', 'b');
+    expect(el.querySelectorAll('.name-invalid')).toHaveLength(1);
+    expect([body(0).hidden, body(1).hidden].filter(hidden => !hidden)).toHaveLength(1);
+  });
+
   it('offers exactly the template types (Choosing a type)', () => {
     setup();
     createLibrary();

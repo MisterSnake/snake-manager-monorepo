@@ -3,7 +3,7 @@ import { MapRange } from 'src/app/models/MapRange';
 import { TemplateUse, referenceTo } from 'src/app/models/templateUse';
 import { TemplateOption, optionKey } from 'src/app/variables/template-registry';
 import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
-import { asRecord, containsEngineExpression, isTemplateUse, num } from 'src/app/utils';
+import { isEditableExpression, isTemplateUse, num } from 'src/app/utils';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplatableValueComponent } from '../templatable-value/templatable-value.component';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
@@ -79,8 +79,6 @@ export class FruitListDetailComponent {
   readonly repeat = computed(() => { this.revision(); return this.fruit().repeat; });
   /** The saved value of an axis: a cell, a range, a template use or nothing. */
   readonly axes = computed(() => { this.revision(); const saved = this.fruit().getSnakeParams(); return { x: saved['x'], y: saved['y'] }; });
-  readonly showPosition = computed(() => this.positionTemplates().length > 0 || isTemplateUse(this.axes().x) || isTemplateUse(this.axes().y)
-    || containsEngineExpression([this.axes().x, this.axes().y]));
 
   /** A working copy of the item's condition: written to the item only while it is valid. Null: always present. */
   readonly condition = linkedSignal(() => this.fruit().conditions?.clone() ?? null);
@@ -102,7 +100,7 @@ export class FruitListDetailComponent {
   /** The queue mode needs a condition saved as an object (not always/never). */
   queueModeOffered(): boolean {
     const condition = this.condition();
-    return condition !== null && condition.kind !== 'always' && condition.kind !== 'never';
+    return condition !== null && condition.kind !== 'always' && condition.kind !== 'never' && condition.kind !== 'mobile';
   }
 
   addCondition(): void {
@@ -178,13 +176,17 @@ export class FruitListDetailComponent {
     this.edited();
   }
 
-  /** Sets x or y from the position field: a cell, a range or a template use. */
+  /** Sets x or y from the position field: a cell (a number, variable or calculation), a range or a template use. */
   setAxis(axis: 'x' | 'y', value: unknown): void {
     const fruit = this.fruit();
     delete fruit.templated[axis];
     const point = num(value);
-    const range = !isTemplateUse(value) && value !== null && typeof value === 'object'
-      ? new MapRange(num(asRecord(value)['from']), num(asRecord(value)['to'])) : null;
+    const kept = isTemplateUse(value) || isEditableExpression(value);
+    let range: MapRange | null = null;
+    if (!kept && value !== null && typeof value === 'object') {
+      range = new MapRange();
+      range.loadConfiguration(value);
+    }
     if (axis === 'x') {
       fruit.jPoint = point;
       fruit.jRange = range;
@@ -194,7 +196,7 @@ export class FruitListDetailComponent {
       fruit.iRange = range;
       fruit.resolvedI = null;
     }
-    if (isTemplateUse(value)) {
+    if (kept) {
       fruit.templated[axis] = structuredClone(value);
     }
     this.edited();

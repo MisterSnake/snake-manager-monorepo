@@ -3,7 +3,7 @@
     <div class="row">
       <div class="col-sm-3">
         <div class="form-check form-switch">
-          <input type="checkbox" [ngModel]="defineEnemyQuantities()" (ngModelChange)="setDefineEnemyQuantities($event)"  class="form-check-input" id="defineEnemyQuantitiesCheckbox_{{key()}}"  >
+          <input type="checkbox" [ngModel]="defineEnemyQuantities()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setDefineEnemyQuantities($event)"  class="form-check-input" id="defineEnemyQuantitiesCheckbox_{{key()}}"  >
           <label class="form-check-label"   for="defineEnemyQuantitiesCheckbox_{{key()}}">Define Enemy Quantities:</label>
         </div>
       </div>
@@ -20,7 +20,7 @@
       <ng-container  [formGroup]="enemyQuantitiesInput()">
         @if (keptQuantity('normal'); as kept) {
           <div class="row kept-normal"><div class="col-sm-3">Normal enemies</div>
-            <div class="col-sm-8"><app-templated-badge [value]="kept" [clearable]="true" (cleared)="clearKept('normal')"></app-templated-badge></div></div>
+            <div class="col-sm-8"><app-templated-badge [value]="kept"></app-templated-badge></div></div>
         } @else {
         <app-range-details
           [conditionalInput] = enemyNormalRangeGroup
@@ -37,7 +37,7 @@
         <hr/>
         @if (keptQuantity('erratic'); as kept) {
           <div class="row kept-erratic"><div class="col-sm-3">Erratic enemies</div>
-            <div class="col-sm-8"><app-templated-badge [value]="kept" [clearable]="true" (cleared)="clearKept('erratic')"></app-templated-badge></div></div>
+            <div class="col-sm-8"><app-templated-badge [value]="kept"></app-templated-badge></div></div>
         } @else {
         <app-range-details
           [conditionalInput] = enemyErraticRangeGroup

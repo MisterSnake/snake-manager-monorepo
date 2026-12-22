@@ -93,6 +93,43 @@ describe('ActionListComponent', () => {
     expect(list.getSnakeParams()).toEqual([{ map_condition_name: 'doors', set_value: { add_to_value: 6 } }]);
   });
 
+  describe('variables and calculations', () => {
+    const level = '{{map_current_level}}';
+
+    it('adds the level to a map variable (spec: Add the level)', () => {
+      create([{ map_condition_name: 'keys', set_value: { add_to_value: 1 } }]);
+
+      change('k_0_amount_kind', 'add');
+      change('k_0_amount_t0_type', 'engine');
+      const offered = Array.from(byId<HTMLSelectElement>('k_0_amount_t0_engine').options, o => o.textContent?.trim());
+      expect(offered).not.toContain('Score');
+      change('k_0_amount_t0_engine', 'map_current_level');
+
+      expect(list.getSnakeParams()).toEqual([{ map_condition_name: 'keys', set_value: { add_to_value: { add: [level, 0] } } }]);
+    });
+
+    it('sets a calculation (spec: Set a calculation)', () => {
+      create([{ map_condition_name: 'keys', set_value: 1 }]);
+
+      change('k_0_amount_kind', 'add');
+      change('k_0_amount_t0_type', 'engine');
+      change('k_0_amount_t0_engine', 'map_current_level');
+      change('k_0_amount_t1_number', '1');
+
+      expect(list.getSnakeParams()).toEqual([{ map_condition_name: 'keys', set_value: { add: [level, 1] } }]);
+    });
+
+    it('writes the current name when a previous one takes a calculation (spec: Previous operation name)', () => {
+      create([{ map_condition_name: 'keys', set_value: { add: 5 } }]);
+
+      change('k_0_amount_kind', 'add');
+      change('k_0_amount_t0_type', 'engine');
+      change('k_0_amount_t0_engine', 'map_current_level');
+
+      expect(list.getSnakeParams()).toEqual([{ map_condition_name: 'keys', set_value: { add_to_value: { add: [level, 0] } } }]);
+    });
+  });
+
   it('removes actions and keeps one based on a template it cannot find', () => {
     create([{ template: 'open' }, { global_condition_name: 'a', set_value: 1 }]);
 

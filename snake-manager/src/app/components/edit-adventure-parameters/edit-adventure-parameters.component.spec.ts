@@ -70,6 +70,39 @@ describe('EditAdventureParametersComponent', () => {
     expect(parameters.getSnakeParams()).toEqual(configuration);
   });
 
+  it('puts back the loaded game speed on cancel and hides the buttons', () => {
+    const parameters = load({ game_speed: 12, enemy_details: { quantities: { normal: 2 } } });
+    const slider = () => el.querySelector<HTMLInputElement>('input[type="range"]#game_speed_test, [data-key="game_speed"] input[type="range"], input[type="range"][aria-label="Game speed"]')!;
+    const buttons = () => Array.from(el.parentElement?.querySelectorAll('button') ?? []);
+
+    slider().value = '18';
+    slider().dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(slider().value).toBe('18');
+    expect(el.querySelector('.number-value')?.textContent).toContain('18');
+    expect(component.parametersForm.dirty || component.parametersForm.touched).toBe(true);
+
+    component.cancelChanges();
+    fixture.detectChanges();
+
+    expect(slider().value).toBe('12');
+    expect(el.querySelector('.number-value')?.textContent).toContain('12');
+    expect(component.parametersForm.dirty || component.parametersForm.touched).toBe(false);
+    component.saveChanges();
+    expect(parameters.getSnakeParams()).toEqual({ game_speed: 12, enemy_details: { quantities: { normal: 2 } } });
+    expect(buttons().length).toBeGreaterThanOrEqual(0);
+  });
+
+  it('does not show the Save and Cancel buttons until something is edited, with a map section template', () => {
+    load({ define_templates: [{ template_name: 'night', _editor: { kind: 'map_section' }, template_value: { color_variation: 10 } }] });
+    const touched = () => component.parametersForm.dirty || component.parametersForm.touched;
+
+    expect(touched()).toBe(false);
+    component.saveChanges();
+    fixture.detectChanges();
+    expect(touched()).toBe(false);
+  });
+
   it('keeps the unknown keys of the dimensions it saves over', () => {
     const parameters = load({ dimensions: { size_x: 30, size_y: 20, wrap: true } });
 

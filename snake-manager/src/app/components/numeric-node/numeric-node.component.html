@@ -1,14 +1,19 @@
 @let n = node();
 @let id = path();
 <div class="numeric-node d-flex flex-wrap align-items-start gap-2" [attr.data-kind]="n.kind">
-  <select class="form-select form-select-sm w-auto" id="{{id}}_type" #kindSelect aria-label="Number kind" (change)="setKind(kindSelect.value)">
-    @if (n.kind === 'raw') {
-      <option value="raw" selected disabled>Custom value</option>
-    }
-    @for (option of kinds; track option.kind) {
-      <option [value]="option.kind" [selected]="n.kind === option.kind">{{option.label}}</option>
-    }
-  </select>
+  @if (choices()?.length !== 0) {
+    <select class="form-select form-select-sm w-auto" id="{{id}}_type" #kindSelect aria-label="Number kind" (change)="setKind(kindSelect.value)">
+      @if (n.kind === 'raw') {
+        <option value="raw" selected disabled>Custom value</option>
+      }
+      @for (option of kinds(); track option.kind; let i = $index) {
+        @if (option.operation && i > 0 && !kinds()[i - 1].operation) {
+          <hr>
+        }
+        <option [value]="option.kind" [selected]="n.kind === option.kind">{{option.label}}</option>
+      }
+    </select>
+  }
   @switch (n.kind) {
     @case ('number') {
       <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_number" #numberInput aria-label="Number"
@@ -28,6 +33,26 @@
         }
       </datalist>
     }
+    @case ('engine') {
+      @let current = chosen();
+      <div>
+        <select class="form-select form-select-sm w-auto" id="{{id}}_engine" #engineSelect aria-label="Game value"
+          [class.is-invalid]="n.name === ''" [title]="current.variable?.description ?? ''" (change)="setEngineName(engineSelect.value)">
+          <option value="" disabled [selected]="n.name === ''">Choose a game value</option>
+          @for (option of variables(); track option.name) {
+            <option [value]="option.name" [selected]="n.name === option.name" [title]="option.description">{{option.label}}{{option.unit ? ' (' + option.unit + ')' : ''}}</option>
+          }
+          @if (n.name !== '' && !current.offered) {
+            <option [value]="n.name" selected>{{current.variable?.label ?? '{{' + n.name + '}}'}}</option>
+          }
+        </select>
+        @if (current.warning; as warning) {
+          <div class="form-text text-warning variable-warning">{{warning}} It is saved unchanged.</div>
+        } @else if (current.variable; as variable) {
+          <div class="form-text variable-description">{{variable.description}}</div>
+        }
+      </div>
+    }
     @case ('raw') {
       @if (isTemplateUse(n.raw)) {
         <app-templated-badge [value]="n.raw"></app-templated-badge>
@@ -40,7 +65,7 @@
         @for (term of n.terms; track term; let i = $index) {
           <div class="d-flex align-items-start gap-1 mb-1">
             <app-numeric-node class="flex-grow-1" [node]="term" [path]="id + '_t' + i" [revision]="revision()" [suggestions]="suggestions()"
-              (changed)="changed.emit()"></app-numeric-node>
+              [variables]="variables()" [authorVariables]="authorVariables()" (changed)="changed.emit()"></app-numeric-node>
             @if (n.kind !== 'minus') {
               <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_t{{i}}_up" [disabled]="i === 0" (click)="moveTerm(i, -1)" title="Move up" aria-label="Move up"><i class="fas fa-arrow-up"></i></button>
               <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_t{{i}}_down" [disabled]="i === n.terms.length - 1" (click)="moveTerm(i, 1)" title="Move down" aria-label="Move down"><i class="fas fa-arrow-down"></i></button>

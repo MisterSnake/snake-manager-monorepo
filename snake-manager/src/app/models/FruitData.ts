@@ -3,7 +3,8 @@ import { Guid } from 'guid-typescript';
 import { IPresentableObject } from '../interfaces/presentableObject';
 import { ISnakeParams } from '../interfaces/snakeParams';
 import { MapRange } from './MapRange';
-import { JsonObject, asRecord, isRecord, isSet, isTemplateUse, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { NumericExpression } from './numericExpression';
+import { JsonObject, asRecord, isEditableExpression, isRecord, isSet, isTemplateUse, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 import { FailStrategyList, isFailStrategyValue } from './failStrategy';
 import { Condition } from './condition';
 import { ItemOnEat, ItemOnPut, QueueMode, queueModeValue, readQueueMode } from './itemBehaviour';
@@ -47,7 +48,15 @@ export class FruitData implements ISnakeParams, IPresentableObject{
     /** Where the engine puts a template-based item on an axis it leaves free (not saved; see WallsComponent). */
     resolvedI: number | null = null
     resolvedJ: number | null = null
+    /** True when a template puts it where only the game knows: it is then not drawn. */
+    resolvedUnknown = false;
     readonly id: string;
+    /** True when a coordinate is a variable or a calculation. */
+    get calculatedPosition(): boolean{
+        return this.resolvedUnknown
+            || [this.templated['x'], this.templated['y'], ...[this.iRange, this.jRange].flatMap(range => [range?.templated['from'], range?.templated['to']])]
+                .some(isEditableExpression)
+    }
     get usePoint(): boolean{ 
         return this.iPoint !== null && this.jPoint !== null
     }
@@ -137,7 +146,8 @@ export class FruitData implements ISnakeParams, IPresentableObject{
             name: this.name,
             editorExtra: structuredClone(this.editorExtra),
             resolvedI: this.resolvedI,
-            resolvedJ: this.resolvedJ
+            resolvedJ: this.resolvedJ,
+            resolvedUnknown: this.resolvedUnknown
         })
     }
 
@@ -239,7 +249,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         }else if(this.iPoint !== null){
             yText =  `${this.iPoint}`;
         }else{
-            yText = freeText;
+            yText = this.keptText('y') ?? freeText;
         }
         if(this.jRange !== null ){
             xText =  this.jRange.getDisplayText();
@@ -247,12 +257,18 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         }else if(this.jPoint !== null){
             xText =  `${this.jPoint}`;
         }else{
-            xText = freeText;
+            xText = this.keptText('x') ?? freeText;
         }
         if(xText === freeText && yText === freeText){
             return freeText;
         }
         return `x: ${xText}  y: ${yText}`;
+    }
+
+    /** A variable or calculation as a coordinate, in words. */
+    private keptText(axis: 'x' | 'y'): string | null {
+        const kept = this.templated[axis]
+        return isEditableExpression(kept) ? NumericExpression.load(kept).describe() : null
     }
 
     /** Takes the queue mode out of an object condition and reads the rest. */

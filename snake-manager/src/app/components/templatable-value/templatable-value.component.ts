@@ -1,23 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { asRecord, containsEngineExpression, isRecord, isTemplateUse, num, str } from 'src/app/utils';
+import { asRecord, isEditableExpression, isRecord, isTemplateUse, num, str } from 'src/app/utils';
+import { fieldMoment } from 'src/app/models/engineVariables';
+import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplatePreviewComponent } from '../template-preview/template-preview.component';
-import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 
 export type ValueKind = 'number' | 'quantity' | 'axis_position';
-type Mode = 'unset' | 'exact' | 'range' | 'template' | 'calculation' | 'raw';
+type Mode = 'unset' | 'exact' | 'range' | 'template' | 'raw';
 
 const RANGE_KEYS: Readonly<Record<ValueKind, [string, string] | null>> = {
   number: null, quantity: ['min', 'max'], axis_position: ['from', 'to']
 };
 
 /**
- * A number, quantity or axis position that may also come from a template of that type (`{template: 'zone'}`), so it can
+ * A number (or a variable or calculation), quantity or axis position that may also come from a template of that type (`{template: 'zone'}`), so it can
  * be defined differently per device: a template with the same name in the desktop and mobile sections.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TemplatePreviewComponent, TemplatedBadgeComponent],
+  imports: [TemplatePreviewComponent, NumericValueComponent],
   selector: 'app-templatable-value',
   templateUrl: './templatable-value.component.html'
 })
@@ -28,6 +29,9 @@ export class TemplatableValueComponent {
   readonly label = input('');
   readonly valueChange = output<unknown>();
 
+  /** Positions and amounts are read when the items are placed. */
+  readonly moment = fieldMoment('fruit_list');
+
   private readonly context = inject(SectionContext, { optional: true });
   readonly rangeKeys = computed(() => RANGE_KEYS[this.valueKind()]);
   readonly options = computed(() => this.context?.templatesOfKind(this.valueKind()) ?? []);
@@ -37,14 +41,11 @@ export class TemplatableValueComponent {
     if (value === undefined || value === null) {
       return 'unset';
     }
-    if (typeof value === 'number') {
+    if (typeof value === 'number' || isEditableExpression(value)) {
       return 'exact';
     }
     if (isTemplateUse(value)) {
       return typeof value['template'] === 'string' && Object.keys(value).length === 1 ? 'template' : 'raw';
-    }
-    if (containsEngineExpression(value)) {
-      return 'calculation';
     }
     return isRecord(value) && this.rangeKeys() !== null ? 'range' : 'raw';
   });
@@ -56,12 +57,30 @@ export class TemplatableValueComponent {
     return keys === null ? null : num(asRecord(this.value())[keys[index]]);
   }
 
+  /** A range end as saved: a number, a variable or a calculation. */
+  rangeValue(index: 0 | 1): unknown {
+    const keys = this.rangeKeys();
+    return keys === null ? null : asRecord(this.value())[keys[index]] ?? null;
+  }
+
+  /** The exact value's variable or calculation; null goes back to a number. */
+  setExactExpression(value: unknown): void {
+    this.valueChange.emit(value ?? 0);
+  }
+
+  setRangeExpression(index: 0 | 1, value: unknown): void {
+    const keys = this.rangeKeys();
+    if (keys !== null) {
+      this.valueChange.emit({ ...asRecord(this.value()), [keys[index]]: value ?? 0 });
+    }
+  }
+
   setMode(mode: string): void {
     const keys = this.rangeKeys();
     switch (mode) {
       case 'unset': this.valueChange.emit(undefined); break;
-      case 'exact': this.valueChange.emit(this.exact() ?? this.rangeEnd(0) ?? 0); break;
-      case 'range': this.valueChange.emit(keys === null ? 0 : { [keys[0]]: this.exact() ?? 0 }); break;
+      case 'exact': this.valueChange.emit(this.rangeValue(0) ?? this.exact() ?? 0); break;
+      case 'range': this.valueChange.emit(keys === null ? 0 : { [keys[0]]: isEditableExpression(this.value()) ? this.value() : this.exact() ?? 0 }); break;
       case 'template': this.valueChange.emit({ template: this.options()[0]?.name ?? '' }); break;
     }
   }

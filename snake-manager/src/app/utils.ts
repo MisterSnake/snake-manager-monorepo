@@ -100,6 +100,11 @@ export function containsEngineExpression(value: unknown): boolean {
     return children.some(containsEngineExpression);
 }
 
+/** True when a kept value is a variable or a calculation the author can edit (not a template use). */
+export function isEditableExpression(value: unknown): boolean {
+    return isEngineExpression(value) && !isTemplateUse(value);
+}
+
 /** True when a model keeps the value raw: a template use, an engine variable or a calculation. */
 export function isKeptValue(value: unknown): boolean {
     return isTemplateUse(value) || isEngineExpression(value);

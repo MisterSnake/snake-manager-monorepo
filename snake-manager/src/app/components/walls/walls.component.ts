@@ -21,7 +21,8 @@ import { WallsTool, eWallTool } from './tools/walls-tool';
 import { AdventureContext } from 'src/app/variables/adventure-context';
 import { SectionContext } from '../section-parameters/section-context';
 import { resolveAt } from 'src/app/engine/template-preview';
-import { asRecord } from 'src/app/utils';
+import { asRecord, isEditableExpression } from 'src/app/utils';
+import { evaluateKnown } from 'src/app/models/evaluateKnown';
 
 /**
  * The board editor of a map: walls, the snake, enemies and fruits. Each of these is an editing tool
@@ -206,10 +207,13 @@ export class WallsComponent implements OnInit, OnDestroy {
     for (const [index, item] of items.entries()) {
       try {
         const resolved = asRecord(resolveAt(source.configuration, values[index], place, tools)[0]?.value);
-        item.resolvedJ = typeof resolved['x'] === 'number' ? resolved['x'] : null;
-        item.resolvedI = typeof resolved['y'] === 'number' ? resolved['y'] : null;
+        item.resolvedJ = evaluateKnown(resolved['x'], this.fruits.known);
+        item.resolvedI = evaluateKnown(resolved['y'], this.fruits.known);
+        item.resolvedUnknown = (isEditableExpression(resolved['x']) && item.resolvedJ === null)
+          || (isEditableExpression(resolved['y']) && item.resolvedI === null);
       } catch {
         item.resolvedI = item.resolvedJ = null;
+        item.resolvedUnknown = false;
       }
     }
     this.fruits.draw();
@@ -245,6 +249,8 @@ export class WallsComponent implements OnInit, OnDestroy {
     this.enemies.resize();
     this.fruits.resize();
     this.editedSinceResize = false;
+    // a position from a template may depend on the size
+    void this.resolveTemplateItems();
     this.sendSnakeLength();
   }
 
@@ -266,6 +272,8 @@ export class WallsComponent implements OnInit, OnDestroy {
   /** Load the map into the board and the tools. Also how Cancel discards unsaved edits. */
   private load(): void {
     const params = this.wallsParameters();
+    const mapIndex = this.section?.place().mapIndex ?? null;
+    this.fruits.level = mapIndex === null ? null : mapIndex + 1;
     // without this, a Cancel would rebuild a new map from the edits it is meant to discard
     this.editedSinceResize = false;
     this.snake.remove();

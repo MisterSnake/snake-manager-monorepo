@@ -1,4 +1,4 @@
-import { JsonObject, asRecord, hasKeys, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
+import { JsonObject, asRecord, hasKeys, isEditableExpression, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils'
 import { GLOBAL_GENERATION_KEYS } from './generationSettings';
 import { SECTION_OWNED_KEYS, SectionParameters } from './sectionParameters';
 
@@ -55,6 +55,10 @@ export class AdventureGlobalParameters extends SectionParameters {
     override clearKept(field: string): void {
         if(field === 'finish_game_when'){
             delete this.finishTemplated.quantity_maps;
+            // a calculation in place of the whole object goes too
+            if(isEditableExpression(this.templated.finish_game_when)){
+                delete this.templated.finish_game_when;
+            }
         }
         super.clearKept(field);
     }

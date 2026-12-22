@@ -644,5 +644,43 @@ describe('WallsComponent behavior', () => {
       expect(rows[1].querySelector('.item-name')?.textContent?.trim()).toBe(new FruitData(4, 5).getDisplayText());
       expect(rows[1].querySelector('.item-position')).toBeNull();
     });
+
+    function item(configuration: unknown): FruitData {
+      const fruit = new FruitData();
+      fruit.loadConfiguration(configuration);
+      return fruit;
+    }
+    const lastColumn = { add: ['{{map_x_dimension}}', -1] };
+    const rows = () => Array.from(fixture.nativeElement.querySelectorAll('app-fruit-list-element li') as NodeListOf<HTMLElement>);
+
+    it('draws a calculated position, also after the width changes (spec: Last column drawn)', () => {
+      create({ fruits: [item({ x: lastColumn, y: 3 })] });
+      selectRow(0);
+      expect(highlighted()).toEqual([[3, 9]]);
+      expect(rows()[0].querySelector('.not-drawn')).toBeNull();
+      expect(rows()[0].textContent).toContain('x: Board width + -1');
+
+      resize(12, 10);
+      selectRow(0);
+      expect(highlighted()).toEqual([[3, 11]]);
+    });
+
+    it('lists but does not draw a position only the game knows (spec: Value only known in the game)', () => {
+      create({ fruits: [item({ x: '{{map_fruit_required}}', y: 3 })] });
+      selectRow(0);
+
+      expect(highlighted()).toEqual([]);
+      expect(rows()[0].querySelector('.not-drawn')).not.toBeNull();
+    });
+
+    it('does not draw a calculated position that falls outside the board', () => {
+      create({ fruits: [item({ x: '{{map_x_dimension}}', y: 3 }), item({ x: { from: 2, to: lastColumn }, y: { multiply: [2, 2] } })] });
+      selectRow(0);
+      expect(highlighted()).toEqual([]);
+      expect(rows()[0].querySelector('.not-drawn')).not.toBeNull();
+
+      selectRow(1);
+      expect(highlighted()).toEqual([2, 3, 4, 5, 6, 7, 8, 9].map(j => [4, j]));
+    });
   });
 });

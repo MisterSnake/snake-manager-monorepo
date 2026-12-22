@@ -4,11 +4,13 @@ import { TemplateUse, editableUse } from 'src/app/models/templateUse';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
 import { VARIABLE_SCOPES } from 'src/app/models/action';
-import { CONDITION_KINDS, Condition, NumericExpression } from 'src/app/models/condition';
+import { CONDITION_KINDS, Condition } from 'src/app/models/condition';
+import { NUMERIC_KINDS, NumericExpression, NumericKind } from 'src/app/models/numericExpression';
+import { variablesAt } from 'src/app/models/engineVariables';
 import { isTemplateUse } from 'src/app/utils';
 import { VariableSuggestion } from '../action-list/action-list.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
-import { NumericNodeComponent } from './numeric-node.component';
+import { NumericNodeComponent } from '../numeric-node/numeric-node.component';
 
 /**
  * One node of a condition tree, edited in place; its children are nodes of their own. It re-renders when `revision`
@@ -35,6 +37,11 @@ export class ConditionNodeComponent {
   readonly templateUse = computed(() => { this.revision(); const n = this.node(); return n.kind === 'raw' ? editableUse(n.raw) : null; });
 
   readonly kinds = CONDITION_KINDS;
+  /** What a range limit can be: a number or a calculation (variables go inside one). */
+  readonly boundKinds = NUMERIC_KINDS.filter(option => ['number', 'add', 'multiply', 'minus'].includes(option.kind));
+  /** The numeric engine variables: all of them are known while playing. */
+  readonly engineVariables = variablesAt('play').filter(variable => variable.type === 'number');
+  readonly bounds = [{ bound: 'min', label: 'At least', empty: 'no minimum' }, { bound: 'max', label: 'At most', empty: 'no maximum' }] as const;
   readonly scopes = VARIABLE_SCOPES;
 
   /** Yes/no variables of the node's scope; number ones are not suggested. */
@@ -121,6 +128,18 @@ export class ConditionNodeComponent {
     this.changed.emit();
   }
 
+  /** The number of a bound, null when it has none or holds a variable or calculation. */
+  boundNumber(bound: 'min' | 'max'): number | null {
+    const expression = this.node()[bound];
+    return expression?.kind === 'number' ? expression.value : null;
+  }
+
+  /** True when the bound is a variable or a calculation, edited as a number of its own. */
+  isExpression(bound: 'min' | 'max'): boolean {
+    const expression = this.node()[bound];
+    return expression !== null && expression.kind !== 'number';
+  }
+
   /** Sets a bound; an empty field clears it. */
   setBound(bound: 'min' | 'max', input: HTMLInputElement): void {
     const node = this.node();
@@ -128,9 +147,27 @@ export class ConditionNodeComponent {
     if (input.value.trim() === '') {
       node[bound] = null;
     } else if (Number.isFinite(value)) {
-      node[bound] = value;
+      node[bound] = NumericExpression.number(value);
     }
-    input.value = node[bound] === null ? '' : String(node[bound]);
+    input.value = String(this.boundNumber(bound) ?? '');
+    this.changed.emit();
+  }
+
+  /** The kinds a limit's selector offers; a variable saved on its own stays listed, to show what it is. */
+  boundChoices(bound: 'min' | 'max'): NumericKind[] {
+    const current = this.node()[bound]?.kind;
+    return [...this.boundKinds.map(option => option.kind), ...(current === 'variable' || current === 'engine' ? [current] : [])];
+  }
+
+  /** Changes a bound from a number (or nothing) to a calculation. */
+  setBoundKind(bound: 'min' | 'max', kind: string): void {
+    const found = NUMERIC_KINDS.find(option => option.kind === kind);
+    if (found === undefined || found.kind === 'number') {
+      return;
+    }
+    const expression = NumericExpression.number(this.boundNumber(bound) ?? 0);
+    expression.setKind(found.kind);
+    this.node()[bound] = expression;
     this.changed.emit();
   }
 }

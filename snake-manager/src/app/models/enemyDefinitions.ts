@@ -2,7 +2,7 @@ import { ISnakeParams } from '../interfaces/snakeParams';
 import { Quantity } from './quantity';
 import { eEnemyType } from '../enums/eEnemyType';
 import { EnemyCandidates } from './EnemyCandidates';
-import { JsonObject, asRecord, hasKeys, isSet, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
+import { JsonObject, asRecord, hasKeys, isSet, isTemplateUse, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 
 const OWNED_KEYS = ['quantities', 'enemy_definitions'];
 // Both `quantities` and `enemy_definitions` have one key per enemy type.
@@ -30,7 +30,7 @@ export class EnemyDefinitions implements ISnakeParams {
     extra: JsonObject = {}
     /** `quantities` or `enemy_definitions` holding a template use, saved unchanged. */
     templated: JsonObject = {}
-    /** A quantity per type holding a template use. */
+    /** A quantity per type holding a template use (a variable or a calculation is read by the quantity). */
     quantitiesTemplated: JsonObject = {}
     /** A list of enemies per type that is a template use. */
     definitionsTemplated: JsonObject = {}
@@ -47,7 +47,7 @@ export class EnemyDefinitions implements ISnakeParams {
         const quantities = this.templated.quantities === undefined ? c.quantities : undefined;
         const definitions = asRecord(this.templated.enemy_definitions === undefined ? c.enemy_definitions : undefined);
         this.quantitiesExtra = unknownKeys(quantities, TYPE_KEYS);
-        this.quantitiesTemplated = templatedKeys(quantities, TYPE_KEYS);
+        this.quantitiesTemplated = templatedKeys(quantities, TYPE_KEYS, isTemplateUse);
         this.definitionsExtra = unknownKeys(definitions, TYPE_KEYS);
         this.definitionsTemplated = templatedKeys(definitions, TYPE_KEYS);
 

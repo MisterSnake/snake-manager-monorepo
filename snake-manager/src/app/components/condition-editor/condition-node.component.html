@@ -58,7 +58,8 @@
     <div class="condition-numbers border-start ps-3 mt-1">
       @for (number of n.numbers; track number; let i = $index) {
         <div class="d-flex align-items-start gap-1 mb-1">
-          <app-numeric-node class="flex-grow-1" [node]="number" [path]="id + '_v' + i" [revision]="revision()" [suggestions]="suggestions()" (changed)="changed.emit()"></app-numeric-node>
+          <app-numeric-node class="flex-grow-1" [node]="number" [path]="id + '_v' + i" [revision]="revision()" [suggestions]="suggestions()"
+            [variables]="engineVariables" (changed)="changed.emit()"></app-numeric-node>
           <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_v{{i}}_up" [disabled]="i === 0" (click)="moveNumber(i, -1)" title="Move up" aria-label="Move up"><i class="fas fa-arrow-up"></i></button>
           <button type="button" class="btn btn-outline-secondary btn-sm" id="{{id}}_v{{i}}_down" [disabled]="i === n.numbers.length - 1" (click)="moveNumber(i, 1)" title="Move down" aria-label="Move down"><i class="fas fa-arrow-down"></i></button>
           <button type="button" class="btn btn-outline-danger btn-sm" id="{{id}}_v{{i}}_remove" (click)="removeNumber(i)" title="Remove" aria-label="Remove"><i class="fas fa-trash"></i></button>
@@ -68,12 +69,29 @@
         {{n.kind === 'verify_range' ? 'Check another value' : 'Add a number'}}
       </button>
       @if (n.kind === 'verify_range') {
-        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
-          <label for="{{id}}_min">At least</label>
-          <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_min" #minInput [value]="n.min ?? ''" placeholder="no minimum" (change)="setBound('min', minInput)">
-          <label for="{{id}}_max">At most</label>
-          <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_max" #maxInput [value]="n.max ?? ''" placeholder="no maximum" (change)="setBound('max', maxInput)">
-        </div>
+        @for (end of bounds; track end.bound) {
+          <div class="d-flex flex-wrap align-items-start gap-2 mt-1">
+            <label for="{{id}}_{{end.bound}}">{{end.label}}</label>
+            @if (isExpression(end.bound)) {
+              @if (n[end.bound]; as expression) {
+                <app-numeric-node class="flex-grow-1" [node]="expression" [path]="id + '_' + end.bound" [revision]="revision()" [suggestions]="suggestions()"
+                  [variables]="engineVariables" [choices]="boundChoices(end.bound)" (changed)="changed.emit()"></app-numeric-node>
+              }
+            } @else {
+              <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_{{end.bound}}" #boundInput [value]="boundNumber(end.bound) ?? ''"
+                [placeholder]="end.empty" (change)="setBound(end.bound, boundInput)">
+              <select class="form-select form-select-sm w-auto" id="{{id}}_{{end.bound}}_kind" #boundKind [attr.aria-label]="end.label + ': number or calculation'"
+                (change)="setBoundKind(end.bound, boundKind.value)">
+                @for (option of boundKinds; track option.kind; let i = $index) {
+                  @if (option.operation && i > 0 && !boundKinds[i - 1].operation) {
+                    <hr>
+                  }
+                  <option [value]="option.kind" [selected]="option.kind === 'number'">{{option.label}}</option>
+                }
+              </select>
+            }
+          </div>
+        }
         @if (n.min === null && n.max === null) {
           <div class="form-text text-danger range-invalid">Set a minimum, a maximum or both.</div>
         }

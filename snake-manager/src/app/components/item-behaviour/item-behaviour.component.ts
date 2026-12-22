@@ -4,6 +4,9 @@ import { FruitData } from 'src/app/models/FruitData';
 import { AmountSetting, ItemOnEat, ItemOnPut, ItemRepeat, QUEUE_MODES, QueueMode } from 'src/app/models/itemBehaviour';
 import { ActionListComponent, VariableSuggestion } from '../action-list/action-list.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
+import { fieldMoment } from 'src/app/models/engineVariables';
+import { isEditableExpression } from 'src/app/utils';
+import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 
 type AmountMode = 'default' | 'none' | 'number';
 type EatAmount = 'addScore' | 'addToFruitCount' | 'growSnake';
@@ -19,7 +22,7 @@ const EAT_AMOUNT_KEYS: Readonly<Record<EatAmount, string>> = { addScore: 'add_sc
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionListComponent, TemplatedBadgeComponent],
+  imports: [ActionListComponent, TemplatedBadgeComponent, NumericValueComponent],
   selector: 'app-item-behaviour',
   templateUrl: './item-behaviour.component.html'
 })
@@ -33,6 +36,8 @@ export class ItemBehaviourComponent {
   readonly changed = output<void>();
 
   readonly queueModes = QUEUE_MODES;
+  /** When the game reads an item's values. */
+  readonly moment = fieldMoment('fruit_list');
   readonly eatAmounts: readonly { field: EatAmount; label: string; key: string }[] = [
     { field: 'addScore', label: 'Score', key: EAT_AMOUNT_KEYS.addScore },
     { field: 'addToFruitCount', label: 'Required fruits it counts for', key: EAT_AMOUNT_KEYS.addToFruitCount },
@@ -46,20 +51,41 @@ export class ItemBehaviourComponent {
 
   /** One field of an event, when a template sets it (or it holds a value the editor cannot read). */
   templatedField(event: 'put' | 'eat', key: string): unknown {
+    const value = this.kept(event, key);
+    return isEditableExpression(value) ? undefined : value;
+  }
+
+  /** An amount's variable or calculation, or undefined. */
+  expression(event: 'put' | 'eat', key: string): unknown {
+    const value = this.kept(event, key);
+    return isEditableExpression(value) ? value : undefined;
+  }
+
+  private kept(event: 'put' | 'eat', key: string): unknown {
     const fruit = this.fruit();
     return (event === 'put' ? fruit.onPut : fruit.onEat)?.templated[key];
   }
 
-  /** Forgets a calculated field of an event: it is then not defined. */
-  clearField(event: 'put' | 'eat', key: string): void {
-    const fruit = this.fruit();
-    delete (event === 'put' ? fruit.onPut : fruit.onEat)?.templated[key];
+  setEatExpression(field: EatAmount, value: unknown): void {
+    const eat = this.eat();
+    this.setExpression(eat.templated, EAT_AMOUNT_KEYS[field], value);
+    eat[field] = value === null ? this.amountFor('number', eat[field]) : null;
     this.changed.emit();
   }
 
-  clearRepeat(): void {
-    this.clearField('put', 'enable_repeat');
-    this.clearField('eat', 'enable_repeat');
+  setWeightExpression(value: unknown): void {
+    const put = this.put();
+    this.setExpression(put.templated, 'discount_item', value);
+    put.discountItem = value === null ? this.amountFor('number', put.discountItem) : null;
+    this.changed.emit();
+  }
+
+  private setExpression(templated: Record<string, unknown>, key: string, value: unknown): void {
+    if (value === null) {
+      delete templated[key];
+    } else {
+      templated[key] = value;
+    }
   }
 
   private eat(): ItemOnEat {
@@ -80,6 +106,9 @@ export class ItemBehaviourComponent {
 
   setEatAmountMode(field: EatAmount, mode: string): void {
     const eat = this.eat();
+    if (mode !== 'number') {
+      delete eat.templated[EAT_AMOUNT_KEYS[field]];
+    }
     eat[field] = this.amountFor(mode, eat[field]);
     this.changed.emit();
   }
@@ -96,6 +125,9 @@ export class ItemBehaviourComponent {
 
   setWeightMode(mode: string): void {
     const put = this.put();
+    if (mode !== 'number') {
+      delete put.templated['discount_item'];
+    }
     put.discountItem = this.amountFor(mode, put.discountItem);
     this.changed.emit();
   }
@@ -163,7 +195,10 @@ export class ItemBehaviourComponent {
   setRepeatLimited(limited: boolean): void {
     const repeat = this.repeat();
     if (repeat !== null) {
-      repeat.quantity = limited ? repeat.quantity ?? 1 : null;
+      repeat.quantity = limited && repeat.kept.quantity === undefined ? repeat.quantity ?? 1 : null;
+      if (!limited) {
+        delete repeat.kept.quantity;
+      }
     }
     this.changed.emit();
   }
@@ -181,7 +216,10 @@ export class ItemBehaviourComponent {
   setRepeatAtPosition(atPosition: boolean): void {
     const repeat = this.repeat();
     if (repeat !== null) {
-      repeat.delay = atPosition ? repeat.delay ?? 0 : null;
+      repeat.delay = atPosition && repeat.kept.delay === undefined ? repeat.delay ?? 0 : null;
+      if (!atPosition) {
+        delete repeat.kept.delay;
+      }
     }
     this.changed.emit();
   }
@@ -193,6 +231,22 @@ export class ItemBehaviourComponent {
       repeat.delay = value;
     }
     input.value = String(repeat?.delay ?? '');
+    this.changed.emit();
+  }
+
+  /** The repetition's variable or calculation, or null when the author goes back to a number. */
+  setRepeatExpression(field: 'quantity' | 'delay', value: unknown): void {
+    const repeat = this.repeat();
+    if (repeat === null) {
+      return;
+    }
+    if (value === null) {
+      delete repeat.kept[field];
+      repeat[field] ??= field === 'quantity' ? 1 : 0;
+    } else {
+      repeat.kept[field] = value;
+      repeat[field] = null;
+    }
     this.changed.emit();
   }
 
