@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The expected behaviour is in `openspec/specs/`; finished changes, with their designs, are in `openspec/changes/archive/`.
 
-No change is in progress; finished changes, with their designs, are in `openspec/changes/archive/`. `editor-calculation-operations` (engine 1.6.0) is archived: deploy the site after the engine release.
+No change is in progress; finished changes, with their designs, are in `openspec/changes/archive/`. `editor-calculation-operations` (engine 1.6.0) is archived: deploy the site after the engine release. `template-inner-templates` is archived: deploy the API before the site (the editor sends inner templates the old API would refuse).
 
 This repo is public: do not copy code or internal details of the game into it.
 

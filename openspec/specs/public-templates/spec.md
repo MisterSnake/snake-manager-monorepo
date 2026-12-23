@@ -7,21 +7,25 @@ Lets users publish frozen, versioned copies of their user templates for anyone t
 ## Requirements
 
 ### Requirement: Public template data
-A public template SHALL be one published version of a user template, holding: id, `publication_date`, `user_id`, `user_template_id`, `template_version`, `template_type`, `creator_name`, `template_name`, `description`, `state`, the body and `template_dependency_list`. Its body, name, type and version MUST NOT change after publication.
+A public template SHALL be one published version of a user template, holding: id, `publication_date`, `user_id`, `user_template_id`, `template_version`, `template_type`, `creator_name`, `template_name`, `description`, `state`, the body, `inner_templates` and `template_dependency_list`. Its body, inner templates, name, type and version MUST NOT change after publication.
 
 #### Scenario: Published version is frozen
 - **WHEN** the creator edits and saves the user template after publishing version 1
 - **THEN** version 1's body is unchanged
 
+#### Scenario: Used user template edited later
+- **WHEN** the creator edits the user template "safe" after publishing "gold", which holds "safe" as an inner template
+- **THEN** the published version's inner template "safe" is unchanged
+
 ### Requirement: When a user template can be published
-Publish SHALL be offered on the user template's detail, and the server MUST accept a publication only when the template has no unsaved changes, is enabled, and the hash of the consolidated body to publish differs from its `last_published_hash`, so a change in a user template it uses also allows a new version. Otherwise the editor says which condition is missing. While there are unsaved changes, or the body to publish is the one published last, the editor SHALL show Publish as unavailable and say which of the two it is.
+Publish SHALL be offered on the user template's detail, and the server MUST accept a publication only when the template has no unsaved changes, is enabled, and the hash of the version to publish (body and inner templates) differs from its `last_published_hash`, so a change in a user template it uses also allows a new version. Otherwise the editor says which condition is missing. While there are unsaved changes, or the version to publish is the one published last, the editor SHALL show Publish as unavailable and say which of the two it is.
 
 #### Scenario: Unsaved changes
 - **WHEN** the user has edited the body without saving
 - **THEN** Publish cannot be chosen and the editor says to save first
 
 #### Scenario: Unchanged since the last version
-- **WHEN** the user opens a saved template whose consolidated body is the one published last
+- **WHEN** the user opens a saved template whose version to publish is the one published last
 - **THEN** Publish cannot be chosen and the editor says there are no changes since the last published version
 
 #### Scenario: Nothing new to publish
@@ -52,7 +56,7 @@ The first publication of a user template SHALL ask for its public name, prefille
 - **THEN** that public name is refused and another one is asked for
 
 ### Requirement: Versions
-Each publication SHALL create a new public template with `template_version` one more than the user template's `last_published_version` (the first is 1), set the user template's `last_published_version`, and set its `last_published_hash` to the hash of the consolidated body, and keep earlier versions as separate public templates.
+Each publication SHALL create a new public template with `template_version` one more than the user template's `last_published_version` (the first is 1), set the user template's `last_published_version`, and set its `last_published_hash` to the hash of the published version (body and inner templates; the body alone when there are none), and keep earlier versions as separate public templates.
 
 #### Scenario: Second publication
 - **WHEN** a user template with `last_published_version` 1 is changed, saved and published
@@ -64,17 +68,6 @@ After publishing a version, the editor SHALL offer to disable the user template'
 #### Scenario: Disabling earlier versions
 - **WHEN** the user publishes version 3 and accepts the offer
 - **THEN** versions 1 and 2 become disabled and version 3 is available
-
-### Requirement: Consolidation of user templates
-The published body SHALL contain no `user_template` reference. Before publishing, the editor MUST replace each one, also nested, by the referenced template's content combined with that use's overrides and parameter values, keeping the published template's own parameters as parameters. The server MUST refuse a body that still holds a `user_template` reference.
-
-#### Scenario: Fruit template using a user strategy list
-- **WHEN** the user publishes the Fruit template "gold", whose `fail` refers to the user template "safe" with one parameter value set, and "gold" has its own parameter "points"
-- **THEN** the published body holds "safe"'s strategies with that value in place of the reference, and "points" is still a parameter
-
-#### Scenario: Body sent with a reference left
-- **WHEN** a publication request holds a body with a `user_template` reference
-- **THEN** the server refuses it
 
 ### Requirement: Checking public template dependencies on publication
 On publication the server SHALL check every public template the body refers to, directly or through their dependencies. A `removed` or unknown one MUST refuse the publication with an error naming it. A `disabled` direct reference MUST refuse it and the editor SHALL offer the other available versions of that template, latest first, to replace it.
@@ -129,11 +122,11 @@ The nav bar SHALL offer a Public Templates entry. It lists the `available` publi
 - **THEN** only their own available public templates are listed
 
 ### Requirement: Public template detail
-The detail of a public template SHALL show its name, description, creator name, publication date, version, type and its parameters with their default values. The editor MUST NOT show its body.
+The detail of a public template SHALL show its name, description, creator name, publication date, version, type, its parameters with their default values, and the name and type of each of its inner templates. The editor MUST NOT show its body nor the bodies of its inner templates.
 
 #### Scenario: Opening a detail
 - **WHEN** the user opens a public template from the list
-- **THEN** the detail shows those fields and parameters and no body
+- **THEN** the detail shows those fields, parameters and inner template names and types, and no body
 
 ### Requirement: Creator manages their versions
 On the detail of a public template they created, the user SHALL be able to disable it, or make it available again when it is disabled. The detail of a user template SHALL list its published versions with their states and the same actions, so disabled versions, which the public list hides, stay reachable.
@@ -145,3 +138,25 @@ On the detail of a public template they created, the user SHALL be able to disab
 #### Scenario: Another creator's template
 - **WHEN** the user opens a public template created by someone else
 - **THEN** no enable or disable action is shown, and the API refuses a state change from them
+
+### Requirement: User templates become inner templates on publication
+The server SHALL build the version to publish from the saved user template: every user template it reaches MUST become an inner template of the published version, with its own inner templates, named by the rule of `inner-templates`, and every `user_template` reference MUST become an `inner_template` reference with the same parameter values and overrides. Public template references MUST stay as they are.
+
+#### Scenario: Fruit template using a user strategy list
+- **WHEN** the user publishes the Fruit template "gold", whose `fail` refers to the user template "safe" with one parameter value set, and "gold" has its own parameter "points"
+- **THEN** the published version holds "safe" as an inner template, its `fail` is `{inner_template: {template_name: 'safe', ...that value}}`, and "points" is still a parameter
+
+#### Scenario: Chain of user templates
+- **WHEN** "gold" uses "safe" and "safe" uses the user template "retry"
+- **THEN** the published version holds the inner templates "safe" and "retry", "safe"'s body uses `{inner_template: 'retry'}`, and no `user_template` reference is left
+
+#### Scenario: Publishing does not need the engine
+- **WHEN** the engine cannot be loaded and the user publishes a template that uses other user templates
+- **THEN** the publication succeeds
+
+### Requirement: Publication preview
+Before publishing, the editor SHALL ask the server for the version it would publish and show the inner templates it would hold and the renames made, and whether that version is the one published last. The publication request MUST NOT carry a body: the server MUST publish what it builds from the saved templates.
+
+#### Scenario: Preview with renames
+- **WHEN** the user opens Publish for "A", whose inner template "b1" clashes with an inner template of the user template "B" it uses
+- **THEN** the dialog lists the inner templates of the version to publish and says "b1" of "B" becomes "B__b1"
