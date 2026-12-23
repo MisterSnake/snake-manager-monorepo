@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { stubGraphics } from '../../testing/graphics';
+import { stubEngine, stubGraphics } from '../../testing/graphics';
 import { EngineLoaderService } from '../engine/engine-loader.service';
 import { AdventureContext } from './adventure-context';
 
@@ -35,5 +35,48 @@ describe('AdventureContext variables for graphics (spec: graphic-templates, Vari
     expect(await context.graphicVariables(0, 'general')).toBeNull();
     TestBed.resetTestingModule();
     expect(await create({ loadGraphicsTools: () => Promise.resolve(null) }).graphicVariables(0, 'general')).toBeNull();
+  });
+});
+
+describe('AdventureContext with graphics in use (spec: graphic-assignment)', () => {
+  const definition = { animation: [{ sphere: { size: 5 } }] };
+
+  function create() {
+    const stub = stubEngine();
+    TestBed.configureTestingModule({ providers: [AdventureContext, { provide: EngineLoaderService, useValue: stub.loader }] });
+    return { context: TestBed.inject(AdventureContext), warn: stub.loader.warnIfUnsupported };
+  }
+
+  it('asks for an engine that takes them, and only then', async () => {
+    const { context, warn } = create();
+    await context.refresh({ general_configurations: { general: { appearance: { graphic_defaults: { item: 'coin' } } } } });
+    expect(warn).not.toHaveBeenCalled();
+    await context.refresh({ general_configurations: { general: { appearance: { graphic_defaults: { item: { entity: definition } } } } } });
+    expect(warn).toHaveBeenCalledExactlyOnceWith('graphics');
+  });
+
+  it('gives the appearance of the sections read after one, in the order of the game', async () => {
+    const { context } = create();
+    const look = (name: string) => ({ appearance: { graphic_defaults: { item: name } } });
+    context.update({
+      general_configurations: { general: look('global'), mobile: look('global mobile') },
+      custom_maps: [{ general: look('map'), mobile: { ...look('own'), template: 'cave' } }]
+    });
+    // the profile is not defined: nothing can be resolved
+    expect(await context.inheritedAppearances(0, 'mobile')).toBeNull();
+    context.update({
+      general_configurations: {
+        general: { ...look('global'), define_templates: [{ template_name: 'cave', template_value: look('profile') }] }, mobile: look('global mobile')
+      },
+      custom_maps: [{ general: look('map'), mobile: { ...look('own'), template: 'cave' } }]
+    });
+    const names = async (map: number | null, device: 'general' | 'mobile') => (await context.inheritedAppearances(map, device))!
+      .map(({ source, appearance }) => [source, (appearance as { graphic_defaults: { item: string } } | undefined)?.graphic_defaults.item]);
+    expect(await names(0, 'mobile')).toEqual([
+      ["this section's profile", 'profile'], ["the map's general section", 'map'], ["the adventure's mobile section", 'global mobile'], ["the adventure's general section", 'global']
+    ]);
+    expect(await names(0, 'general')).toEqual([["this section's profile", undefined], ["the adventure's general section", 'global']]);
+    expect(await names(null, 'mobile')).toEqual([["this section's profile", undefined], ["the adventure's general section", 'global']]);
+    expect(await names(null, 'general')).toEqual([["this section's profile", undefined]]);
   });
 });

@@ -20,6 +20,7 @@
         <app-templatable-value data-param-field="x" [value]="model.x" valueKind="axis_position" [key]="key() + '_x'" label="x" (valueChange)="setItemAxis('x', $event)"></app-templatable-value>
         <app-templatable-value data-param-field="y" [value]="model.y" valueKind="axis_position" [key]="key() + '_y'" label="y" (valueChange)="setItemAxis('y', $event)"></app-templatable-value>
         <p class="form-text mt-0 mb-1 template-position-hint">Used only by items whose x or y is Not set: an item's own position wins.</p>
+        <app-item-graphics [fruit]="model.fruit" [key]="key() + '_item'" [ofTemplate]="true" (changed)="emit()"></app-item-graphics>
         <h6 class="mt-2">Condition to appear</h6>
         @if (model.condition; as condition) {
           <app-condition-editor data-param-field="conditions" [condition]="condition" [key]="key() + '_condition'" [suggestions]="suggestions()" (changed)="emit()"></app-condition-editor>

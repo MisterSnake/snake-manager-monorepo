@@ -20,7 +20,7 @@ const BOARD = { cells: 3, cell: 72 };
 const EFFECT_BOARD = { cells: 11, cell: 22 };
 /** In a list: the graphic alone, without the grid. */
 const COMPACT_BOARD = { cells: 1, cell: 40 };
-const COMPACT_EFFECT_BOARD = { cells: 11, cell: 4 };
+const COMPACT_EFFECT_BOARD = { cells: 11, cell: 6 };
 
 /**
  * A graphic template drawn and animated by the engine (1.8.0 or later), with its parameters' values, and selectors for
@@ -38,9 +38,9 @@ const COMPACT_EFFECT_BOARD = { cells: 11, cell: 4 };
   template: `
     <canvas #canvas class="graphic-canvas" [class.graphic-grid]="!compact()" [style.background-size]="board().cell + 'px ' + board().cell + 'px'" role="img" [attr.aria-label]="label()" [hidden]="status() !== 'ready' || failed()"></canvas>
     @if (status() === 'unavailable') {
-      <span class="small text-body-secondary graphic-unavailable">{{compact() ? '—' : 'Graphics cannot be shown: they need game engine 1.8.0 or later.'}}</span>
+      <span class="small text-body-secondary graphic-unavailable" title="Graphics cannot be shown: they need game engine 1.8.0 or later.">{{compact() ? '—' : 'Graphics cannot be shown: they need game engine 1.8.0 or later.'}}</span>
     } @else if (failed()) {
-      <span class="small text-body-secondary graphic-failed">{{compact() ? '—' : 'This graphic cannot be shown.'}}</span>
+      <span class="small text-body-secondary graphic-failed" title="This graphic cannot be shown.">{{compact() ? '—' : 'This graphic cannot be shown.'}}</span>
     } @else if (!compact()) {
       @if (selectors().length > 0) {
         <div class="d-flex gap-2 flex-wrap mt-2 graphic-situation">
@@ -73,6 +73,8 @@ export class GraphicPreviewComponent {
   readonly variables = input<Partial<VariablesMotor> | null>(null);
   /** Small and alone, for a list. */
   readonly compact = input(false);
+  /** The side of a small one, in pixels (not for an effect). */
+  readonly size = input(COMPACT_BOARD.cell);
   readonly label = input('Preview of the graphic');
   readonly key = input('graphic');
   /** What the engine says is wrong with it. */
@@ -82,7 +84,7 @@ export class GraphicPreviewComponent {
   readonly status = signal<'loading' | 'ready' | 'unavailable'>('loading');
   readonly failed = signal(false);
   readonly board = computed(() => this.kind() === 'graphic_effect'
-    ? (this.compact() ? COMPACT_EFFECT_BOARD : EFFECT_BOARD) : (this.compact() ? COMPACT_BOARD : BOARD));
+    ? (this.compact() ? COMPACT_EFFECT_BOARD : EFFECT_BOARD) : (this.compact() ? { cells: 1, cell: this.size() } : BOARD));
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   // engine objects stay out of signals: its animation must not drive change detection
   private tools: GraphicsTools | null = null;

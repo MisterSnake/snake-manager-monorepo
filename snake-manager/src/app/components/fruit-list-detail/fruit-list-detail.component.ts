@@ -14,6 +14,7 @@ import { FailStrategyList, InheritedStrategies } from 'src/app/models/failStrate
 import { FruitData } from 'src/app/models/FruitData';
 import { VariableSuggestion } from '../action-list/action-list.component';
 import { ConditionEditorComponent } from '../condition-editor/condition-editor.component';
+import { ItemGraphicsComponent } from '../item-graphics/item-graphics.component';
 import { ItemBehaviourComponent } from '../item-behaviour/item-behaviour.component';
 import { FailStrategyListComponent } from '../fail-strategy-list/fail-strategy-list.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
@@ -24,7 +25,7 @@ import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.comp
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConditionEditorComponent, FailStrategyListComponent, ItemBehaviourComponent, PublicTemplateSearchComponent, TemplatedBadgeComponent, TemplatableValueComponent, TemplateUseEditorComponent],
+  imports: [ConditionEditorComponent, FailStrategyListComponent, ItemBehaviourComponent, ItemGraphicsComponent, PublicTemplateSearchComponent, TemplatedBadgeComponent, TemplatableValueComponent, TemplateUseEditorComponent],
   selector: 'app-fruit-list-detail',
   templateUrl: './fruit-list-detail.component.html',
   styleUrls: ['./fruit-list-detail.component.css']
@@ -88,7 +89,7 @@ export class FruitListDetailComponent {
   readonly templateAxes = signal<{ x: boolean; y: boolean } | null>(null);
   private resolveRuns = 0;
   /** The item's template uses alone, as saved (null: it uses none): what its templates give it. */
-  private readonly basesOnly = computed((): JsonObject | null => {
+  readonly basesOnly = computed((): JsonObject | null => {
     this.revision();
     const saved = this.fruit().getSnakeParams();
     const uses = Object.entries(saved).filter(([key]) => (TEMPLATE_USE_KEYS as readonly string[]).includes(key));

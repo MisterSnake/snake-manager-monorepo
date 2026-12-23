@@ -18,11 +18,15 @@ Global and map sections SHALL offer the starting amounts, the estimated difficul
 - **THEN** there is no base difficulty index or increase per level
 
 ### Requirement: Generation and graphics apart
-The base colour and the colour variation SHALL be shown in a "Map graphics" card, and the other settings in a "Automatic Map Generation" card. Each card MUST say how many of its own settings are on.
+The base colour, the colour variation and the graphics of `graphic-assignment` SHALL be shown in a "Map graphics" card, and the other settings in a "Automatic Map Generation" card. Each card MUST say how many of its own settings are on.
 
 #### Scenario: Colour of one map
 - **WHEN** a map was loaded with only `color_variation` and `base_color`
 - **THEN** "Map graphics" shows 2 set and "Automatic Map Generation" shows none set
+
+#### Scenario: Colour and a graphic
+- **WHEN** a map sets its base colour and chooses a wall graphic
+- **THEN** "Map graphics" shows 2 set
 
 ### Requirement: Optional settings
 Every setting SHALL be off until the author turns it on, showing that the game decides the value. A setting that is off MUST be absent from the saved configuration, and turning one on MUST start at its suggested value.

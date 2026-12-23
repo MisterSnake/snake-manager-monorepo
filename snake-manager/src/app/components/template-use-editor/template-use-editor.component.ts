@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { UserTemplateService } from 'src/app/services/user-template.service';
 import { TemplateUse, referenceForm } from 'src/app/models/templateUse';
 import { PublicTemplateService } from 'src/app/services/public-template.service';
-import { publicTemplateLabel } from 'src/app/models/publicTemplate';
 import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
-import { TemplateOption, optionKey } from 'src/app/variables/template-registry';
+import { TemplateOption, missingTemplateLabel, optionKey } from 'src/app/variables/template-registry';
 import { UserTemplateType } from 'src/app/models/userTemplate';
+import { isGraphicKind } from 'src/app/models/templateLibrary';
+import { GraphicPreviewComponent } from '../graphic-preview/graphic-preview.component';
+import { PublicGraphicComponent } from '../public-graphic/public-graphic.component';
 import { TemplatePreviewComponent } from '../template-preview/template-preview.component';
 
 /** A typed field value: a number, true or false, a list or object written as JSON, or else text; empty is none. */
@@ -36,11 +38,12 @@ export function formatFieldValue(value: unknown): string {
 
 /**
  * Edits a value based on a template, in place: which template (among those of its type visible from here), a field per
- * parameter of that template (empty: its default), and top-level overrides. Shows what it resolves to.
+ * parameter of that template (empty: its default), and top-level overrides. Shows what it resolves to. For a graphic,
+ * the templates are shown drawn, and only the template is chosen (`graphic-slot` has its parameters).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PublicTemplateSearchComponent, TemplatePreviewComponent],
+  imports: [GraphicPreviewComponent, PublicGraphicComponent, PublicTemplateSearchComponent, TemplatePreviewComponent],
   selector: 'app-template-use-editor',
   templateUrl: './template-use-editor.component.html'
 })
@@ -78,20 +81,15 @@ export class TemplateUseEditorComponent {
     return option === null ? null : optionKey(option);
   });
   readonly optionKey = optionKey;
+  readonly graphic = computed(() => isGraphicKind(this.kind()));
+  /** The graphics to choose from, by where they are kept. */
+  readonly graphicGroups = computed(() => [
+    { label: 'Public templates', options: this.publicOptions() }, { label: 'Adventure templates', options: this.localOptions() },
+    { label: 'My templates', options: this.userOptions() }, { label: 'Inner templates', options: this.innerOptions() }
+  ].filter(group => group.options.length > 0));
   /** How a selection that is not among the options is shown. */
-  readonly missingLabel = computed(() => {
-    const source = this.source();
-    if (source === null || source === 'inner') {
-      return `${this.name()} (not found here)`;
-    }
-    if (source === 'public') {
-      const template = this.publicTemplates.known().get(this.name() ?? '');
-      return template === undefined ? 'Missing template'
-        : `${publicTemplateLabel(template)} (${template.state === 'removed' ? 'removed' : 'not offered here'})`;
-    }
-    const known = this.library.templates().find(template => template._id === this.name());
-    return known === undefined ? 'Missing template' : `${known.name} (not offered here)`;
-  });
+  readonly missingLabel = computed(() =>
+    missingTemplateLabel({ name: this.name(), source: this.source() }, this.library.templates(), this.publicTemplates.known()));
   readonly overrides = computed(() => { this.revision(); return Object.entries(this.use().overrides); });
   readonly freeOverrideKeys = computed(() => { this.revision(); return this.overrideKeys().filter(key => !(key in this.use().overrides)); });
   readonly format = formatFieldValue;
@@ -158,7 +156,7 @@ export class TemplateUseEditorComponent {
   /** The type to search public templates of; null for types that cannot be published. */
   readonly publicType = computed(() => {
     const kind = this.kind();
-    return kind === 'fruit_item' || kind === 'fail_strategy_list' ? kind as UserTemplateType : null;
+    return kind === 'fruit_item' || kind === 'fail_strategy_list' || isGraphicKind(kind) ? kind as UserTemplateType : null;
   });
 
   private edited(): void {

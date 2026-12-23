@@ -1,4 +1,24 @@
 <div class="template-use border rounded p-2">
+  @if (graphic()) {
+    @for (group of graphicGroups(); track group.label) {
+      <h6 class="small mb-1">{{group.label}}</h6>
+      <div class="d-flex flex-wrap gap-2 mb-2 graphic-options">
+        @for (option of group.options; track option.name) {
+          <button type="button" class="btn btn-sm btn-outline-secondary graphic-option" [class.active]="optionKey(option) === selectedKey()"
+            [attr.data-option]="optionKey(option)" [attr.aria-pressed]="optionKey(option) === selectedKey()" (click)="apply(option)">
+            @if (option.content; as content) {
+              <app-graphic-preview class="d-block" [kind]="kind()!" [body]="content.body" [inner]="content.inner" [compact]="true"></app-graphic-preview>
+            } @else {
+              <app-public-graphic [id]="option.name" [kind]="kind()!" [compact]="true"></app-public-graphic>
+            }
+            <span class="d-block">{{option.label ?? option.name}}{{option.perDevice ? ' (per device)' : ''}}{{option.disabled ? ' (disabled)' : ''}}</span>
+          </button>
+        }
+      </div>
+    } @empty {
+      <p class="small text-body-secondary mb-1 no-graphics">You have no graphic of this type here yet. Search the public ones.</p>
+    }
+  } @else {
   <div class="d-flex align-items-center gap-2 flex-wrap">
     <label for="{{key()}}_template" class="small">Based on template</label>
     <select class="form-select form-select-sm w-auto" id="{{key()}}_template" #template (change)="setTemplate(template.value)">
@@ -41,6 +61,7 @@
       <button type="button" class="btn btn-outline-danger btn-sm" id="{{key()}}Remove" [title]="removeHint()" (click)="removed.emit()">{{label}}</button>
     }
   </div>
+  }
   @if (missing()) {
     <div class="form-text text-warning template-missing">
       @if (source() === 'public') {
@@ -57,7 +78,7 @@
   @if (publicType(); as type) {
     <app-public-template-search [type]="type" [key]="key()" (picked)="apply($event)"></app-public-template-search>
   }
-  @if (selected(); as option) {
+  @if (!graphic() && selected(); as option) {
     @for (parameter of option.parameters; track parameter.name) {
       <div class="d-flex align-items-center gap-2 mt-1">
         <label for="{{key()}}_param_{{parameter.name}}" class="small">{{parameter.name}}</label>
@@ -88,7 +109,7 @@
       </div>
     }
   }
-  @if (name() !== null) {
+  @if (!graphic() && name() !== null) {
     <app-template-preview class="d-block mt-1" [value]="snapshot()" [kind]="kind()"></app-template-preview>
   }
 </div>

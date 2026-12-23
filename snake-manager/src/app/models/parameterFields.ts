@@ -64,6 +64,7 @@ const LABELS: Readonly<Record<string, string>> = {
     quantity: 'Times',
     delay: 'Queue position',
     fail: 'When it cannot be placed',
+    graphic: 'Look',
     use_item_list_secuency: 'How it uses the item queue',
     wait_for_conditions: 'Waits for its condition',
     put_as_next_secuency_item: 'Placed as the next queued item',
@@ -99,6 +100,17 @@ const LABELS: Readonly<Record<string, string>> = {
     on_finish: 'When the map is cleared',
     on_die: 'When a life is lost',
     base_color: 'Base colour',
+    // its graphics (`on_eat` inside `graphic` and `graphic_defaults` is named apart)
+    appearance: 'Map graphics',
+    graphic_defaults: 'Graphics',
+    head: 'Head',
+    body: 'Body',
+    entity: 'Graphic',
+    item: 'Item',
+    normal_enemy: 'Normal enemy',
+    erratic_enemy: 'Erratic enemy',
+    walls: 'Walls',
+    on_player_crash: 'Crash effect',
     red: 'Red',
     green: 'Green',
     blue: 'Blue'
@@ -171,6 +183,8 @@ export function fieldLabel(body: unknown, path: Path, kind: string | null): stri
         } else if (reference !== null) {
             parts.push(`its parameter "${step}"`);
             reference = null;
+        } else if (step === 'on_eat' && (listName === 'graphic' || listName === 'item')) {
+            parts.push('Effect when eaten');
         } else if (step === 'repeat') {
             parts.push(action ? 'How many times' : 'Copies');
         } else {

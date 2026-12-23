@@ -242,3 +242,19 @@ export declare function revisarGrafica(definicionGrafica: unknown, opciones?: Op
  * There can be many at once, also during a game. An effect starts again when it ends. Call `destruir` when it is no longer shown.
  */
 export declare function crearPreview(canvas: HTMLCanvasElement, definicionGrafica: unknown, opciones?: OpcionesPreview): ManejadorPreview;
+
+/** A place of `graphic_defaults`: an element and its role. */
+export type LugarGrafica =
+  | 'snake.head' | 'snake.body' | 'item.entity' | 'normal_enemy.entity' | 'erratic_enemy.entity' | 'walls.entity'
+  | 'item.on_eat' | 'walls.on_player_crash' | 'normal_enemy.on_player_crash' | 'erratic_enemy.on_player_crash';
+
+/**
+ * Draws and animates what the game shows in that place when no graphic is chosen (API 1.8.0), on a canvas whose size it
+ * sets. The wall has the colour of `variables`; an enemy, larger than its cell in a game, is reduced to fit. By default it shows 1 cell, 5 for a crash and 11 for an eaten item. A
+ * crash is played slower than in a game, where it lasts one turn. The snake's head and the enemies look to
+ * `direccion` ('right' by default). Null for a place that does not exist. A mounted game
+ * is not affected.
+ */
+export declare function crearPreviewPorDefecto(
+  canvas: HTMLCanvasElement, lugar: LugarGrafica, opciones?: Pick<OpcionesPreview, 'pxCelda' | 'dprMaximo' | 'celdas' | 'autoReproducir' | 'variables' | 'direccion'>
+): Pick<ManejadorPreview, 'reproducir' | 'pausar' | 'destruir'> | null;

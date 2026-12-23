@@ -273,6 +273,12 @@
     ></app-board>
   }
 
+  @if (mapSection() !== null && !templateBody()) {
+    <app-animated-walls-notice></app-animated-walls-notice>
+  }
+  @if (!graphicsOpen() && graphics().incomplete) {
+    <div class="alert alert-danger zones-warning" role="alert">Cannot save: a wall zone in "Map graphics" has neither a graphic nor an effect.</div>
+  }
   <div class="card map-graphics">
     <button type="button" class="card-header d-flex w-100 align-items-center gap-2 text-start border-0 card-toggle" [class.border-bottom]="graphicsOpen()"
       id="{{key()}}_graphicsToggle" [attr.aria-expanded]="graphicsOpen()" (click)="graphicsOpen.set(!graphicsOpen())">
@@ -291,6 +297,13 @@
         <div class="mb-3 row graphics-field" [attr.data-key]="field.key">
           <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: field }"></ng-container>
         </div>
+      }
+      @if (templated()['appearance']; as template) {
+        <div class="row"><div class="col-sm-3">Graphics:</div>
+          <div class="col-sm-8"><app-templated-badge [value]="template" [graphic]="true" [clearable]="true" (cleared)="clearKept('appearance')"></app-templated-badge></div></div>
+      } @else if (graphicsOpen()) {
+        <app-section-graphics [graphics]="graphics()" [key]="key() + '_graphics'" [inherited]="inheritedGraphics()" [copied]="copiedGraphics()"
+          [emptyText]="templateBody() ? 'Not chosen: the section that uses the template decides' : 'Game default'" (changed)="graphicsChanged()"></app-section-graphics>
       }
     </div>
   </div>
@@ -410,6 +423,18 @@
       <div class="card-body" [hidden]="!templatesOpen()">
         <app-template-library [library]="templates()" [key]="key() + '_tpl'" (changed)="markEdited()"></app-template-library>
       </div>
+    </div>
+  }
+
+  @if (zoneMarking(); as marking) {
+    <!-- kept in view at the bottom while marking, like the bar for picking a template's parameter -->
+    <div class="border border-primary rounded p-2 mt-1 bg-body shadow marking-zone" role="status" style="position: sticky; bottom: 0.5rem; z-index: 10">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <strong class="small">Marking {{marking.name().toLowerCase()}}</strong>
+        <span class="small marking-place">{{marking.place()}}</span>
+        <button type="button" class="btn btn-primary btn-sm ms-auto" id="{{key()}}_stopMarking" (click)="marking.stop()">Done</button>
+      </div>
+      <p class="small text-body-secondary mb-0">Drag over the board, from one corner of the zone to the opposite one. Drag again to change it.</p>
     </div>
   }
 </div>

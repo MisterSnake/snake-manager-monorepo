@@ -1,11 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
-import type { VariablesMotor } from '../../engine/snake-engine';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { graphicControls } from '../../models/graphicTemplate';
 import { GraphicParameter } from '../../models/templateLibrary';
-import { AdventureContext } from '../../variables/adventure-context';
 import { GraphicParametersComponent } from '../graphic-parameters/graphic-parameters.component';
 import { GraphicPreviewComponent } from '../graphic-preview/graphic-preview.component';
-import { SectionContext } from '../section-parameters/section-context';
+import { injectGraphicVariables } from './graphic-variables';
 
 /**
  * What the editor shows of a graphic template's content: its preview and its parameters, which can be tried without
@@ -45,27 +43,6 @@ export class GraphicViewComponent {
   /** The values being tried; another graphic starts from its defaults. */
   readonly values = linkedSignal<unknown, Record<string, unknown>>({ source: () => this.body(), computation: () => ({}) });
 
-  /** The variables of the map being edited (`values` null: samples); null until they are known. */
-  readonly variables = signal<{ values: Partial<VariablesMotor> | null } | null>(null);
-
-  constructor() {
-    const adventure = inject(AdventureContext, { optional: true });
-    const section = inject(SectionContext, { optional: true });
-    if (adventure === null) {
-      this.variables.set({ values: null });
-      return;
-    }
-    let runs = 0;
-    effect(() => {
-      // calculated again after each load and save
-      adventure.expanded();
-      const { mapIndex, device } = section?.place() ?? { mapIndex: null, device: 'general' as const };
-      const run = ++runs;
-      untracked(() => void adventure.graphicVariables(mapIndex, device).then(values => {
-        if (run === runs) {
-          this.variables.set({ values });
-        }
-      }));
-    });
-  }
+  /** The variables of the map being edited. */
+  readonly variables = injectGraphicVariables();
 }

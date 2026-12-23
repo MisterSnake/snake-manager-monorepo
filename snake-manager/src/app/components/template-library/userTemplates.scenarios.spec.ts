@@ -62,7 +62,7 @@ function setup() {
   TestBed.configureTestingModule({
     imports: [...testImports],
     providers: [...testProviders, AdventureContext, SectionContext,
-      { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(tools) } }]
+      { provide: EngineLoaderService, useValue: { loadGraphicsTools: () => Promise.resolve(null), loadConfigurationTools: () => Promise.resolve(tools) } }]
   });
   const context = TestBed.inject(SectionContext);
   context.place.set({ mapIndex: 0, device: 'general' });

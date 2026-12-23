@@ -4,12 +4,13 @@ import { UserTemplateService } from 'src/app/services/user-template.service';
 import { PublicTemplateService } from 'src/app/services/public-template.service';
 import { publicTemplateLabel } from 'src/app/models/publicTemplate';
 import { FruitData } from 'src/app/models/FruitData';
+import { ItemPreviewComponent } from '../item-graphics/item-preview.component';
 import { DndDropEvent, DndModule } from 'ngx-drag-drop';
 
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DndModule],
+  imports: [DndModule, ItemPreviewComponent],
   selector: 'app-fruit-list-element',
   templateUrl: './fruit-list-element.component.html',
   styleUrls: ['./fruit-list-element.component.css']
@@ -23,6 +24,9 @@ export class FruitListElementComponent {
   readonly position = input('');
   /** Changes when the item's templates or copies do: the item is edited in place, which the row cannot see. */
   readonly badges = input('');
+  /** Its own graphic (`{graphic}` in JSON) and the one its templates give it, for the preview. */
+  readonly ownGraphic = input('{}');
+  readonly templateGraphic = input<unknown>(undefined);
   /** False for a calculated position the board does not draw. */
   readonly drawn = input(true);
   readonly templates = computed(() => { this.badges(); return [...this.fruit().bases]; });

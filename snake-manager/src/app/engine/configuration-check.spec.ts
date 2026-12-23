@@ -39,6 +39,38 @@ describe('checkConfiguration', () => {
     ]);
   });
 
+  describe('graphics in use (spec: graphic-assignment)', () => {
+    const drawable = { animation: [{ circle: { size: 30 } }] };
+    const broken = { animation: [{ circle: { sise: 3 } }] };
+    const using = (graphic: object) => ({
+      general_configurations: { general: {} },
+      custom_maps: [{
+        general: {
+          appearance: { graphic_defaults: { snake: { head: graphic }, walls: { on_player_crash: graphic, regions: [{ x: { from: 0, to: 3 }, y: 0, entity: graphic }] } } },
+          walls: [[0]], fruit_list: [{ x: 0, y: 0, graphic: { entity: graphic, on_eat: graphic } }]
+        }
+      }]
+    });
+
+    it('accepts the form the editor saves, in every place', () => {
+      expect(checkConfiguration(using(drawable), tools)).toEqual([]);
+    });
+
+    it('says once for each place that a graphic cannot be drawn, not what is wrong in it', () => {
+      const problems = checkConfiguration(using(broken), tools);
+      expect(new Set(problems.map(problem => problem.message))).toEqual(new Set(['the game cannot draw this graphic']));
+      expect(problems.map(problem => problem.path).sort()).toEqual([
+        '/appearance/graphic_defaults/snake/head', '/appearance/graphic_defaults/walls/on_player_crash', '/appearance/graphic_defaults/walls/regions/0/entity',
+        '/fruit_list/0/graphic/entity', '/fruit_list/0/graphic/on_eat'
+      ]);
+    });
+
+    it('keeps the place of a problem in the range of a zone', () => {
+      const configuration = { custom_maps: [{ general: { appearance: { graphic_defaults: { walls: { regions: [{ x: 'a', entity: drawable }] } } } } }] };
+      expect(checkConfiguration(configuration, tools).map(problem => problem.path)).toEqual(['/appearance/graphic_defaults/walls/regions/0/x']);
+    });
+  });
+
   it('checks every device and reports a global problem once', () => {
     const configuration = {
       general_configurations: { general: { lives: 0 }, mobile: { game_speed: 99 } },

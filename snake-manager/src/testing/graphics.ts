@@ -1,5 +1,5 @@
-import type { ConfiguracionResuelta, ManejadorPreview, OpcionesPreview, OpcionesVariables, ProblemaGrafica, VariablesMotor } from '../app/engine/snake-engine';
-import { GraphicsTools } from '../app/engine/engine-loader.service';
+import type { ConfiguracionResuelta, LugarGrafica, ManejadorPreview, OpcionesPreview, OpcionesResolucion, OpcionesVariables, ProblemaGrafica, VariablesMotor } from '../app/engine/snake-engine';
+import { ConfigurationTools, GraphicsTools } from '../app/engine/engine-loader.service';
 import { JsonObject, asRecord, isRecord, str } from '../app/utils';
 import samples from '../../../snake-api/scripts/sample-graphics.json';
 
@@ -48,16 +48,37 @@ function resolveUses(value: unknown, templates: ReadonlyMap<string, unknown>, pa
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolveUses(item, templates, parameters)]));
 }
 
-/** A stand-in for the engine's graphics functions: records each preview, and says `problems` of every graphic. */
+/** Resolves plain local templates in each section of a map, with those the section sees (map before global, device before general). */
+function resolveSections(configuration: unknown, options: OpcionesResolucion = {}): ConfiguracionResuelta {
+  const { mapa = 1, dispositivo = 'desktop' } = options;
+  const root = asRecord(configuration);
+  const global = asRecord(root['general_configurations']);
+  const map = (root['custom_maps'] as unknown[] | undefined)?.[mapa - 1];
+  const definitions = (section: unknown) => ((asRecord(section)['define_templates'] ?? []) as JsonObject[])
+    .map((entry): [string, unknown] => [String(entry['template_name']), entry['template_value']]);
+  const globalTemplates = [...definitions(global['general']), ...definitions(global[dispositivo])];
+  const mapTemplates = [...definitions(asRecord(map)['general']), ...definitions(asRecord(map)[dispositivo])];
+  const sections = (level: JsonObject, templates: [string, unknown][]) => Object.fromEntries(['general', dispositivo].flatMap(key => {
+    if (!isRecord(level[key])) {
+      return [];
+    }
+    const { define_templates, ...section } = level[key];
+    void define_templates;
+    return [[key, asRecord(resolveUses(section, new Map(templates), null))]];
+  }));
+  return {
+    general_configurations: sections(global, globalTemplates),
+    custom_map: isRecord(map) ? sections(map, [...globalTemplates, ...mapTemplates]) : null
+  };
+}
+
+/** A stand-in for the engine's graphics functions: records each preview, and says `problems` of every graphic. One with a `duration` counts as animated. */
 export function stubGraphics(problems: (definition: unknown) => ProblemaGrafica[] = () => []) {
   const previews: StubPreview[] = [];
+  const defaults: { canvas: HTMLCanvasElement; place: LugarGrafica; options: OpcionesPreview; destroyed: boolean }[] = [];
   const variables = vi.fn<(configuration: unknown, options?: OpcionesVariables) => Partial<VariablesMotor>>(() => ({ map_base_color: { red: 0, green: 200, blue: 0 } }));
   const tools: GraphicsTools = {
-    resolverConfiguracion: (configuration): ConfiguracionResuelta => {
-      const { define_templates, ...general } = asRecord(asRecord(asRecord(configuration)['general_configurations'])['general']);
-      const templates = new Map((define_templates as JsonObject[]).map(entry => [String(entry['template_name']), entry['template_value']]));
-      return { general_configurations: { general: asRecord(resolveUses(general, templates, null)) }, custom_map: null };
-    },
+    resolverConfiguracion: resolveSections,
     crearPreview: (canvas, definition, options = {}): ManejadorPreview => {
       const preview: StubPreview = { canvas, definition: asRecord(definition), options, destroyed: false };
       previews.push(preview);
@@ -69,9 +90,22 @@ export function stubGraphics(problems: (definition: unknown) => ProblemaGrafica[
         destruir: () => { preview.destroyed = true; }
       };
     },
+    crearPreviewPorDefecto: (canvas, place, options = {}) => {
+      const preview = { canvas, place, options, destroyed: false };
+      defaults.push(preview);
+      return { reproducir: () => undefined, pausar: () => undefined, destruir: () => { preview.destroyed = true; } };
+    },
+    revisarGrafica: definition => ({ valida: true, animada: 'duration' in asRecord(definition), problemas: problems(definition) }),
     variablesIniciales: variables
   };
-  return { tools, previews, variables, loader: { loadGraphicsTools: () => Promise.resolve(tools), loadConfigurationTools: () => Promise.resolve(null) } };
+  return { tools, previews, defaults, variables, loader: { loadGraphicsTools: () => Promise.resolve(tools), loadConfigurationTools: () => Promise.resolve(null) } };
+}
+
+/** The same engine, resolving configurations too (it finds nothing wrong in them). */
+export function stubEngine() {
+  const stub = stubGraphics();
+  const tools = { resolve: stub.tools.resolverConfiguracion, validator: { hasDefinition: () => false, validate: () => [] } } as unknown as ConfigurationTools;
+  return { ...stub, loader: { ...stub.loader, loadConfigurationTools: () => Promise.resolve(tools), warnIfUnsupported: vi.fn(() => Promise.resolve()) } };
 }
 
 /** An engine without graphics (older than 1.8.0, or none). */

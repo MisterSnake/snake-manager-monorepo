@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { GraphicControl } from '../../models/graphicTemplate';
 import { asRecord, num } from '../../utils';
-import { fromHex, toHex } from '../base-color/base-color.component';
+import { fromHex, toHex } from '../base-color/hex';
 
 /**
  * A control per parameter of a graphic: a slider for a number between two limits, a number input for any other, and a

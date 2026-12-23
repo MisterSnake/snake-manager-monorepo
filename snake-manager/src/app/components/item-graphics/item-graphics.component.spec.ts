@@ -1,0 +1,136 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { sampleGraphic, stubEngine } from '../../../testing/graphics';
+import { testImports, testProviders } from '../../../testing/test-setup';
+import { EngineLoaderService } from '../../engine/engine-loader.service';
+import { FruitData } from '../../models/FruitData';
+import { TemplateDefinition } from '../../models/templateLibrary';
+import { fieldLabel } from '../../models/parameterFields';
+import { AdventureContext } from '../../variables/adventure-context';
+import { collectTemplateEntries, visibleTemplates } from '../../variables/template-registry';
+import { FruitListDetailComponent } from '../fruit-list-detail/fruit-list-detail.component';
+import { SectionContext } from '../section-parameters/section-context';
+import { TemplateDefinitionEditorComponent } from '../template-definition-editor/template-definition-editor.component';
+
+const plain = (name: string, kind: string, size: number) => ({
+  template_name: name, _editor: { kind, parameters: [{ name: 'size', label: 'Size', type: 'number', min: 10, max: 100 }] },
+  template_value: { animation: [{ sphere: { size: { template_parameter: 'size', default_value: size } } }] }
+});
+const configuration = {
+  general_configurations: {
+    general: {
+      define_templates: [plain('Coin', 'graphic_item', 50), plain('Sparks', 'graphic_effect', 40),
+        { template_name: 'gold', _editor: { kind: 'fruit_item' }, template_value: { graphic: { entity: { template: 'Coin' } } } }]
+    }
+  }
+};
+
+describe('Graphic of an item (spec: graphic-assignment)', () => {
+  let stub: ReturnType<typeof stubEngine>;
+  let element: HTMLElement;
+  let fixture: ComponentFixture<unknown>;
+
+  beforeEach(() => {
+    stub = stubEngine();
+    TestBed.configureTestingModule({
+      imports: [...testImports], providers: [...testProviders, AdventureContext, SectionContext, { provide: EngineLoaderService, useValue: stub.loader }]
+    });
+    TestBed.inject(AdventureContext).update(configuration);
+    const context = TestBed.inject(SectionContext);
+    context.templateOptions.set(visibleTemplates(collectTemplateEntries(configuration), null, 'general'));
+    context.itemGraphics.set({ named: value => value, inherited: role => role === 'on_eat' ? { source: 'this section', value: { template: 'Sparks' } } : null });
+  });
+
+  async function settle() {
+    for (let i = 0; i < 4; i++) {
+      fixture.detectChanges();
+      await new Promise(resolve => setTimeout(resolve));
+    }
+    fixture.detectChanges();
+  }
+  async function item(value: object) {
+    const fruit = new FruitData();
+    fruit.loadConfiguration(value);
+    fixture = TestBed.createComponent(FruitListDetailComponent);
+    element = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('fruit', fruit);
+    await settle();
+    return fruit;
+  }
+  async function click(selector: string) {
+    element.querySelector<HTMLButtonElement>(selector)!.click();
+    await settle();
+  }
+  const slotText = (role: string) => element.querySelector(`[data-param-field="graphic.${role}"]`)!.textContent;
+
+  it('takes a graphic and no effect, which stays the default one (Golden fruit)', async () => {
+    const fruit = await item({ x: 1, y: 2 });
+    expect(slotText('entity')).toContain('Game default');
+    await click('[id$="_graphic_entity_choose"]');
+    await click('[data-option="Coin"]');
+    expect(fruit.getSnakeParams()).toEqual({ x: 1, y: 2, graphic: { entity: { template: 'Coin' } } });
+    expect(slotText('entity')).toContain('Coin');
+    expect(slotText('on_eat')).toContain('From this section');
+  });
+
+  it('draws each item with its own values (Two sizes of one graphic)', async () => {
+    const drawn = () => stub.previews.map(({ definition }) => JSON.stringify(definition['animation'])).filter(text => !text.includes('40'));
+    for (const size of [60, 100]) {
+      const fruit = await item({ x: 1, y: 2, graphic: { entity: { template: 'Coin' } } });
+      await click('[id$="_graphic_entity_adjust"]');
+      const range = element.querySelector<HTMLInputElement>('[data-name="size"] input')!;
+      range.value = String(size);
+      range.dispatchEvent(new Event('input'));
+      await settle();
+      expect(fruit.getSnakeParams()['graphic']).toEqual({ entity: { template: { template_name: 'Coin', size } } });
+    }
+    expect(drawn()).toEqual([60, 60, 100, 100].map(size => `[{"sphere":{"size":${size}}}]`));
+  });
+
+  it("shows the graphic of the item's template until the item has one of its own", async () => {
+    await item({ x: 1, y: 2, template: 'gold' });
+    expect(slotText('entity')).toContain("From the item's template");
+    await click('[id$="_graphic_on_eat_choose"]');
+    await click('[data-option="Sparks"]');
+    // the item's own `graphic` replaces the template's as a whole
+    expect(slotText('entity')).toContain('Game default');
+  });
+
+  describe('Fruit template body', () => {
+    async function body(value: unknown, inner: object[] = []) {
+      const definition = TemplateDefinition.fromConfiguration({ template_name: 'gold', _editor: { kind: 'fruit_item' }, template_value: value, inner_templates: inner });
+      fixture = TestBed.createComponent(TemplateDefinitionEditorComponent);
+      element = fixture.nativeElement as HTMLElement;
+      fixture.componentRef.setInput('definition', definition);
+      fixture.componentRef.setInput('key', 'd');
+      await settle();
+      return definition;
+    }
+
+    it('takes a graphic, one of its inner templates too', async () => {
+      const gem = sampleGraphic('graphic_item');
+      const definition = await body({}, [{ template_name: 'Gem', _editor: { kind: 'graphic_item' }, template_value: gem.template }, ...gem.inner_templates]);
+      await click('[id$="_graphic_entity_choose"]');
+      const offered = Array.from(element.querySelectorAll<HTMLElement>('.graphic-option'), option => option.dataset['option']);
+      expect(offered).toEqual(['Coin', 'inner:Gem']);
+      await click('[data-option="inner:Gem"]');
+      expect(definition.value).toEqual({ graphic: { entity: { inner_template: 'Gem' } } });
+      expect(slotText('on_eat')).toContain('the item or its map decides');
+    });
+
+    it('can make its graphic a parameter by clicking it', async () => {
+      const definition = await body({ graphic: { entity: { template: 'Coin' } } });
+      await click('#d_pickParam');
+      element.querySelector('[data-param-field="graphic.entity"] .graphic-slot-label')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle();
+      (fixture.componentInstance as TemplateDefinitionEditorComponent).addPicked('look');
+      expect(definition.value).toEqual({ graphic: { entity: { template_parameter: 'look', default_value: { template: 'Coin' } } } });
+    });
+  });
+
+  it('names its fields as the editor does', () => {
+    expect(fieldLabel({}, ['graphic', 'entity'], 'fruit_item')).toBe('Look › Graphic');
+    expect(fieldLabel({}, ['graphic', 'on_eat'], 'fruit_item')).toBe('Look › Effect when eaten');
+    expect(fieldLabel({}, ['on_eat', 'add_score'], 'fruit_item')).toBe('When it is eaten › Score');
+    expect(fieldLabel({}, ['appearance', 'graphic_defaults', 'walls', 'on_player_crash'], 'map_section')).toBe('Map graphics › Graphics › Walls › Crash effect');
+  });
+});

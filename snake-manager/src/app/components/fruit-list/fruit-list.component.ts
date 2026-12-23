@@ -67,6 +67,16 @@ export class FruitListComponent {
     return JSON.stringify([fruit.repeat, fruit.bases.map(base => [base.form, base.name])]);
   }
 
+  /** The item's own graphic, as one value for the same reason. */
+  graphicOf(fruit: FruitData): string {
+    return JSON.stringify(fruit.graphic.entries('graphic'));
+  }
+
+  /** The graphic its templates give it; one resolved before they were taken away does not count. */
+  templateGraphicOf(fruit: FruitData): unknown {
+    return fruit.bases.length > 0 || 't_complement' in fruit.templated ? fruit.resolvedGraphic : undefined;
+  }
+
   /** The names of the list's other items, which `fruit` cannot take. */
   namesOfOthers(fruit: FruitData): string[] {
     return this.fruitList().flatMap(other => other !== fruit && other.name !== null ? [other.name] : []);

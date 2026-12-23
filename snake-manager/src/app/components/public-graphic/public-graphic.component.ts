@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PublicGraphic } from '../../models/publicTemplate';
 import { PublicTemplateService } from '../../services/public-template.service';
 import { GraphicPreviewComponent } from '../graphic-preview/graphic-preview.component';
+import { injectVisible } from '../graphic-preview/visible';
 import { GraphicViewComponent } from '../graphic-view/graphic-view.component';
 
 /**
@@ -31,24 +32,14 @@ export class PublicGraphicComponent {
   readonly kind = input.required<string>();
   readonly compact = input(false);
 
-  readonly visible = signal(false);
+  readonly visible = injectVisible(() => this.compact());
   readonly content = signal<PublicGraphic | null>(null);
   readonly failed = signal(false);
   private readonly service = inject(PublicTemplateService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private asked: string | null = null;
   private request: Subscription | null = null;
 
   constructor() {
-    effect(onCleanup => {
-      if (!this.compact()) {
-        this.visible.set(true);
-        return;
-      }
-      const observer = new IntersectionObserver(entries => this.visible.set(entries[entries.length - 1].isIntersecting));
-      observer.observe(this.host.nativeElement);
-      onCleanup(() => observer.disconnect());
-    });
     effect(() => {
       const id = this.id();
       if (this.visible() && id !== this.asked) {

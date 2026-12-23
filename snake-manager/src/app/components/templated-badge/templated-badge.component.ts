@@ -13,7 +13,7 @@ import { describeValue } from './describe-value';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-templated-badge',
   template: `<span class="badge text-bg-info templated-badge" [title]="title()">{{ label() }}</span>
-    @if (clearable() && calculated()) {
+    @if (clearable() && (calculated() || graphic())) {
       <button type="button" class="btn btn-outline-secondary btn-sm ms-2 clear-kept" title="Leave this value not defined" (click)="cleared.emit()">Clear</button>
     }`
 })
@@ -24,6 +24,8 @@ export class TemplatedBadgeComponent {
   /** Offers "Clear" for a calculation; the host leaves the field not defined. */
   readonly clearable = input(false);
   readonly cleared = output<void>();
+  /** A graphic set by name, by hand or by a template use the editor cannot read: its content is not shown, and it can be cleared. */
+  readonly graphic = input(false);
 
   /** True when the value holds an engine variable or a calculation and no template. */
   readonly calculated = computed(() => !containsTemplateUse(this.value()) && containsEngineExpression(this.value()));
@@ -43,6 +45,9 @@ export class TemplatedBadgeComponent {
 
   /** A value the editor cannot read but that uses no template is kept the same way, under another label. */
   readonly label = computed(() => {
+    if (this.graphic() && TemplateUse.fromConfiguration(this.value()) === null) {
+      return typeof this.value() === 'string' ? `Set by name "${this.value() as string}"` : 'Written by hand';
+    }
     if (this.calculated()) {
       return `Set by a calculation: ${describeValue(this.value())}`;
     }
@@ -50,7 +55,7 @@ export class TemplatedBadgeComponent {
       ? 'Saved unchanged' : `Set by template${this.names()}`;
   });
 
-  readonly title = computed(() => `Saved unchanged: ${JSON.stringify(this.value())}`);
+  readonly title = computed(() => this.graphic() ? 'Saved unchanged' : `Saved unchanged: ${JSON.stringify(this.value())}`);
 }
 
 /** The names of the template uses in the value, outermost first. */

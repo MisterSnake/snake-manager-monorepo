@@ -503,13 +503,14 @@ describe('WallsComponent behavior', () => {
 
     it('keeps the direction marker of another enemy facing the same cell when one is removed', () => {
       create({ enemies: [new EnemyData(3, 3, eDirection.up, eEnemyType.normal), new EnemyData(1, 3, eDirection.down, eEnemyType.normal)] });
-      expect(has(2, 3, 'q2')).toBe(true);
+      const arrows = () => [...cell(2, 3).querySelectorAll('.enemy-arrow')].map(arrow => arrow.className);
+      expect(arrows()).toEqual(['enemy-arrow up', 'enemy-arrow down']);
       selectTool(eSelectButton.Enemies);
 
       click(3, 3);
       pressTrash();
 
-      expect(has(2, 3, 'q1')).toBe(true);
+      expect(arrows()).toEqual(['enemy-arrow down']);
     });
 
     it('keeps the direction cells while the pointer leaves the board mid-edit', () => {
@@ -621,7 +622,87 @@ describe('WallsComponent behavior', () => {
       expect(highlighted()).toEqual([]);
     });
 
-    it('shows a tiny count on a cell holding more than one point item, and none for regions', () => {
+    it('rounds the corners of the ranges, over the ranges that go on under them', () => {
+      create({ fruits: [new FruitData(1, 1, true, 4, 4), new FruitData(3, 3, true, 6, 6)] });
+      const corners = (i: number, j: number) => ['tl', 'tr', 'br', 'bl'].map(corner => cell(i, j).style.getPropertyValue('--corner-' + corner));
+
+      expect(corners(1, 1)).toEqual(['var(--range-0)', '', '', '']);
+      expect(corners(3, 3)).toEqual(['var(--range-1)', '', '', '']);
+      expect(corners(4, 4)).toEqual(['', '', 'var(--range-1)', '']);
+      expect(corners(2, 2)).toEqual(['', '', '', '']);
+      expect(cellsWith('rounded-range')).toHaveLength(8);
+      // the outline of each: where the sides of the two cross, there is no corner to round
+      expect(cellsWith('outline-top')).toEqual(['1,1', '1,2', '1,3', '1,4', '3,3', '3,4', '3,5', '3,6']);
+      expect(cell(3, 4).className).toMatch(/outline-top.*outline-right/);
+      expect(cellsWith('round-tr')).toEqual(['1,4', '3,6']);
+      expect(cellsWith('selected-outline')).toEqual([]);
+
+      // also while a range is drawn
+      selectTool(eSelectButton.Fruits);
+      pressButton('Possible fruit range');
+      click(8, 1);
+      hover(8, 3);
+      expect(corners(8, 1)).toEqual(['var(--range-0)', '', '', 'var(--range-0)']);
+      expect(corners(8, 3)).toEqual(['', 'var(--range-0)', 'var(--range-0)', '']);
+    });
+
+    it('shows how many items share a range, on its last cell', () => {
+      const range = (...[i, j, i2, j2]: number[]) => new FruitData(i, j, true, i2, j2);
+      const copies = range(8, 8, 1, 1);
+      copies.repeat = 3;
+      create({ fruits: [range(3, 3, 5, 5), range(3, 3, 5, 5), range(4, 4, 5, 5), range(3, 3, 5, 6), copies, new FruitData(5, 5), new FruitData(5, 5)] });
+      const counts = () => Array.from(fixture.nativeElement.querySelectorAll('.item-count') as NodeListOf<HTMLElement>).map(count => [count.title, count.textContent]);
+
+      expect(counts()).toEqual([['3 items in this range', '3'], ['2 items on this cell', '2'], ['2 items in this range', '2']]);
+      expect(cell(1, 1).querySelector('.range-count')).not.toBeNull();
+      expect(cell(5, 5).querySelector('.range-count')).not.toBeNull();
+
+      // as soon as another is drawn on the same cells
+      selectTool(eSelectButton.Fruits);
+      pressButton('Possible fruit range');
+      click(4, 4);
+      hover(5, 5);
+      click(5, 5);
+      expect(Array.from(cell(5, 5).querySelectorAll('.range-count')).map(count => count.textContent)).toEqual(['2', '2']);
+    });
+
+    it('rounds the four corners of a point, over the ranges under it', () => {
+      create({ fruits: [new FruitData(1, 1), new FruitData(5, 5), new FruitData(5, 5, true, 7, 7)] });
+      const corners = (i: number, j: number) => ['tl', 'tr', 'br', 'bl'].map(corner => cell(i, j).style.getPropertyValue('--corner-' + corner));
+      const none = 'var(--range-0)', one = 'var(--range-1)';
+
+      expect(corners(1, 1)).toEqual([none, none, none, none]);
+      expect(corners(5, 5)).toEqual([none, one, one, one]);
+      expect(cellsWith('point')).toEqual(['1,1', '5,5']);
+      expect(cell(1, 1).className).toMatch(/outline-top.*outline-right.*outline-bottom.*outline-left/);
+
+      selectTool(eSelectButton.Fruits);
+      hover(3, 3);
+      expect(corners(3, 3)).toEqual([none, none, none, none]);
+    });
+
+    it('gives a range that wraps around the edges one outline with four corners, open at the edges', () => {
+      const rounded = () => Array.from({ length: 100 }, (_, k) => [Math.floor(k / 10), k % 10]).flatMap(([i, j]) =>
+        ['tl', 'tr', 'br', 'bl'].filter(corner => cell(i, j).style.getPropertyValue('--corner-' + corner) !== '').map(corner => `${i},${j} ${corner}`));
+      const sides = (i: number, j: number) => ['top', 'right', 'bottom', 'left'].filter(side => cell(i, j).classList.contains('outline-' + side));
+      create({ fruits: [new FruitData(2, 8, true, 4, 1)] });
+      expect(rounded()).toEqual(['2,1 tr', '2,8 tl', '4,1 br', '4,8 bl']);
+      selectRow(0);
+      expect([sides(2, 8), sides(2, 9), sides(2, 0), sides(2, 1)]).toEqual([['top', 'left'], ['top'], ['top'], ['top', 'right']]);
+
+      // around both edges, while it is drawn and once placed
+      create({});
+      selectTool(eSelectButton.Fruits);
+      pressButton('Possible fruit range');
+      click(8, 8);
+      hover(1, 1);
+      const corners = ['1,1 br', '1,8 bl', '8,1 tr', '8,8 tl'];
+      expect(rounded()).toEqual(corners);
+      click(1, 1);
+      expect(rounded()).toEqual(corners);
+    });
+
+    it('shows a tiny count on a cell holding more than one point item, and none for a region of its own', () => {
       const copies = new FruitData(4, 4);
       copies.repeat = 3;
       create({ fruits: [new FruitData(1, 1), new FruitData(1, 1), new FruitData(2, 2), copies, new FruitData(1, 1, true, 2, 2)] });

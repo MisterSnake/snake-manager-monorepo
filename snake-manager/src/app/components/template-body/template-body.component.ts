@@ -10,6 +10,7 @@ import { JsonObject, asRecord } from 'src/app/utils';
 import { ActionListComponent } from '../action-list/action-list.component';
 import { ConditionEditorComponent } from '../condition-editor/condition-editor.component';
 import { FailStrategyListComponent } from '../fail-strategy-list/fail-strategy-list.component';
+import { ItemGraphicsComponent } from '../item-graphics/item-graphics.component';
 import { ItemBehaviourComponent } from '../item-behaviour/item-behaviour.component';
 import { SectionContext } from '../section-parameters/section-context';
 import { SectionHostControls, SectionParametersComponent } from '../section-parameters/section-parameters.component';
@@ -33,7 +34,7 @@ const VALUE_KINDS: readonly string[] = ['number', 'quantity', 'axis_position'];
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ActionListComponent, ConditionEditorComponent, FailStrategyListComponent, ItemBehaviourComponent, TemplatableValueComponent,
+  imports: [ActionListComponent, ConditionEditorComponent, FailStrategyListComponent, ItemBehaviourComponent, ItemGraphicsComponent, TemplatableValueComponent,
     forwardRef(() => SectionParametersComponent)],
   selector: 'app-template-body',
   templateUrl: './template-body.component.html'
@@ -51,7 +52,10 @@ export class TemplateBodyComponent {
     // a map section's body is edited in its own section editor: saving the section applies what is typed there
     const apply = () => { if (this.model()?.kind === 'map_section') { this.applySection(); } };
     this.context?.beforeSave.add(apply);
-    inject(DestroyRef).onDestroy(() => this.context?.beforeSave.delete(apply));
+    // what cannot be saved there keeps the section that holds the template from being saved
+    const blocked = () => { const model = this.model(); return model?.kind === 'map_section' && (model.host.controls.section?.hasError('zones') ?? false); };
+    this.context?.blockers.add(blocked);
+    inject(DestroyRef).onDestroy(() => { this.context?.beforeSave.delete(apply); this.context?.blockers.delete(blocked); });
     // and an edit there shows the Save button of the section that holds the template
     effect(onCleanup => {
       const model = this.model();

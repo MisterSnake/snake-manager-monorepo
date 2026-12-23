@@ -57,7 +57,7 @@ function setup(tools: ConfigurationTools | null = null, options: TemplateOption[
   TestBed.configureTestingModule({
     imports: [...testImports],
     providers: [...testProviders, AdventureContext, SectionContext,
-      { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(tools) } }]
+      { provide: EngineLoaderService, useValue: { loadGraphicsTools: () => Promise.resolve(null), loadConfigurationTools: () => Promise.resolve(tools) } }]
   });
   const context = TestBed.inject(SectionContext);
   context.templateOptions.set(options);

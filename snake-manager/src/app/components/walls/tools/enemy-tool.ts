@@ -11,6 +11,11 @@ import { EventBusService } from 'src/app/services/event-bus.service';
 import { OptionButtonService } from 'src/app/services/option-button.service';
 import { BoardState, BoardTool, eCell, eMark } from '../board/board-state';
 
+/** A bit per direction, for the cells that enemies face. */
+export const DIRECTION_FLAGS: Readonly<Record<eDirection, number>> = {
+  [eDirection.up]: 1, [eDirection.down]: 2, [eDirection.left]: 4, [eDirection.right]: 8
+};
+
 export enum eEnemyStage {
   /** The next click places a new enemy, or selects an existing one. */
   Placing = 1,
@@ -45,8 +50,8 @@ export class EnemyTool implements BoardTool {
   list: EnemyData[] = [];
   /** The enemies a resize rebuilds from. */
   snapshot: EnemyData[] = [];
-  /** How many enemies face each cell. */
-  directionCounts: number[][] = [];
+  /** The directions of the enemies that face each cell (`DIRECTION_FLAGS`; each comes from a different neighbour). */
+  facing: number[][] = [];
 
   readonly types = [eSelectButton.EnemyTypeNormal, eSelectButton.EnemyTypeRandom];
   selectedType: eSelectButton = eSelectButton.EnemyTypeNormal;
@@ -160,8 +165,8 @@ export class EnemyTool implements BoardTool {
     if (enemy !== null && index > -1) {
       this.board.display[enemy.coordinates.i][enemy.coordinates.j] = eCell.Available;
       this.list.splice(index, 1);
-      // no markDirection(enemy, true): a selected enemy's direction is not counted (edit() uncounted it, and a new
-      // one is only counted by finishEditing()), so uncounting it again broke other enemies facing the same cell
+      // no markDirection(enemy, true): a selected enemy's direction is not marked: edit() unmarked it, and a new one
+      // is only marked by finishEditing()
       this.selected = null;
       this.pending = null;
       this.stage = eEnemyStage.Placing;
@@ -386,25 +391,29 @@ export class EnemyTool implements BoardTool {
   }
 
   private resetDirections(): void {
-    this.directionCounts = this.board.matrix(0);
+    this.facing = this.board.matrix(0);
   }
 
-  /** Count (or, with `remove`, uncount) the cell the enemy faces. */
+  /** Mark (or, with `remove`, unmark) the cell the enemy faces. */
   private markDirection(enemy: EnemyData, remove = false): void {
-    const change = remove ? -1 : 1;
     const { i, j } = enemy.coordinates;
+    const cross = this.crossCells(i, j);
+    const flag = DIRECTION_FLAGS[enemy.direction];
+    const mark = (row: number, column: number) => {
+      this.facing[row][column] = remove ? this.facing[row][column] & ~flag : this.facing[row][column] | flag;
+    };
     switch (enemy.direction) {
       case eDirection.down:
-        this.directionCounts[this.board.addI(i, 1)][j] += change;
+        mark(cross.iPlus, j);
         break;
       case eDirection.up:
-        this.directionCounts[this.board.subI(i, 1)][j] += change;
+        mark(cross.iMinus, j);
         break;
       case eDirection.right:
-        this.directionCounts[i][this.board.addJ(j, 1)] += change;
+        mark(i, cross.jPlus);
         break;
       case eDirection.left:
-        this.directionCounts[i][this.board.subJ(j, 1)] += change;
+        mark(i, cross.jMinus);
         break;
     }
   }

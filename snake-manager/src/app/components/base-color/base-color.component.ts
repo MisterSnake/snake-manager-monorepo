@@ -2,22 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { fieldMoment } from 'src/app/models/engineVariables';
 import { JsonObject, containsEngineExpression, containsTemplateUse, num } from 'src/app/utils';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
+import { fromHex, toHex } from './hex';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 
-const CHANNELS = ['red', 'green', 'blue'] as const;
-type Channel = typeof CHANNELS[number];
+type Channel = 'red' | 'green' | 'blue';
 /** The colour a newly switched-on setting starts with. */
 export const DEFAULT_BASE_COLOR = '#969696';
-
-/** `{red, green, blue}` as `#rrggbb`; a missing channel is 0, as the game reads it. */
-export function toHex(color: JsonObject): string {
-  return '#' + CHANNELS.map(channel => Math.round(Math.min(255, Math.max(0, num(color[channel]) ?? 0))).toString(16).padStart(2, '0')).join('');
-}
-
-/** The colour object with the channels of `#rrggbb`, keeping its other keys. */
-export function fromHex(hex: string, color: JsonObject = {}): JsonObject {
-  return { ...color, ...Object.fromEntries(CHANNELS.map((channel, i) => [channel, parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)])) };
-}
 
 /**
  * A section's `base_color`: a switch, a colour picker and the three channels, each a number or a calculation. The

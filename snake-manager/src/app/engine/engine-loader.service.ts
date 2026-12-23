@@ -42,7 +42,7 @@ export interface ConfigurationTools {
 }
 
 /** What the engine gives the editor to show graphics. */
-export type GraphicsTools = Pick<SnakeEngine, 'crearPreview' | 'resolverConfiguracion' | 'variablesIniciales'>;
+export type GraphicsTools = Pick<SnakeEngine, 'crearPreview' | 'crearPreviewPorDefecto' | 'resolverConfiguracion' | 'revisarGrafica' | 'variablesIniciales'>;
 
 /** The schema's URL: next to the engine module (`/play/engine/` in production, the game's sources in development). */
 export function schemaUrl(engineUrl: string): string {

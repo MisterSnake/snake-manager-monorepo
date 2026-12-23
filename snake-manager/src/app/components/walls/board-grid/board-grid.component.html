@@ -1,4 +1,4 @@
-<table [class]="tableClasses()" (mouseleave)="boardLeave.emit()">
+<table [class]="tableClasses()" [style]="pictureStyles()" (mouseleave)="boardLeave.emit()">
   <tbody>
     @for (row of board().display; track $index; let i = $index) {
       <tr>
@@ -6,14 +6,22 @@
           @let mark = board().marks[i][j];
           @let directions = enemyDirections()[i][j];
           @let points = fruitPoints()[i][j];
+          @let shared = sharedRanges()[i]?.[j] ?? null;
           @let ranges = fruitRanges()[i][j];
           @let highlight = fruitHighlight()[i]?.[j] ?? 0;
+          @let outlined = outline(i, j);
+          @let rounded = corners(i, j, outlined);
+          @let zone = zoneOutline()[i]?.[j] ?? 0;
+          @let picture = mark === eMark.None ? pictures()[i]?.[j] ?? null : null;
           <td class="snake-board-cell"
             (click)="cellClick.emit({ i: i, j: j })"
+            (mousedown)="cellDown.emit({ cell: { i: i, j: j }, event: $event })"
             (mouseenter)="cellEnter.emit({ i: i, j: j })"
             (mouseleave)="cellLeave.emit({ i: i, j: j })"
             [class.empty-cell]="cell === eCell.Available"
             [class.wall-cell]="cell === eCell.Wall"
+            [class.has-picture]="picture !== null"
+            [style.background-image]="picture"
             [class.snake-head]="cell === eCell.SnakeHead"
             [class.snake-body]="cell === eCell.SnakeBody"
             [class.enemy-normal]="cell === eCell.EnemyNormal"
@@ -28,11 +36,13 @@
             [class.selected-enemy-direction]="mark === eMark.EnemyDirectionSelected"
             [class.preview-fruit-point]="mark === eMark.FruitPointPreview"
             [class.preview-fruit-range]="mark === eMark.FruitRangePreview"
+            [class.preview-zone]="mark === eMark.ZonePreview"
+            [class.zone-cell]="has(zone, HIGHLIGHT_IN)"
+            [class.zone-top]="has(zone, HIGHLIGHT_TOP)"
+            [class.zone-right]="has(zone, HIGHLIGHT_RIGHT)"
+            [class.zone-bottom]="has(zone, HIGHLIGHT_BOTTOM)"
+            [class.zone-left]="has(zone, HIGHLIGHT_LEFT)"
             [class.enemy-current-direction]="directions > 0"
-            [class.q1]="directions === 1"
-            [class.q2]="directions === 2"
-            [class.q3]="directions === 3"
-            [class.q4]="directions >= 4"
             [class.qp1]="points === 1"
             [class.qp2]="points === 2"
             [class.qp3]="points === 3"
@@ -43,13 +53,39 @@
             [class.qr4]="ranges === 4"
             [class.qr5]="ranges >= 5"
             [class.selected-cell]="selectedCell()?.i === i && selectedCell()?.j === j"
+            [class.rounded-range]="rounded !== null"
+            [style.--corner-tl]="rounded?.[0]"
+            [style.--corner-tr]="rounded?.[1]"
+            [style.--corner-br]="rounded?.[2]"
+            [style.--corner-bl]="rounded?.[3]"
+            [class.region]="outlined !== 0"
+            [class.point]="showsPoint(i, j)"
+            [class.selected-outline]="has(highlight, SIDES)"
+            [class.round-tl]="has(outlined, ROUNDED[0])"
+            [class.round-tr]="has(outlined, ROUNDED[1])"
+            [class.round-br]="has(outlined, ROUNDED[2])"
+            [class.round-bl]="has(outlined, ROUNDED[3])"
             [class.selected-item]="has(highlight, HIGHLIGHT_IN)"
-            [class.outline-top]="has(highlight, HIGHLIGHT_TOP)"
-            [class.outline-right]="has(highlight, HIGHLIGHT_RIGHT)"
-            [class.outline-bottom]="has(highlight, HIGHLIGHT_BOTTOM)"
-            [class.outline-left]="has(highlight, HIGHLIGHT_LEFT)">
-            @if (points > 1) {
-              <span class="item-count" title="{{points}} items on this cell">{{points}}</span>
+            [class.outline-top]="has(outlined, HIGHLIGHT_TOP)"
+            [class.outline-right]="has(outlined, HIGHLIGHT_RIGHT)"
+            [class.outline-bottom]="has(outlined, HIGHLIGHT_BOTTOM)"
+            [class.outline-left]="has(outlined, HIGHLIGHT_LEFT)">
+            @if (directions > 0) {
+              @for (direction of DIRECTIONS; track direction.name) {
+                @if (has(directions, direction.flag)) {
+                  <span class="enemy-arrow" [class]="direction.name"></span>
+                }
+              }
+            }
+            @if (points > 1 || shared !== null) {
+              <span class="item-counts">
+                @if (points > 1) {
+                  <span class="item-count" title="{{points}} items on this cell">{{points}}</span>
+                }
+                @for (count of shared; track $index) {
+                  <span class="item-count range-count" title="{{count}} items in this range">{{count}}</span>
+                }
+              </span>
             }
           </td>
         }

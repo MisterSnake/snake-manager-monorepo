@@ -36,6 +36,9 @@ import { publicTemplateLabel } from 'src/app/models/publicTemplate';
 import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
 import { PublicTemplateAlertsComponent } from '../public-template-alerts/public-template-alerts.component';
 import { BaseColorComponent } from '../base-color/base-color.component';
+import { InheritedGraphics, SectionGraphics, boardGraphics, inheritedGraphic, namedGraphic } from 'src/app/models/sectionGraphics';
+import { AnimatedWallsNoticeComponent } from '../section-graphics/animated-walls-notice.component';
+import { SectionGraphicsComponent } from '../section-graphics/section-graphics.component';
 import { ALL_ZERO, APPEARANCE_KEYS, blockedAppearance } from 'src/app/models/appearance';
 import { GenerationKey } from 'src/app/models/generationSettings';
 import { JsonObject, asRecord, containsTemplateUse, isEditableExpression, num } from 'src/app/utils';
@@ -248,7 +251,7 @@ export interface SectionHostControls {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ActionListComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
+  imports: [ReactiveFormsModule, ActionListComponent, AnimatedWallsNoticeComponent, SectionGraphicsComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
     OnDieParametersComponent, RangeDetailsComponent, TemplatedBadgeComponent, NumericValueComponent, BaseColorComponent, NgTemplateOutlet, forwardRef(() => TemplateLibraryComponent), TemplateUseEditorComponent, PublicTemplateSearchComponent, PublicTemplateAlertsComponent],
   selector: 'app-section-parameters',
   templateUrl: './section-parameters.component.html',
@@ -452,6 +455,49 @@ export class SectionParametersComponent {
   private readonly cleared = signal<ReadonlySet<string>>(new Set());
   /** A working copy of `base_color`. */
   readonly baseColor = signal<JsonObject | null>(null);
+  /** A working copy of `appearance` (edited in place). */
+  readonly graphics = signal(new SectionGraphics());
+  /** Bumped on every edit of the working copy. */
+  readonly graphicsEdits = signal(0);
+  /** The graphics of the sections that count after this one, as the engine resolves them; null when it cannot. */
+  private readonly resolvedGraphics = signal<readonly InheritedGraphics[] | null>(null);
+  /** The same as saved: this section's profile, then the sections read after it. */
+  private readonly savedGraphics = computed((): readonly InheritedGraphics[] => {
+    // the sections change in place when they are saved
+    this.adventure?.configuration();
+    const profile = this.profile();
+    const body = profile === null ? undefined : this.profileOptions()
+      .find(option => option.name === profile.name && (option.source ?? null) === profile.source)?.content?.body;
+    return [
+      ...(body === undefined ? [] : [{ source: "this section's profile", profile: true, graphics: new SectionGraphics(asRecord(asRecord(body)['appearance'])) }]),
+      ...this.fallbacks().map(({ source, section }) => ({ source, graphics: section.graphics }))
+    ];
+  });
+  /** Whether the section sets any graphic: those of its profile then count for nothing. */
+  private readonly ownGraphics = computed(() => {
+    this.graphicsEdits();
+    return this.graphics().getSnakeParams() !== null || this.templated()['appearance'] !== undefined;
+  });
+  /** What applies where this section chooses no graphic; unknown in a template's body. */
+  readonly inheritedGraphics = computed(() => this.applying(this.resolvedGraphics() ?? this.savedGraphics()));
+  readonly copiedGraphics = computed(() => this.applying(this.savedGraphics()).map(({ graphics }) => graphics));
+
+  private applying(list: readonly InheritedGraphics[]): readonly InheritedGraphics[] {
+    return this.templateBody() ? [] : list.filter(({ profile }) => !(profile === true && this.ownGraphics()));
+  }
+
+  graphicsChanged(): void {
+    this.graphicsEdits.update(n => n + 1);
+    this.markEdited();
+  }
+
+  /** The wall zone being marked on the board: a bar says so wherever the section is scrolled. */
+  readonly zoneMarking = this.context.zoneMarking;
+
+  /** Keeps the Save button away while a wall zone, here or in a template's body, changes nothing. */
+  private readonly graphicsValidator: ValidatorFn = () =>
+    this.graphics().incomplete || [...this.context.blockers].some(blocked => blocked()) ? { zones: true } : null;
+
   /** The map section, when this is one (the board is only offered per map). */
   readonly mapSection = computed(() => { const section = this.section(); return section instanceof MapParameters ? section : null; });
   /** The section's kept values, without the cleared ones. */
@@ -539,7 +585,8 @@ export class SectionParametersComponent {
   /** How many graphic settings are on, for the collapsed header. */
   graphicsSummary(): string {
     const baseColor = this.baseColor() !== null || this.templated()['base_color'] !== undefined;
-    return this.setSummary(this.countSet(this.graphicsFields()) + (baseColor ? 1 : 0));
+    const graphics = this.graphics().count + (this.templated()['appearance'] !== undefined ? 1 : 0);
+    return this.setSummary(this.countSet(this.graphicsFields()) + (baseColor ? 1 : 0) + graphics);
   }
 
   /** True while the section sets a difficulty level that its own generation settings may no longer match. */
@@ -770,6 +817,29 @@ export class SectionParametersComponent {
       untracked(() => this.context.itemInheritedStrategies.set(inherited));
     });
     effect(() => {
+      const { mapIndex, device } = this.place();
+      // resolved again after each load and save
+      this.adventure?.expanded();
+      untracked(() => void this.resolveGraphics(mapIndex, device));
+    });
+    effect(() => {
+      this.graphicsEdits();
+      const own = this.graphics();
+      const inherited = this.inheritedGraphics();
+      const sections = [own, ...inherited.map(({ graphics }) => graphics)];
+      // the graphics of a whole template, or kept as a whole, are not read
+      const unknown = this.templateBody() || this.templated()['appearance'] !== undefined || own.keptDefaults !== undefined;
+      untracked(() => this.context.boardGraphics.set(unknown ? null : boardGraphics(own, inherited)));
+      untracked(() => this.context.itemGraphics.set({
+        named: value => namedGraphic(value, sections),
+        inherited: role => {
+          const slot = own.slot({ entity: 'item', role });
+          return slot.isSet ? { source: 'this section', value: namedGraphic(slot.getSnakeParams(), sections) }
+            : inheritedGraphic(own, inherited, { entity: 'item', role });
+        }
+      }));
+    });
+    effect(() => {
       const suggestions = this.variableSuggestions();
       untracked(() => this.context.variableSuggestions.set(suggestions));
     });
@@ -792,6 +862,16 @@ export class SectionParametersComponent {
       const subscription = this.events().subscribe(save => untracked(() => save ? this.save() : this.cancel()));
       onCleanup(() => subscription.unsubscribe());
     });
+  }
+
+  private graphicsRuns = 0;
+
+  private async resolveGraphics(mapIndex: number | null, device: SectionDevice): Promise<void> {
+    const run = ++this.graphicsRuns;
+    const found = this.templateBody() ? null : await this.adventure?.inheritedAppearances(mapIndex, device) ?? null;
+    if (run === this.graphicsRuns) {
+      this.resolvedGraphics.set(found?.map(({ appearance, ...rest }) => ({ ...rest, graphics: new SectionGraphics(asRecord(appearance)) })) ?? null);
+    }
   }
 
   numberGroup(field: NumberField): FormGroup<NumberFieldControls> {
@@ -891,6 +971,7 @@ export class SectionParametersComponent {
     }
     this.cleared.set(new Set());
     this.baseColor.set(section.baseColor);
+    this.graphics.set(section.graphics.clone());
     this.numberDefined.set(defined);
     const dimensions = section.dimensions;
     this.form.controls.defineDimensions.setValue(dimensions !== null);
@@ -921,7 +1002,7 @@ export class SectionParametersComponent {
       on_die: section.onDieParameters?.actions?.clone() ?? new ActionList()
     });
     // added here, once the inputs it reads are set
-    this.form.addValidators(this.appearanceValidator);
+    this.form.addValidators([this.appearanceValidator, this.graphicsValidator]);
     this.form.updateValueAndValidity();
   }
 
@@ -952,6 +1033,7 @@ export class SectionParametersComponent {
     this.cleared().forEach(field => section.clearKept(field));
     this.cleared.set(new Set());
     section.baseColor = this.baseColor();
+    section.graphics = this.graphics().clone();
     // the children write first: their objects are set to null below when their switch is off
     this.eventSave.next(true);
     for (const field of this.numberFields()) {

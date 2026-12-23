@@ -11,6 +11,7 @@ import { VariableRegistry, buildVariableRegistry } from './variable-registry';
 import { TemplateEntry, TemplateRename, collectTemplateEntries } from './template-registry';
 import { ConvertedTemplate } from './template-conversion';
 import { ConfigurationTools } from '../engine/engine-loader.service';
+import { SectionAppearance, usesGraphics } from '../models/sectionGraphics';
 import { LibrarySource, replacePublicReferences } from '../models/templateUse';
 
 /**
@@ -115,6 +116,9 @@ export class AdventureContext {
     if (usesNewOperations(configuration)) {
       void this.loader.warnIfUnsupported('operations');
     }
+    if (usesGraphics(configuration)) {
+      void this.loader.warnIfUnsupported('graphics');
+    }
     const run = ++this.expansions;
     const expanded = await this.expand(configuration);
     if (run !== this.expansions) {
@@ -199,6 +203,37 @@ export class AdventureContext {
       this.variables.byPlace.set(key, variables);
     }
     return variables;
+  }
+
+  /**
+   * The `appearance` of the sections that count where a section sets none, as last loaded or saved, with templates
+   * applied: its profile's, then those of the sections read after it (a general section is followed by general ones).
+   * Null without engine 1.3.0 or while the configuration cannot be expanded.
+   */
+  async inheritedAppearances(mapIndex: number | null, device: SectionDevice): Promise<SectionAppearance[] | null> {
+    const configuration = this.expanded();
+    const tools = await this.tools();
+    if (configuration === null || tools === null) {
+      return null;
+    }
+    const copy = structuredClone(asRecord(configuration));
+    const maps: unknown[] = Array.isArray(copy['custom_maps']) ? copy['custom_maps'] : [];
+    const own = asRecord(asRecord(mapIndex === null ? copy['general_configurations'] : maps[mapIndex])[device]);
+    delete own['appearance'];
+    try {
+      const resolved = tools.resolve(copy, { mapa: (mapIndex ?? 0) + 1, dispositivo: device === 'mobile' ? device : 'desktop' });
+      const global = asRecord(resolved.general_configurations);
+      const map = mapIndex === null ? null : asRecord(resolved.custom_map);
+      const played = device === 'general' ? [] : [device];
+      return [
+        { source: "this section's profile", profile: true, section: (map ?? global)[device] },
+        ...(map === null ? [] : played.map(() => ({ source: "the map's general section", section: map['general'] }))),
+        ...(map === null ? [] : played.map(name => ({ source: `the adventure's ${name} section`, section: global[name] }))),
+        ...(map === null && device === 'general' ? [] : [{ source: "the adventure's general section", section: global['general'] }])
+      ].map(({ section, ...rest }) => ({ ...rest, appearance: asRecord(section)['appearance'] }));
+    } catch {
+      return null;
+    }
   }
 
   private renames: TemplateRename[] = [];

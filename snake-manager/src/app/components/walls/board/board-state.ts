@@ -20,7 +20,8 @@ export enum eMark {
   EnemyDirectionPreview = 6,
   EnemyDirectionSelected = 7,
   FruitPointPreview = 8,
-  FruitRangePreview = 9
+  FruitRangePreview = 9,
+  ZonePreview = 10
 }
 
 export interface Cell {
@@ -83,8 +84,8 @@ export class BoardState {
   }
 
   /** A new board-sized matrix filled with `value`. */
-  matrix(value: number): number[][] {
-    return Array.from({ length: this.dimY }, () => new Array(this.dimX).fill(value));
+  matrix<T>(value: T): T[][] {
+    return Array.from({ length: this.dimY }, () => new Array<T>(this.dimX).fill(value));
   }
 
   clearMarks(): void {

@@ -26,6 +26,10 @@ export class PublicTemplateService {
   readonly known = signal<ReadonlyMap<string, KnownPublicTemplate>>(new Map());
   private readonly asked = new Set<string>();
 
+  /** What drawing each public graphic in use takes, by id; null for one that could not be loaded. */
+  readonly graphics = signal<ReadonlyMap<string, PublicGraphic | null>>(new Map());
+  private readonly askedGraphics = new Set<string>();
+
   list(filters: PublicTemplateFilters): Observable<PublicTemplatePage> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters)) {
@@ -43,6 +47,16 @@ export class PublicTemplateService {
   /** What drawing a public graphic needs (graphic types only). */
   graphic(id: string): Observable<PublicGraphic> {
     return this.http.get<PublicGraphic>(`${this.url()}/${id}/graphic`);
+  }
+
+  /** Loads a public graphic into `graphics`, once. */
+  ensureGraphic(id: string): void {
+    if (this.askedGraphics.has(id)) {
+      return;
+    }
+    this.askedGraphics.add(id);
+    const keep = (graphic: PublicGraphic | null) => this.graphics.update(known => new Map(known).set(id, graphic));
+    this.graphic(id).subscribe({ next: keep, error: () => keep(null) });
   }
 
   /** The other available versions, newest first. */

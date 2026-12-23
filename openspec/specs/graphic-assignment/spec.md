@@ -1,10 +1,10 @@
-# Spec Delta
+# graphic-assignment Specification
 
 ## Purpose
 
 Choosing which graphic each element and effect of an adventure uses, for the whole game, a map, a zone of walls or a single item, always through graphic templates.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Default graphics
 Global and map sections, for all devices or for one, SHALL let the author choose a graphic template for the snake's head, the snake's body, the items, the normal enemies, the erratic enemies and the walls. Only templates of the matching type visible from that section SHALL be offered.
@@ -29,11 +29,15 @@ Global and map sections SHALL let the author choose an effect graphic for when a
 - **THEN** crashing into a wall of that map plays "Sparks"
 
 ### Requirement: Graphic of an item
-Each item of a fruit list, and each Fruit template, SHALL be able to have its own graphic and its own effect when eaten, which come before the default ones.
+Each item of a fruit list, and each Fruit template, SHALL be able to have its own graphic and its own effect when eaten, which come before the default ones. Each row of the fruit list SHALL show the item's graphic.
 
 #### Scenario: Golden fruit
 - **WHEN** an item chooses the graphic "Coin" and no effect
 - **THEN** that item looks like "Coin", and eating it plays the default effect
+
+#### Scenario: Look of each item in the list
+- **WHEN** a fruit list holds an item with its own graphic, one whose template sets a graphic and one with neither
+- **THEN** each row shows, before the position, the graphic that item has in the game
 
 #### Scenario: Published with its graphic
 - **WHEN** a Fruit user template uses the user graphics "Coin" and "Sparks" and is published
@@ -47,15 +51,41 @@ A chosen graphic SHALL offer its parameters with the controls of `graphic-templa
 - **THEN** each preview, and each item in the game, has its own size
 
 ### Requirement: Inherited graphic
-Where no graphic is chosen, the editor SHALL show which one applies: the inherited one with its preview and the section it comes from, or that the game's default is used. A chosen graphic can be cleared.
+Where no graphic is chosen, the editor SHALL show which one applies: the inherited one with its preview and the section it comes from, or that the game's default is used, drawn by the engine. A chosen graphic can be cleared.
 
 #### Scenario: Map without its own head
 - **WHEN** a map chooses no head and the global section does
 - **THEN** the map shows the global head's preview as inherited
 
+#### Scenario: Default graphics of the game
+- **WHEN** no section chooses a graphic for an element or an effect
+- **THEN** its row shows the one the game draws by default, the wall in the map's colour
+
 #### Scenario: Clearing
 - **WHEN** the author clears the wall graphic of a map
 - **THEN** the map saves none and shows the inherited one
+
+### Requirement: Walls on the board
+The board SHALL draw each wall with a still picture of the graphic it has in the game: that of the last zone over it that has one, else the default for walls, else the game's own in the map's colour. It MUST follow unsaved edits of the graphics and zones. A wall whose graphic cannot be drawn stays grey.
+
+#### Scenario: Walls without a graphic
+- **WHEN** no section chooses a graphic for the walls
+- **THEN** the walls of the board look like the game's own
+
+#### Scenario: Walls with graphics
+- **WHEN** a zone gives column 0 the graphic "Ice" and the author chooses "Lava" for the walls
+- **THEN** at once the walls of column 0 look like "Ice" and the rest like "Lava"
+
+### Requirement: Snake and enemies on the board
+The board SHALL draw the snake and the confirmed enemies with a still picture of the graphic each has in the game, following unsaved edits. A snake's head MUST look away from its body, each piece to the one before, and an enemy to its direction. A snake with only a head, an enemy being placed or edited, and one whose graphic cannot be drawn keep their colour. The cell each confirmed enemy faces SHALL show an arrow in its direction.
+
+#### Scenario: Snake on the board
+- **WHEN** a drawn snake has its first body cell at the left of its head
+- **THEN** its head looks right
+
+#### Scenario: Enemies on the board
+- **WHEN** the author places an enemy, chooses its direction and confirms it with Done
+- **THEN** from then on it is shown with its graphic, looking to that direction, with an arrow in the next cell that way
 
 ### Requirement: Wall zones
 Global and map sections SHALL let the author define wall zones: a range of columns and one of rows, either of which can be all of them, with a wall graphic, a crash effect or both. Where zones overlap, the later one in the list wins, and the order can be changed.

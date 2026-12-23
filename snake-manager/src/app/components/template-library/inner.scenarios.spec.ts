@@ -32,7 +32,7 @@ function setup(options: TemplateOption[] = []) {
   TestBed.configureTestingModule({
     imports: [...testImports],
     providers: [...testProviders, AdventureContext, SectionContext,
-      { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } }]
+      { provide: EngineLoaderService, useValue: { loadGraphicsTools: () => Promise.resolve(null), loadConfigurationTools: () => Promise.resolve(null) } }]
   });
   const context = TestBed.inject(SectionContext);
   context.templateOptions.set(options);
@@ -273,7 +273,7 @@ describe('Promoting an inner template (spec: inner-templates)', () => {
   it('offers a user template only for the types a user template can have (Type that cannot be a user template)', async () => {
     TestBed.configureTestingModule({
       imports: [...testImports],
-      providers: [...testProviders, SectionContext, { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } }]
+      providers: [...testProviders, SectionContext, { provide: EngineLoaderService, useValue: { loadGraphicsTools: () => Promise.resolve(null), loadConfigurationTools: () => Promise.resolve(null) } }]
     });
     const { fixture } = createLibrary([{
       ...item('golden'),
