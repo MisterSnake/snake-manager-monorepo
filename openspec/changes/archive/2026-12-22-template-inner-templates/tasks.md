@@ -56,8 +56,8 @@
 ## 8. Integration
 
 - [x] 8.1 `npm run lint`, `npm test` and `npm run build` in `snake-manager` and `npm test` in `snake-api` pass; verify in CI
-- [ ] 8.2 [user] Locally: build a map template with two inner templates that use each other, play it and test the map; convert it to a user template that uses a local condition; publish a user template that uses another one with a clashing inner name, check the preview's renames, and use the public version from another account; try a cycle and check the message; verify by observing each step
-- [ ] 8.3 [user] Deploy the API, then the web app; verify that publishing works in production and that an existing adventure still plays
+- [x] 8.2 [user] Locally: build a map template with two inner templates that use each other, play it and test the map; convert it to a user template that uses a local condition; publish a user template that uses another one with a clashing inner name, check the preview's renames, and use the public version from another account; try a cycle and check the message; verify by observing each step
+- [x] 8.3 [user] Deploy the API, then the web app; verify that publishing works in production and that an existing adventure still plays
 
 ## Workflow follow-up
 
