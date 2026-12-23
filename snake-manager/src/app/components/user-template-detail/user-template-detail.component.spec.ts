@@ -124,10 +124,12 @@ describe('UserTemplateDetailComponent (spec: user-templates)', () => {
     type('#templateName', 'Golden');
     type('#userTemplate_item_add_score_mode', 'number');
     type(scoreInput, '10');
-    const field = element.querySelector<HTMLSelectElement>('#userTemplate_paramField')!;
-    field.value = Array.from(field.options).find(o => o.textContent!.includes('add_score'))!.value;
-    element.querySelector<HTMLInputElement>('#userTemplate_paramNew')!.value = 'score';
-    button('userTemplate_addParam').click();
+    button('userTemplate_pickParam').click();
+    fixture.detectChanges();
+    element.querySelector<HTMLElement>(scoreInput)!.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLInputElement>('#userTemplate_pickedName')!.value = 'score';
+    button('userTemplate_addPicked').click();
     fixture.detectChanges();
 
     button('saveTemplate').click();

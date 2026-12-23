@@ -2,7 +2,7 @@
 <ul class="list-group action-list">
   @for (item of rowList; track item; let i = $index) {
     @let id = key() + '_' + i;
-    <li class="list-group-item action" [attr.data-kind]="item.kind">
+    <li class="list-group-item action" [attr.data-kind]="item.kind" [attr.data-param-scope]="single() ? null : i">
       <div class="d-flex flex-wrap align-items-center gap-2">
         @if (isAction(item)) {
           <select class="form-select form-select-sm w-auto" id="{{id}}_scope" #scopeSelect aria-label="Variable scope"
@@ -11,7 +11,7 @@
               <option [value]="option.scope" [selected]="item.scope === option.scope">{{option.label}}</option>
             }
           </select>
-          <input type="text" class="form-control form-control-sm w-auto" id="{{id}}_name" #nameInput placeholder="variable"
+          <input type="text" [attr.data-param-field]="nameField(item)" class="form-control form-control-sm w-auto" id="{{id}}_name" #nameInput placeholder="variable"
             aria-label="Variable name" [value]="item.name" [attr.list]="id + '_names'" (change)="setName(item, nameInput.value)">
           <datalist id="{{id}}_names">
             @for (suggestion of suggestionsByScope()[item.scope]; track suggestion.name) {
@@ -29,13 +29,13 @@
             }
           </select>
           @if (amount(item) !== null) {
-            <app-numeric-value [allowNegative]="true" [value]="amount(item)" [moment]="moment" [key]="id + '_amount'" label="Number" [revision]="list()"
+            <app-numeric-value [attr.data-param-field]="amountField(item)" [allowNegative]="true" [value]="amount(item)" [moment]="moment" [key]="id + '_amount'" label="Number" [revision]="list()"
               (valueChange)="setExpression(item, $event)">
               <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_amount" #amountInput aria-label="Number"
                 [value]="numberAmount(item)" (change)="setAmount(item, amountInput)">
             </app-numeric-value>
           }
-          <select class="form-select form-select-sm w-auto" id="{{id}}_repeat" #repeatSelect aria-label="How many times"
+          <select data-param-field="repeat" class="form-select form-select-sm w-auto" id="{{id}}_repeat" #repeatSelect aria-label="How many times"
             (change)="setRepeatChoice(item, repeatSelect.value)">
             <option value="default" [selected]="repeatChoice(item) === 'default'">{{defaultRepeat() === 'once' ? 'Once (default)' : defaultRepeat() === 'always' ? 'Always (default)' : 'Default of where it is used'}}</option>
             <option value="always" [selected]="repeatChoice(item) === 'always'">Always</option>
@@ -43,7 +43,7 @@
             <option value="count" [selected]="repeatChoice(item) === 'count'">Up to</option>
           </select>
           @if (repeatChoice(item) === 'count') {
-            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_repeatCount" #repeatInput min="1" step="1"
+            <input type="number" data-param-field="repeat" class="form-control form-control-sm w-auto" id="{{id}}_repeatCount" #repeatInput min="1" step="1"
               aria-label="Times" [value]="item.repeat" (change)="setRepeatCount(item, repeatInput)">
           }
         } @else if (useOf(item); as use) {

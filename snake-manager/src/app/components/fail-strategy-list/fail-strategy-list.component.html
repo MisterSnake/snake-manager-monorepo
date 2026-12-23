@@ -38,32 +38,32 @@
 <ol class="list-group list-group-numbered fail-strategy-list">
   @for (strategy of rowList; track strategy; let i = $index; let first = $first; let last = $last) {
     @let id = key() + '_' + i;
-    <li class="list-group-item fail-strategy d-flex gap-2" [attr.data-kind]="strategy.kind">
+    <li class="list-group-item fail-strategy d-flex gap-2" [attr.data-kind]="strategy.kind" [attr.data-param-scope]="single() ? null : i">
       <div class="flex-grow-1" style="min-width: 0">
       <div class="d-flex flex-wrap align-items-center gap-2">
         @if (isSearch(strategy)) {
           <strong>Search</strong>
           <label for="{{id}}_expandMode">Where</label>
-          <select class="form-select form-select-sm w-auto" id="{{id}}_expandMode" #expandSelect (change)="setExpandMode(strategy, expandSelect.value)">
+          <select data-param-field="expand" class="form-select form-select-sm w-auto" id="{{id}}_expandMode" #expandSelect (change)="setExpandMode(strategy, expandSelect.value)">
             <option value="off" [selected]="countMode(strategy.expand, strategy.kept['expand']) === 'off'">Only its own cell or region</option>
             <option value="count" [selected]="countMode(strategy.expand, strategy.kept['expand']) === 'count'">Its cell or region, grown by (cells)</option>
             <option value="unlimited" [selected]="countMode(strategy.expand, strategy.kept['expand']) === 'unlimited'">Anywhere (grow without limit)</option>
           </select>
           @if (countMode(strategy.expand, strategy.kept['expand']) === 'count') {
-            <app-numeric-value [value]="strategy.kept['expand'] ?? strategy.expand" [moment]="moment" [key]="id + '_' + 'expand'" [label]="'Cells to grow'"
+            <app-numeric-value data-param-field="expand" [value]="strategy.kept['expand'] ?? strategy.expand" [moment]="moment" [key]="id + '_' + 'expand'" [label]="'Cells to grow'"
               (valueChange)="setExpression(strategy, 'expand', $event)">
               <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_expand" #expand min="1" step="1"
                 aria-label="Cells to grow" [value]="strategy.expand" (change)="setExpand(strategy, expand)">
             </app-numeric-value>
           }
           <label for="{{id}}_retryMode">If none is free</label>
-          <select class="form-select form-select-sm w-auto" id="{{id}}_retryMode" #retrySelect (change)="setRetryMode(strategy, retrySelect.value)">
+          <select data-param-field="retry" class="form-select form-select-sm w-auto" id="{{id}}_retryMode" #retrySelect (change)="setRetryMode(strategy, retrySelect.value)">
             <option value="off" [selected]="countMode(strategy.retry, strategy.kept['retry']) === 'off'">Go to the next strategy</option>
             <option value="count" [selected]="countMode(strategy.retry, strategy.kept['retry']) === 'count'">Try again for (turns)</option>
             <option value="unlimited" [selected]="countMode(strategy.retry, strategy.kept['retry']) === 'unlimited'">Try again every turn, forever</option>
           </select>
           @if (countMode(strategy.retry, strategy.kept['retry']) === 'count') {
-            <app-numeric-value [value]="strategy.kept['retry'] ?? strategy.retry" [moment]="moment" [key]="id + '_' + 'retry'" [label]="'Turns to try again'"
+            <app-numeric-value data-param-field="retry" [value]="strategy.kept['retry'] ?? strategy.retry" [moment]="moment" [key]="id + '_' + 'retry'" [label]="'Turns to try again'"
               (valueChange)="setExpression(strategy, 'retry', $event)">
               <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_retry" #retry min="1" step="1"
                 aria-label="Turns to try again" [value]="strategy.retry" (change)="setRetry(strategy, retry)">
@@ -77,13 +77,13 @@
             <option value="another" [selected]="strategy.placeNext">Discard it and place the next one</option>
           </select>
           <label for="{{id}}_postponeMode">Postpone it first</label>
-          <select class="form-select form-select-sm w-auto" id="{{id}}_postponeMode" #postponeSelect (change)="setPostponeMode(strategy, postponeSelect.value)">
+          <select [attr.data-param-field]="(strategy.placeNext ? 'another' : 'ignore') + '.postpone'" class="form-select form-select-sm w-auto" id="{{id}}_postponeMode" #postponeSelect (change)="setPostponeMode(strategy, postponeSelect.value)">
             <option value="off" [selected]="postponeMode(strategy) === 'off'">No</option>
             <option value="front" [selected]="postponeMode(strategy) === 'front'">To the front of the queue</option>
             <option value="places" [selected]="postponeMode(strategy) === 'places'">Some places back in the queue</option>
           </select>
           @if (postponeMode(strategy) === 'places') {
-            <app-numeric-value [value]="strategy.kept['postpone'] ?? strategy.postpone" [moment]="moment" [key]="id + '_' + 'postpone'" [label]="'Places back'"
+            <app-numeric-value [attr.data-param-field]="(strategy.placeNext ? 'another' : 'ignore') + '.postpone'" [value]="strategy.kept['postpone'] ?? strategy.postpone" [moment]="moment" [key]="id + '_' + 'postpone'" [label]="'Places back'"
               (valueChange)="setExpression(strategy, 'postpone', $event)">
               <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_postpone" #postpone min="1" step="1"
                 aria-label="Places back" [value]="strategy.postpone" (change)="setPostponePlaces(strategy, postpone)">
@@ -91,13 +91,13 @@
           }
           @if (postponeMode(strategy) !== 'off') {
             <label for="{{id}}_times">At most (times)</label>
-            <app-numeric-value [value]="strategy.kept['times'] ?? strategy.times" [moment]="moment" [key]="id + '_' + 'times'" [label]="'At most'"
+            <app-numeric-value [attr.data-param-field]="(strategy.placeNext ? 'another' : 'ignore') + '.times'" [value]="strategy.kept['times'] ?? strategy.times" [moment]="moment" [key]="id + '_' + 'times'" [label]="'At most'"
               (valueChange)="setExpression(strategy, 'times', $event)">
               <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_times" #times min="1" step="1"
                 placeholder="no limit" [value]="strategy.times ?? ''" (change)="setTimes(strategy, times)">
             </app-numeric-value>
           }
-          <div class="form-check">
+          <div class="form-check" [attr.data-param-field]="(strategy.placeNext ? 'another' : 'ignore') + '.take_effects'">
             <input type="checkbox" class="form-check-input" id="{{id}}_takeEffects" #takeEffects [checked]="strategy.takeEffects"
               (change)="setTakeEffects(strategy, takeEffects.checked)">
             <label class="form-check-label" for="{{id}}_takeEffects">Count it as eaten when discarded</label>
@@ -155,7 +155,7 @@
                 @if (strategy.separateMargins) {
                   @for (column of separateMarginColumns; track column.label) {
                     <td>
-                      <app-numeric-value [value]="strategy.kept[column.margin.json] ?? strategy.separate[column.margin.key]" [moment]="moment" [key]="id + '_' + column.margin.json" [label]="column.label + ': minimum distance'"
+                      <app-numeric-value [attr.data-param-field]="column.margin.json" [value]="strategy.kept[column.margin.json] ?? strategy.separate[column.margin.key]" [moment]="moment" [key]="id + '_' + column.margin.json" [label]="column.label + ': minimum distance'"
                         (valueChange)="setExpression(strategy, column.margin.json, $event)">
                         <input type="number" class="form-control form-control-sm margin-input" id="{{id}}_{{column.margin.key}}" #separateMargin min="0" step="1"
                           [attr.aria-label]="column.label + ': minimum distance'" [class.is-invalid]="invalid(i, column.margin.json)" placeholder="{{column.margin.byDefault}} (default)"
@@ -165,7 +165,7 @@
                   }
                 } @else {
                   <td>
-                    <app-numeric-value [value]="strategy.kept['margin'] ?? strategy.margin" [moment]="moment" [key]="id + '_' + 'margin'" [label]="'Minimum distance'"
+                    <app-numeric-value data-param-field="margin" [value]="strategy.kept['margin'] ?? strategy.margin" [moment]="moment" [key]="id + '_' + 'margin'" [label]="'Minimum distance'"
                       (valueChange)="setExpression(strategy, 'margin', $event)">
                       <input type="number" class="form-control form-control-sm margin-input" id="{{id}}_margin" #margin min="0" step="1" aria-label="Minimum distance"
                         [class.is-invalid]="invalid(i, 'margin')" placeholder="default" title="Empty: 6 from enemies, 0 from the snake and items" [value]="strategy.margin ?? ''" (change)="setMargin(strategy, 'margin', margin)">
@@ -178,7 +178,7 @@
                 @if (strategy.separateMargins) {
                   @for (column of separateMarginColumns; track column.label) {
                     <td>
-                      <app-numeric-value [value]="strategy.kept[column.reduction.json] ?? strategy.separate[column.reduction.key]" [moment]="moment" [key]="id + '_' + column.reduction.json" [label]="column.label + ': lowered by'"
+                      <app-numeric-value [attr.data-param-field]="column.reduction.json" [value]="strategy.kept[column.reduction.json] ?? strategy.separate[column.reduction.key]" [moment]="moment" [key]="id + '_' + column.reduction.json" [label]="column.label + ': lowered by'"
                         (valueChange)="setExpression(strategy, column.reduction.json, $event)">
                         <input type="number" class="form-control form-control-sm margin-input" id="{{id}}_{{column.reduction.key}}" #separateReduction min="0" step="1"
                           [attr.aria-label]="column.label + ': lowered by, per rejected cell'" [class.is-invalid]="invalid(i, column.reduction.json)" placeholder="{{column.reduction.byDefault}} (default)"
@@ -188,7 +188,7 @@
                   }
                 } @else {
                   <td>
-                    <app-numeric-value [value]="strategy.kept['margin_variation'] ?? strategy.marginVariation" [moment]="moment" [key]="id + '_' + 'margin_variation'" [label]="'Lowered by'"
+                    <app-numeric-value data-param-field="margin_variation" [value]="strategy.kept['margin_variation'] ?? strategy.marginVariation" [moment]="moment" [key]="id + '_' + 'margin_variation'" [label]="'Lowered by'"
                       (valueChange)="setExpression(strategy, 'margin_variation', $event)">
                       <input type="number" class="form-control form-control-sm margin-input" id="{{id}}_marginVariation" #marginVariation min="0" step="1"
                         aria-label="Lowered by, per rejected cell" [class.is-invalid]="invalid(i, 'margin_variation')" placeholder="1 (default)"

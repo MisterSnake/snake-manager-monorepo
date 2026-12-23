@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
 import { MapRange } from 'src/app/models/MapRange';
 import { TemplateUse, referenceTo } from 'src/app/models/templateUse';
 import { TemplateOption, optionKey } from 'src/app/variables/template-registry';
 import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
-import { isEditableExpression, isTemplateUse, num } from 'src/app/utils';
+import { JsonObject, TEMPLATE_USE_KEYS, asRecord, isEditableExpression, isTemplateUse, num } from 'src/app/utils';
+import { AdventureContext } from 'src/app/variables/adventure-context';
+import { ValuePlace, resolveAt } from 'src/app/engine/template-preview';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplatableValueComponent } from '../templatable-value/templatable-value.component';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
@@ -81,6 +83,27 @@ export class FruitListDetailComponent {
   /** The saved value of an axis: a cell, a range, a template use or nothing. */
   readonly axes = computed(() => { this.revision(); const saved = this.fruit().getSnakeParams(); return { x: saved['x'], y: saved['y'] }; });
 
+  private readonly adventure = inject(AdventureContext, { optional: true });
+  /** The axes the item's templates set, as the engine resolves them; null while unknown (no engine, not resolvable). */
+  readonly templateAxes = signal<{ x: boolean; y: boolean } | null>(null);
+  private resolveRuns = 0;
+  /** The item's template uses alone, as saved (null: it uses none): what its templates give it. */
+  private readonly basesOnly = computed((): JsonObject | null => {
+    this.revision();
+    const saved = this.fruit().getSnakeParams();
+    const uses = Object.entries(saved).filter(([key]) => (TEMPLATE_USE_KEYS as readonly string[]).includes(key));
+    return uses.length === 0 ? null : Object.fromEntries(uses);
+  }, { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) }); // other edits of the item do not resolve again
+  /**
+   * The axes whose template position the item does not use, because it has its own (its own values win): shown so
+   * that a position set by the template is not ignored unnoticed.
+   */
+  readonly ignoredTemplateAxes = computed(() => {
+    const set = this.templateAxes();
+    const own = this.axes();
+    return set === null ? [] : (['x', 'y'] as const).filter(axis => set[axis] && own[axis] !== undefined);
+  });
+
   /** A working copy of the item's condition: written to the item only while it is valid. Null: always present. */
   readonly condition = linkedSignal(() => this.fruit().conditions?.clone() ?? null);
   /** True when the author just added the condition: the builder then starts open, not collapsed. */
@@ -97,6 +120,37 @@ export class FruitListDetailComponent {
   });
 
   readonly templatedFail = computed(() => this.fruit().templated['fail']);
+
+  constructor() {
+    effect(() => {
+      const value = this.basesOnly();
+      const place = this.context?.place() ?? { mapIndex: null, device: 'general' as const };
+      // resolve again when the saved templates or their expansion change
+      this.adventure?.configuration();
+      this.adventure?.expanded();
+      untracked(() => void this.resolveTemplateAxes(value, place));
+    });
+  }
+
+  /** Finds which axes the item's templates set, for each device that reads the section (any of them counts). */
+  private async resolveTemplateAxes(value: JsonObject | null, place: ValuePlace): Promise<void> {
+    const run = ++this.resolveRuns;
+    this.templateAxes.set(null);
+    if (value === null || this.adventure === null) {
+      return;
+    }
+    const tools = await this.adventure.tools();
+    const source = tools === null ? null : await this.adventure.resolvable(value);
+    if (run !== this.resolveRuns || tools === null || source === null) {
+      return;
+    }
+    try {
+      const resolved = resolveAt(source.configuration, source.value, place, tools).map(result => asRecord(result.value));
+      this.templateAxes.set({ x: resolved.some(item => item['x'] !== undefined), y: resolved.some(item => item['y'] !== undefined) });
+    } catch {
+      this.templateAxes.set(null);
+    }
+  }
 
   /** The queue mode needs a condition saved as an object (not always/never). */
   queueModeOffered(): boolean {

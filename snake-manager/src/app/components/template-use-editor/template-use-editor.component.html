@@ -12,8 +12,12 @@
           }
         </optgroup>
       }
-      @for (option of localOptions(); track option.name) {
-        <option [value]="option.name" [selected]="optionKey(option) === selectedKey()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
+      @if (localOptions().length > 0) {
+        <optgroup label="Adventure templates">
+          @for (option of localOptions(); track option.name) {
+            <option [value]="option.name" [selected]="optionKey(option) === selectedKey()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
+          }
+        </optgroup>
       }
       @if (userOptions().length > 0) {
         <optgroup label="My templates">

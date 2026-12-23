@@ -137,8 +137,8 @@ describe('Inner templates in the editor (spec: inner-templates)', () => {
     const pickers = Array.from(el.querySelectorAll<HTMLSelectElement>('select[id$="_use_template"]'));
     expect(pickers).toHaveLength(3);
     const [body, bonus] = pickers;
-    expect(offered(body)).toEqual(['silver', 'Inner templates: bonus', 'Inner templates: points']);
-    expect(offered(bonus)).toEqual(['silver', 'Inner templates: points']);
+    expect(offered(body)).toEqual(['Adventure templates: silver', 'Inner templates: bonus', 'Inner templates: points']);
+    expect(offered(bonus)).toEqual(['Adventure templates: silver', 'Inner templates: points']);
   });
 
   it('writes an inner template use when a row, a condition or a position is added from one', () => {
@@ -179,7 +179,7 @@ describe('Inner templates in the editor (spec: inner-templates)', () => {
     const fruit = new FruitData();
     fixture.componentRef.setInput('fruit', fruit);
     fixture.detectChanges();
-    expect(offered(el.querySelector<HTMLSelectElement>(`#item_${fruit.id}_baseNew`)!)).toEqual(['silver']);
+    expect(offered(el.querySelector<HTMLSelectElement>(`#item_${fruit.id}_baseNew`)!)).toEqual(['Adventure templates: silver']);
   });
 
   it('renames the uses within the container after confirming them (Renaming)', () => {

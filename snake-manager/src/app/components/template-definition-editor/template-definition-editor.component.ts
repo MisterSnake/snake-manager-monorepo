@@ -1,7 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, forwardRef, inject, input, output, signal, untracked } from '@angular/core';
 import {
-  TemplateDefinition, TemplateParameter, applyParameters, extractParameters, innerTemplateKinds, kindLabel, leafPaths, pathText
+  ChangeDetectionStrategy, Component, ElementRef, computed, effect, forwardRef, inject, input, output, signal, untracked, viewChild
+} from '@angular/core';
+import {
+  TemplateDefinition, TemplateParameter, applyParameters, extractParameters, innerTemplateKinds, kindLabel, pathText, valueAt
 } from 'src/app/models/templateLibrary';
+import { fieldLabel, fieldPathAt } from 'src/app/models/parameterFields';
+import { formatFieldValue } from '../template-use-editor/template-use-editor.component';
 import { TemplateBodyComponent } from '../template-body/template-body.component';
 import { TemplateLibraryComponent } from '../template-library/template-library.component';
 import { SectionContext } from '../section-parameters/section-context';
@@ -70,23 +74,86 @@ export class TemplateDefinitionEditorComponent {
         this.innerOpen.set(definition.inner.definitions.length > 0);
       });
     });
+    // while picking, a click in the body chooses the marked field under it; no click there reaches the form
+    effect(onCleanup => {
+      const area = this.bodyArea()?.nativeElement;
+      if (!this.picking() || area === undefined) {
+        return;
+      }
+      let chosen: Element | null = null;
+      const block = (event: Event) => { event.preventDefault(); event.stopPropagation(); };
+      const pick = (event: Event) => {
+        block(event);
+        const path = fieldPathAt(event.target, area);
+        if (path !== null) {
+          // the chosen field stays highlighted until another is chosen or picking ends
+          chosen?.classList.remove('param-picked');
+          chosen = event.target instanceof Element ? event.target.closest('[data-param-field]') : null;
+          chosen?.classList.add('param-picked');
+          this.picked.set(path);
+        }
+      };
+      area.addEventListener('mousedown', block, true);
+      area.addEventListener('click', pick, true);
+      onCleanup(() => {
+        chosen?.classList.remove('param-picked');
+        area.removeEventListener('mousedown', block, true);
+        area.removeEventListener('click', pick, true);
+      });
+    });
   }
 
-  /** The fields that can be made parameters: the body's plain fields not already parameters. */
-  freeFields(): { text: string; index: number }[] {
-    this.revision();
-    const state = this.state();
-    const taken = new Set(state.parameters.map(parameter => pathText(parameter.path)));
-    return leafPaths(state.value).map((path, index) => ({ path, index }))
-      .filter(field => !taken.has(pathText(field.path)))
-      .map(field => ({ text: this.fieldText(field.path), index: field.index }));
-  }
-
-  /** A field of the body as the author reads it: its keys, or "The whole condition" (by type) for the body itself. */
+  /** A field of the body as the author reads it: the editors' names, or "The whole condition" (by type) for the body itself. */
   fieldText(path: readonly (string | number)[]): string {
-    return path.length === 0 ? `The whole ${kindLabel(this.definition().kind).toLowerCase()}` : pathText(path);
+    return fieldLabel(this.state().value, path, this.definition().kind);
   }
 
+  readonly pathText = pathText;
+
+  /** Picking a field in the form: a click on a marked field (`data-param-field`) chooses it, and nothing else reacts. */
+  readonly picking = signal(false);
+  /** The field chosen while picking. */
+  readonly picked = signal<(string | number)[] | null>(null);
+  private readonly bodyArea = viewChild<ElementRef<HTMLElement>>('bodyArea');
+
+  startPicking(): void {
+    this.picked.set(null);
+    this.picking.set(true);
+  }
+
+  stopPicking(): void {
+    this.picking.set(false);
+    this.picked.set(null);
+  }
+
+  /** The chosen field: its name, its value now (null: not set), and whether it is a parameter already. */
+  pickedField(): { text: string; place: string; value: string | null; taken: boolean } | null {
+    this.revision();
+    const path = this.picked();
+    if (path === null) {
+      return null;
+    }
+    const value = valueAt(this.state().value, path);
+    return {
+      text: this.fieldText(path),
+      place: pathText(path),
+      value: value === undefined ? null : formatFieldValue(value),
+      taken: this.state().parameters.some(parameter => pathText(parameter.path) === pathText(path))
+    };
+  }
+
+  /** Makes the chosen field a parameter, its value now as its default (none while it is not set). */
+  addPicked(name: string): void {
+    const path = this.picked();
+    if (path === null || name.trim() === '') {
+      return;
+    }
+    const state = this.state();
+    const hasDefault = valueAt(state.value, path) !== undefined;
+    state.parameters = [...state.parameters, { path, name: name.trim(), hasDefault, extra: {} }];
+    this.stopPicking();
+    this.write();
+  }
   /** The parameter that is the whole body, if any: the editor then shows its default (or a value that is not saved). */
   wholeParameter(): TemplateParameter | null {
     this.revision();
@@ -98,15 +165,6 @@ export class TemplateDefinitionEditorComponent {
     this.write();
   }
 
-  addParameter(fieldIndex: string, name: string): void {
-    const state = this.state();
-    const path = leafPaths(state.value)[Number(fieldIndex)];
-    if (path === undefined || name.trim() === '') {
-      return;
-    }
-    state.parameters = [...state.parameters, { path, name: name.trim(), hasDefault: true, extra: {} }];
-    this.write();
-  }
 
   setParameterName(parameter: TemplateParameter, name: string): void {
     if (name.trim() !== '') {

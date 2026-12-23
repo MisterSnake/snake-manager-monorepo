@@ -83,7 +83,7 @@
             <span class="d-inline-block">{{field.part ? 'Not defined: the game decides' : 'Not defined'}}</span>
           </div>
         } @else {
-          <div class="col-sm-9">
+          <div class="col-sm-9" [attr.data-param-field]="field.key === 'snake_size' ? 'snake.size' : field.key">
             <app-numeric-value [value]="expressions()[field.key] ?? numberGroup(field).controls.value.value" [moment]="fieldMoment(field.key)"
               [key]="field.key + '_' + key()" [label]="field.label" [numberOnly]="field.numberOnly === true" [revision]="formRevision()" (valueChange)="setExpression(field, $event)">
               <div class="row">
@@ -144,7 +144,7 @@
       </div>
       @if (defineFruitRequired()) {
         <div class="card-body">
-          <app-range-details
+          <app-range-details data-param-field="fruit_required"
             [conditionalInput]="form.controls.fruitRequiredGroup"
             [events]="eventSave$"
             [buttonOptionList]="fruitButtonOptionList"
@@ -181,7 +181,7 @@
       </div>
       @if (defineSimultaneousFruit()) {
         <div class="card-body">
-          <app-range-details
+          <app-range-details data-param-field="simultaneous_fruits"
             [conditionalInput]="form.controls.simultaneousFruitGroup"
             [events]="eventSave$"
             [buttonOptionList]="fruitButtonOptionList"
@@ -354,7 +354,7 @@
         }
         <app-public-template-search class="d-block" type="fail_strategy_list" [key]="key() + '_fail'"
           (picked)="useListTemplate('default_strategy_item_fail', $event)"></app-public-template-search>
-        <app-fail-strategy-list
+        <app-fail-strategy-list data-param-scope="default_strategy_item_fail"
           [list]="failStrategies()"
           [key]="key()+'_fail'"
           [inherited]="inheritedStrategies()"
@@ -386,7 +386,7 @@
             @if (listOptions(event.key).length > 0) {
               <button type="button" class="btn btn-outline-primary btn-sm mb-2" id="{{key()}}_{{event.key}}_useTemplate" (click)="useListTemplate(event.key)">Use a list template</button>
             }
-            <app-action-list
+            <app-action-list [attr.data-param-scope]="event.key + '.set_conditions'"
               [list]="eventActions()[event.key]"
               [key]="key()+'_'+event.key"
               [defaultRepeat]="event.defaultRepeat"

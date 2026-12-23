@@ -56,8 +56,12 @@
                   }
                 </optgroup>
               }
-              @for (option of localArchetypes(); track option.name) {
-                <option [value]="option.name">{{option.name}}</option>
+              @if (localArchetypes().length > 0) {
+                <optgroup label="Adventure templates">
+                  @for (option of localArchetypes(); track option.name) {
+                    <option [value]="option.name">{{option.name}}</option>
+                  }
+                </optgroup>
               }
               @if (userArchetypes().length > 0) {
                 <optgroup label="My templates">
@@ -91,6 +95,13 @@
     <h6>Position</h6>
     <app-templatable-value [value]="axes().x" valueKind="axis_position" [key]="'item_' + fruit().id + '_x'" label="x" (valueChange)="setAxis('x', $event)"></app-templatable-value>
     <app-templatable-value [value]="axes().y" valueKind="axis_position" [key]="'item_' + fruit().id + '_y'" label="y" (valueChange)="setAxis('y', $event)"></app-templatable-value>
+    @if (ignoredTemplateAxes().length > 0) {
+      @let both = ignoredTemplateAxes().length === 2;
+      <div class="form-text text-warning template-position-ignored">
+        The template's position is not used for {{both ? 'x and y' : ignoredTemplateAxes()[0]}}: this item has its own.
+        Set {{both ? 'them' : 'it'}} to Not set to use the template's.
+      </div>
+    }
     <h6>Condition to appear</h6>
     @if (templatedConditions() !== undefined) {
       <app-templated-badge [value]="templatedConditions()"></app-templated-badge>
