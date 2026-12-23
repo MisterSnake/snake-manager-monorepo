@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { BoardGraphics, GraphicRole, InheritedGraphic, WallZone } from 'src/app/models/sectionGraphics';
 import { InheritedStrategies } from 'src/app/models/failStrategy';
 import { SectionParameters } from 'src/app/models/sectionParameters';
 import { VariableSuggestion } from '../action-list/action-list.component';
@@ -10,6 +11,37 @@ export interface SectionFallback {
   /** How the editor names it, for example "the map's general section". */
   source: string;
   section: SectionParameters;
+}
+
+/** The board being drawn: its size and where its walls are. */
+export interface DrawnBoard {
+  columns: number;
+  rows: number;
+  walls: readonly (readonly boolean[])[];
+}
+
+/** The graphics that apply to an item without its own. */
+export interface ItemGraphics {
+  inherited(role: GraphicRole): InheritedGraphic | null;
+  /** The definition of a graphic an item refers to by name, or the value itself. */
+  named(value: unknown): unknown;
+}
+
+/** The cells an author marked on the board, both corners included. */
+export interface MarkedCells {
+  fromI: number;
+  toI: number;
+  fromJ: number;
+  toJ: number;
+}
+
+/** A wall zone being marked on the board: each rectangle dragged there replaces its place, until the author is done. */
+export interface ZoneMarking {
+  /** The zone's name and its place now, in words (read from signals). */
+  name(): string;
+  place(): string;
+  mark(cells: MarkedCells): void;
+  stop(): void;
 }
 
 /** What the editor of a template changes in the options of the pickers nested in it (InnerTemplateScope). */
@@ -31,6 +63,20 @@ export class SectionContext {
   readonly templateOptions = signal<readonly TemplateOption[]>([]);
   /** Where the section is: its map (null for a global section) and device, for template previews. */
   readonly place = signal<{ mapIndex: number | null; device: SectionDevice }>({ mapIndex: null, device: 'general' });
+
+  readonly itemGraphics = signal<ItemGraphics | null>(null);
+
+  /** The board drawn in this section, published by its editor; null while there is none. */
+  readonly board = signal<DrawnBoard | null>(null);
+  /** The graphics of what its board shows, as being edited; null where they are not known. */
+  readonly boardGraphics = signal<BoardGraphics | null>(null);
+  /** The wall zones to outline on the board, while their editor is open. */
+  readonly shownZones = signal<readonly WallZone[]>([]);
+  /** The zone being marked, for the board and for the bar shown meanwhile; null: none. */
+  readonly zoneMarking = signal<ZoneMarking | null>(null);
+
+  /** Whether nested editors with their own form hold something that cannot be saved (asked by the section's form). */
+  readonly blockers = new Set<() => boolean>();
 
   /** The public templates picked from the search here: offered as those the section uses. */
   readonly pickedPublic = signal<readonly string[]>([]);

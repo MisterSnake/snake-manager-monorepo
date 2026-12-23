@@ -9,6 +9,9 @@
 
                 <li (click)=selectFruit() role="button" tabindex="0" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
                     <div class="row">
+                        <div class="col-auto pe-0 d-flex align-items-center">
+                            <app-item-preview [own]="ownGraphic()" [fromTemplates]="templateGraphic()"></app-item-preview>
+                        </div>
                         <div class="col-6">
                             @if (name(); as name) {
                                 <span class="item-name d-inline-block fw-semibold">{{name}}</span>

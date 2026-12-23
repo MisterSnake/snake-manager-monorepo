@@ -19,6 +19,9 @@
         @for (template of list; track template._id) {
           <li class="list-group-item public-result">
             <div class="d-flex align-items-center gap-2">
+              @if (graphic()) {
+                <app-public-graphic [id]="template._id" [kind]="type()" [compact]="true"></app-public-graphic>
+              }
               <span class="me-auto">{{template.template_name}} v{{template.template_version}} <span class="small text-body-secondary">by {{template.creator_name}}</span></span>
               <button type="button" class="btn btn-outline-secondary btn-sm public-inspect" [attr.aria-expanded]="inspected() === template._id"
                 (click)="inspect(template._id)">Details</button>

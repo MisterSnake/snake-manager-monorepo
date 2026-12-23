@@ -1,4 +1,5 @@
-// Published templates, for every signed-in user. Bodies are never returned.
+// Published templates, for every signed-in user. Bodies are never returned, but those of graphics by `/:id/graphic`:
+// the browser needs them to draw a preview.
 const express = require('express')
 const mongoose = require('mongoose')
 const PublicTemplate = require('../models/publicTemplate')
@@ -9,6 +10,8 @@ const { escapeRegex, parseIntParam } = require('./query')
 const { alternativesOf } = require('../templates/public-checks')
 const { removedTemplate } = require('../templates/public')
 const { toSummary } = require('./publicTemplateResponse')
+const { isGraphicType } = require('../templates/graphics')
+const { usesPublicTemplate } = require('../templates/usage')
 
 const router = express.Router()
 router.use(requireUser)
@@ -77,26 +80,41 @@ router.get('/', async (req, res) => {
     })
 })
 
-async function find(req) {
+const notFound = () => httpError(404, 'cannot find public template')
+
+async function find(req, fields = WITHOUT_BODIES) {
     const template = mongoose.isValidObjectId(req.params.id)
-        ? await PublicTemplate.findById(req.params.id).select(WITHOUT_BODIES).lean()
+        ? await PublicTemplate.findById(req.params.id).select(fields).lean()
         : null
-    if (template === null) throw httpError(404, 'cannot find public template')
+    if (template === null) throw notFound()
     return template
 }
+
+const removed = template => httpError(410, removedTemplate(template).message, {
+    state: 'removed',
+    template_name: template.template_name,
+    creator_name: template.creator_name,
+    template_version: template.template_version
+})
 
 // Disabled ones too: the editor shows the names of the templates in use.
 router.get('/:id', async (req, res) => {
     const template = await find(req)
-    if (template.state === 'removed') {
-        throw httpError(410, removedTemplate(template).message, {
-            state: 'removed',
-            template_name: template.template_name,
-            creator_name: template.creator_name,
-            template_version: template.template_version
-        })
-    }
+    if (template.state === 'removed') throw removed(template)
     res.json(toSummary(template, req.auth.sub))
+})
+
+// What drawing a graphic needs. Its creator gets it in any state; the others while it is available, or disabled and
+// used in one of their adventures.
+router.get('/:id/graphic', async (req, res) => {
+    const template = await find(req, '')
+    if (!isGraphicType(template.template_type)) throw httpError(400, 'Only graphics have a preview')
+    if (template.user_id !== req.auth.sub) {
+        if (template.state === 'removed') throw removed(template)
+        if (template.state === 'disabled' && !await usesPublicTemplate(req.auth.sub, req.params.id)) throw notFound()
+    }
+    const { template: body, inner_templates, parameter_info } = template
+    res.json({ template: body, inner_templates, parameter_info: parameter_info ?? [] })
 })
 
 router.get('/:id/alternatives', async (req, res) => {

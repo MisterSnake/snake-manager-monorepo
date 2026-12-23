@@ -1,5 +1,8 @@
 import schema from './snake-engine.schema.json';
 import { SchemaValidator } from './schema-validator';
+import { sampleGraphic, stubGraphics } from '../../testing/graphics';
+import { asRecord } from '../utils';
+import { resolveGraphic } from './graphic-resolution';
 
 describe('SchemaValidator (with the engine schema copy)', () => {
   const validator = new SchemaValidator(schema);
@@ -58,7 +61,7 @@ describe('SchemaValidator (with the engine schema copy)', () => {
       ['item_conditions', { and: [{ verify_range: { value: { map_condition_name: 'keys' }, min: 3 } }, { is_not_true: { life_condition_name: 'hurt' } }], use_item_list_secuency: false }],
       ['fruit_item', { x: { from: 2, to: 6 }, y: 3, on_eat: { add_score: 50, enable_repeat: { quantity: 3, delay: 0 } }, _editor: { kind: 'x' } }],
       ['global_section', { difficulty: 2, lives: 3, finish_game_when: { quantity_maps: 3 }, snake: { size: 4 } }],
-      ['map_section', { on_start: { set_conditions: { map_condition_name: 'door', set_value: false } }, appearance: { anything: 1 } }]
+      ['map_section', { on_start: { set_conditions: { map_condition_name: 'door', set_value: false } }, anything: 1 }]
     ];
     for (const [definition, value] of valid) {
       expect(problems(definition, value), `${definition} ${JSON.stringify(value)}`).toEqual([]);
@@ -70,5 +73,47 @@ describe('SchemaValidator (with the engine schema copy)', () => {
     expect(problems('fruit_item', { x: { template_parameter: 'x', default_value: 1 }, on_eat: { add_score: { template_parameter: 'points' } } }, true)).toEqual([]);
     expect(problems('fruit_item', { y: -1 }, true)).toEqual([{ path: '/y', message: 'must be at least 0' }]);
     expect(problems('action', { global_condition_name: 'a' }, true)).toEqual([]);
+  });
+
+  describe('graphics', () => {
+    const TYPES = ['graphic_snake_head', 'graphic_snake_body', 'graphic_item', 'graphic_enemy', 'graphic_wall', 'graphic_effect'];
+
+    it('uses no keyword the validator does not know', () => {
+      const known = ['$ref', 'description', 'default', 'deprecated', 'type', 'enum', 'const', 'minimum', 'maximum', 'exclusiveMinimum', 'minLength', 'minItems',
+        'maxItems', 'minProperties', 'maxProperties', 'required', 'properties', 'additionalProperties', 'items', 'pattern', 'not', 'allOf', 'anyOf', 'oneOf', 'if', 'then'];
+      const used = new Set<string>();
+      const walk = (node: unknown): void => {
+        for (const [key, value] of Object.entries(asRecord(node))) {
+          used.add(key);
+          if (key === 'properties') {
+            Object.values(asRecord(value)).forEach(walk);
+          } else if (Array.isArray(value)) {
+            value.forEach(walk);
+          } else if (key !== 'default' && key !== 'const') {
+            walk(value);
+          }
+        }
+      };
+      Object.entries(schema.$defs).filter(([name]) => name.startsWith('graphic')).forEach(([, node]) => walk(node));
+      expect([...used].filter(key => !known.includes(key))).toEqual([]);
+    });
+
+    it.each(TYPES)('accepts a valid %s, as a template and resolved', type => {
+      const { template, inner_templates } = sampleGraphic(type);
+      expect(problems(type, template, true)).toEqual([]);
+      expect(problems(type, resolveGraphic(template, inner_templates, {}, stubGraphics().tools.resolverConfiguracion))).toEqual([]);
+    });
+
+    it.each(TYPES)('finds what is wrong in a %s', type => {
+      const shape = (circle: object, more = {}) => ({ animation: [{ circle, ...more }] });
+      expect(problems(type, { duration: 2 })).toEqual([{ path: '/animation', message: 'is required' }]);
+      expect(problems(type, { ...shape({}), images: [] })).toEqual([{ path: '/images', message: 'is not a key the game knows' }]);
+      expect(problems(type, { animation: [{ triangle: {} }] }, true)).toEqual([{ path: '/animation/0/triangle', message: 'is not a key the game knows' }]);
+      expect(problems(type, shape({ size: { easing_function: { type: 'linear', relative_period: 0 } } })).length).toBeGreaterThan(0);
+      expect(problems(type, shape({ size: { abs: 1, f_sqrt: 2 } })).length).toBeGreaterThan(0);
+      expect(problems(type, shape({ size: { random: [1, 2, 3] } })).length).toBeGreaterThan(0);
+      expect(problems(type, shape({ size: { f_sqrt: false } })).length).toBeGreaterThan(0);
+      expect(problems(type, shape({}, { position: {} })).length).toBeGreaterThan(0);
+    });
   });
 });

@@ -21,7 +21,7 @@ describe('SectionParametersComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SectionParametersComponent, ...testImports],
-      providers: [...testProviders, AdventureContext, { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } }],
+      providers: [...testProviders, AdventureContext, { provide: EngineLoaderService, useValue: { loadGraphicsTools: () => Promise.resolve(null), loadConfigurationTools: () => Promise.resolve(null) } }],
       schemas: testSchemas
     }).compileComponents();
   });

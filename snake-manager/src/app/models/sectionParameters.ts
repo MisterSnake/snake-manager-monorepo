@@ -8,6 +8,7 @@ import { GENERATION_KEYS, GenerationKey, SHARED_GENERATION_KEYS } from './genera
 import { ItemLimit } from './itemLimit';
 import { OnDieParameters } from './onDieParameters';
 import { Quantity } from './quantity';
+import { SectionGraphics } from './sectionGraphics';
 import { TemplateLibrary } from './templateLibrary';
 import { TemplateUse } from './templateUse';
 
@@ -15,7 +16,7 @@ import { TemplateUse } from './templateUse';
 export const SECTION_OWNED_KEYS: readonly string[] = [
     'game_speed', 'dimensions', 'snake', 'fruit_required', 'simultaneous_fruits', 'limit_item_quantity', 'default_strategy_item_fail',
     'on_start', 'on_finish', 'on_die', 'enemy_details', 'define_templates', 'template', 'user_template', 'public_template', 'inner_template',
-    ...SHARED_GENERATION_KEYS, 'base_color'
+    ...SHARED_GENERATION_KEYS, 'base_color', 'appearance'
 ];
 
 /**
@@ -51,6 +52,8 @@ export abstract class SectionParameters implements ISnakeParams {
     generation: Partial<Record<GenerationKey, number>> = {};
     /** `base_color` as loaded or picked (other keys kept; a channel may be a calculation); null when unset. */
     baseColor: JsonObject | null = null;
+    /** `appearance`: the default graphics and the wall zones. */
+    graphics = new SectionGraphics();
     extra: JsonObject = {};
     /** Owned keys holding a template use, saved unchanged and shown as set by a template. */
     templated: JsonObject = {};
@@ -151,6 +154,14 @@ export abstract class SectionParameters implements ISnakeParams {
         }
         this.loadSnakeSize(c.snake);
         this.loadGeneration(c);
+        this.graphics = new SectionGraphics();
+        if(this.isReadable(c, 'appearance')){
+            if(isRecord(c.appearance)){
+                this.graphics = new SectionGraphics(c.appearance);
+            }else{
+                this.templated.appearance = structuredClone(c.appearance);
+            }
+        }
         if(isSet(c.define_templates)){
             this.templates = TemplateLibrary.from(c.define_templates);
         }
@@ -262,6 +273,10 @@ export abstract class SectionParameters implements ISnakeParams {
         Object.assign(param, this.generation);
         if(this.baseColor !== null){
             param.base_color = structuredClone(this.baseColor);
+        }
+        const appearance = this.graphics.getSnakeParams();
+        if(appearance !== null){
+            param.appearance = appearance;
         }
         this.saveSection(param);
         const result = withUnknownKeys(withTemplated(param, this.templatedToSave()), this.extra);

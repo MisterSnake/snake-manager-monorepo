@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, OnDestroy, ChangeDetectionStrategy, effect, input, output, untracked, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, OnDestroy, ChangeDetectionStrategy, computed, effect, input, output, untracked, inject } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { Observable, Subscription } from 'rxjs';
@@ -13,11 +13,13 @@ import { OptionButtonService } from 'src/app/services/option-button.service';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
 import { FruitListComponent } from '../fruit-list/fruit-list.component';
 import { BoardGridComponent } from './board-grid/board-grid.component';
-import { BoardState, BoardTool, eMark } from './board/board-state';
+import { BoardState, BoardTool, Cell, eCell, eMark } from './board/board-state';
+import { boardPictures, injectBoardImages } from './board/board-images';
 import { EnemyTool, eEnemyStage } from './tools/enemy-tool';
 import { FruitTool, eFruitMode } from './tools/fruit-tool';
 import { SnakeTool, eSnakeStage } from './tools/snake-tool';
 import { WallsTool, eWallTool } from './tools/walls-tool';
+import { ZoneTool, zoneOutline } from './tools/zone-tool';
 import { AdventureContext } from 'src/app/variables/adventure-context';
 import { SectionContext } from '../section-parameters/section-context';
 import { resolveAt } from 'src/app/engine/template-preview';
@@ -81,13 +83,55 @@ export class WallsComponent implements OnInit, OnDestroy {
   );
   readonly fruits = new FruitTool(this.board, () => this.markAsEdited(), inject(ToastrService));
 
+  /** Marks a wall zone of the section by dragging, in place of the selected tool. */
+  readonly zones = new ZoneTool(this.board, cells => this.section?.zoneMarking()?.mark(cells));
+  /** The outlines of the section's wall zones while their editor is open. */
+  get zoneOutline(): number[][] {
+    return zoneOutline(this.board, this.section?.shownZones() ?? []);
+  }
+  private readonly images = injectBoardImages();
+  /** The pictures of what the board shows, as CSS variables the cells refer to. */
+  readonly pictureStyles = computed(() => Object.fromEntries(Object.entries(this.images()).map(([name, image]) => [`--${name}`, image])));
+  /** The picture of each cell; null: none, and it keeps its colour. An enemy being placed or edited has none until Done. */
+  get pictures(): (string | null)[][] {
+    const images = this.images();
+    const enemies = this.enemies.list.filter(enemy => enemy !== this.enemies.selected);
+    return boardPictures(this.board, this.wallGraphicAt(), this.snake.list, enemies)
+      .map(row => row.map(name => name !== null && name in images ? `var(--${name})` : null));
+  }
+  private readonly wallGraphicAt = computed(() => {
+    const board = this.section?.board() ?? null;
+    return board === null ? () => 0 : this.section?.boardGraphics()?.walls.on(board.columns, board.rows) ?? (() => 0);
+  });
+  get markingZone(): boolean {
+    return this.section !== null && this.section.zoneMarking() !== null;
+  }
+
   /** Set by an edit: the next resize then starts from the edited board instead of the one it last rebuilt. */
   private editedSinceResize = false;
 
   private saveSubscription = new Subscription();
   private resizeSubscription = new Subscription();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** The end of a drag, wherever the button is released. */
+  private readonly release = () => {
+    this.zones.release();
+    this.changeDetector.markForCheck();
+  };
+
   constructor() {
+    // the zones are edited below the board: it comes into view when one is going to be marked
+    effect(() => {
+      const marking = this.markingZone;
+      untracked(() => {
+        this.zones.cancel();
+        if (marking) {
+          this.host.nativeElement.querySelector('app-board-grid')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        }
+        this.changeDetector.markForCheck();
+      });
+    });
     // Reload the board whenever different walls parameters are received (this also runs before the first render).
     effect(() => {
       this.wallsParameters();
@@ -113,9 +157,29 @@ export class WallsComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.saveSubscription.unsubscribe();
     this.resizeSubscription.unsubscribe();
+    document.removeEventListener('mouseup', this.release);
+    this.section?.board.set(null);
+  }
+
+  /** Tells the section's other editors what is drawn: the wall zones are compared with it. */
+  private publishBoard(): void {
+    const { display, dimX, dimY } = this.board;
+    this.section?.board.set({ columns: dimX, rows: dimY, walls: display.map(row => row.map(cell => cell === eCell.Wall)) });
+  }
+
+  onCellDown(cell: Cell, event: MouseEvent): void {
+    if (this.markingZone) {
+      // a drag, not a text selection
+      event.preventDefault();
+      this.zones.press(cell);
+      document.addEventListener('mouseup', this.release, { once: true });
+    }
   }
 
   private get activeTool(): BoardTool {
+    if (this.markingZone) {
+      return this.zones;
+    }
     switch (this.selectedTool) {
       case eSelectButton.Snake:
         return this.snake;
@@ -132,7 +196,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   get boardClasses(): string {
     const editingEnemies = this.selectedTool === eSelectButton.Enemies;
     return [
-      this.walls.usesRange && 'range-selection',
+      (this.walls.usesRange || this.markingZone) && 'range-selection',
       this.activeTool.reducedSelection && 'reduced-selection',
       this.activeTool.onlyFreeCellSelection && 'only-free-cell-selection',
       editingEnemies && this.enemies.selectedType === eSelectButton.EnemyTypeNormal && 'normal-enemy-editing',
@@ -153,7 +217,9 @@ export class WallsComponent implements OnInit, OnDestroy {
   }
 
   onBoardLeave(): void {
-    this.board.clearHoverMarks(this.enemies.isEditing);
+    if (!this.markingZone) {
+      this.board.clearHoverMarks(this.enemies.isEditing);
+    }
   }
 
   changeSelectedTool(option: eSelectButton): void {
@@ -209,11 +275,13 @@ export class WallsComponent implements OnInit, OnDestroy {
         const resolved = asRecord(resolveAt(source.configuration, values[index], place, tools)[0]?.value);
         item.resolvedJ = evaluateKnown(resolved['x'], this.fruits.known);
         item.resolvedI = evaluateKnown(resolved['y'], this.fruits.known);
+        item.resolvedGraphic = resolved['graphic'];
         item.resolvedUnknown = (isEditableExpression(resolved['x']) && item.resolvedJ === null)
           || (isEditableExpression(resolved['y']) && item.resolvedI === null);
       } catch {
         item.resolvedI = item.resolvedJ = null;
         item.resolvedUnknown = false;
+        item.resolvedGraphic = undefined;
       }
     }
     this.fruits.draw();
@@ -252,6 +320,7 @@ export class WallsComponent implements OnInit, OnDestroy {
     // a position from a template may depend on the size
     void this.resolveTemplateItems();
     this.sendSnakeLength();
+    this.publishBoard();
   }
 
   /** A snake that is only a head is not kept (see SnakeTool.deactivate), so it counts as none. */
@@ -267,6 +336,7 @@ export class WallsComponent implements OnInit, OnDestroy {
     this.editedSinceResize = true;
     this.inputGroup().markAsTouched();
     this.sendSnakeLength();
+    this.publishBoard();
   }
 
   /** Load the map into the board and the tools. Also how Cancel discards unsaved edits. */
@@ -288,6 +358,7 @@ export class WallsComponent implements OnInit, OnDestroy {
       this.shuffle = params.shuffleFruitList;
       void this.resolveTemplateItems();
       this.sendSnakeLength();
+      this.publishBoard();
     } else {
       // a new map: start from an empty board of the map's size
       this.walls.load([]);

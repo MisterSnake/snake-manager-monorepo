@@ -1,6 +1,7 @@
 const mongoose = require('mongoose')
+const { GRAPHIC_TYPES } = require('../templates/graphics')
 
-const TEMPLATE_TYPES = ['fruit_item', 'fail_strategy_list']
+const TEMPLATE_TYPES = ['fruit_item', 'fail_strategy_list', ...GRAPHIC_TYPES]
 
 const userTemplateSchema = new mongoose.Schema({
     userId: { type: String, required: true },
@@ -14,6 +15,8 @@ const userTemplateSchema = new mongoose.Schema({
     template: { type: mongoose.Schema.Types.Mixed, required: true },
     // its own building blocks: `{ template_name, _editor: { kind }, template_value }`, usable only by it
     inner_templates: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    // graphic types only: `{ name, label, type, min?, max?, step? }` for the parameters of the body
+    parameter_info: { type: [mongoose.Schema.Types.Mixed], default: [] },
     template_hash: { type: String, required: true },
     last_published_hash: { type: String, default: '' },
     last_published_version: { type: Number, default: 0 },

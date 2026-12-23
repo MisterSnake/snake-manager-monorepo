@@ -2,10 +2,12 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, computed, effect, forwardRef, inject, input, output, signal, untracked, viewChild
 } from '@angular/core';
 import {
-  TemplateDefinition, TemplateParameter, applyParameters, extractParameters, innerTemplateKinds, kindLabel, pathText, valueAt
+  TemplateDefinition, TemplateParameter, applyParameters, extractParameters, innerTemplateKinds, isGraphicKind, isGraphicPartKind, kindLabel, pathText,
+  reachedInnerTemplates, valueAt
 } from 'src/app/models/templateLibrary';
 import { fieldLabel, fieldPathAt } from 'src/app/models/parameterFields';
 import { formatFieldValue } from '../template-use-editor/template-use-editor.component';
+import { GraphicViewComponent } from '../graphic-view/graphic-view.component';
 import { TemplateBodyComponent } from '../template-body/template-body.component';
 import { TemplateLibraryComponent } from '../template-library/template-library.component';
 import { SectionContext } from '../section-parameters/section-context';
@@ -23,10 +25,11 @@ interface DefinitionState {
  * (not for an inner template, which holds none, nor for a type whose body cannot use them: `innerTemplateKinds`). Writes
  * the definition's value in place and emits `changed`. The pickers nested in it also offer the container's inner
  * templates (InnerTemplateScope, through a SectionContext of its own that adds them).
+ * A graphic cannot be edited: its description, preview and parameters are shown instead.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [forwardRef(() => TemplateBodyComponent), forwardRef(() => TemplateLibraryComponent)],
+  imports: [GraphicViewComponent, forwardRef(() => TemplateBodyComponent), forwardRef(() => TemplateLibraryComponent)],
   selector: 'app-template-definition-editor',
   templateUrl: './template-definition-editor.component.html',
   providers: [
@@ -55,6 +58,23 @@ export class TemplateDefinitionEditorComponent {
     return { body: { kind: definition.kind ?? '', value }, value, parameters };
   });
 
+  readonly graphic = computed(() => isGraphicKind(this.definition().kind));
+  /** A part of a graphic, inside the template that holds the graphic: there is nothing to show of it alone. */
+  readonly graphicPart = computed(() => isGraphicPartKind(this.definition().kind));
+  /** The inner templates a graphic uses: its own, or the container's when it is an inner template itself. */
+  readonly graphicInner = computed((): unknown[] => {
+    this.scope.revision();
+    const definition = this.definition();
+    const container = this.scope.container();
+    return !definition.isInner ? definition.inner.validValues()
+      : container === null ? [] : reachedInnerTemplates(container, definition).map(sibling => sibling.getSnakeParams());
+  });
+
+  setDescription(text: string): void {
+    this.definition().description = text;
+    this.changed.emit();
+  }
+
   /** The inner template list is shown; it starts open when the template holds some. */
   readonly innerOpen = signal(false);
   readonly innerCount = computed(() => { this.revision(); this.scope.revision(); return this.definition().inner.definitions.length; });
@@ -64,7 +84,7 @@ export class TemplateDefinitionEditorComponent {
    * The inner template list is shown where its body can use some, or while it holds some (they stay editable, and
    * removable, but no other can be added).
    */
-  readonly showInner = computed(() => this.innerTemplates() && !this.definition().isInner && (this.innerKinds().length > 0 || this.innerCount() > 0));
+  readonly showInner = computed(() => this.innerTemplates() && !this.graphic() && !this.definition().isInner && (this.innerKinds().length > 0 || this.innerCount() > 0));
 
   constructor() {
     effect(() => {

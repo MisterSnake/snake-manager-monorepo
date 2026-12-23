@@ -64,7 +64,11 @@
               <button type="button" class="btn btn-primary" id="choosePublicName" (click)="choosePublicName(publicName.value)">Continue</button>
             }
             @case ('preview') {
-              @if (step.preview.inner_templates.length > 0) {
+              @if (isGraphic(template().template_type)) {
+                <p class="mb-1">This is what will be published:</p>
+                <app-graphic-view class="d-block mb-3" [kind]="template().template_type" [body]="step.preview.template"
+                  [inner]="step.preview.inner_templates" [info]="step.preview.parameter_info ?? []" key="publishGraphic"></app-graphic-view>
+              } @else if (step.preview.inner_templates.length > 0) {
                 <p class="mb-1">The version to publish holds these inner templates (the templates of yours it uses become part of it):</p>
                 <ul class="publish-inner">
                   @for (entry of step.preview.inner_templates; track $index) {

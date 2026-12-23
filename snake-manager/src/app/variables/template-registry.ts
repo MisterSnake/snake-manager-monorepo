@@ -1,9 +1,16 @@
 import { SectionDevice } from '../engine/configuration-check';
 import { KnownPublicTemplate, PublicTemplate, publicTemplateLabel } from '../models/publicTemplate';
-import { TemplateDefinition, TemplateParameter, extractParameters } from '../models/templateLibrary';
+import { GraphicParameter, TemplateDefinition, TemplateParameter, extractParameters } from '../models/templateLibrary';
 import { TemplateSource } from '../models/templateUse';
 import { UserTemplate } from '../models/userTemplate';
 import { asRecord } from '../utils';
+
+/** A template's body, its inner templates and, for a graphic, how to show its parameters: what drawing one takes. */
+export interface TemplateContent {
+  body: unknown;
+  inner: readonly unknown[];
+  info: readonly GraphicParameter[];
+}
 
 /** A template defined in one section of the adventure, as last saved. */
 export interface TemplateEntry {
@@ -13,6 +20,7 @@ export interface TemplateEntry {
   mapIndex: number | null;
   device: SectionDevice;
   parameters: TemplateParameter[];
+  content: TemplateContent;
 }
 
 /** A template that can be used from one place: its name, type and parameters, and whether devices define it apart. */
@@ -28,6 +36,8 @@ export interface TemplateOption {
   label?: string;
   /** A disabled library template, offered only where the section already uses it. */
   disabled?: boolean;
+  /** Missing for a public template, whose body is only known to the API. */
+  content?: TemplateContent;
 }
 
 /** What identifies an option in a list of local and library templates. */
@@ -73,7 +83,8 @@ export function userTemplateOptions(templates: readonly UserTemplate[], used: Re
       disabled: !template.enabled,
       kind: template.template_type,
       parameters: extractParameters(template.template).parameters,
-      perDevice: false
+      perDevice: false,
+      content: { body: template.template, inner: template.inner_templates ?? [], info: template.parameter_info ?? [] }
     }));
 }
 
@@ -95,7 +106,10 @@ export function collectTemplateEntries(configuration: unknown): TemplateEntry[] 
     return (Array.isArray(definitions) ? definitions : [definitions])
       .map(entry => TemplateDefinition.fromConfiguration(entry))
       .filter(definition => definition.readable)
-      .map(definition => ({ name: definition.name, kind: definition.kind, mapIndex, device, parameters: definition.parameters }));
+      .map(definition => ({
+        name: definition.name, kind: definition.kind, mapIndex, device, parameters: definition.parameters,
+        content: { body: definition.value, inner: definition.inner.validValues(), info: definition.parameterInfo }
+      }));
   });
 }
 
@@ -114,7 +128,7 @@ export function visibleTemplates(entries: readonly TemplateEntry[], mapIndex: nu
   for (const entry of visible) {
     const known = options.get(entry.name);
     if (known === undefined) {
-      options.set(entry.name, { name: entry.name, kind: entry.kind, parameters: entry.parameters, perDevice: false });
+      options.set(entry.name, { name: entry.name, kind: entry.kind, parameters: entry.parameters, perDevice: false, content: entry.content });
     } else {
       known.perDevice = true;
       known.kind ??= entry.kind;
@@ -192,4 +206,20 @@ export function applyTemplateRenames<T>(configuration: T, renames: readonly Temp
     }));
   }
   return copy;
+}
+
+/** How a use of a template that is not among the options offered is named. */
+export function missingTemplateLabel(
+  use: { name: string | null; source: TemplateSource | null }, library: readonly UserTemplate[], known: ReadonlyMap<string, KnownPublicTemplate>
+): string {
+  if (use.source === null || use.source === 'inner') {
+    return `${use.name} (not found here)`;
+  }
+  if (use.source === 'public') {
+    const template = known.get(use.name ?? '');
+    return template === undefined ? 'Missing template'
+      : `${publicTemplateLabel(template)} (${template.state === 'removed' ? 'removed' : 'not offered here'})`;
+  }
+  const template = library.find(entry => entry._id === use.name);
+  return template === undefined ? 'Missing template' : `${template.name} (not offered here)`;
 }

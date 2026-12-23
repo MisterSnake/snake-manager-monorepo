@@ -102,6 +102,7 @@
         Set {{both ? 'them' : 'it'}} to Not set to use the template's.
       </div>
     }
+    <app-item-graphics [fruit]="fruit()" [key]="'item_' + fruit().id" [bases]="basesOnly()" (changed)="changed.emit()"></app-item-graphics>
     <h6>Condition to appear</h6>
     @if (templatedConditions() !== undefined) {
       <app-templated-badge [value]="templatedConditions()"></app-templated-badge>

@@ -1,0 +1,42 @@
+<div class="graphic-slot mb-2">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <span class="graphic-slot-label" style="min-width: 12rem">{{label()}}</span>
+    @if (kept() !== undefined) {
+      <app-graphic-value [kind]="kind()" [value]="kept()" [label]="label()"></app-graphic-value>
+      <app-templated-badge [value]="kept()" [graphic]="true" [clearable]="true" (cleared)="clear()"></app-templated-badge>
+    } @else if (value(); as value) {
+      <app-graphic-value [kind]="kind()" [value]="value" [label]="label()"></app-graphic-value>
+      <span class="graphic-slot-name fw-semibold">{{name()}}</span>
+    } @else if (inherited(); as graphic) {
+      <app-graphic-value class="opacity-75" [kind]="kind()" [value]="graphic.value" [label]="label()"></app-graphic-value>
+      <span class="small text-body-secondary graphic-slot-inherited">From {{graphic.source}}</span>
+    } @else {
+      @if (defaultPlace(); as place) {
+        <app-default-graphic [place]="place"></app-default-graphic>
+      }
+      <span class="small text-body-secondary graphic-slot-empty">{{emptyText()}}</span>
+    }
+    <span class="ms-auto d-flex gap-1">
+      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_choose" [attr.aria-expanded]="choosing() !== null"
+        [attr.aria-label]="'Choose the graphic: ' + label()" (click)="toggleChoosing()">{{value() === null ? 'Choose' : 'Change'}}</button>
+      @if (value() !== null) {
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_adjust" [attr.aria-expanded]="adjusting()"
+          [attr.aria-label]="(controls().length > 0 ? 'Adjust: ' : 'Preview: ') + label()" (click)="adjusting.set(!adjusting())">{{controls().length > 0 ? 'Adjust' : 'Preview'}}</button>
+        <button type="button" class="btn btn-outline-danger btn-sm" id="{{key()}}_clear" [attr.aria-label]="'Clear: ' + label()" (click)="clear()">Clear</button>
+      }
+    </span>
+  </div>
+  @if (choosing(); as use) {
+    <app-template-use-editor class="d-block mt-1" [use]="use" [options]="options()" [key]="key() + '_use'" [kind]="kind()"
+      (changed)="choose(use)"></app-template-use-editor>
+  }
+  @if (adjusting() && value() !== null) {
+    <div class="border rounded p-2 mt-1 d-flex gap-4 flex-wrap graphic-slot-adjust">
+      <app-graphic-value [kind]="kind()" [value]="value()" [label]="label()" [compact]="false" [key]="key() + '_preview'"></app-graphic-value>
+      @if (controls().length > 0) {
+        <app-graphic-parameters [controls]="controls()" [values]="content()!.values" [key]="key() + '_parameter'"
+          (valuesChange)="setValues($event)"></app-graphic-parameters>
+      }
+    </div>
+  }
+</div>

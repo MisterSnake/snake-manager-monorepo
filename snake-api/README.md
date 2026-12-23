@@ -76,11 +76,11 @@ The caller's template library. Other users' templates answer 404. There is no de
 |---|---|---|
 | GET | `/user-templates` | Plain array without bodies. Query: `type`, `enabled`, `ids=a,b` (those templates, with bodies) |
 | GET | `/user-templates/:id` | One template |
-| POST | `/user-templates` | Create: `{ name, template_type, template, inner_templates?, description? }`. Types: `fruit_item`, `fail_strategy_list` |
+| POST | `/user-templates` | Create: `{ name, template_type, template, inner_templates?, description?, parameter_info? }`. Types: `fruit_item`, `fail_strategy_list` and the graphic types (see below) |
 | POST | `/user-templates/batch` | Create several, all or none: `{ templates: [{ key, name, template_type, template, inner_templates? }] }`. Bodies refer to each other by `key`; returns `{ ids: { key: id } }` |
-| PATCH | `/user-templates/:id` | Applies `name`, `description`, `enabled`, `template`, `inner_templates`. The type cannot change |
+| PATCH | `/user-templates/:id` | Applies `name`, `description`, `enabled`, `template`, `inner_templates`. The type cannot change, nor the content of a graphic (422) |
 | GET | `/user-templates/:id/versions` | Its published versions, newest first |
-| POST | `/user-templates/:id/publish-preview` | → `{ template, inner_templates, renames, published }`: the version publishing would create, the inner templates renamed in it, and whether it is the one published last |
+| POST | `/user-templates/:id/publish-preview` | → `{ template, inner_templates, parameter_info, renames, published }`: the version publishing would create, the inner templates renamed in it, and whether it is the one published last |
 | POST | `/user-templates/:id/publish` | Publish a new version: `{ source_hash, public_name? }` (see below). A `body` is refused (400) |
 
 Names are unique per user, ignoring case (409). A configuration or a template body refers to a user template with `{ "user_template": "<id>" }`, or `{ "user_template": { "template_name": "<id>", ...parameters } }`. Expanding turns each into a local template named `__ut_<id>`; the `__ut_`, `__pt_` and `__it_` prefixes are reserved. A save is refused (422) for an unknown reference, a cycle, or a disabled template added to a section (`general_configurations`, or a map by its `_editor.id`) that did not already use it. The server writes each section's `template_dependency_list`.
@@ -91,14 +91,28 @@ A local template (`define_templates`), a user template and a public template may
 
 Expanding gives each inner template a local definition `__it_<n>_<name>`: next to its container for a local template, in the global general section for a user or public one. A user template's `template_hash` covers its body and its inner templates (the body alone while it has none).
 
+### Graphics
+
+The types `graphic_snake_head`, `graphic_snake_body`, `graphic_item`, `graphic_enemy`, `graphic_wall` and `graphic_effect` hold a drawing of the game. `templates/graphics.js` checks one when it is created and when it is published, and refuses it (422) when:
+
+- its body and inner templates are over 64 KB of JSON;
+- it uses anything but its own inner templates, or one of these is not a `graphic_frame`, `graphic_value`, `graphic_color` or `graphic_position`;
+- its structure does not fit the engine's schema (`templates/snake-engine.schema.json`, the same copy as the editor's: update both with each engine release). A parameter or an inner template use is accepted in any place, and missing keys are not looked for: only the engine can tell whether the finished graphic can be drawn;
+- `parameter_info` does not match the parameters of its body.
+
+`parameter_info` says how to show each parameter: `[{ name, label, type: "number" | "color", min?, max?, step? }]`. The default values stay in the body. It is copied on publication; a graphic that becomes an inner template of a version keeps it, with its description, in `_editor.parameters` and `_editor.description`.
+
+A graphic cannot be edited: only its `name`, `description` and `enabled` change.
+
 ### Public templates
 
-A public template is one frozen, published version of a user template. Its state is `available`, `disabled` (set by its creator: no new uses) or `removed` (set by the moderation script: no longer served). No response holds its body, the bodies of its inner templates (only `inner_templates: [{ template_name, kind }]`) or anything of the creator's account.
+A public template is one frozen, published version of a user template. Its state is `available`, `disabled` (set by its creator: no new uses) or `removed` (set by the moderation script: no longer served). No response holds its body, the bodies of its inner templates (only `inner_templates: [{ template_name, kind }]`) or anything of the creator's account, except `/graphic`, for the bodies of graphics.
 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/public-templates` | Available ones, paginated. Query: `page`, `limit` (max 100), `creator` (start of the name), `mine=true` (with it, `disabled=true` also lists the disabled ones), `type`, `q` (name), `version`, `latest=true` |
 | GET | `/public-templates/:id` | Detail with its parameters. 410 when removed |
+| GET | `/public-templates/:id/graphic` | Graphic types only (400 for the others): `{ template, inner_templates, parameter_info }`, to draw it. For its creator in any state; for the others while it is available, or disabled and used in one of their adventures (else 404; 410 when removed) |
 | GET | `/public-templates/:id/alternatives` | The other available versions, newest first |
 | PATCH | `/public-templates/:id/state` | Creator only: `{ state: "available" \| "disabled" }` |
 | GET | `/creator-profile/me` | `{ creator_name }`, null until chosen |
@@ -123,6 +137,7 @@ npm test        # node --test; uses an in-memory MongoDB (downloaded on first ru
 ```
 node scripts/rename-campaigns-collection.js                          # collection campaigns -> adventures
 node scripts/reassign-adventure-owner.js <old-sub> <new-sub> [--dry-run]
+node scripts/add-sample-graphic-templates.js <sub> [--dry-run]       # one graphic template of each type
 ```
 
 Moderation, run against an environment's `DATABASE_URL`; this is the only way to set or undo `removed`:

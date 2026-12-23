@@ -1,0 +1,89 @@
+<div class="wall-zones">
+  <p class="small text-body-secondary mb-2">Parts of the board whose walls look different. Columns and rows are counted from 0; where zones overlap, the later one wins.</p>
+  @if (kept() !== undefined) {
+    <app-templated-badge [value]="kept()" [graphic]="true" [clearable]="true" (cleared)="clearKept()"></app-templated-badge>
+  } @else {
+    @if (inheritedZones(); as inherited) {
+      @if (zones().length > 0) {
+        <p class="small zones-replace">These zones replace all those of {{inherited.source}}.</p>
+      } @else {
+        <div class="inherited-zones mb-2">
+          <p class="small text-body-secondary mb-1">From {{inherited.source}}:</p>
+          <ol class="mb-1">
+            @for (zone of inherited.zones; track $index) {
+              <li class="inherited-zone">
+                <span class="d-inline-flex align-items-center gap-2">{{zone.place}}
+                  @if (zone.graphic !== undefined) {
+                    <app-graphic-value kind="graphic_wall" [value]="zone.graphic" label="Walls"></app-graphic-value>
+                  }
+                  @if (zone.effect !== undefined) {
+                    <app-graphic-value kind="graphic_effect" [value]="zone.effect" label="Crash effect"></app-graphic-value>
+                  }
+                </span>
+              </li>
+            }
+          </ol>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_customize" (click)="customize()">Customize here</button>
+        </div>
+      }
+    }
+    @for (zone of zones(); track zone; let i = $index; let last = $last) {
+      <div class="card mb-2 wall-zone" style="scroll-margin: 5rem 0" [class.border-danger]="incomplete(zone)">
+        <div class="card-body p-2">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <strong class="me-auto">Zone {{i + 1}}</strong>
+            @if (zone.readable && board() !== null) {
+              <button type="button" class="btn btn-sm" [class.btn-outline-primary]="marking() !== zone" [class.btn-primary]="marking() === zone"
+                id="{{key()}}_{{i}}_mark" [attr.aria-pressed]="marking() === zone" (click)="toggleMarking(zone)">{{marking() === zone ? 'Marking…' : 'Mark on the board'}}</button>
+            }
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_{{i}}_up" [disabled]="i === 0" (click)="move(i, -1)"
+              aria-label="Move the zone earlier" title="Move earlier"><i class="fas fa-arrow-up"></i></button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_{{i}}_down" [disabled]="last" (click)="move(i, 1)"
+              aria-label="Move the zone later" title="Move later"><i class="fas fa-arrow-down"></i></button>
+            <button type="button" class="btn btn-outline-danger btn-sm" id="{{key()}}_{{i}}_remove" (click)="remove(i)"
+              aria-label="Remove the zone" title="Remove"><i class="fas fa-trash"></i></button>
+          </div>
+          @if (!zone.readable) {
+            <app-templated-badge [value]="zone.raw" [graphic]="true"></app-templated-badge>
+          } @else {
+            @for (part of axes; track part.axis) {
+              @let range = rangeOf(zone, part.axis);
+              @let id = key() + '_' + i + '_' + part.axis;
+              <div class="d-flex align-items-center gap-2 mb-1 zone-range">
+                <span style="min-width: 5rem">{{part.label}}</span>
+                @if (range.kept !== undefined) {
+                  <app-templated-badge [value]="range.kept" [clearable]="true" (cleared)="setAll(zone, part.axis, true)"></app-templated-badge>
+                } @else {
+                  @let all = range.from === null && range.to === null;
+                  <div class="form-check mb-0">
+                    <input type="checkbox" class="form-check-input" id="{{id}}_all" #allInput [checked]="all" (change)="setAll(zone, part.axis, allInput.checked)">
+                    <label class="form-check-label small" for="{{id}}_all">{{part.all}}</label>
+                  </div>
+                  @if (!all) {
+                    <label class="small" for="{{id}}_from">from</label>
+                    <input type="number" class="form-control form-control-sm" style="width: 5rem" id="{{id}}_from" #from min="0" step="1" placeholder="0"
+                      [value]="range.from ?? ''" (change)="setEnd(zone, part.axis, 'from', from)">
+                    <label class="small" for="{{id}}_to">to</label>
+                    <input type="number" class="form-control form-control-sm" style="width: 5rem" id="{{id}}_to" #to min="0" step="1" placeholder="last"
+                      [value]="range.to ?? ''" (change)="setEnd(zone, part.axis, 'to', to)">
+                  }
+                }
+              </div>
+            }
+            @if (outside(zone)) {
+              <div class="form-text text-warning mt-0 zone-outside">This zone is outside the board: it changes no wall.</div>
+            }
+            <app-graphic-slot class="d-block" [slot]="zone.entity" kind="graphic_wall" label="Walls" [key]="key() + '_' + i + '_entity'"
+              emptyText="Not changed" (changed)="edited()"></app-graphic-slot>
+            <app-graphic-slot class="d-block" [slot]="zone.crash" kind="graphic_effect" label="Crash effect" [key]="key() + '_' + i + '_crash'"
+              emptyText="Not changed" (changed)="edited()"></app-graphic-slot>
+            @if (incomplete(zone)) {
+              <div class="form-text text-danger mt-0 zone-incomplete">Choose a graphic or an effect, or remove the zone: the section cannot be saved until then.</div>
+            }
+          }
+        </div>
+      </div>
+    }
+    <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_add" (click)="add()">Add a zone</button>
+  }
+</div>

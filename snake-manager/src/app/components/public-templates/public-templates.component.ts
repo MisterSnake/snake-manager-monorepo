@@ -4,13 +4,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { PublicTemplateFilters, PublicTemplatePage } from '../../models/publicTemplate';
-import { USER_TEMPLATE_TYPES, userTemplateTypeLabel } from '../../models/userTemplate';
+import { ALL_USER_TEMPLATE_TYPES, userTemplateTypeLabel } from '../../models/userTemplate';
+import { isGraphicKind } from '../../models/templateLibrary';
 import { PublicTemplateService } from '../../services/public-template.service';
+import { PublicGraphicComponent } from '../public-graphic/public-graphic.component';
 
 /** The available public templates (and, on request, the user's disabled ones), filtered by creator (or the user's own), type and version. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, PublicGraphicComponent, RouterLink],
   selector: 'app-public-templates',
   templateUrl: './public-templates.component.html'
 })
@@ -22,7 +24,8 @@ export class PublicTemplatesComponent {
   readonly page = signal<PublicTemplatePage | null>(null);
   readonly failed = signal(false);
   readonly filters = signal<PublicTemplateFilters>({ latest: true, mine: true });
-  readonly types = USER_TEMPLATE_TYPES;
+  readonly types = ALL_USER_TEMPLATE_TYPES;
+  readonly isGraphic = isGraphicKind;
   readonly typeLabel = userTemplateTypeLabel;
 
   constructor() {
@@ -48,7 +51,7 @@ export class PublicTemplatesComponent {
   }
 
   setType(value: string): void {
-    this.filter({ type: USER_TEMPLATE_TYPES.find(t => t.type === value)?.type });
+    this.filter({ type: ALL_USER_TEMPLATE_TYPES.find(t => t.type === value)?.type });
   }
 
   /** "Latest", or the version number typed. */

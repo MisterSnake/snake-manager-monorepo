@@ -1,18 +1,20 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { PublicTemplate } from '../../models/publicTemplate';
+import { isGraphicKind } from '../../models/templateLibrary';
 import { UserTemplateType } from '../../models/userTemplate';
 import { PublicTemplateService } from '../../services/public-template.service';
 import { TemplateOption, publicOption } from '../../variables/template-registry';
+import { PublicGraphicComponent } from '../public-graphic/public-graphic.component';
 import { PublicTemplateParametersComponent } from '../public-template-parameters/public-template-parameters.component';
 import { SectionContext } from '../section-parameters/section-context';
 
 /**
  * The template picker's search over the available public templates of one type, by creator, name and version. A result
- * can be inspected (description and parameters) before it is used.
+ * can be inspected (description and parameters) before it is used, and a graphic is shown drawn.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PublicTemplateParametersComponent],
+  imports: [PublicGraphicComponent, PublicTemplateParametersComponent],
   selector: 'app-public-template-search',
   templateUrl: './public-template-search.component.html'
 })
@@ -21,6 +23,7 @@ export class PublicTemplateSearchComponent {
   private readonly context = inject(SectionContext, { optional: true });
 
   readonly type = input.required<UserTemplateType>();
+  readonly graphic = computed(() => isGraphicKind(this.type()));
   /** Prefix of the element ids. */
   readonly key = input.required<string>();
   readonly picked = output<TemplateOption>();

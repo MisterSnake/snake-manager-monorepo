@@ -118,15 +118,24 @@
       }
     </div>
 
-    <app-board-grid
+    <!-- the margins leave room for the nav bar and for the bar shown while a zone is marked -->
+    <app-board-grid class="d-block" style="scroll-margin: 5rem 0 8rem"
       [board]="board"
-      [enemyDirections]="enemies.directionCounts"
+      [enemyDirections]="enemies.facing"
       [fruitPoints]="fruits.pointCounts"
       [fruitRanges]="fruits.rangeCounts"
+      [fruitRangeCorners]="fruits.rangeCorners"
+      [fruitRangeOutline]="fruits.rangeOutline"
+      [sharedRanges]="fruits.sharedRanges"
+      [fruitPreview]="fruits.preview"
       [fruitHighlight]="fruits.highlight"
+      [zoneOutline]="zoneOutline"
+      [pictureStyles]="pictureStyles()"
+      [pictures]="pictures"
       [selectedCell]="walls.firstCorner"
       [tableClasses]="boardClasses"
       (cellClick)="clickCell($event.i, $event.j)"
+      (cellDown)="onCellDown($event.cell, $event.event)"
       (cellEnter)="onMouseOver($event.i, $event.j)"
       (cellLeave)="onMouseOut($event.i, $event.j)"
       (boardLeave)="onBoardLeave()"
@@ -135,6 +144,7 @@
     <app-fruit-list
       [fruitList]="fruits.list"
       [notDrawn]="fruits.notDrawn"
+      [selected]="fruits.selected"
       [inputGroup]="inputGroup()"
       [shuffle]="shuffle"
       (shuffleChange)="setShuffle($event)"

@@ -12,6 +12,12 @@ import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { AuthService } from '../app/services/auth.service';
 
+// jsdom has none: nothing is in view, unless a spec stubs its own
+globalThis.IntersectionObserver ??= class {
+  observe() { /* never in view */ }
+  disconnect() { /* nothing */ }
+} as unknown as typeof IntersectionObserver;
+
 /** Shared TestBed setup for component specs. Override AuthService to test a signed-in state. */
 export const testImports = [
   CommonModule,

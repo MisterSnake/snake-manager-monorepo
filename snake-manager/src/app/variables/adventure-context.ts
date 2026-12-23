@@ -4,12 +4,14 @@ import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { AdventureService } from '../services/adventure.service';
 import { asRecord, containsEngineExpression, containsInnerTemplateUse, containsLibraryTemplate, needsExpansion, str, usesNewOperations } from '../utils';
-import { ConfigurationProblem, checkConfiguration } from '../engine/configuration-check';
+import { ConfigurationProblem, SectionDevice, checkConfiguration } from '../engine/configuration-check';
+import type { VariablesMotor } from '../engine/snake-engine';
 import { EngineLoaderService } from '../engine/engine-loader.service';
 import { VariableRegistry, buildVariableRegistry } from './variable-registry';
 import { TemplateEntry, TemplateRename, collectTemplateEntries } from './template-registry';
 import { ConvertedTemplate } from './template-conversion';
 import { ConfigurationTools } from '../engine/engine-loader.service';
+import { SectionAppearance, usesGraphics } from '../models/sectionGraphics';
 import { LibrarySource, replacePublicReferences } from '../models/templateUse';
 
 /**
@@ -114,6 +116,9 @@ export class AdventureContext {
     if (usesNewOperations(configuration)) {
       void this.loader.warnIfUnsupported('operations');
     }
+    if (usesGraphics(configuration)) {
+      void this.loader.warnIfUnsupported('graphics');
+    }
     const run = ++this.expansions;
     const expanded = await this.expand(configuration);
     if (run !== this.expansions) {
@@ -172,6 +177,63 @@ export class AdventureContext {
     }
     const { [PENDING_KEY]: rewritten, ...configuration } = expanded as Record<string, unknown>;
     return { configuration, value: rewritten };
+  }
+
+  /** The variables already calculated, for one expanded configuration. */
+  private variables: { configuration: object | null; byPlace: Map<string, Promise<Partial<VariablesMotor> | null>> } = { configuration: null, byPlace: new Map() };
+
+  /**
+   * The values the game's and the map's variables have when the map of a section starts (the first map, for a global
+   * section; the desktop, for a general one), as last loaded or saved. Null when they cannot be known. They are
+   * calculated once per configuration, so what the game draws at random (a map's colour) is the same in every preview.
+   */
+  graphicVariables(mapIndex: number | null, device: SectionDevice): Promise<Partial<VariablesMotor> | null> {
+    const configuration = this.expanded();
+    if (configuration === null) {
+      return Promise.resolve(null);
+    }
+    if (this.variables.configuration !== configuration) {
+      this.variables = { configuration, byPlace: new Map() };
+    }
+    const options = { mapa: (mapIndex ?? 0) + 1, dispositivo: device === 'mobile' ? device : 'desktop' } as const;
+    const key = `${options.mapa}|${options.dispositivo}`;
+    let variables = this.variables.byPlace.get(key);
+    if (variables === undefined) {
+      variables = this.loader.loadGraphicsTools().then(tools => tools?.variablesIniciales(configuration, options) ?? null).catch(() => null);
+      this.variables.byPlace.set(key, variables);
+    }
+    return variables;
+  }
+
+  /**
+   * The `appearance` of the sections that count where a section sets none, as last loaded or saved, with templates
+   * applied: its profile's, then those of the sections read after it (a general section is followed by general ones).
+   * Null without engine 1.3.0 or while the configuration cannot be expanded.
+   */
+  async inheritedAppearances(mapIndex: number | null, device: SectionDevice): Promise<SectionAppearance[] | null> {
+    const configuration = this.expanded();
+    const tools = await this.tools();
+    if (configuration === null || tools === null) {
+      return null;
+    }
+    const copy = structuredClone(asRecord(configuration));
+    const maps: unknown[] = Array.isArray(copy['custom_maps']) ? copy['custom_maps'] : [];
+    const own = asRecord(asRecord(mapIndex === null ? copy['general_configurations'] : maps[mapIndex])[device]);
+    delete own['appearance'];
+    try {
+      const resolved = tools.resolve(copy, { mapa: (mapIndex ?? 0) + 1, dispositivo: device === 'mobile' ? device : 'desktop' });
+      const global = asRecord(resolved.general_configurations);
+      const map = mapIndex === null ? null : asRecord(resolved.custom_map);
+      const played = device === 'general' ? [] : [device];
+      return [
+        { source: "this section's profile", profile: true, section: (map ?? global)[device] },
+        ...(map === null ? [] : played.map(() => ({ source: "the map's general section", section: map['general'] }))),
+        ...(map === null ? [] : played.map(name => ({ source: `the adventure's ${name} section`, section: global[name] }))),
+        ...(map === null && device === 'general' ? [] : [{ source: "the adventure's general section", section: global['general'] }])
+      ].map(({ section, ...rest }) => ({ ...rest, appearance: asRecord(section)['appearance'] }));
+    } catch {
+      return null;
+    }
   }
 
   private renames: TemplateRename[] = [];

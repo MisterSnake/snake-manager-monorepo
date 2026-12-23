@@ -1,3 +1,4 @@
+import { GraphicParameter } from './templateLibrary';
 import { UserTemplateType } from './userTemplate';
 
 export type PublicTemplateState = 'available' | 'disabled' | 'removed';
@@ -9,7 +10,7 @@ export interface PublicTemplateParameter {
     optional: boolean;
 }
 
-/** A published version of a template. The API never sends its body. */
+/** A published version of a template. The API never sends its body, but for a graphic's (`PublicGraphic`). */
 export interface PublicTemplate {
     _id: string;
     template_name: string;
@@ -26,6 +27,13 @@ export interface PublicTemplate {
     mine: boolean;
     /** The user template it was published from; only for `mine`. */
     user_template_id?: string;
+}
+
+/** What drawing a public graphic needs. */
+export interface PublicGraphic {
+    template: unknown;
+    inner_templates: Record<string, unknown>[];
+    parameter_info: GraphicParameter[];
 }
 
 /** What is known of a template that is no longer served. */
@@ -76,6 +84,8 @@ export interface PublishRename {
 export interface PublishPreview {
     template: unknown;
     inner_templates: Record<string, unknown>[];
+    /** How to show the parameters of a graphic. */
+    parameter_info?: GraphicParameter[];
     renames: PublishRename[];
     /** True when it is the version published last. */
     published: boolean;

@@ -27,9 +27,13 @@ jobs:
               - 'snake-manager/**'
               # the editor's specs read the API's flattening cases
               - 'snake-api/test/fixtures/**'
+              # and its sample graphics
+              - 'snake-api/scripts/sample-graphics.json'
               - '.github/workflows/ci.yml'
             api:
               - 'snake-api/**'
+              # an API test compares its copy of the schema with the editor's
+              - 'snake-manager/src/app/engine/snake-engine.schema.json'
               - '.github/workflows/ci.yml'
 
   manager:

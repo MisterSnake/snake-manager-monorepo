@@ -4,7 +4,7 @@
   <div class="card-header">
     Fruit List
   </div>
-  <div class="card-body fruit-container">
+  <div class="card-body fruit-container" #scroller>
     <div class="form-check form-switch mb-2">
       <input class="form-check-input" type="checkbox" role="switch" id="fruitList_shuffle" #shuffleSwitch [checked]="shuffle()"
         (change)="shuffleChange.emit(shuffleSwitch.checked)">
@@ -22,6 +22,8 @@
             [name] = "fruit.name"
             [position] = "fruit.getDisplayText()"
             [badges] = "badgesOf(fruit)"
+            [ownGraphic] = "graphicOf(fruit)"
+            [templateGraphic] = "templateGraphicOf(fruit)"
           [drawn] = "!notDrawn().has(fruit.id)"
             [enableSort] = "!isDeleting()"
             (eventDeleteFruit) = deleteFruit($event)

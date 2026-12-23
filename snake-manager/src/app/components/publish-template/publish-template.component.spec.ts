@@ -9,6 +9,7 @@ import { PublicTemplate, PublishPreview } from '../../models/publicTemplate';
 import { UserTemplate } from '../../models/userTemplate';
 import { AuthService } from '../../services/auth.service';
 import { PublishTemplateComponent, Replacement } from './publish-template.component';
+import { sampleGraphic, stubGraphics } from '../../../testing/graphics';
 
 const api = environment.baseUrl;
 const userTemplate = (more: Partial<UserTemplate> = {}): UserTemplate => ({
@@ -29,15 +30,16 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
   let replaced: Replacement[];
   let toasts: string[];
 
-  async function render(template = userTemplate(), versions: PublicTemplate[] = [], dirty = false, unchanged = false) {
+  async function render(template = userTemplate(), versions: PublicTemplate[] = [], dirty = false, unchanged = false,
+    // publishing needs no engine but to show a graphic: any other use of it fails the spec
+    loader: object = { loadConfigurationTools: () => Promise.reject(new Error('The engine is not used')) }) {
     toasts = [];
     const toast = (text: string) => toasts.push(text);
     TestBed.configureTestingModule({
       imports: [PublishTemplateComponent, ...testImports],
       providers: [
         ...testProviders,
-        // publishing needs no engine: any use of it fails the spec
-        { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.reject(new Error('The engine is not used')) } },
+        { provide: EngineLoaderService, useValue: loader },
         { provide: AuthService, useValue: { user$: of({ name: 'Ana Account' }), isAuthenticated$: of(true) } },
         { provide: ToastrService, useValue: { info: toast, error: toast, warning: toast, success: toast } }
       ]
@@ -240,5 +242,23 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     const request = await answer('/public-templates/p1/state', version(1));
     expect(request.request.body).toEqual({ state: 'available' });
     expect(element.querySelector('#disableVersion1')).not.toBeNull();
+  });
+
+  it('shows the preview of a graphic instead of its inner templates (Publishing an enemy)', async () => {
+    const enemy = sampleGraphic('graphic_enemy');
+    const stub = stubGraphics();
+    await render(userTemplate({ ...enemy, public_name: '' } as Partial<UserTemplate>), [], false, false, stub.loader);
+    await click('#publishTemplate');
+    await answer('/creator-profile/me', { creator_name: 'Ana' });
+    await click('#choosePublicName');
+    await answer('/user-templates/t1/publish-preview', preview({
+      template: enemy.template, inner_templates: [{ template_name: 'eye', _editor: { kind: 'graphic_frame' }, template_value: {} }], parameter_info: enemy.parameter_info
+    }));
+    await settle();
+    expect(stub.previews).toHaveLength(1);
+    expect(stub.previews[0].options.tipo).toBe('enemy');
+    expect(find('.publish-dialog .graphic-parameter label').textContent).toBe('Shell color');
+    expect(element.querySelector('.publish-inner')).toBeNull();
+    expect(find('#confirmPublish')).not.toBeNull();
   });
 });

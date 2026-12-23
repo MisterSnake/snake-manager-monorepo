@@ -6,6 +6,7 @@ import { testImports, testProviders } from '../../../testing/test-setup';
 import { environment } from '../../../environments/environment';
 import { PublicTemplate } from '../../models/publicTemplate';
 import { PublicTemplateDetailComponent } from './public-template-detail.component';
+import { sampleGraphic } from '../../../testing/graphics';
 
 const url = `${environment.baseUrl}/public-templates/p1`;
 const template: PublicTemplate = {
@@ -68,5 +69,16 @@ describe('PublicTemplateDetailComponent (spec: public-templates)', () => {
     const { element, respond } = render();
     respond({ message: 'The public template "Golden fruit" by Ana (version 2) has been removed' }, { status: 410, statusText: 'Gone' });
     expect(element.querySelector('.alert-danger')!.textContent).toContain('has been removed');
+  });
+
+  it('shows the preview and controls of a graphic, and never its JSON (Trying before using)', () => {
+    const { element, respond } = render();
+    const wall = sampleGraphic('graphic_wall');
+    respond({ ...template, template_type: 'graphic_wall', parameters: [{ name: 'light', optional: false, default_value: { red: 1 } }],
+      inner_templates: [{ template_name: 'eye', kind: 'graphic_frame' }] });
+    respond({ template: wall.template, inner_templates: [], parameter_info: wall.parameter_info }, undefined, `${url}/graphic`);
+    expect(element.querySelector('.graphic-parameter label')!.textContent).toBe('Lightness of the inside');
+    expect(element.querySelector('app-public-template-parameters, .inner-templates')).toBeNull();
+    expect(element.innerHTML).not.toMatch(/animation|default_value|"red"/);
   });
 });

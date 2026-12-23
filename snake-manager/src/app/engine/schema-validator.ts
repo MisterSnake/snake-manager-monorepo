@@ -1,4 +1,4 @@
-import { JsonObject, isRecord } from '../utils';
+import { JsonObject, asRecord, isRecord } from '../utils';
 
 /** One problem found by the validator: where (a JSON pointer inside the validated value) and what. */
 export interface SchemaProblem {
@@ -21,9 +21,10 @@ const TYPE_WORDS: Readonly<Record<string, string>> = {
 
 /**
  * Validates values against the engine's configuration schema (snake-engine.schema.json). It interprets the keywords
- * that schema uses (`$ref` to `#/$defs/...`, `type`, `enum`, `minimum`, `maximum`, `minLength`, `minItems`, `required`,
- * `properties`, `items`, `pattern`, `not`, `allOf`, `anyOf`, `oneOf`, `if`/`then`, boolean schemas) instead of compiling
- * code, because the site's CSP does not allow `eval`. Other keywords are ignored.
+ * that schema uses (`$ref` to `#/$defs/...`, `type`, `enum`, `const`, `minimum`, `maximum`, `exclusiveMinimum`,
+ * `minLength`, `minItems`, `maxItems`, `minProperties`, `maxProperties`, `required`, `properties`,
+ * `additionalProperties: false`, `items`, `pattern`, `not`, `allOf`, `anyOf`, `oneOf`, `if`/`then`, boolean schemas)
+ * instead of compiling code, because the site's CSP does not allow `eval`. Other keywords are ignored.
  */
 export class SchemaValidator {
   private readonly defs: JsonObject;
@@ -121,7 +122,13 @@ export class SchemaValidator {
     if (Array.isArray(schema['enum']) && !schema['enum'].some(option => option === value)) {
       problems.push(this.markOtherForm({ path, message: `must be one of: ${schema['enum'].map(option => JSON.stringify(option)).join(', ')}` }));
     }
+    if ('const' in schema && schema['const'] !== value) {
+      problems.push(this.markOtherForm({ path, message: `must be ${JSON.stringify(schema['const'])}` }));
+    }
     if (typeof value === 'number') {
+      if (typeof schema['exclusiveMinimum'] === 'number' && value <= schema['exclusiveMinimum']) {
+        problems.push({ path, message: `must be greater than ${schema['exclusiveMinimum']}` });
+      }
       if (typeof schema['minimum'] === 'number' && value < schema['minimum']) {
         problems.push({ path, message: `must be at least ${schema['minimum']}` });
       }
@@ -157,6 +164,19 @@ export class SchemaValidator {
         }
       }
     }
+    const keys = Object.keys(value).filter(key => value[key] !== undefined);
+    if (schema['additionalProperties'] === false) {
+      const known = asRecord(schema['properties']);
+      for (const key of keys.filter(name => !Object.hasOwn(known, name))) {
+        problems.push({ path: `${path}/${key}`, message: 'is not a key the game knows' });
+      }
+    }
+    if (typeof schema['minProperties'] === 'number' && keys.length < schema['minProperties']) {
+      problems.push({ path, message: 'must not be empty' });
+    }
+    if (typeof schema['maxProperties'] === 'number' && keys.length > schema['maxProperties']) {
+      problems.push({ path, message: `must have at most ${schema['maxProperties']} key${schema['maxProperties'] === 1 ? '' : 's'}` });
+    }
     return problems;
   }
 
@@ -167,6 +187,9 @@ export class SchemaValidator {
     const problems: SchemaProblem[] = [];
     if (typeof schema['minItems'] === 'number' && value.length < schema['minItems']) {
       problems.push({ path, message: `must have at least ${schema['minItems']} item${schema['minItems'] === 1 ? '' : 's'}` });
+    }
+    if (typeof schema['maxItems'] === 'number' && value.length > schema['maxItems']) {
+      problems.push({ path, message: `must have at most ${schema['maxItems']} item${schema['maxItems'] === 1 ? '' : 's'}` });
     }
     if (schema['items'] !== undefined) {
       value.forEach((item, index) => problems.push(...this.check(schema['items'], item, `${path}/${index}`, partial)));

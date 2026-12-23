@@ -1,0 +1,1645 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "snake-engine.schema.json",
+  "title": "HiperSnake adventure configuration (resolved)",
+  "description": "A configuration after template resolution (resolverConfiguracion): template keys are gone. Objects allow keys the engine does not read, except in graphics (graphic_* definitions). README_CONFIGURACION.md is the human reference; keep both in sync.",
+  "x-engine-api": "1.8.0",
+  "$ref": "#/$defs/adventure",
+  "$defs": {
+    "adventure": {
+      "type": "object",
+      "properties": {
+        "general_configurations": {
+          "type": "object",
+          "properties": {
+            "general": { "$ref": "#/$defs/global_section" },
+            "desktop": { "$ref": "#/$defs/global_section" },
+            "mobile": { "$ref": "#/$defs/global_section" }
+          }
+        },
+        "custom_maps": { "type": "array", "items": { "$ref": "#/$defs/custom_map" } }
+      }
+    },
+    "custom_map": {
+      "type": "object",
+      "properties": {
+        "general": { "$ref": "#/$defs/map_section" },
+        "desktop": { "$ref": "#/$defs/map_section" },
+        "mobile": { "$ref": "#/$defs/map_section" }
+      }
+    },
+    "engine_variable": {
+      "description": "A game_* or map_* numeric variable, written \"{{name}}\".",
+      "type": "string",
+      "pattern": "^\\s*\\{\\{\\s*(game_is_mobile|game_chosen_difficulty|game_base_difficulty_index|game_difficulty_increase_per_level_index|game_map_required|map_current_level|map_difficulty_index|map_color_variation|map_x_dimension|map_y_dimension|map_speed|map_minimum_wall_percentage|map_minimum_fruit_required|map_minimum_normal_enemy_required|map_minimum_random_enemy_required|map_initial_snake_length|map_required_fruits|map_simultaneous_fruit|map_enemy_number)\\s*\\}\\}\\s*$"
+    },
+    "play_variable": {
+      "description": "A value that changes during the game; only conditions read it.",
+      "type": "string",
+      "pattern": "^\\s*\\{\\{\\s*(current_player_score|current_player_lives|current_remaining_fruits|current_snake_length)\\s*\\}\\}\\s*$"
+    },
+    "device_variable": {
+      "description": "The only variable a condition can read as true or false.",
+      "type": "string",
+      "pattern": "^\\s*\\{\\{\\s*(game_is_mobile)\\s*\\}\\}\\s*$"
+    },
+    "operation_key": {
+      "description": "An object with an operation key is a calculation, never a written form such as {min, max} or {from, to}.",
+      "type": "object",
+      "anyOf": [
+        { "required": ["add"] }, { "required": ["multiply"] }, { "required": ["minus"] }, { "required": ["lowest"] }, { "required": ["highest"] },
+        { "required": ["clamp"] }, { "required": ["map_range"] }, { "required": ["round"] }, { "required": ["floor"] }, { "required": ["ceil"] },
+        { "required": ["abs"] }, { "required": ["mod"] }, { "required": ["pow"] }, { "required": ["if"] }
+      ]
+    },
+    "calculation": {
+      "description": "Exactly one operation per object; the result is then bounded and rounded as the field says (README_CONFIGURACION.md 2.4).",
+      "type": "object",
+      "allOf": [{
+        "oneOf": [
+          { "required": ["add"] }, { "required": ["multiply"] }, { "required": ["minus"] }, { "required": ["lowest"] }, { "required": ["highest"] },
+          { "required": ["clamp"] }, { "required": ["map_range"] }, { "required": ["round"] }, { "required": ["floor"] }, { "required": ["ceil"] },
+          { "required": ["abs"] }, { "required": ["mod"] }, { "required": ["pow"] }, { "required": ["if"] }
+        ]
+      }],
+      "anyOf": [
+        { "$ref": "#/$defs/operation_add" }, { "$ref": "#/$defs/operation_multiply" }, { "$ref": "#/$defs/operation_minus" },
+        { "$ref": "#/$defs/operation_lowest" }, { "$ref": "#/$defs/operation_highest" }, { "$ref": "#/$defs/operation_clamp" },
+        { "$ref": "#/$defs/operation_map_range" }, { "$ref": "#/$defs/operation_round" }, { "$ref": "#/$defs/operation_floor" },
+        { "$ref": "#/$defs/operation_ceil" }, { "$ref": "#/$defs/operation_abs" }, { "$ref": "#/$defs/operation_mod" },
+        { "$ref": "#/$defs/operation_pow" }, { "$ref": "#/$defs/operation_if" }
+      ]
+    },
+    "operation_add": { "description": "The sum.", "type": "object", "required": ["add"], "properties": { "add": { "type": "array", "items": { "$ref": "#/$defs/number_value" } } } },
+    "operation_multiply": { "description": "The product.", "type": "object", "required": ["multiply"], "properties": { "multiply": { "type": "array", "items": { "$ref": "#/$defs/number_value" } } } },
+    "operation_minus": { "description": "The negative.", "type": "object", "required": ["minus"], "properties": { "minus": { "$ref": "#/$defs/number_value" } } },
+    "operation_lowest": { "description": "The smallest of two or more values.", "type": "object", "required": ["lowest"], "properties": { "lowest": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/number_value" } } } },
+    "operation_highest": { "description": "The largest of two or more values.", "type": "object", "required": ["highest"], "properties": { "highest": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/number_value" } } } },
+    "operation_clamp": {
+      "description": "value bounded between min and max, in either order.",
+      "type": "object",
+      "required": ["clamp"],
+      "properties": {
+        "clamp": {
+          "type": "object",
+          "required": ["value", "min", "max"],
+          "properties": { "value": { "$ref": "#/$defs/number_value" }, "min": { "$ref": "#/$defs/number_value" }, "max": { "$ref": "#/$defs/number_value" } }
+        }
+      }
+    },
+    "operation_map_range": {
+      "description": "c + t * (d - c), with t = (value - a) / (b - a) bounded to [0, 1]; c when a equals b.",
+      "type": "object",
+      "required": ["map_range"],
+      "properties": {
+        "map_range": {
+          "type": "object",
+          "required": ["value", "from", "to"],
+          "properties": {
+            "value": { "$ref": "#/$defs/number_value" },
+            "from": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/number_value" } },
+            "to": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/number_value" } }
+          }
+        }
+      }
+    },
+    "operation_round": { "description": "The nearest integer, halves toward +infinity.", "type": "object", "required": ["round"], "properties": { "round": { "$ref": "#/$defs/number_value" } } },
+    "operation_floor": { "description": "Rounded toward -infinity.", "type": "object", "required": ["floor"], "properties": { "floor": { "$ref": "#/$defs/number_value" } } },
+    "operation_ceil": { "description": "Rounded toward +infinity.", "type": "object", "required": ["ceil"], "properties": { "ceil": { "$ref": "#/$defs/number_value" } } },
+    "operation_abs": { "description": "The absolute value.", "type": "object", "required": ["abs"], "properties": { "abs": { "$ref": "#/$defs/number_value" } } },
+    "operation_mod": {
+      "description": "The remainder, with the sign of the divisor; a divisor of 0 leaves the field not written.",
+      "type": "object",
+      "required": ["mod"],
+      "properties": {
+        "mod": { "type": "object", "required": ["value", "divisor"], "properties": { "value": { "$ref": "#/$defs/number_value" }, "divisor": { "$ref": "#/$defs/number_value" } } }
+      }
+    },
+    "operation_pow": {
+      "description": "base to the power exponent; a result that is not a finite number leaves the field not written.",
+      "type": "object",
+      "required": ["pow"],
+      "properties": {
+        "pow": { "type": "object", "required": ["base", "exponent"], "properties": { "base": { "$ref": "#/$defs/number_value" }, "exponent": { "$ref": "#/$defs/number_value" } } }
+      }
+    },
+    "operation_if": {
+      "description": "then when the condition holds, else otherwise. The condition is decided when the field is read.",
+      "type": "object",
+      "required": ["if"],
+      "properties": {
+        "if": {
+          "type": "object",
+          "required": ["when", "then", "else"],
+          "properties": { "when": { "$ref": "#/$defs/when_condition" }, "then": { "$ref": "#/$defs/number_value" }, "else": { "$ref": "#/$defs/number_value" } }
+        }
+      }
+    },
+    "when_condition": {
+      "description": "The conditions an if accepts: what can be decided when the field is read (no author's variables, play values or sequences).",
+      "oneOf": [
+        { "type": "boolean" },
+        { "$ref": "#/$defs/device_variable" },
+        { "type": "object", "required": ["is_not_true"], "properties": { "is_not_true": { "$ref": "#/$defs/when_condition" } } },
+        { "type": "object", "required": ["and"], "properties": { "and": { "type": "array", "items": { "$ref": "#/$defs/when_condition" } } } },
+        { "type": "object", "required": ["or"], "properties": { "or": { "type": "array", "items": { "$ref": "#/$defs/when_condition" } } } },
+        { "type": "object", "required": ["compare_equal"], "properties": { "compare_equal": { "type": "array", "items": { "$ref": "#/$defs/number_value" } } } },
+        {
+          "type": "object",
+          "required": ["verify_range"],
+          "properties": {
+            "verify_range": {
+              "type": "object",
+              "required": ["value"],
+              "properties": {
+                "value": { "oneOf": [{ "$ref": "#/$defs/number_value" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/number_value" } }] },
+                "min": { "$ref": "#/$defs/number_value" },
+                "max": { "$ref": "#/$defs/number_value" }
+              },
+              "anyOf": [{ "required": ["min"] }, { "required": ["max"] }]
+            }
+          }
+        }
+      ]
+    },
+    "computed": {
+      "description": "What a numeric field takes besides a written number.",
+      "anyOf": [{ "$ref": "#/$defs/engine_variable" }, { "$ref": "#/$defs/calculation" }]
+    },
+    "number_value": {
+      "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/computed" }]
+    },
+    "shared_section": {
+      "description": "Keys read both from the global sections and from a map's sections.",
+      "type": "object",
+      "properties": {
+        "define_templates": { "$ref": "#/$defs/template_definitions" },
+        "game_speed": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 43 }, { "$ref": "#/$defs/computed" }] },
+        "dimensions": { "$ref": "#/$defs/dimensions" },
+        "snake": { "$ref": "#/$defs/snake" },
+        "enemy_details": { "$ref": "#/$defs/enemy_details" },
+        "fruit_required": { "$ref": "#/$defs/quantity" },
+        "simultaneous_fruits": { "$ref": "#/$defs/quantity" },
+        "limit_item_quantity": { "$ref": "#/$defs/item_limit" },
+        "default_strategy_item_fail": { "$ref": "#/$defs/fail_strategy_list" },
+        "on_start": { "$ref": "#/$defs/map_event" },
+        "on_finish": { "$ref": "#/$defs/map_event" },
+        "on_die": { "$ref": "#/$defs/on_die" },
+        "minimum_wall_percentage": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 60, "default": 6 }, { "$ref": "#/$defs/computed" }] },
+        "minimum_fruit_required": { "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 20 }, { "$ref": "#/$defs/computed" }] },
+        "minimum_normal_enemy_required": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 15 }, { "$ref": "#/$defs/computed" }] },
+        "minimum_random_enemy_required": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 15 }, { "$ref": "#/$defs/computed" }] },
+        "wall_estimated_difficulty": { "anyOf": [{ "type": "number", "minimum": 50, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
+        "normal_enemy_estimated_difficulty": { "anyOf": [{ "type": "number", "minimum": 50, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
+        "random_enemy_estimated_difficulty": { "anyOf": [{ "type": "number", "minimum": 50, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
+        "fruit_capture_estimated_difficulty": { "anyOf": [{ "type": "number", "minimum": 50, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
+        "simultaneous_fruit_estimated_difficulty_decrease": { "anyOf": [{ "type": "number", "minimum": 50, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
+        "walls_appearance_probability": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
+        "normal_enemy_appearance_probability": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
+        "random_enemy_appearance_probability": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
+        "necessary_fruit_appearance_probability": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
+        "base_color": { "$ref": "#/$defs/base_color" },
+        "color_variation": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] },
+        "appearance": { "$ref": "#/$defs/appearance" }
+      }
+    },
+    "global_section": {
+      "description": "general_configurations.general, .desktop or .mobile: the shared keys plus the game-only ones. Board keys (walls, snake head and tail, enemy definitions, fruit_list) are only read in a map.",
+      "allOf": [{ "$ref": "#/$defs/shared_section" }],
+      "type": "object",
+      "properties": {
+        "difficulty": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] },
+        "lives": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] },
+        "base_difficulty_index": { "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+        "difficulty_increase_per_level_index": { "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+        "finish_game_when": { "$ref": "#/$defs/finish_game_when" }
+      }
+    },
+    "map_section": {
+      "description": "custom_maps[i].general, .desktop or .mobile: the shared keys plus the board.",
+      "allOf": [{ "$ref": "#/$defs/shared_section" }],
+      "type": "object",
+      "properties": {
+        "difficulty_index": { "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+        "walls": { "$ref": "#/$defs/walls" },
+        "fruit_list": { "type": "array", "items": { "$ref": "#/$defs/fruit_item" } }
+      }
+    },
+    "finish_game_when": {
+      "type": "object",
+      "properties": { "quantity_maps": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] } }
+    },
+    "base_color": {
+      "description": "Main colour of a map; channels left out are 0.",
+      "type": "object",
+      "properties": {
+        "red": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] },
+        "green": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] },
+        "blue": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] }
+      }
+    },
+    "dimensions": {
+      "type": "object",
+      "required": ["size_x", "size_y"],
+      "properties": {
+        "size_x": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] },
+        "size_y": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] }
+      }
+    },
+    "quantity": {
+      "description": "An exact amount, or bounds for what the generator decides.",
+      "oneOf": [
+        { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+        {
+          "type": "object",
+          "properties": {
+            "min": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+            "max": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }
+          },
+          "anyOf": [{ "required": ["min"] }, { "required": ["max"] }]
+        }
+      ]
+    },
+    "walls": {
+      "description": "Rows (walls[y][x]): 1 is a wall, 0 a free cell. Every row has the same length.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "array", "minItems": 1, "items": { "enum": [0, 1] } }
+    },
+    "direction": { "enum": ["up", "down", "left", "right"] },
+    "cell": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+        "y": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }
+      }
+    },
+    "snake": {
+      "type": "object",
+      "properties": {
+        "size": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] },
+        "head": { "$ref": "#/$defs/snake_head" },
+        "tail": {
+          "description": "Break points from the head; each changes only x or only y.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+              "y": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }
+            },
+            "anyOf": [{ "required": ["x"] }, { "required": ["y"] }]
+          }
+        }
+      }
+    },
+    "snake_head": {
+      "allOf": [{ "$ref": "#/$defs/cell" }],
+      "type": "object",
+      "required": ["direction"],
+      "properties": { "direction": { "$ref": "#/$defs/direction" } }
+    },
+    "enemy_details": {
+      "type": "object",
+      "properties": {
+        "quantities": { "$ref": "#/$defs/enemy_quantities" },
+        "enemy_definitions": {
+          "type": "object",
+          "properties": {
+            "normal": { "type": "array", "items": { "$ref": "#/$defs/enemy_definition" } },
+            "erratic": { "type": "array", "items": { "$ref": "#/$defs/enemy_definition" } }
+          }
+        }
+      }
+    },
+    "enemy_quantities": {
+      "type": "object",
+      "properties": {
+        "normal": { "$ref": "#/$defs/quantity" },
+        "erratic": { "$ref": "#/$defs/quantity" }
+      }
+    },
+    "enemy_definition": {
+      "allOf": [{ "$ref": "#/$defs/cell" }],
+      "type": "object",
+      "required": ["direction"],
+      "properties": {
+        "direction": { "$ref": "#/$defs/direction" },
+        "difficulty_use": { "type": "boolean" }
+      }
+    },
+    "item_limit": {
+      "anyOf": [
+        { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "not": { "$ref": "#/$defs/operation_key" },
+          "properties": {
+            "max": { "anyOf": [{ "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }, { "type": "boolean" }] },
+            "use_weight": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "axis_position": {
+      "description": "A fixed coordinate, or an inclusive range (from 0 and to the edge when left out).",
+      "oneOf": [
+        { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+        {
+          "type": "object",
+          "not": { "$ref": "#/$defs/operation_key" },
+          "properties": {
+            "from": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+            "to": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }
+          }
+        }
+      ]
+    },
+    "fruit_item": {
+      "type": "object",
+      "properties": {
+        "x": { "$ref": "#/$defs/axis_position" },
+        "y": { "$ref": "#/$defs/axis_position" },
+        "on_put": { "$ref": "#/$defs/on_put" },
+        "on_eat": { "$ref": "#/$defs/on_eat" },
+        "conditions": { "$ref": "#/$defs/item_conditions" },
+        "fail": { "$ref": "#/$defs/fail_strategy_list" },
+        "graphic": { "$ref": "#/$defs/graphic" }
+      }
+    },
+    "amount_setting": {
+      "description": "true: the engine default; false: none; a number: that amount.",
+      "oneOf": [{ "type": "boolean" }, { "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/computed" }] }]
+    },
+    "on_put": {
+      "type": "object",
+      "properties": {
+        "discount_item": { "$ref": "#/$defs/amount_setting" },
+        "set_conditions": { "$ref": "#/$defs/action_list" },
+        "enable_repeat": { "$ref": "#/$defs/enable_repeat" }
+      }
+    },
+    "on_eat": {
+      "type": "object",
+      "properties": {
+        "add_score": { "$ref": "#/$defs/amount_setting" },
+        "add_to_fruit_count": { "$ref": "#/$defs/amount_setting" },
+        "grow_snake": {
+          "description": "true: the engine default; false: none; a whole number of cells (negative shrinks).",
+          "oneOf": [{ "type": "boolean" }, { "anyOf": [{ "type": "integer" }, { "$ref": "#/$defs/computed" }] }]
+        },
+        "remove_item": { "type": "boolean" },
+        "continue_with_secuency": { "type": "boolean" },
+        "set_conditions": { "$ref": "#/$defs/action_list" },
+        "enable_repeat": { "$ref": "#/$defs/enable_repeat" }
+      }
+    },
+    "enable_repeat": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "not": { "$ref": "#/$defs/operation_key" },
+          "properties": {
+            "quantity": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] },
+            "delay": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }
+          }
+        }
+      ]
+    },
+    "item_conditions": {
+      "description": "A condition, which may also hold the item's queue mode.",
+      "allOf": [{ "$ref": "#/$defs/condition" }],
+      "if": { "type": "object" },
+      "then": { "type": "object", "properties": { "use_item_list_secuency": { "$ref": "#/$defs/queue_mode" } } }
+    },
+    "queue_mode": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "wait_for_conditions": { "type": "boolean" },
+            "put_as_next_secuency_item": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "fail_strategy_list": {
+      "oneOf": [
+        { "$ref": "#/$defs/fail_strategy" },
+        { "type": "array", "items": { "$ref": "#/$defs/fail_strategy" } }
+      ]
+    },
+    "fail_strategy": {
+      "type": "object",
+      "properties": {
+        "expand": { "oneOf": [{ "type": "boolean" }, { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }] },
+        "retry": { "oneOf": [{ "type": "boolean" }, { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }] },
+        "margin": { "$ref": "#/$defs/margin" },
+        "margin_oponents": { "$ref": "#/$defs/margin" },
+        "margin_snake": { "$ref": "#/$defs/margin" },
+        "margin_items": { "$ref": "#/$defs/margin" },
+        "margin_variation": { "$ref": "#/$defs/margin" },
+        "margin_variation_oponents": { "$ref": "#/$defs/margin" },
+        "margin_variation_snake": { "$ref": "#/$defs/margin" },
+        "margin_variation_items": { "$ref": "#/$defs/margin" },
+        "ignore": { "$ref": "#/$defs/give_up_options" },
+        "another": { "$ref": "#/$defs/give_up_options" }
+      }
+    },
+    "margin": { "anyOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/computed" }] },
+    "give_up_options": {
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "postpone": { "oneOf": [{ "type": "boolean" }, { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/computed" }] }] },
+            "times": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] },
+            "take_effects": {
+              "oneOf": [
+                { "type": "boolean" },
+                { "type": "object", "properties": { "discount_fruit": { "type": "boolean" } } }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "map_event": {
+      "type": "object",
+      "properties": { "set_conditions": { "$ref": "#/$defs/action_list" } }
+    },
+    "on_die": {
+      "allOf": [{ "$ref": "#/$defs/map_event" }],
+      "type": "object",
+      "properties": {
+        "reset_required_items_quantity": { "type": "boolean" },
+        "reset_item_list": { "type": "boolean" }
+      }
+    },
+    "variable_reference": {
+      "description": "Exactly one scope key: the whole game, the current map or the current life.",
+      "type": "object",
+      "properties": {
+        "global_condition_name": { "type": "string", "minLength": 1 },
+        "map_condition_name": { "type": "string", "minLength": 1 },
+        "life_condition_name": { "type": "string", "minLength": 1 }
+      },
+      "oneOf": [
+        { "required": ["global_condition_name"] },
+        { "required": ["map_condition_name"] },
+        { "required": ["life_condition_name"] }
+      ]
+    },
+    "action_list": {
+      "oneOf": [
+        { "$ref": "#/$defs/action" },
+        { "type": "array", "items": { "$ref": "#/$defs/action" } }
+      ]
+    },
+    "action": {
+      "allOf": [{ "$ref": "#/$defs/variable_reference" }],
+      "type": "object",
+      "required": ["set_value"],
+      "properties": {
+        "set_value": {
+          "description": "true/false, a number, variable or calculation that sets the value, or an operation on the current value.",
+          "anyOf": [
+            { "type": "boolean" },
+            { "$ref": "#/$defs/number_value" },
+            {
+              "type": "object",
+              "properties": {
+                "add_to_value": { "$ref": "#/$defs/number_value" },
+                "subtract_from_value": { "$ref": "#/$defs/number_value" },
+                "multiply_value_by": { "$ref": "#/$defs/number_value" }
+              },
+              "anyOf": [{ "required": ["add_to_value"] }, { "required": ["subtract_from_value"] }, { "required": ["multiply_value_by"] }]
+            },
+            {
+              "description": "Previous operations, with a written number only. Use add_to_value, subtract_from_value and multiply_value_by.",
+              "deprecated": true,
+              "type": "object",
+              "properties": {
+                "add": { "type": "number" },
+                "subtract": { "type": "number" },
+                "multiply": { "type": "number" }
+              },
+              "anyOf": [{ "required": ["add"] }, { "required": ["subtract"] }, { "required": ["multiply"] }]
+            }
+          ]
+        },
+        "repeat": { "anyOf": [{ "type": "boolean" }, { "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] }
+      }
+    },
+    "condition": {
+      "description": "true/false, a variable that is true, or one operator.",
+      "oneOf": [
+        { "type": "boolean" },
+        { "$ref": "#/$defs/device_variable" },
+        { "$ref": "#/$defs/variable_reference" },
+        { "type": "object", "required": ["is_not_true"], "properties": { "is_not_true": { "$ref": "#/$defs/condition" } } },
+        { "type": "object", "required": ["and"], "properties": { "and": { "type": "array", "items": { "$ref": "#/$defs/condition" } } } },
+        { "type": "object", "required": ["or"], "properties": { "or": { "type": "array", "items": { "$ref": "#/$defs/condition" } } } },
+        { "type": "object", "required": ["secuency"], "properties": { "secuency": { "type": "array", "items": { "$ref": "#/$defs/condition" } } } },
+        { "type": "object", "required": ["compare_equal"], "properties": { "compare_equal": { "type": "array", "items": { "$ref": "#/$defs/numeric_expression" } } } },
+        {
+          "type": "object",
+          "required": ["verify_range"],
+          "properties": {
+            "verify_range": {
+              "type": "object",
+              "required": ["value"],
+              "properties": {
+                "value": {
+                  "oneOf": [
+                    { "$ref": "#/$defs/numeric_expression" },
+                    { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/numeric_expression" } }
+                  ]
+                },
+                "min": { "$ref": "#/$defs/numeric_expression" },
+                "max": { "$ref": "#/$defs/numeric_expression" }
+              },
+              "anyOf": [{ "required": ["min"] }, { "required": ["max"] }]
+            }
+          }
+        }
+      ]
+    },
+    "numeric_expression": {
+      "oneOf": [
+        { "type": "number" },
+        { "$ref": "#/$defs/engine_variable" },
+        { "$ref": "#/$defs/play_variable" },
+        { "$ref": "#/$defs/variable_reference" },
+        { "type": "object", "required": ["add"], "properties": { "add": { "type": "array", "items": { "$ref": "#/$defs/numeric_expression" } } } },
+        { "type": "object", "required": ["multiply"], "properties": { "multiply": { "type": "array", "items": { "$ref": "#/$defs/numeric_expression" } } } },
+        { "type": "object", "required": ["minus"], "properties": { "minus": { "$ref": "#/$defs/numeric_expression" } } },
+        { "type": "object", "required": ["lowest"], "properties": { "lowest": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/numeric_expression" } } } },
+        { "type": "object", "required": ["highest"], "properties": { "highest": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/numeric_expression" } } } },
+        { "type": "object", "required": ["clamp"], "properties": { "clamp": { "type": "object", "required": ["value", "min", "max"], "properties": { "value": { "$ref": "#/$defs/numeric_expression" }, "min": { "$ref": "#/$defs/numeric_expression" }, "max": { "$ref": "#/$defs/numeric_expression" } } } } },
+        {
+          "type": "object",
+          "required": ["map_range"],
+          "properties": {
+            "map_range": {
+              "type": "object",
+              "required": ["value", "from", "to"],
+              "properties": {
+                "value": { "$ref": "#/$defs/numeric_expression" },
+                "from": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/numeric_expression" } },
+                "to": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/numeric_expression" } }
+              }
+            }
+          }
+        },
+        { "type": "object", "required": ["round"], "properties": { "round": { "$ref": "#/$defs/numeric_expression" } } },
+        { "type": "object", "required": ["floor"], "properties": { "floor": { "$ref": "#/$defs/numeric_expression" } } },
+        { "type": "object", "required": ["ceil"], "properties": { "ceil": { "$ref": "#/$defs/numeric_expression" } } },
+        { "type": "object", "required": ["abs"], "properties": { "abs": { "$ref": "#/$defs/numeric_expression" } } },
+        { "type": "object", "required": ["mod"], "properties": { "mod": { "type": "object", "required": ["value", "divisor"], "properties": { "value": { "$ref": "#/$defs/numeric_expression" }, "divisor": { "$ref": "#/$defs/numeric_expression" } } } } },
+        { "type": "object", "required": ["pow"], "properties": { "pow": { "type": "object", "required": ["base", "exponent"], "properties": { "base": { "$ref": "#/$defs/numeric_expression" }, "exponent": { "$ref": "#/$defs/numeric_expression" } } } } },
+        {
+          "description": "The condition is decided when the map is read, so it takes what an if of a field takes; then and else can read play values.",
+          "type": "object",
+          "required": ["if"],
+          "properties": { "if": { "type": "object", "required": ["when", "then", "else"], "properties": { "when": { "$ref": "#/$defs/when_condition" }, "then": { "$ref": "#/$defs/numeric_expression" }, "else": { "$ref": "#/$defs/numeric_expression" } } } }
+        }
+      ]
+    },
+    "template_definitions": {
+      "oneOf": [
+        { "$ref": "#/$defs/template_definition" },
+        { "type": "array", "items": { "$ref": "#/$defs/template_definition" } }
+      ]
+    },
+    "template_definition": {
+      "description": "Kept for documentation and the editor's template library: a resolved configuration no longer holds definitions. The engine reads only template_name and template_value.",
+      "type": "object",
+      "required": ["template_name", "template_value"],
+      "properties": {
+        "template_name": { "type": "string", "minLength": 1 },
+        "template_value": true
+      }
+    },
+    "appearance": {
+      "description": "Graphics (README_GRAFICAS.md). Outside graphics other objects allow unknown keys; graphics do not, so that a misspelt key is found.",
+      "type": "object",
+      "properties": {
+        "graphic_elements": { "type": "array", "minItems": 0, "items": { "$ref": "#/$defs/graphic_element" } },
+        "graphic_defaults": { "$ref": "#/$defs/graphic_defaults" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_element": { "description": "A graphic with the name others use for it.", "type": "object", "allOf": [{ "$ref": "#/$defs/graphic_definition" }], "required": ["name"] },
+    "graphic_defaults": {
+      "description": "The graphic of each entity: a name of graphic_elements or a definition written in place.",
+      "type": "object",
+      "properties": {
+        "item": {
+          "anyOf": [
+            { "type": "string" },
+            { "$ref": "#/$defs/graphic_item" },
+            {
+              "type": "object",
+              "properties": {
+                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_item" }] },
+                "on_eat": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "fruit": {
+          "description": "Alias of item.",
+          "anyOf": [
+            { "type": "string" },
+            { "$ref": "#/$defs/graphic_item" },
+            {
+              "type": "object",
+              "properties": {
+                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_item" }] },
+                "on_eat": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "normal_enemy": {
+          "anyOf": [
+            { "type": "string" },
+            { "$ref": "#/$defs/graphic_enemy" },
+            {
+              "type": "object",
+              "properties": {
+                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_enemy" }] },
+                "on_player_crash": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "erratic_enemy": {
+          "anyOf": [
+            { "type": "string" },
+            { "$ref": "#/$defs/graphic_enemy" },
+            {
+              "type": "object",
+              "properties": {
+                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_enemy" }] },
+                "on_player_crash": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "walls": {
+          "anyOf": [
+            { "type": "string" },
+            { "$ref": "#/$defs/graphic_wall" },
+            {
+              "type": "object",
+              "properties": {
+                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_wall" }] },
+                "on_player_crash": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] },
+                "regions": { "type": "array", "minItems": 0, "items": { "$ref": "#/$defs/graphic_wall_region" } }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "snake": {
+          "type": "object",
+          "properties": {
+            "head": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_snake_head" }] },
+            "body": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_snake_body" }] }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphic_wall_region": {
+      "description": "What changes in the walls of some cells: x is the column and y the row, a number or an inclusive range; left out, the whole axis.",
+      "type": "object",
+      "properties": {
+        "x": { "$ref": "#/$defs/graphic_cell_range" },
+        "y": { "$ref": "#/$defs/graphic_cell_range" },
+        "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_wall" }] },
+        "on_player_crash": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
+      },
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["entity"] }, { "required": ["on_player_crash"] }]
+    },
+    "graphic_cell_range": {
+      "anyOf": [
+        { "$ref": "#/$defs/graphic_number" },
+        {
+          "type": "object",
+          "properties": { "from": { "$ref": "#/$defs/graphic_number" }, "to": { "$ref": "#/$defs/graphic_number" } },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      ]
+    },
+    "graphic": {
+      "description": "An item's own graphic: a name of graphic_elements, a definition, or {entity, on_eat} with either of them.",
+      "anyOf": [
+        { "type": "string" },
+        { "$ref": "#/$defs/graphic_item" },
+        {
+          "type": "object",
+          "properties": {
+            "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_item" }] },
+            "on_eat": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "graphic_snake_head": { "description": "The snake's head. It reports action, state and direction to its conditions.", "$ref": "#/$defs/graphic_definition" },
+    "graphic_snake_body": { "description": "One cell of the snake's body. It reports state and direction to its conditions.", "$ref": "#/$defs/graphic_definition" },
+    "graphic_item": { "description": "An item (a fruit).", "$ref": "#/$defs/graphic_definition" },
+    "graphic_enemy": { "description": "An enemy. It reports direction to its conditions.", "$ref": "#/$defs/graphic_definition" },
+    "graphic_wall": { "description": "One wall cell. The only type where {{x}} and {{y}} are the column and the row.", "$ref": "#/$defs/graphic_definition" },
+    "graphic_effect": { "description": "Played once, for duration turns: an item eaten or a crash.", "$ref": "#/$defs/graphic_definition" },
+    "graphic_definition": {
+      "description": "A graphic: its frames, drawn from the first (behind) to the last. Written in place it needs no name.",
+      "type": "object",
+      "required": ["animation"],
+      "properties": {
+        "name": { "type": "string" },
+        "animation": { "anyOf": [{ "$ref": "#/$defs/graphic_frame" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_frame" } }] },
+        "duration": { "description": "Turns the animation lasts.", "anyOf": [{ "type": "integer", "minimum": 1, "default": 1 }, { "$ref": "#/$defs/engine_variable" }] },
+        "rotate": {
+          "description": "Turned toward the direction of the entity; start_position is where the drawing looks.",
+          "anyOf": [{ "type": "boolean" }, { "type": "object", "properties": { "start_position": { "$ref": "#/$defs/direction" } }, "additionalProperties": false }]
+        },
+        "displacement": {
+          "description": "Slides between cells during the turn.",
+          "anyOf": [
+            { "type": "boolean" },
+            { "enum": ["linear", "none"] },
+            { "type": "object", "required": ["linear_function"], "properties": { "linear_function": { "type": "boolean" } }, "additionalProperties": false }
+          ]
+        },
+        "force_static": {
+          "description": "Only without animation: cut to the cell (true, clip) or scaled to fit it.",
+          "anyOf": [{ "type": "boolean" }, { "enum": ["clip", "fit"] }, { "type": "object", "properties": { "mode": { "enum": ["clip", "fit"] } }, "additionalProperties": false }]
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphic_frame": { "description": "One shape, or a group of frames.", "anyOf": [{ "$ref": "#/$defs/graphic_shape" }, { "$ref": "#/$defs/graphic_group" }] },
+    "graphic_shape": {
+      "description": "Exactly one shape. The other keys can go beside the shape or inside it.",
+      "type": "object",
+      "properties": {
+        "sphere": { "$ref": "#/$defs/graphic_shape_round" },
+        "circle": { "$ref": "#/$defs/graphic_shape_round" },
+        "star": { "$ref": "#/$defs/graphic_shape_star" },
+        "volume_star": { "$ref": "#/$defs/graphic_shape_star" },
+        "polygon": { "$ref": "#/$defs/graphic_shape_polygon" },
+        "beam": { "$ref": "#/$defs/graphic_shape_beam" },
+        "line": { "$ref": "#/$defs/graphic_shape_beam" },
+        "conditions": { "$ref": "#/$defs/graphic_conditions" },
+        "position": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "displacement": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "size": { "$ref": "#/$defs/graphic_value" },
+        "z_index": { "$ref": "#/$defs/graphic_number" },
+        "layer_id": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_number" }] },
+        "repeat": { "$ref": "#/$defs/graphic_repeat" },
+        "trail": { "$ref": "#/$defs/graphic_trail" },
+        "rotation": { "$ref": "#/$defs/graphic_value" },
+        "blend": { "enum": ["additive", "lighter", "screen", "multiply", "normal"] },
+        "glow": { "$ref": "#/$defs/graphic_glow" },
+        "scale_x": { "$ref": "#/$defs/graphic_value" },
+        "scale_y": { "$ref": "#/$defs/graphic_value" },
+        "fill": { "$ref": "#/$defs/graphic_fill" }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        { "required": ["sphere"] },
+        { "required": ["circle"] },
+        { "required": ["star"] },
+        { "required": ["volume_star"] },
+        { "required": ["polygon"] },
+        { "required": ["beam"] },
+        { "required": ["line"] }
+      ]
+    },
+    "graphic_group": {
+      "description": "Frames that share position, size (constant), rotation and effects.",
+      "type": "object",
+      "required": ["frames"],
+      "properties": {
+        "frames": { "anyOf": [{ "$ref": "#/$defs/graphic_frame" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_frame" } }] },
+        "conditions": { "$ref": "#/$defs/graphic_conditions" },
+        "position": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "displacement": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "size": { "$ref": "#/$defs/graphic_value" },
+        "z_index": { "$ref": "#/$defs/graphic_number" },
+        "layer_id": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_number" }] },
+        "repeat": { "$ref": "#/$defs/graphic_repeat" },
+        "trail": { "$ref": "#/$defs/graphic_trail" },
+        "rotation": { "$ref": "#/$defs/graphic_value" },
+        "blend": { "enum": ["additive", "lighter", "screen", "multiply", "normal"] },
+        "glow": { "$ref": "#/$defs/graphic_glow" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_shape_round": {
+      "type": "object",
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_color" },
+        "conditions": { "$ref": "#/$defs/graphic_conditions" },
+        "position": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "displacement": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "size": { "$ref": "#/$defs/graphic_value" },
+        "z_index": { "$ref": "#/$defs/graphic_number" },
+        "layer_id": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_number" }] },
+        "repeat": { "$ref": "#/$defs/graphic_repeat" },
+        "trail": { "$ref": "#/$defs/graphic_trail" },
+        "rotation": { "$ref": "#/$defs/graphic_value" },
+        "blend": { "enum": ["additive", "lighter", "screen", "multiply", "normal"] },
+        "glow": { "$ref": "#/$defs/graphic_glow" },
+        "scale_x": { "$ref": "#/$defs/graphic_value" },
+        "scale_y": { "$ref": "#/$defs/graphic_value" },
+        "fill": { "$ref": "#/$defs/graphic_fill" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_shape_star": {
+      "type": "object",
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_color" },
+        "points": { "$ref": "#/$defs/graphic_value" },
+        "conditions": { "$ref": "#/$defs/graphic_conditions" },
+        "position": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "displacement": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "size": { "$ref": "#/$defs/graphic_value" },
+        "z_index": { "$ref": "#/$defs/graphic_number" },
+        "layer_id": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_number" }] },
+        "repeat": { "$ref": "#/$defs/graphic_repeat" },
+        "trail": { "$ref": "#/$defs/graphic_trail" },
+        "rotation": { "$ref": "#/$defs/graphic_value" },
+        "blend": { "enum": ["additive", "lighter", "screen", "multiply", "normal"] },
+        "glow": { "$ref": "#/$defs/graphic_glow" },
+        "scale_x": { "$ref": "#/$defs/graphic_value" },
+        "scale_y": { "$ref": "#/$defs/graphic_value" },
+        "fill": { "$ref": "#/$defs/graphic_fill" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_shape_polygon": {
+      "type": "object",
+      "required": ["coordinates"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_color" },
+        "coordinates": {
+          "description": "At least 3 points, from 0 to 100 over the square of the shape. A coordinate left out keeps the one before.",
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "properties": { "x": { "$ref": "#/$defs/graphic_value" }, "y": { "$ref": "#/$defs/graphic_value" } },
+            "additionalProperties": false,
+            "minProperties": 1
+          }
+        },
+        "conditions": { "$ref": "#/$defs/graphic_conditions" },
+        "position": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "displacement": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "size": { "$ref": "#/$defs/graphic_value" },
+        "z_index": { "$ref": "#/$defs/graphic_number" },
+        "layer_id": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_number" }] },
+        "repeat": { "$ref": "#/$defs/graphic_repeat" },
+        "trail": { "$ref": "#/$defs/graphic_trail" },
+        "rotation": { "$ref": "#/$defs/graphic_value" },
+        "blend": { "enum": ["additive", "lighter", "screen", "multiply", "normal"] },
+        "glow": { "$ref": "#/$defs/graphic_glow" },
+        "scale_x": { "$ref": "#/$defs/graphic_value" },
+        "scale_y": { "$ref": "#/$defs/graphic_value" },
+        "fill": { "$ref": "#/$defs/graphic_fill" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_shape_beam": {
+      "type": "object",
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_color" },
+        "from": { "type": "object", "properties": { "x": { "$ref": "#/$defs/graphic_value" }, "y": { "$ref": "#/$defs/graphic_value" } }, "additionalProperties": false },
+        "to": { "type": "object", "properties": { "x": { "$ref": "#/$defs/graphic_value" }, "y": { "$ref": "#/$defs/graphic_value" } }, "additionalProperties": false },
+        "width": { "$ref": "#/$defs/graphic_value" },
+        "cap": { "enum": ["round", "flat", "butt"] },
+        "conditions": { "$ref": "#/$defs/graphic_conditions" },
+        "position": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "displacement": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "size": { "$ref": "#/$defs/graphic_value" },
+        "z_index": { "$ref": "#/$defs/graphic_number" },
+        "layer_id": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_number" }] },
+        "repeat": { "$ref": "#/$defs/graphic_repeat" },
+        "trail": { "$ref": "#/$defs/graphic_trail" },
+        "rotation": { "$ref": "#/$defs/graphic_value" },
+        "blend": { "enum": ["additive", "lighter", "screen", "multiply", "normal"] },
+        "glow": { "$ref": "#/$defs/graphic_glow" },
+        "scale_x": { "$ref": "#/$defs/graphic_value" },
+        "scale_y": { "$ref": "#/$defs/graphic_value" },
+        "fill": { "$ref": "#/$defs/graphic_fill" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_conditions": {
+      "description": "When a first-level frame is drawn: one situation, or a list of which any must hold.",
+      "anyOf": [{ "$ref": "#/$defs/graphic_condition" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_condition" } }]
+    },
+    "graphic_condition": {
+      "type": "object",
+      "properties": {
+        "action": { "enum": ["moving", "normal", "eating", "eat_fruit", "crashing_wall", "crashing_enemy", "initialization", "nothing", "any"] },
+        "state": { "enum": ["normal", "poisoned", "burned", "frozen", "electrocuted", "dead", "death", "initial", "any"] },
+        "direction": { "$ref": "#/$defs/direction" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_position": {
+      "description": "A point ({x, y}, where 100 is half a cell from the centre) or a movement.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": { "x": { "$ref": "#/$defs/graphic_value" }, "y": { "$ref": "#/$defs/graphic_value" } },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        {
+          "type": "object",
+          "required": ["circle_movement"],
+          "properties": {
+            "circle_movement": {
+              "type": "object",
+              "properties": {
+                "radius": { "$ref": "#/$defs/graphic_value" },
+                "angle": {
+                  "anyOf": [
+                    { "$ref": "#/$defs/graphic_value" },
+                    {
+                      "type": "object",
+                      "properties": { "initial": { "$ref": "#/$defs/graphic_number" }, "final": { "$ref": "#/$defs/graphic_number" } },
+                      "additionalProperties": false,
+                      "minProperties": 1
+                    }
+                  ]
+                },
+                "relative_period": { "$ref": "#/$defs/graphic_number" },
+                "clockwise": { "type": "boolean" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["ellipse_movement"],
+          "properties": {
+            "ellipse_movement": {
+              "type": "object",
+              "properties": {
+                "radius_x": { "$ref": "#/$defs/graphic_value" },
+                "radius_y": { "$ref": "#/$defs/graphic_value" },
+                "rotation": { "$ref": "#/$defs/graphic_value" },
+                "angle": {
+                  "anyOf": [
+                    { "$ref": "#/$defs/graphic_value" },
+                    {
+                      "type": "object",
+                      "properties": { "initial": { "$ref": "#/$defs/graphic_number" }, "final": { "$ref": "#/$defs/graphic_number" } },
+                      "additionalProperties": false,
+                      "minProperties": 1
+                    }
+                  ]
+                },
+                "relative_period": { "$ref": "#/$defs/graphic_number" },
+                "clockwise": { "type": "boolean" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["oval_movement"],
+          "properties": {
+            "oval_movement": {
+              "type": "object",
+              "properties": {
+                "radius_x": { "$ref": "#/$defs/graphic_value" },
+                "radius_y": { "$ref": "#/$defs/graphic_value" },
+                "rotation": { "$ref": "#/$defs/graphic_value" },
+                "angle": {
+                  "anyOf": [
+                    { "$ref": "#/$defs/graphic_value" },
+                    {
+                      "type": "object",
+                      "properties": { "initial": { "$ref": "#/$defs/graphic_number" }, "final": { "$ref": "#/$defs/graphic_number" } },
+                      "additionalProperties": false,
+                      "minProperties": 1
+                    }
+                  ]
+                },
+                "relative_period": { "$ref": "#/$defs/graphic_number" },
+                "clockwise": { "type": "boolean" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["bezier_movement"],
+          "properties": {
+            "bezier_movement": {
+              "type": "object",
+              "required": ["points"],
+              "properties": {
+                "points": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "type": "object",
+                    "properties": { "x": { "$ref": "#/$defs/graphic_value" }, "y": { "$ref": "#/$defs/graphic_value" } },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  }
+                },
+                "uniform_speed": { "type": "boolean" },
+                "progress": { "$ref": "#/$defs/graphic_value" },
+                "relative_period": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["path_movement"],
+          "properties": {
+            "path_movement": {
+              "type": "object",
+              "required": ["points"],
+              "properties": {
+                "points": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "type": "object",
+                    "properties": { "x": { "$ref": "#/$defs/graphic_value" }, "y": { "$ref": "#/$defs/graphic_value" } },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  }
+                },
+                "closed": { "type": "boolean" },
+                "smooth": { "type": "boolean" },
+                "uniform_speed": { "type": "boolean" },
+                "progress": { "$ref": "#/$defs/graphic_value" },
+                "relative_period": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "graphic_repeat": {
+      "description": "Copies of the frame; index and random differ in each one.",
+      "anyOf": [
+        { "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 256 }, { "$ref": "#/$defs/engine_variable" }] },
+        {
+          "type": "object",
+          "required": ["count"],
+          "properties": { "count": { "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 256 }, { "$ref": "#/$defs/engine_variable" }] } },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "graphic_trail": {
+      "anyOf": [
+        { "type": "boolean" },
+        { "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 32 }, { "$ref": "#/$defs/engine_variable" }] },
+        {
+          "type": "object",
+          "properties": {
+            "count": { "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 32 }, { "$ref": "#/$defs/engine_variable" }] },
+            "delay": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] },
+            "unit": { "enum": ["normalized", "turns"] },
+            "fade": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/$defs/engine_variable" }] },
+            "shrink": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/$defs/engine_variable" }] },
+            "cyclic": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "graphic_glow": {
+      "anyOf": [
+        { "type": "boolean" },
+        { "$ref": "#/$defs/graphic_value" },
+        {
+          "type": "object",
+          "properties": { "blur": { "$ref": "#/$defs/graphic_value" }, "color": { "$ref": "#/$defs/graphic_color" } },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      ]
+    },
+    "graphic_fill": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["linear_gradient"],
+          "properties": {
+            "linear_gradient": {
+              "type": "object",
+              "required": ["colors"],
+              "properties": {
+                "from": { "type": "object", "properties": { "x": { "$ref": "#/$defs/graphic_value" }, "y": { "$ref": "#/$defs/graphic_value" } }, "additionalProperties": false },
+                "to": { "type": "object", "properties": { "x": { "$ref": "#/$defs/graphic_value" }, "y": { "$ref": "#/$defs/graphic_value" } }, "additionalProperties": false },
+                "colors": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/graphic_color" } },
+                "stops": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_number" } }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["radial_gradient"],
+          "properties": {
+            "radial_gradient": {
+              "type": "object",
+              "required": ["colors"],
+              "properties": {
+                "center": { "type": "object", "properties": { "x": { "$ref": "#/$defs/graphic_value" }, "y": { "$ref": "#/$defs/graphic_value" } }, "additionalProperties": false },
+                "radius": { "$ref": "#/$defs/graphic_value" },
+                "inner_radius": { "$ref": "#/$defs/graphic_value" },
+                "colors": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/graphic_color" } },
+                "stops": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_number" } }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "graphic_color": {
+      "description": "Channels from 0 to 255 (at least one of red, green and blue), a colour function, or the colour of the map.",
+      "anyOf": [
+        { "$ref": "#/$defs/graphic_color_variable" },
+        {
+          "type": "object",
+          "properties": {
+            "red": { "$ref": "#/$defs/graphic_value" },
+            "green": { "$ref": "#/$defs/graphic_value" },
+            "blue": { "$ref": "#/$defs/graphic_value" },
+            "alpha": { "$ref": "#/$defs/graphic_value" }
+          },
+          "additionalProperties": false,
+          "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
+        },
+        {
+          "type": "object",
+          "required": ["alternate"],
+          "properties": {
+            "alternate": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_color" } },
+            "alternate_start": { "$ref": "#/$defs/graphic_number" },
+            "alternate_interval": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["alternate"],
+          "properties": {
+            "alternate": {
+              "type": "object",
+              "required": ["values"],
+              "properties": {
+                "values": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_color" } },
+                "alternate_start": { "$ref": "#/$defs/graphic_number" },
+                "alternate_interval": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["gradient"],
+          "properties": {
+            "gradient": {
+              "anyOf": [
+                { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_color" } },
+                {
+                  "type": "object",
+                  "required": ["values"],
+                  "properties": {
+                    "values": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_color" } },
+                    "calibrators": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_number" } }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["light"],
+          "properties": {
+            "light": {
+              "type": "object",
+              "required": ["color"],
+              "properties": { "color": { "$ref": "#/$defs/graphic_color" }, "quantity": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["options"],
+          "properties": {
+            "options": {
+              "anyOf": [
+                { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_color" } },
+                {
+                  "type": "object",
+                  "required": ["values"],
+                  "properties": {
+                    "values": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_color" } },
+                    "weights": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_number" } }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["bring_closer"],
+          "properties": {
+            "bring_closer": {
+              "type": "object",
+              "required": ["color1", "color2"],
+              "properties": { "color1": { "$ref": "#/$defs/graphic_color" }, "color2": { "$ref": "#/$defs/graphic_color" }, "percentage": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["accentuate"],
+          "properties": {
+            "accentuate": {
+              "type": "object",
+              "required": ["color"],
+              "properties": { "color": { "$ref": "#/$defs/graphic_color" }, "percentage": { "$ref": "#/$defs/graphic_value" }, "cut_percentage": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["random_similar_color"],
+          "properties": {
+            "random_similar_color": {
+              "type": "object",
+              "required": ["color"],
+              "properties": {
+                "color": { "$ref": "#/$defs/graphic_color" },
+                "maximum_variation": {
+                  "anyOf": [
+                    { "$ref": "#/$defs/graphic_number" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "red": { "$ref": "#/$defs/graphic_value" },
+                        "green": { "$ref": "#/$defs/graphic_value" },
+                        "blue": { "$ref": "#/$defs/graphic_value" },
+                        "use_percentage": { "type": "boolean" }
+                      },
+                      "additionalProperties": false,
+                      "minProperties": 1
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "graphic_color_variable": { "description": "The colour of the map.", "type": "string", "pattern": "^\\s*\\{\\{\\s*map_base_color\\s*\\}\\}\\s*$" },
+    "graphic_number": { "description": "A constant: a number or an engine variable.", "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/engine_variable" }] },
+    "graphic_value": {
+      "description": "A number, an engine variable, the cell of a wall, or a function of the time.",
+      "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/engine_variable" }, { "$ref": "#/$defs/graphic_cell" }, { "$ref": "#/$defs/graphic_function" }]
+    },
+    "graphic_cell": { "description": "The column or the row of a wall; 0 in the other types.", "type": "string", "pattern": "^\\s*\\{\\{\\s*[xy]\\s*\\}\\}\\s*$" },
+    "graphic_function": {
+      "description": "Exactly one function.",
+      "type": "object",
+      "properties": {
+        "linear_function": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": { "start": { "$ref": "#/$defs/graphic_value" }, "end": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false,
+              "minProperties": 1
+            },
+            { "type": "object", "properties": { "a": { "$ref": "#/$defs/graphic_value" }, "b": { "$ref": "#/$defs/graphic_value" } }, "additionalProperties": false }
+          ]
+        },
+        "exponential_function": {
+          "type": "object",
+          "properties": {
+            "start": { "$ref": "#/$defs/graphic_value" },
+            "end": { "$ref": "#/$defs/graphic_value" },
+            "rate": { "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/engine_variable" }] },
+            "progress": { "$ref": "#/$defs/graphic_value" },
+            "relative_period": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+          },
+          "additionalProperties": false
+        },
+        "logarithmic_function": {
+          "type": "object",
+          "properties": {
+            "start": { "$ref": "#/$defs/graphic_value" },
+            "end": { "$ref": "#/$defs/graphic_value" },
+            "rate": { "anyOf": [{ "type": "number", "exclusiveMinimum": -1 }, { "$ref": "#/$defs/engine_variable" }] },
+            "progress": { "$ref": "#/$defs/graphic_value" },
+            "relative_period": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+          },
+          "additionalProperties": false
+        },
+        "power_function": {
+          "type": "object",
+          "properties": {
+            "start": { "$ref": "#/$defs/graphic_value" },
+            "end": { "$ref": "#/$defs/graphic_value" },
+            "exponent": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] },
+            "progress": { "$ref": "#/$defs/graphic_value" },
+            "relative_period": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+          },
+          "additionalProperties": false
+        },
+        "steps_function": {
+          "type": "object",
+          "properties": {
+            "start": { "$ref": "#/$defs/graphic_value" },
+            "end": { "$ref": "#/$defs/graphic_value" },
+            "steps": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/engine_variable" }] },
+            "progress": { "$ref": "#/$defs/graphic_value" },
+            "relative_period": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+          },
+          "additionalProperties": false
+        },
+        "easing_function": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "start": { "$ref": "#/$defs/graphic_value" },
+            "end": { "$ref": "#/$defs/graphic_value" },
+            "type": { "enum": ["linear", "ease_in", "ease_out", "ease_in_out", "ease_in_cubic", "ease_out_cubic", "ease_in_out_cubic", "back_out", "elastic_out", "bounce_out"] },
+            "progress": { "$ref": "#/$defs/graphic_value" },
+            "relative_period": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+          },
+          "additionalProperties": false
+        },
+        "bezier_function": {
+          "type": "object",
+          "required": ["values"],
+          "properties": {
+            "values": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/graphic_value" } },
+            "progress": { "$ref": "#/$defs/graphic_value" },
+            "relative_period": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+          },
+          "additionalProperties": false
+        },
+        "path_function": {
+          "type": "object",
+          "required": ["values"],
+          "properties": {
+            "values": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/graphic_value" } },
+            "calibrators": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_number" } },
+            "smooth": { "type": "boolean" },
+            "closed": { "type": "boolean" },
+            "progress": { "$ref": "#/$defs/graphic_value" },
+            "relative_period": { "anyOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+          },
+          "additionalProperties": false
+        },
+        "sen": {
+          "anyOf": [
+            { "$ref": "#/$defs/graphic_value" },
+            {
+              "type": "object",
+              "properties": { "a": { "$ref": "#/$defs/graphic_value" }, "b": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ]
+        },
+        "sin": {
+          "anyOf": [
+            { "$ref": "#/$defs/graphic_value" },
+            {
+              "type": "object",
+              "properties": { "a": { "$ref": "#/$defs/graphic_value" }, "b": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ]
+        },
+        "f_sen": {
+          "anyOf": [
+            { "$ref": "#/$defs/graphic_value" },
+            {
+              "type": "object",
+              "properties": { "a": { "$ref": "#/$defs/graphic_value" }, "b": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ]
+        },
+        "f_sin": {
+          "anyOf": [
+            { "$ref": "#/$defs/graphic_value" },
+            {
+              "type": "object",
+              "properties": { "a": { "$ref": "#/$defs/graphic_value" }, "b": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ]
+        },
+        "cos": {
+          "anyOf": [
+            { "$ref": "#/$defs/graphic_value" },
+            {
+              "type": "object",
+              "properties": { "a": { "$ref": "#/$defs/graphic_value" }, "b": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ]
+        },
+        "f_cos": {
+          "anyOf": [
+            { "$ref": "#/$defs/graphic_value" },
+            {
+              "type": "object",
+              "properties": { "a": { "$ref": "#/$defs/graphic_value" }, "b": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ]
+        },
+        "tan": {
+          "anyOf": [
+            { "$ref": "#/$defs/graphic_value" },
+            {
+              "type": "object",
+              "properties": { "a": { "$ref": "#/$defs/graphic_value" }, "b": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ]
+        },
+        "f_tan": {
+          "anyOf": [
+            { "$ref": "#/$defs/graphic_value" },
+            {
+              "type": "object",
+              "properties": { "a": { "$ref": "#/$defs/graphic_value" }, "b": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ]
+        },
+        "add": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_value" } },
+        "product": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_value" } },
+        "multiply": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_value" } },
+        "min": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_value" } },
+        "max": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_value" } },
+        "clamp": {
+          "type": "object",
+          "required": ["value"],
+          "properties": { "value": { "$ref": "#/$defs/graphic_value" }, "min": { "$ref": "#/$defs/graphic_value" }, "max": { "$ref": "#/$defs/graphic_value" } },
+          "additionalProperties": false
+        },
+        "f_sqrt": { "anyOf": [{ "const": true }, { "$ref": "#/$defs/graphic_value" }] },
+        "f_exp": {
+          "anyOf": [
+            { "const": true },
+            { "$ref": "#/$defs/graphic_value" },
+            {
+              "type": "object",
+              "required": ["value"],
+              "properties": { "value": { "$ref": "#/$defs/graphic_value" }, "base": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "f_log": {
+          "anyOf": [
+            { "const": true },
+            { "$ref": "#/$defs/graphic_value" },
+            {
+              "type": "object",
+              "required": ["value"],
+              "properties": { "value": { "$ref": "#/$defs/graphic_value" }, "base": { "$ref": "#/$defs/graphic_value" } },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "f_pow": { "$ref": "#/$defs/graphic_value" },
+        "pow": {
+          "type": "object",
+          "required": ["base"],
+          "properties": { "base": { "$ref": "#/$defs/graphic_value" }, "exponent": { "$ref": "#/$defs/graphic_value" } },
+          "additionalProperties": false
+        },
+        "abs": { "$ref": "#/$defs/graphic_value" },
+        "mod": {
+          "type": "object",
+          "required": ["value"],
+          "properties": { "value": { "$ref": "#/$defs/graphic_value" }, "divisor": { "$ref": "#/$defs/graphic_value" } },
+          "additionalProperties": false
+        },
+        "time": {
+          "anyOf": [
+            { "enum": ["normalized", "t", "turns"] },
+            {
+              "type": "object",
+              "properties": { "from": { "$ref": "#/$defs/graphic_value" }, "to": { "$ref": "#/$defs/graphic_value" }, "unit": { "enum": ["normalized", "turns"] } },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "random": {
+          "anyOf": [
+            { "const": true },
+            { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/graphic_value" }, "maxItems": 2 },
+            {
+              "type": "object",
+              "properties": {
+                "min": { "$ref": "#/$defs/graphic_value" },
+                "max": { "$ref": "#/$defs/graphic_value" },
+                "integer": { "type": "boolean" },
+                "shared": { "type": "boolean" }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "index": {
+          "anyOf": [
+            { "const": true },
+            { "enum": ["value", "normalized", "fraction", "count"] },
+            {
+              "type": "object",
+              "properties": {
+                "mode": { "enum": ["value", "normalized", "fraction", "count"] },
+                "level": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/engine_variable" }] }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1
+    }
+  }
+}

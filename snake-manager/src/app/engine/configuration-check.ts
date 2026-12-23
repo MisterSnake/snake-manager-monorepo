@@ -1,4 +1,5 @@
 import { ALL_ZERO, effectiveAppearance } from '../models/appearance';
+import { isGraphicKind } from '../models/templateLibrary';
 import { asRecord, isRecord, str } from '../utils';
 import { ConfigurationTools } from './engine-loader.service';
 
@@ -22,6 +23,15 @@ export function sectionPath(mapIndex: number | null, device: SectionDevice): str
 
 const DEVICES: readonly ('desktop' | 'mobile')[] = ['desktop', 'mobile'];
 
+/** A graphic's place in a section, before a path inside its content. */
+const GRAPHIC_PLACE = /^.*?\/(?:graphic_defaults\/(?:walls\/regions\/\d+|\w+)|graphic)(?:\/(?:head|body|entity|on_eat|on_player_crash)(?=\/)|(?=\/animation(?:\/|$)))/;
+
+/** The problem without what a graphic is made of, which the author never sees: only where the graphic is used. */
+function hidingGraphic(problem: { path: string; message: string }): { path: string; message: string } {
+  const place = GRAPHIC_PLACE.exec(problem.path)?.[0];
+  return place === undefined ? problem : { path: place, message: 'the game cannot draw this graphic' };
+}
+
 /**
  * Checks a configuration against the engine's schema: every map resolved by the engine for both devices (each section
  * against `global_section` or `map_section`, and the appearance percentages in effect, which a schema cannot express
@@ -39,12 +49,12 @@ export function checkConfiguration(configuration: unknown, tools: ConfigurationT
       const resolved = tools.resolve(configuration, { mapa: map, dispositivo: device });
       for (const [key, section] of Object.entries(resolved.general_configurations)) {
         for (const problem of tools.validator.validate('global_section', section)) {
-          add({ section: `general_configurations.${key}`, ...problem });
+          add({ section: `general_configurations.${key}`, ...hidingGraphic(problem) });
         }
       }
       for (const [key, section] of Object.entries(resolved.custom_map ?? {})) {
         for (const problem of tools.validator.validate('map_section', section)) {
-          add({ section: `custom_maps[${map - 1}].${key}`, ...problem });
+          add({ section: `custom_maps[${map - 1}].${key}`, ...hidingGraphic(problem) });
         }
       }
       if (map <= maps) {
@@ -70,8 +80,14 @@ export function checkConfiguration(configuration: unknown, tools: ConfigurationT
       const kind = str(asRecord(record['_editor'])['kind']);
       const name = str(record['template_name']);
       if (kind !== null && name !== null && isRecord(definition) && tools.validator.hasDefinition(kind)) {
-        for (const problem of tools.validator.validate(kind, record['template_value'], { partial: true })) {
-          add({ section, template: name, ...problem });
+        const found = tools.validator.validate(kind, record['template_value'], { partial: true });
+        if (isGraphicKind(kind) && found.length > 0) {
+          // the author never sees what a graphic is made of
+          add({ section, template: name, path: '', message: 'the game cannot draw this graphic' });
+          continue;
+        }
+        for (const problem of found) {
+          add({ section, template: name, ...hidingGraphic(problem) });
         }
       }
     }

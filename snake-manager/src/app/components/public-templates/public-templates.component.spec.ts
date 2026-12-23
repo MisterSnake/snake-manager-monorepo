@@ -85,4 +85,15 @@ describe('PublicTemplatesComponent (spec: public-templates)', () => {
     set('#filterVersion', '');
     expect(respond([]).get('latest')).toBe('true');
   });
+
+  it('has a preview in the rows of graphics only, and filters by their types', () => {
+    vi.stubGlobal('IntersectionObserver', class { observe() { /* never seen */ } disconnect() { /* nothing */ } });
+    const { element, respond, set } = render();
+    respond([item, { ...item, _id: 'p3', template_type: 'graphic_wall' }]);
+    const rows = Array.from(element.querySelectorAll('.public-row'), row => row.querySelector('app-public-graphic') !== null);
+    expect(rows).toEqual([false, true]);
+    set('#filterType', 'graphic_wall');
+    expect(respond([]).get('type')).toBe('graphic_wall');
+    vi.unstubAllGlobals();
+  });
 });

@@ -44,7 +44,7 @@
     } @else {
       <table class="table align-middle">
         <thead>
-          <tr><th scope="col">Name</th><th scope="col">Creator</th><th scope="col">Type</th><th scope="col">Version</th><th scope="col">Published</th></tr>
+          <tr><th scope="col">Name</th><th scope="col">Preview</th><th scope="col">Creator</th><th scope="col">Type</th><th scope="col">Version</th><th scope="col">Published</th></tr>
         </thead>
         <tbody>
           @for (template of page.items; track template._id) {
@@ -52,6 +52,11 @@
               <td><a [routerLink]="['/templates/public', template._id]">{{template.template_name}}</a>
                 @if (template.state === 'disabled') {
                   <span class="badge text-bg-secondary ms-2">Disabled</span>
+                }
+              </td>
+              <td>
+                @if (isGraphic(template.template_type)) {
+                  <app-public-graphic [id]="template._id" [kind]="template.template_type" [compact]="true"></app-public-graphic>
                 }
               </td>
               <td>{{template.creator_name}}</td>

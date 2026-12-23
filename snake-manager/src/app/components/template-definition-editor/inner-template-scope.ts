@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { TemplateDefinition } from 'src/app/models/templateLibrary';
+import { TemplateDefinition, reachedInnerTemplates } from 'src/app/models/templateLibrary';
 import { TemplateOption } from 'src/app/variables/template-registry';
 
 /**
@@ -39,7 +39,13 @@ export class InnerTemplateScope {
     const invalid = container.inner.invalid();
     return container.inner.definitions
       .filter(definition => definition.readable && !invalid.has(definition) && definition !== this.editing())
-      .map(definition => ({ name: definition.name, kind: definition.kind, parameters: definition.parameters, perDevice: false, source: 'inner' }));
+      .map(definition => ({
+        name: definition.name, kind: definition.kind, parameters: definition.parameters, perDevice: false, source: 'inner',
+        content: {
+          body: definition.value, info: definition.parameterInfo,
+          inner: reachedInnerTemplates(container, definition).map(sibling => sibling.getSnakeParams())
+        }
+      }));
   }
 
   /**

@@ -7,9 +7,10 @@ import { NumericExpression } from './numericExpression';
 import { JsonObject, asRecord, isEditableExpression, isRecord, isSet, isTemplateUse, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 import { FailStrategyList, isFailStrategyValue } from './failStrategy';
 import { Condition } from './condition';
+import { EntityGraphics } from './sectionGraphics';
 import { ItemOnEat, ItemOnPut, QueueMode, queueModeValue, readQueueMode } from './itemBehaviour';
 
-const OWNED_KEYS = ['x', 'y', 'fail', 'conditions', 'on_put', 'on_eat', 'template', 'user_template', 'public_template', 'inner_template', 't_repeat', '_editor', 't_complement'];
+const OWNED_KEYS = ['x', 'y', 'fail', 'conditions', 'on_put', 'on_eat', 'graphic', 'template', 'user_template', 'public_template', 'inner_template', 't_repeat', '_editor', 't_complement'];
 
 export class FruitData implements ISnakeParams, IPresentableObject{
 
@@ -31,6 +32,8 @@ export class FruitData implements ISnakeParams, IPresentableObject{
     /** When the engine places it, and when the snake eats it; null: nothing set. */
     onPut: ItemOnPut | null = null
     onEat: ItemOnEat | null = null
+    /** Its own look and its effect when eaten (`graphic`), which come before the map's. */
+    graphic = EntityGraphics.ofItem(undefined)
     /**
      * The item templates (archetypes) the item is based on, in order: one is saved as `template`, several as
      * `t_complement` (a later template replaces the keys an earlier one also sets). The item's own keys always win.
@@ -50,6 +53,8 @@ export class FruitData implements ISnakeParams, IPresentableObject{
     resolvedJ: number | null = null
     /** True when a template puts it where only the game knows: it is then not drawn. */
     resolvedUnknown = false;
+    /** The `graphic` its templates give it, as the engine resolves them (not saved; see WallsComponent). */
+    resolvedGraphic: unknown = undefined
     readonly id: string;
     /** True when a coordinate is a variable or a calculation. */
     get calculatedPosition(): boolean{
@@ -141,13 +146,15 @@ export class FruitData implements ISnakeParams, IPresentableObject{
             loadedQueue: structuredClone(this.loadedQueue),
             onPut: this.onPut?.clone() ?? null,
             onEat: this.onEat?.clone() ?? null,
+            graphic: this.graphic.clone('graphic'),
             bases: this.bases.flatMap(base => TemplateUse.fromConfiguration(base.getSnakeParams()) ?? []),
             repeat: this.repeat,
             name: this.name,
             editorExtra: structuredClone(this.editorExtra),
             resolvedI: this.resolvedI,
             resolvedJ: this.resolvedJ,
-            resolvedUnknown: this.resolvedUnknown
+            resolvedUnknown: this.resolvedUnknown,
+            resolvedGraphic: this.resolvedGraphic
         })
     }
 
@@ -216,6 +223,7 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         if(onEat !== null){
             returnValue.on_eat = onEat
         }
+        Object.assign(returnValue, this.graphic.entries('graphic'))
         if(this.repeat !== null){
             returnValue.t_repeat = this.repeat
         }
@@ -311,6 +319,9 @@ export class FruitData implements ISnakeParams, IPresentableObject{
         if(!isTemplateUse(this.templated.conditions)){
             delete this.templated.conditions
         }
+        // a template use there is the item's look
+        delete this.templated.graphic
+        this.graphic = EntityGraphics.ofItem(c.graphic)
         this.fail = null
         if(isSet(c.fail) && this.templated.fail === undefined){
             if(isFailStrategyValue(c.fail)){

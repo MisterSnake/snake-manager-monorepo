@@ -1,21 +1,12 @@
-
-/** enemy direction****/
-
-
-.snake-board-cell.enemy-current-direction.q1{
-    background-color: #ffd7bc;
+:host{
+    /* the tint of a cell by how many item ranges cover it */
+    --range-0: white;
+    --range-1: #f7eacd;
+    --range-2: #f5ddb9;
+    --range-3: #f3d4a5;
+    --range-4: #f0cd9a;
+    --range-5: #f0c990;
 }
-
-.snake-board-cell.enemy-current-direction.q2{
-    background-color: #fcc39d;
-}
-.snake-board-cell.enemy-current-direction.q3{
-    background-color: #fcb789;
-}
-.snake-board-cell.enemy-current-direction.q4{
-    background-color: #f8aa75;
-}
-/***************************/
 
 .snake-board-cell{
     width: 25px;
@@ -52,10 +43,6 @@
     cursor: default;
 }
 
-.snake-board-cell.snake-body.enemy-current-direction{
-    background-color: #78af13;
-}
-
 .snake-board-cell.empty-cell.preview-snake{
     background-color: #58e63b;
 }
@@ -64,10 +51,6 @@
 
 .snake-board-cell.wall-cell{
     background-color:dimgrey;
-}
-
-.snake-board-cell.wall-cell.enemy-current-direction{
-    background-color:rgb(116, 95, 95);
 }
 
 .only-free-cell-selection  .snake-board-cell.wall-cell{
@@ -129,10 +112,6 @@
     background-color:  #c02efa;
 }
 
-.snake-board-cell.enemy-normal.enemy-current-direction{
-    background-color:  #d12efa;
-}
-
 .reduced-selection.erratic-enemy-editing .snake-board-cell.available-enemy-direction{
     background-color: #f7dc46;
     cursor: pointer;
@@ -155,35 +134,29 @@
     background-color: #fa2e2e;
 }
 
-.snake-board-cell.enemy-erratic.enemy-current-direction{
-    background-color: #fa4d2e;
-}
-
-
-
 /*****************End enemy zone**************/
 
 
 /*****************Begin fruit zone******************/
 .empty-cell.qr1{
-    background-color: #f7eacd;
+    background-color: var(--range-1);
 }
 
 
 .empty-cell.qr2{
-    background-color: #f5ddb9;
+    background-color: var(--range-2);
 }
 
 .empty-cell.qr3{
-    background-color: #f3d4a5;
+    background-color: var(--range-3);
 }
 
 .empty-cell.qr4{
-    background-color: #f0cd9a;
+    background-color: var(--range-4);
 }
 
 .empty-cell.qr5{
-    background-color: #f0c990;
+    background-color: var(--range-5);
 }
 
 .snake-board-cell.qr1, .snake-board-cell.qr2, .snake-board-cell.qr3, .snake-board-cell.qr4, .snake-board-cell.qr5{
@@ -268,37 +241,112 @@
 
 /**********************************************/
 
-/* the item selected in the fruit list: a red border on its cell or region, thick on the outline and thin inside a
-   region (each outline side adds a line inside the cell's own thin border) */
+/* the item selected in the fruit list: a red outline (below), and thin red lines inside a region */
 .snake-board-cell.selected-item{
-    --outline-top: 0px;
-    --outline-right: 0px;
-    --outline-bottom: 0px;
-    --outline-left: 0px;
     border-color: #dc3545;
-    box-shadow:
-        inset 0 var(--outline-top) 0 0 #dc3545,
-        inset calc(-1 * var(--outline-right)) 0 0 0 #dc3545,
-        inset 0 calc(-1 * var(--outline-bottom)) 0 0 #dc3545,
-        inset var(--outline-left) 0 0 0 #dc3545;
 }
-.snake-board-cell.selected-item.outline-top{ --outline-top: 2px; }
-.snake-board-cell.selected-item.outline-right{ --outline-right: 2px; }
-.snake-board-cell.selected-item.outline-bottom{ --outline-bottom: 2px; }
-.snake-board-cell.selected-item.outline-left{ --outline-left: 2px; }
 
-/* how many point items share a cell, when more than one */
+/* the corners of a range, and of a point, are rounded inside its cells (the table's collapsed borders ignore border-radius): what is
+   behind each one is painted over its tint */
+.snake-board-cell.rounded-range{
+    --round: 9px;
+    background-image:
+        radial-gradient(circle at 100% 100%, transparent var(--round), var(--corner-tl, transparent) calc(var(--round) + 0.5px)),
+        radial-gradient(circle at 0 100%, transparent var(--round), var(--corner-tr, transparent) calc(var(--round) + 0.5px)),
+        radial-gradient(circle at 0 0, transparent var(--round), var(--corner-br, transparent) calc(var(--round) + 0.5px)),
+        radial-gradient(circle at 100% 0, transparent var(--round), var(--corner-bl, transparent) calc(var(--round) + 0.5px));
+    background-size: var(--round) var(--round);
+    background-position: top left, top right, bottom right, bottom left;
+    background-repeat: no-repeat;
+}
+/* the outline of a range or a point, with the same corners: a little darker than its tint, or marked while drawn or selected; its outer grid lines stay black */
+.snake-board-cell.region::before{
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 0 solid #c49a4e;
+    pointer-events: none;
+}
+.snake-board-cell.region.point::before{ border-color: #c9a70c; }
+.snake-board-cell.region.point.preview-fruit-point::before{ border-color: #a84300; }
+.snake-board-cell.region.selected-outline::before{ border-color: #dc3545; }
+.snake-board-cell.region.preview-fruit-range::before{ border-color: #ff6803; }
+.snake-board-cell.region.outline-top{ border-top-color: black; }
+.snake-board-cell.region.outline-right{ border-right-color: black; }
+.snake-board-cell.region.outline-bottom{ border-bottom-color: black; }
+.snake-board-cell.region.outline-left{ border-left-color: black; }
+.snake-board-cell.region.outline-top::before{ border-top-width: 2px; }
+.snake-board-cell.region.outline-right::before{ border-right-width: 2px; }
+.snake-board-cell.region.outline-bottom::before{ border-bottom-width: 2px; }
+.snake-board-cell.region.outline-left::before{ border-left-width: 2px; }
+.snake-board-cell.region.round-tl::before{ border-top-left-radius: 9px; }
+.snake-board-cell.region.round-tr::before{ border-top-right-radius: 9px; }
+.snake-board-cell.region.round-br::before{ border-bottom-right-radius: 9px; }
+.snake-board-cell.region.round-bl::before{ border-bottom-left-radius: 9px; }
+
+/* how many items share a point, or a range (on its last cell), when more than one */
 .snake-board-cell{
     position: relative;
 }
 
-.snake-board-cell .item-count{
+.snake-board-cell .item-counts{
     position: absolute;
-    right: 1px;
-    bottom: 0;
+    display: flex;
+    gap: 3px;
+    right: 3px;
+    bottom: 2px;
     font-size: 8px;
     line-height: 1;
     color: #5c3d00;
+    /* readable over a wall or the snake too */
+    text-shadow: 0 0 2px white, 0 0 2px white;
     pointer-events: none;
 }
 
+/* wall zones: a blue line on the outline of each, over whatever the cell holds */
+.snake-board-cell.zone-cell::after{
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 0 solid #0d6efd;
+    pointer-events: none;
+}
+.snake-board-cell.zone-top::after{ border-top-width: 2px; }
+.snake-board-cell.zone-right::after{ border-right-width: 2px; }
+.snake-board-cell.zone-bottom::after{ border-bottom-width: 2px; }
+.snake-board-cell.zone-left::after{ border-left-width: 2px; }
+.snake-board-cell.preview-zone{
+    background-color: #9ec5fe;
+}
+
+/* what a cell holds as the game draws it; a mark shows its colour instead */
+.snake-board-cell.has-picture{
+    background-size: 100% 100%;
+    background-origin: border-box;
+    background-repeat: no-repeat;
+}
+/* a snake or an enemy does not fill its cell: the colours of these would hide its shape */
+.snake-board-cell.has-picture:not(.wall-cell){
+    background-color: white;
+}
+
+/* where an enemy goes: an arrow in the cell it faces, next to the enemy and pointing away from it */
+.snake-board-cell .enemy-arrow{
+    position: absolute;
+    width: 13px;
+    height: 8px;
+    background-color: #e81c1c;
+    pointer-events: none;
+}
+.snake-board-cell .enemy-arrow.up, .snake-board-cell .enemy-arrow.down{
+    left: calc(50% - 6.5px);
+}
+.snake-board-cell .enemy-arrow.left, .snake-board-cell .enemy-arrow.right{
+    top: calc(50% - 6.5px);
+    width: 8px;
+    height: 13px;
+}
+.snake-board-cell .enemy-arrow.up{ bottom: 2px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.snake-board-cell .enemy-arrow.down{ top: 2px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.snake-board-cell .enemy-arrow.left{ right: 2px; clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+.snake-board-cell .enemy-arrow.right{ left: 2px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
