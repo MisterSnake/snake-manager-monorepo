@@ -3,7 +3,7 @@
     <div class="modal-content">
       @if (test(); as test) {
         <div class="modal-header">
-          <h4 id="map-test-title" class="modal-title">Test {{ test.mapName }}</h4>
+          <h4 id="map-test-title" class="modal-title">Test {{ test.mapName }} on {{ deviceName(test.device) }}</h4>
           <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
         </div>
         @for (opening of [test.opening]; track opening) {

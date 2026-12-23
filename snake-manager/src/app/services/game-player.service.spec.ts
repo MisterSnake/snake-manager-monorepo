@@ -84,6 +84,43 @@ describe('GamePlayerService', () => {
     expect(player.state()).toBe('closed');
   });
 
+  it('remembers where the game was started from', async () => {
+    await player.play(async () => ({}), undefined, 'editor');
+    expect(player.returnTo()).toBe('editor');
+    player.close();
+
+    await player.play(async () => ({}));
+    expect(player.returnTo()).toBe('list');
+  });
+
+  describe('as another device (spec: Engine version for device tests)', () => {
+    const mobile = { mapa: 1, singleMap: true, dispositivo: 'mobile' } as const;
+
+    it('warns instead of starting on an engine older than 1.7', async () => {
+      apiVersion = '1.6.0';
+      await player.play(async () => ({}), mobile);
+
+      expect(engine.montarJuego).not.toHaveBeenCalled();
+      expect(toastr.warning).toHaveBeenCalledWith('The game engine cannot test a map as another device yet.', 'Game engine');
+      expect(player.state()).toBe('closed');
+    });
+
+    it('still starts a test on this device on 1.6', async () => {
+      apiVersion = '1.6.0';
+      await player.play(async () => ({}), { mapa: 1, singleMap: true });
+
+      expect(engine.montarJuego).toHaveBeenCalledOnce();
+      expect(toastr.warning).not.toHaveBeenCalled();
+    });
+
+    it('gives the device to a 1.7 engine', async () => {
+      apiVersion = '1.7.0';
+      await player.play(async () => ({}), mobile);
+
+      expect(engine.montarJuego).toHaveBeenCalledWith(stage, {}, expect.objectContaining({ dispositivo: 'mobile' }));
+    });
+  });
+
   it('closes by itself when a single-map game ends', async () => {
     await player.play(async () => ({}), { mapa: 2, singleMap: true });
     const [, , options] = engine.montarJuego.mock.lastCall as unknown as [unknown, unknown, OpcionesJuego];

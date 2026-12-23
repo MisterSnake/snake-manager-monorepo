@@ -4,7 +4,7 @@ import { testImports, testProviders } from '../../../testing/test-setup';
 import type { AvisoValor, OpcionesJuego } from '../../engine/snake-engine';
 import { GlobalAdventure } from '../../models/globalAdventure';
 import { GamePlayerService } from '../../services/game-player.service';
-import { MapTestDialogComponent } from './map-test-dialog.component';
+import { MapTestDialogComponent, TestDevice } from './map-test-dialog.component';
 import { AdventureContext } from '../../variables/adventure-context';
 import { withoutSectionIds } from '../../../testing/section-ids';
 
@@ -40,8 +40,8 @@ describe('MapTestDialogComponent', () => {
   const select = () => find<HTMLSelectElement>('select');
   const keys = () => find<HTMLInputElement>('#map-test-keys');
 
-  function open(mapIndex: number) {
-    fixture.componentInstance.open(adventure, adventure.mapList![mapIndex]);
+  function open(mapIndex: number, device: TestDevice = 'auto') {
+    fixture.componentInstance.open(adventure, adventure.mapList![mapIndex], device);
     fixture.detectChanges();
   }
 
@@ -74,6 +74,22 @@ describe('MapTestDialogComponent', () => {
     expect(options).toEqual({ mapa: 3, singleMap: true, globalVariables: { door: false, keys: 3 } });
     expect(withoutSectionIds(await load())).toEqual({ custom_maps: [{}, {}, { name: 'b', general: { on_start: onStart, conditions } }] });
     expect(JSON.stringify(adventure.getSnakeParams())).not.toContain('globalVariables');
+  });
+
+  it.each([
+    ['auto', 'Test b on this device', undefined],
+    ['desktop', 'Test b on desktop', 'desktop'],
+    ['mobile', 'Test b on mobile', 'mobile'],
+  ] as const)('names the %s device and gives it to the player (spec: Device of a test)', async (device, title, dispositivo) => {
+    open(1, device);
+    expect(find('#map-test-title').textContent?.trim()).toBe(title);
+
+    find('.accept-button').click();
+
+    const [load, options] = player.play.mock.calls[0];
+    expect(options).toEqual({ mapa: 2, singleMap: true, globalVariables: { door: false, keys: 0 }, ...(dispositivo && { dispositivo }) });
+    // the engine applies the device: the configuration is the same for all three
+    expect(withoutSectionIds(await load())).toEqual({ custom_maps: [{}, { name: 'b', general: { on_start: onStart, conditions } }] });
   });
 
   describe('with library templates (spec: template-references)', () => {

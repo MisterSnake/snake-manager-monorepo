@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, input, linkedSignal, output, signal, viewChild, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, effect, input, linkedSignal, output, signal, viewChild, inject } from '@angular/core';
 import { GlobalAdventure } from '../../models/globalAdventure';
 import { GlobalMap } from 'src/app/models/globalMap';
 import { ModalDirective } from 'ngx-bootstrap/modal';
@@ -8,11 +8,10 @@ import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { MapListElementComponent } from '../map-list-element/map-list-element.component';
-import { MapTestDialogComponent } from '../map-test-dialog/map-test-dialog.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalModule, MapListElementComponent, MapTestDialogComponent],
+  imports: [ModalModule, MapListElementComponent],
   selector: 'app-map-list',
   templateUrl: './map-list.component.html',
   styleUrls: ['./map-list.component.css']
@@ -26,6 +25,9 @@ export class MapListComponent {
   readonly eventFinishCreateMap = output<boolean>();
   /** null: no map selected (while a new one is being named, or after a delete). */
   readonly eventSelectMap = output<GlobalMap | null>();
+  readonly testMapEvent = output<GlobalMap>();
+  /** True while a map is being created, deleted or reordered. */
+  readonly busyChange = output<boolean>();
 
   // Both restart from the adventure whenever a different one is received.
   private readonly mapIndex = linkedSignal(() => {
@@ -47,15 +49,15 @@ export class MapListComponent {
   readonly selectedMapName = computed(() => this.selectedMap()?.mapName ?? '');
 
   readonly childModal = viewChild.required<ModalDirective>('childModalMap');
-  private readonly testDialog = viewChild.required(MapTestDialogComponent);
+  private readonly busy = computed(() => this.isCreating() || this.isDeleting() || this.isSorting());
+
+  constructor() {
+    effect(() => this.busyChange.emit(this.busy()));
+  }
 
   selectMap(map: GlobalMap){
     this.selectedMap.set(map);
     this.eventSelectMap.emit(map);
-  }
-
-  testMap(map: GlobalMap){
-    this.testDialog().open(this.globalAdventure(), map);
   }
 
   createMap(){

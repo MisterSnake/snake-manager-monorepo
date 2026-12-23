@@ -17,7 +17,7 @@
             [index] = i
             [disableSort] = "disableSort()"
             (deleteMapEvent) = deleteMap($event)
-            (testMapEvent) = testMap($event)
+            (testMapEvent) = "testMapEvent.emit($event)"
             (selectMapEvent) = selectMap($event)
             (cancelCreateMapEvent) = cancelCreateMap()
             (finishCreateMapEvent) = finishCreateMap()
@@ -55,8 +55,6 @@
 </div>
 </ng-template>-->
 
-
-<app-map-test-dialog></app-map-test-dialog>
 
 <div bsModal #childModalMap="bs-modal" class="modal fade" tabindex="-1"
   role="dialog" aria-labelledby="dialog-child-name"

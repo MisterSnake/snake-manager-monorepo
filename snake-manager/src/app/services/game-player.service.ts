@@ -8,11 +8,17 @@ import { apiMessage } from './public-template.service';
 
 export type PlayerState = 'closed' | 'loading' | 'playing' | 'paused';
 
+/** Where the player's buttons say they take the author back to. */
+export type PlayerReturn = 'list' | 'editor';
+
 /** First engine minor version (of the supported major) with single-map games. */
 const SINGLE_MAP_MINOR = 2;
 
 /** First engine minor version (of the supported major) that reports warnings about numeric values (`alAviso`). */
 const WARNINGS_MINOR = 6;
+
+/** First engine minor version (of the supported major) that reads the configuration as a chosen device (`dispositivo`). */
+const DEVICE_MINOR = 7;
 
 /**
  * Plays one game at a time on top of the application, using the elements that
@@ -27,8 +33,11 @@ export class GamePlayerService {
   readonly state = this.current.asReadonly();
 
   private readonly adventureCleared = signal(false);
-  /** True once the loaded adventure on screen has been completed; the player then offers to return to the list. */
+  /** True once the loaded adventure on screen has been completed; the player then offers to go back. */
   readonly cleared = this.adventureCleared.asReadonly();
+
+  private readonly destination = signal<PlayerReturn>('list');
+  readonly returnTo = this.destination.asReadonly();
 
   private collected: AvisoValor[] = [];
   private testing = false;
@@ -55,9 +64,9 @@ export class GamePlayerService {
   /**
    * Call it straight from a click: the browser only grants full screen then.
    * Without `loadConfiguration` the adventure is random. With `options.singleMap` the player closes by itself once
-   * the game ends.
+   * the game ends. `returnTo` only names the page the game was started from, on the player's buttons.
    */
-  async play(loadConfiguration?: () => Promise<unknown>, options?: OpcionesJuego): Promise<void> {
+  async play(loadConfiguration?: () => Promise<unknown>, options?: OpcionesJuego, returnTo: PlayerReturn = 'list'): Promise<void> {
     if (this.current() !== 'closed' || this.overlay === null || this.stage === null) {
       return;
     }
@@ -65,6 +74,7 @@ export class GamePlayerService {
     this.collected = [];
     this.testing = options?.singleMap === true;
     this.ended.set([]);
+    this.destination.set(returnTo);
     this.current.set('loading');
     this.overlay.hidden = false;
     const fullscreen = this.requestFullscreen(); // before any await
@@ -78,6 +88,12 @@ export class GamePlayerService {
       if (options?.singleMap && !this.supportsSingleMap()) {
         // an older engine ignores the option and would carry on into the next maps
         this.toastr.warning('The game engine does not support map tests yet.', 'Game engine');
+        this.close();
+        return;
+      }
+      if (options?.dispositivo !== undefined && !this.supportsDevice()) {
+        // an older engine ignores the option and would test as this device
+        this.toastr.warning('The game engine cannot test a map as another device yet.', 'Game engine');
         this.close();
         return;
       }
@@ -113,6 +129,10 @@ export class GamePlayerService {
 
   private supportsWarnings(): boolean {
     return Number(this.loader.apiVersion?.split('.')[1]) >= WARNINGS_MINOR;
+  }
+
+  private supportsDevice(): boolean {
+    return Number(this.loader.apiVersion?.split('.')[1]) >= DEVICE_MINOR;
   }
 
   /** The author has seen the warnings of the last map test. */

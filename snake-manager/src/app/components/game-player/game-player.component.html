@@ -11,7 +11,7 @@
         </button>
       }
       <button type="button" class="sb-btn sb-btn--purple" (click)="player.close()">
-        <span class="fas fa-arrow-left" aria-hidden="true"></span> {{ player.cleared() ? 'Return to list' : 'Exit to list' }}
+        <span class="fas fa-arrow-left" aria-hidden="true"></span> {{ player.cleared() ? 'Return to' : 'Exit to' }} {{ player.returnTo() }}
       </button>
     </div>
   }

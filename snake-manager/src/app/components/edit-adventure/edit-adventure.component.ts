@@ -5,10 +5,11 @@ import { GlobalAdventure } from 'src/app/models/globalAdventure';
 import { AdventureGlobalParameters } from 'src/app/models/adventureGlobalParameters';
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
-import { AdventureService } from 'src/app/services/adventure.service';
+import { AdventureService, loadPlayableConfiguration } from 'src/app/services/adventure.service';
+import { GamePlayerService } from 'src/app/services/game-player.service';
 import { BehaviorSubject, EMPTY } from 'rxjs';
 import { EmitEvent } from 'src/app/models/EmitEvent';
-import { ActivatedRoute} from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 
@@ -39,7 +40,7 @@ interface AdventureTab {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccordionModule, AdventurePreviewComponent, EditAdventureParametersComponent, JsonViewerComponent, MapEditorComponent],
+  imports: [AccordionModule, AdventurePreviewComponent, EditAdventureParametersComponent, JsonViewerComponent, MapEditorComponent, RouterLink],
   selector: 'app-edit-adventure',
   templateUrl: './edit-adventure.component.html',
   styleUrls: ['./edit-adventure.component.css'],
@@ -57,6 +58,7 @@ export class EditAdventureComponent implements OnInit {
  private _context = inject(AdventureContext);
  private _userTemplates = inject(UserTemplateService);
  private _publicTemplates = inject(PublicTemplateService);
+ private _player = inject(GamePlayerService);
 
 
  readonly adventure = signal<Adventure | null>(null);
@@ -180,6 +182,15 @@ export class EditAdventureComponent implements OnInit {
       tab.active = key === 'general';
       tab.globalParameters = key === 'general' ? new AdventureGlobalParameters() : null;
     });
+  }
+
+  /** Plays the adventure as stored on the server, on top of the editor. Must run within the click (full screen). */
+  play(){
+    const id = this.adventure()?.dbId;
+    if(id === undefined || id === null){
+      return;
+    }
+    void this._player.play(() => loadPlayableConfiguration(this._adventureService, id), undefined, 'editor');
   }
 
   generateAndSaveJson(){

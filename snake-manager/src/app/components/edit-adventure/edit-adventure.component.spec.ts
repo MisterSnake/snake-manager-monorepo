@@ -11,6 +11,7 @@ import { EventBusService } from 'src/app/services/event-bus.service';
 import { AdventureService } from 'src/app/services/adventure.service';
 import { EngineLoaderService } from 'src/app/engine/engine-loader.service';
 import { withoutSectionIds } from '../../../testing/section-ids';
+import { GamePlayerService } from 'src/app/services/game-player.service';
 
 /** No engine in these specs: the configuration check finds nothing (degraded mode). */
 const noEngine = { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } };
@@ -36,6 +37,48 @@ describe('EditAdventureComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+});
+
+describe('EditAdventureComponent header (spec: adventure-editor)', () => {
+  const player = { play: vi.fn<(load: () => Promise<unknown>, options: undefined, returnTo: string) => Promise<void>>() };
+  const getAdventure = vi.fn().mockReturnValue(of({ configuration: '{"custom_maps": []}' }));
+  let element: HTMLElement;
+
+  beforeEach(() => {
+    player.play.mockClear();
+    const adventureService = {
+      getStoredAdventure: vi.fn().mockReturnValue(of({ _id: 'abc', name: 'A', description: '', configuration: {} })),
+      getAdventure,
+    };
+    TestBed.configureTestingModule({
+      imports: [EditAdventureComponent, ...testImports],
+      providers: [
+        noEngine,
+        ...testProviders,
+        { provide: AdventureService, useValue: adventureService },
+        { provide: GamePlayerService, useValue: { ...player, testWarnings: () => [] } },
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'abc' })), snapshot: {} } },
+      ],
+      schemas: testSchemas
+    });
+    const fixture = TestBed.createComponent(EditAdventureComponent);
+    fixture.detectChanges();
+    element = fixture.nativeElement;
+  });
+
+  it('links back to the adventure list', () => {
+    expect(element.querySelector('a.back-to-adventures')!.getAttribute('href')).toBe('/Adventures');
+  });
+
+  it('plays the adventure stored on the server and returns to the editor', async () => {
+    element.querySelector<HTMLButtonElement>('button.play-adventure')!.click();
+
+    expect(player.play).toHaveBeenCalledOnce();
+    const [load, options, returnTo] = player.play.mock.calls[0];
+    expect([options, returnTo]).toEqual([undefined, 'editor']);
+    await expect(load()).resolves.toEqual({ custom_maps: [] });
+    expect(getAdventure).toHaveBeenCalledWith('abc');
   });
 });
 
