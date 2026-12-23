@@ -1,6 +1,6 @@
 import { SchemaProblem } from 'src/app/engine/schema-validator';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { TemplateUse, editableUse, isLibrarySource } from 'src/app/models/templateUse';
+import { TemplateUse, editableUse, isLibrarySource, referenceTo } from 'src/app/models/templateUse';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
 import {
@@ -122,7 +122,9 @@ export class FailStrategyListComponent {
   }
 
   addFromTemplate(): void {
-    this.list().add(new RawStrategy({ template: this.templateOptions()[0]?.name ?? '' }));
+    // an inner template is used with inner_template, a local one with 	emplate`r
+    const option = this.templateOptions()[0];
+    this.list().add(new RawStrategy(option === undefined ? { template: '' } : referenceTo(option)));
     this.publish();
   }
 

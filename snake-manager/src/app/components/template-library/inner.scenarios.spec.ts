@@ -141,6 +141,37 @@ describe('Inner templates in the editor (spec: inner-templates)', () => {
     expect(offered(bonus)).toEqual(['silver', 'Inner templates: points']);
   });
 
+  it('writes an inner template use when a row, a condition or a position is added from one', () => {
+    setup();
+    const strategy = { template_name: 'Failure strategy 1', _editor: { kind: 'fail_strategy' }, template_value: { type: 'search' } };
+    const action = { template_name: 'bump', _editor: { kind: 'action' }, template_value: { add_score: 1 } };
+    const when = { template_name: 'when', _editor: { kind: 'condition' }, template_value: true };
+    const column = { template_name: 'column', _editor: { kind: 'axis_position' }, template_value: 2 };
+    const { fixture, library } = createLibrary([
+      { ...item('golden'), inner_templates: [strategy, action, when, column] },
+      { template_name: 'check', _editor: { kind: 'condition' }, template_value: true, inner_templates: [when] }
+    ]);
+    click(fixture, 't_0_toggle');
+    click(fixture, 't_0_fail_addTemplate');
+    click(fixture, 't_0_item_eatActions_addTemplate');
+    const mode = byId<HTMLSelectElement>('t_0_x_mode');
+    mode.value = 'template';
+    mode.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    click(fixture, 't_1_toggle');
+    const kind = byId<HTMLSelectElement>('t_1_condition_type');
+    kind.value = 'template';
+    kind.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const [golden, check] = library.getSnakeParams() as { template_value: Record<string, unknown> }[];
+    expect(golden.template_value['fail']).toEqual([{ inner_template: 'Failure strategy 1' }]);
+    expect(golden.template_value['on_eat']).toEqual({ set_conditions: [{ inner_template: 'bump' }] });
+    expect(golden.template_value['x']).toEqual({ inner_template: 'column' });
+    expect(check.template_value).toEqual({ inner_template: 'when' });
+    expect(el.textContent).not.toContain('not found here');
+  });
+
   it('offers no inner template outside the container (Picker outside the container)', () => {
     setup([silver]);
     const fixture = TestBed.createComponent(FruitListDetailComponent);

@@ -36,11 +36,20 @@
       }
       @case ('template') {
         <select class="form-select form-select-sm w-auto" id="{{key()}}_template" #templateSelect (change)="setTemplate(templateSelect.value)">
-          @for (option of options(); track option.name) {
-            <option [value]="option.name" [selected]="option.name === templateName()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
+          @for (option of localOptions(); track option.name) {
+            <option [value]="optionKey(option)" [selected]="optionKey(option) === chosenKey()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
           }
-          @if (templateName() !== null && !options().some(o => o.name === templateName())) {
-            <option [value]="templateName()" selected>{{templateName()}} (not found here)</option>
+          @if (innerOptions().length > 0) {
+            <optgroup label="Inner templates">
+              @for (option of innerOptions(); track option.name) {
+                <option [value]="optionKey(option)" [selected]="optionKey(option) === chosenKey()">{{option.name}}</option>
+              }
+            </optgroup>
+          }
+          @if (chosen(); as chosen) {
+            @if (!options().some(o => optionKey(o) === chosenKey())) {
+              <option [value]="chosenKey()" selected>{{chosen.name}} (not found here)</option>
+            }
           }
         </select>
         <app-template-preview [value]="value()" [kind]="valueKind()"></app-template-preview>
