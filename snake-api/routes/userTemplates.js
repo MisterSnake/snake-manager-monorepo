@@ -15,6 +15,7 @@ const { flattenTemplates } = require('../templates/flatten')
 const { loadUserTemplates, loadPublicTemplates } = require('../templates/loader')
 const { checkPublicReferences } = require('../templates/public-checks')
 const { extractParameters } = require('../templates/parameters')
+const { isGraphicType, checkGraphic } = require('../templates/graphics')
 const { toSummary } = require('./publicTemplateResponse')
 
 const router = express.Router()
@@ -49,6 +50,14 @@ const nameInUse = name => httpError(409, `The name "${name}" is already in use`)
 
 const duplicateKey = err => err.code === 11000 || err.writeErrors?.some(e => e.code === 11000)
 
+// The parameter information of a new template, which only graphics have; refuses a graphic the game could not use.
+function readParameterInfo(input, inner_templates) {
+    const parameter_info = input.parameter_info ?? []
+    if (isGraphicType(input.template_type)) return checkGraphic({ ...input, inner_templates, parameter_info })
+    if (!Array.isArray(parameter_info) || parameter_info.length > 0) throw httpError(400, 'parameter_info is only for graphics')
+    return []
+}
+
 // A new document from what the client sent; only these fields are read.
 function newTemplate(input, userId, _id) {
     const name = readName(input.name)
@@ -59,6 +68,7 @@ function newTemplate(input, userId, _id) {
     const inner = input.inner_templates ?? []
     checkUserTemplateInnerTemplates({ name, template: input.template, inner_templates: inner }, null)
     return new UserTemplate({
+        parameter_info: readParameterInfo(input, inner),
         ...(_id !== undefined && { _id }),
         userId,
         name,
@@ -193,6 +203,10 @@ router.patch('/:id', async (req, res) => {
     if (body.template_type !== undefined && body.template_type !== template.template_type) {
         throw httpError(400, 'The type of a user template cannot change')
     }
+    if (isGraphicType(template.template_type)
+        && ['template', 'inner_templates', 'parameter_info'].some(key => body[key] !== undefined)) {
+        throw httpError(422, 'A graphic cannot be edited: create a new one')
+    }
     if (body.name !== undefined) {
         template.name = readName(body.name)
         template.nameKey = nameKey(template.name)
@@ -247,6 +261,12 @@ function readPublicName(template, value) {
     return value.trim()
 }
 
+// What a graphic keeps in its `_editor` when it becomes an inner template.
+function graphicInfo({ template_type, description, parameter_info }) {
+    if (!isGraphicType(template_type)) return undefined
+    return { ...(description && { description }), ...(parameter_info?.length > 0 && { parameters: parameter_info }) }
+}
+
 const racing = () => httpError(409, 'This template was published meanwhile; try again')
 
 // The version publishing would create, from the saved templates: every user template it reaches becomes an inner
@@ -269,7 +289,7 @@ async function buildVersion(document, ownerId) {
     }
     const brought = order.map(key => {
         const template = templates.get(key)
-        return { key, name: template.name, kind: template.template_type, template: template.template, inner_templates: innerTemplatesOf(template) }
+        return { key, name: template.name, kind: template.template_type, info: graphicInfo(template), template: template.template, inner_templates: innerTemplatesOf(template) }
     })
     const version = flattenTemplates(self, brought, USER)
     const content = [version.template, ...version.inner_templates.map(inner => inner.template_value)]
@@ -279,17 +299,20 @@ async function buildVersion(document, ownerId) {
         isSelf: () => false
     })
     refuseInnerCycles(saved.name, version.template, version.inner_templates)
-    return version
+    const parameter_info = saved.parameter_info ?? []
+    if (isGraphicType(saved.template_type)) checkGraphic({ ...version, template_type: saved.template_type, parameter_info })
+    return { ...version, parameter_info }
 }
 
 // The version publishing would create, the inner templates renamed in it, and whether it is the one published last
 // (the editor does not offer to publish it then).
 router.post('/:id/publish-preview', async (req, res) => {
     const template = await findOwn(req)
-    const { template: body, inner_templates, renames } = await buildVersion(template, req.auth.sub)
+    const { template: body, inner_templates, parameter_info, renames } = await buildVersion(template, req.auth.sub)
     res.json({
         template: body,
         inner_templates,
+        parameter_info,
         renames,
         published: hashTemplate(body, inner_templates) === template.last_published_hash
     })
@@ -318,7 +341,7 @@ router.post('/:id/publish', async (req, res) => {
         throw httpError(409, `You already have a public template named "${name}"`, { code: 'public_name_taken' })
     }
 
-    const { template: body, inner_templates } = await buildVersion(template, req.auth.sub)
+    const { template: body, inner_templates, parameter_info } = await buildVersion(template, req.auth.sub)
     const hash = hashTemplate(body, inner_templates)
     if (hash === template.last_published_hash) throw httpError(409, 'This version is already published')
     const content = [body, ...inner_templates.map(inner => inner.template_value)]
@@ -339,7 +362,8 @@ router.post('/:id/publish', async (req, res) => {
             template: body,
             inner_templates,
             template_dependency_list: dependencies,
-            parameters: extractParameters(body)
+            parameters: extractParameters(body),
+            parameter_info
         })
     } catch (err) {
         throw duplicateKey(err) ? racing() : err

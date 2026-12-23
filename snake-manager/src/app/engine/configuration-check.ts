@@ -1,4 +1,5 @@
 import { ALL_ZERO, effectiveAppearance } from '../models/appearance';
+import { isGraphicKind } from '../models/templateLibrary';
 import { asRecord, isRecord, str } from '../utils';
 import { ConfigurationTools } from './engine-loader.service';
 
@@ -70,7 +71,13 @@ export function checkConfiguration(configuration: unknown, tools: ConfigurationT
       const kind = str(asRecord(record['_editor'])['kind']);
       const name = str(record['template_name']);
       if (kind !== null && name !== null && isRecord(definition) && tools.validator.hasDefinition(kind)) {
-        for (const problem of tools.validator.validate(kind, record['template_value'], { partial: true })) {
+        const found = tools.validator.validate(kind, record['template_value'], { partial: true });
+        if (isGraphicKind(kind) && found.length > 0) {
+          // the author never sees what a graphic is made of
+          add({ section, template: name, path: '', message: 'the game cannot draw this graphic' });
+          continue;
+        }
+        for (const problem of found) {
           add({ section, template: name, ...problem });
         }
       }

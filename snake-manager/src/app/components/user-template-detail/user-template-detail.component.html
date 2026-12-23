@@ -36,7 +36,12 @@
     }
     <div class="card card-body mb-3">
       @for (current of [definition]; track current) {
-        <app-template-definition-editor [definition]="current" key="userTemplate" (changed)="edited()"></app-template-definition-editor>
+        @if (graphic()) {
+          <app-graphic-view [kind]="current.kind ?? ''" [body]="saved()?.template" [inner]="saved()?.inner_templates ?? []"
+            [info]="saved()?.parameter_info ?? []" key="userTemplate_graphic"></app-graphic-view>
+        } @else {
+          <app-template-definition-editor [definition]="current" key="userTemplate" (changed)="edited()"></app-template-definition-editor>
+        }
       }
     </div>
     @if (innerInvalid()) {

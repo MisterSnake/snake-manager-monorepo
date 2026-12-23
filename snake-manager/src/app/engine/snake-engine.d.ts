@@ -1,6 +1,6 @@
 // Public contract of the game engine (/play/engine/snake-engine.js), copied from the game's release.
 // Do not edit by hand: when the major VERSION_API changes, copy the new file and update
-// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.7.0; snake-engine.schema.json is copied from the
+// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.8.0; snake-engine.schema.json is copied from the
 // same release.
 
 export declare const VERSION_API: string;
@@ -75,17 +75,113 @@ export interface ManejadorJuego {
 /** Mounts a game in the element (which must be in the document). Random adventure without a configuration. Destroys the previous one. */
 export declare function montarJuego(elemento: HTMLElement, configuracion?: unknown, opciones?: OpcionesJuego): ManejadorJuego;
 
-export interface OpcionesPreview {
+/** What a graphic is drawn for. It decides what `conditions` can tell apart and whether `{{x}}` and `{{y}}` have a value. */
+export type TipoGrafica = 'snake_head' | 'snake_body' | 'item' | 'enemy' | 'wall' | 'effect';
+
+export type DireccionGrafica = 'up' | 'down' | 'left' | 'right';
+export type EstadoGrafica = 'normal' | 'poisoned' | 'burned' | 'frozen' | 'electrocuted' | 'dead' | 'death' | 'initial' | 'any';
+export type AccionGrafica = 'moving' | 'normal' | 'eating' | 'eat_fruit' | 'crashing_wall' | 'crashing_enemy' | 'initialization' | 'nothing' | 'any';
+
+export interface ColorMapa {
+  red: number;
+  green: number;
+  blue: number;
+}
+
+/** Values of the engine variables by name, without braces. The `current_*` ones only have a value while playing. */
+export interface VariablesMotor {
+  game_is_mobile: boolean;
+  game_chosen_difficulty: number;
+  game_base_difficulty_index: number;
+  game_difficulty_increase_per_level_index: number;
+  game_map_required: number;
+  map_current_level: number;
+  map_difficulty_index: number;
+  map_base_color: ColorMapa;
+  map_color_variation: number;
+  map_x_dimension: number;
+  map_y_dimension: number;
+  /** Milliseconds of a turn. */
+  map_speed: number;
+  map_minimum_wall_percentage: number;
+  map_minimum_fruit_required: number;
+  map_minimum_normal_enemy_required: number;
+  map_minimum_random_enemy_required: number;
+  map_initial_snake_length: number;
+  map_required_fruits: number;
+  map_simultaneous_fruit: number;
+  map_enemy_number: number;
+}
+
+export interface OpcionesRevision {
+  /** Default 'item'. */
+  tipo?: TipoGrafica;
+  /** Values of the engine variables; each one not given has a sample value. */
+  variables?: Partial<VariablesMotor>;
+}
+
+export type CodigoProblema =
+  /** No `animation`, or no frame that can be drawn. */
+  | 'estructura'
+  /** A value the engine would replace with a default. */
+  | 'valor_no_valido'
+  /** A key the engine would ignore. */
+  | 'clave_desconocida'
+  /** A variable that does not exist or that graphics cannot use. */
+  | 'variable_no_disponible'
+  /** Notice: `{{x}}` or `{{y}}` in a type other than 'wall', where it is 0. */
+  | 'celda_no_disponible'
+  /** Over a limit; `detalle` has the limits. A game uses the default graphic instead. */
+  | 'limite_superado'
+  | 'no_compila'
+  /** Notice: it is drawn outside its cell (not given for effects). */
+  | 'sobresale';
+
+export interface ProblemaGrafica {
+  codigo: CodigoProblema;
+  /** 'error': the graphic cannot be used as written. 'aviso': it can. */
+  gravedad: 'error' | 'aviso';
+  /** Path in the definition, such as `animation[2].sphere.size`; '' is the whole definition. */
+  ruta: string;
+  /** A short explanation in English. */
+  detalle: string;
+}
+
+export interface ResultadoRevision {
+  /** False when some problem is an error. */
+  valida: boolean;
+  /** False when nothing in it changes over time, and when it is not valid. */
+  animada: boolean;
+  problemas: ProblemaGrafica[];
+}
+
+export interface OpcionesPreview extends OpcionesRevision {
+  /** Side of a cell, in CSS pixels. Default 40. */
   pxCelda?: number;
+  /** Detail of volumes. Default 40. */
   calidad?: number;
+  /** The canvas has at most this many pixels for each CSS pixel. Default 2. */
   dprMaximo?: number;
+  /** Default true. */
   autoReproducir?: boolean;
+  /**
+   * The situation shown. By default 'right', 'normal' and 'moving', except what an entity of that type does not tell its
+   * graphic in a game: the direction of items, walls and effects, and the state of enemies.
+   */
+  direccion?: DireccionGrafica;
+  estado?: EstadoGrafica;
+  accion?: AccionGrafica;
+  /** Side of the square of cells shown, with the graphic in the middle. Default 1, or 11 for an effect. */
+  celdas?: number;
 }
 
 export interface ManejadorPreview {
+  /** What `revisarGrafica` says of the definition shown. With an error the canvas is empty. */
+  readonly problemas: ProblemaGrafica[];
   reproducir(): void;
   pausar(): void;
-  actualizar(definicionGrafica: unknown): void;
+  /** Shows another definition or situation. The options not given keep their value. */
+  actualizar(definicionGrafica: unknown, opciones?: OpcionesPreview): void;
   destruir(): void;
 }
 
@@ -119,9 +215,30 @@ export interface ConfiguracionResuelta {
  * `t_random_order`) as a game starting map `mapa` on that device does, without a game: it touches neither the engine's
  * state nor the document, and does not modify its input. The result has no `define_templates` and validates against
  * `snake-engine.schema.json` (published next to this file; its `x-engine-api` keyword holds the API version).
- * Since API 1.3.0.
  */
 export declare function resolverConfiguracion(configuracion: unknown, opciones?: OpcionesResolucion): ConfiguracionResuelta;
 
-/** Not implemented yet: throws Error('crearPreview no implementado'). */
+export interface OpcionesVariables {
+  /** Map (1 = first). Default 1. */
+  mapa?: number;
+  /** Default 'desktop'. */
+  dispositivo?: Dispositivo;
+}
+
+/**
+ * The engine variables as they are when that map starts on that device (API 1.8.0). What a game draws at random, such as
+ * the colour of a map without `base_color`, is one possible draw. A mounted game is not affected.
+ */
+export declare function variablesIniciales(configuracion: unknown, opciones?: OpcionesVariables): Partial<VariablesMotor>;
+
+/**
+ * Whether a game can use a graphic as written, and what is wrong with it (API 1.8.0), without drawing it. The definition
+ * is an object with `animation`, with its templates already applied (`resolverConfiguracion`). It never throws.
+ */
+export declare function revisarGrafica(definicionGrafica: unknown, opciones?: OpcionesRevision): ResultadoRevision;
+
+/**
+ * Draws and animates a graphic on a canvas, whose size it sets (API 1.8.0). The definition is as in `revisarGrafica`.
+ * There can be many at once, also during a game. An effect starts again when it ends. Call `destruir` when it is no longer shown.
+ */
 export declare function crearPreview(canvas: HTMLCanvasElement, definicionGrafica: unknown, opciones?: OpcionesPreview): ManejadorPreview;

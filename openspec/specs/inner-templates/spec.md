@@ -96,7 +96,7 @@ When promotion or publication turns templates into inner templates of one contai
 - **THEN** the confirmation lists each rename with the template it came from
 
 ### Requirement: Promoting an inner template
-The editor SHALL offer to promote an inner template of a map template into a map template, defined in its container's section, and an inner template of a user template of type Fruit template or Failure Strategy List into a user template. The new template is an independent copy, the container MUST stay unchanged, and the sibling inner templates it uses, directly or through each other, MUST be copied as its inner templates with their names.
+The editor SHALL offer to promote an inner template of a map template into a map template, defined in its container's section, and an inner template of a user template, when its type is one a user template can have, into a user template. The new template is an independent copy, the container MUST stay unchanged, and the sibling inner templates it uses, directly or through each other, MUST be copied as its inner templates with their names.
 
 #### Scenario: Promoting to a map template
 - **WHEN** the map template "golden" has the inner templates "bonus" and "points", "bonus" uses "points", and the author promotes "bonus"
@@ -114,7 +114,7 @@ Promoting an inner template SHALL propose its name, editable by the author. A na
 - **THEN** the editor asks for another name and nothing changes until one is accepted
 
 ### Requirement: Editing inner templates
-Each template of a section's template library and the user template detail SHALL show a collapsible "Inner templates" list, where the author adds, edits, renames, removes and promotes inner templates with the same editor as a template. An inner template's editor MUST NOT show an inner template list. Only the types the container's body can use SHALL be offered when adding one (an Item: action, axis position, condition, failure strategy; a Failure Strategy List: failure strategy; a Map section: action, action list, failure strategy, failure strategy list; a Condition: condition; an Action list: action); a template whose body can use none (an Action, a Failure strategy, a Number, a Quantity, an Axis position) MUST NOT offer adding one, and shows its list only while it holds inner templates.
+Each template of a section's template library and the user template detail SHALL show a collapsible "Inner templates" list, where the author adds, edits, renames, removes and promotes inner templates with the same editor as a template. An inner template's editor MUST NOT show an inner template list, and neither does a graphic template. Only the types the container's body can use SHALL be offered when adding one (an Item: action, axis position, condition, failure strategy; a Failure Strategy List: failure strategy; a Map section: action, action list, failure strategy, failure strategy list; a Condition: condition; an Action list: action); a template whose body can use none (an Action, a Failure strategy, a Number, a Quantity, an Axis position) MUST NOT offer adding one, and shows its list only while it holds inner templates.
 
 #### Scenario: Types offered for an Item
 - **WHEN** the author adds an inner template to an Item template
@@ -131,6 +131,10 @@ Each template of a section's template library and the user template detail SHALL
 #### Scenario: Map section template
 - **WHEN** the author opens a map section template
 - **THEN** its inner template list is shown below its section editor
+
+#### Scenario: Graphic inside a Fruit template
+- **WHEN** a Fruit template holds an item graphic as an inner template and the author opens it
+- **THEN** its preview, description and parameters are shown, not its body
 
 ### Requirement: Inner templates in the pickers
 While the author edits a container's body or one of its inner templates, the template pickers SHALL offer the container's inner templates of the matching type in a group "Inner templates". The inner template being edited MUST NOT be offered to itself, and inner templates MUST NOT be offered anywhere else.

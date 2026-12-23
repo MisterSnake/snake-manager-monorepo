@@ -1,7 +1,8 @@
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, output, signal } from '@angular/core';
 import {
-  TEMPLATE_KINDS, TemplateDefinition, TemplateKind, TemplateLibrary, findInnerTemplateUses, initialTemplateBody, isReservedTemplateName, kindLabel,
+  TEMPLATE_KINDS, TemplateDefinition, TemplateKind, TemplateLibrary, findInnerTemplateUses, initialTemplateBody, isGraphicKind, isGraphicPartKind,
+  isReservedTemplateName, kindLabel,
   reachedInnerTemplates, renameInnerTemplateUses
 } from 'src/app/models/templateLibrary';
 import { AdventureContext } from 'src/app/variables/adventure-context';
@@ -58,6 +59,7 @@ export class TemplateLibraryComponent {
   private readonly events = inject(EventBusService);
   private readonly toastr = inject(ToastrService, { optional: true });
   readonly kindLabel = kindLabel;
+  readonly isGraphic = isGraphicKind;
   readonly isReserved = isReservedTemplateName;
 
   private readonly revision = signal(0);
@@ -230,7 +232,8 @@ export class TemplateLibraryComponent {
 
   /** What an inner template can be promoted to: a map template inside an adventure, a user template inside one. */
   promotions(definition: TemplateDefinition): PromotionTarget[] {
-    if (this.container() === null || !definition.readable || definition.kind === null) {
+    // a part of a graphic means nothing outside it
+    if (this.container() === null || !definition.readable || definition.kind === null || isGraphicPartKind(definition.kind)) {
       return [];
     }
     if (this.adventure !== null) {
@@ -280,6 +283,7 @@ export class TemplateLibraryComponent {
       }
       const promoted = TemplateDefinition.create(chosen, definition.kind, definition.value);
       promoted.inner = TemplateLibrary.from(siblings, true);
+      Object.assign(promoted.editorExtra, definition.graphicInfo);
       this.promotion.set(null);
       this.sectionLibrary?.added(promoted);
       return;
@@ -296,8 +300,9 @@ export class TemplateLibraryComponent {
     }
     try {
       await firstValueFrom(this.userTemplates.create({
-        name: chosen, description: '', template_type: definition.kind as UserTemplateType,
-        template: structuredClone(definition.value), inner_templates: siblings.map(sibling => asRecord(sibling))
+        name: chosen, description: isGraphicKind(definition.kind) ? definition.description : '', template_type: definition.kind as UserTemplateType,
+        template: structuredClone(definition.value), inner_templates: siblings.map(sibling => asRecord(sibling)),
+        ...(isGraphicKind(definition.kind) && { parameter_info: definition.parameterInfo })
       }));
       this.promotion.set(null);
       this.toastr?.success(`"${chosen}" is now one of your templates.`);

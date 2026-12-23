@@ -6,7 +6,7 @@ import { ToastrService } from 'ngx-toastr';
 import { EMPTY, Observable, catchError, combineLatest, switchMap } from 'rxjs';
 import { ConfigurationTools, EngineLoaderService } from '../../engine/engine-loader.service';
 import { SchemaProblem } from '../../engine/schema-validator';
-import { TemplateDefinition, TemplateLibrary, initialTemplateBody } from '../../models/templateLibrary';
+import { TemplateDefinition, TemplateLibrary, initialTemplateBody, isGraphicKind } from '../../models/templateLibrary';
 import { InnerTemplateEntry, USER_TEMPLATE_TYPES, UserTemplate, UserTemplateType, userTemplateTypeLabel } from '../../models/userTemplate';
 import { UserTemplateService } from '../../services/user-template.service';
 import { publicTemplateOptions, userTemplateOptions } from '../../variables/template-registry';
@@ -15,15 +15,19 @@ import { PublishTemplateComponent, Replacement } from '../publish-template/publi
 import { collectPublicReferences, replacePublicReferences } from '../../models/templateUse';
 import { SectionContext } from '../section-parameters/section-context';
 import { asRecord } from '../../utils';
+import { GraphicViewComponent } from '../graphic-view/graphic-view.component';
 import { TemplateDefinitionEditorComponent } from '../template-definition-editor/template-definition-editor.component';
 
 /** Asks before leaving a template with unsaved changes. */
 export const confirmLeaveTemplate: CanDeactivateFn<UserTemplateDetailComponent> = component => component.canLeave();
 
-/** One template of the library (or a new one of the type in `?type=`): name, description, body, inner templates, enabled. */
+/**
+ * One template of the library (or a new one of the type in `?type=`): name, description, body, inner templates, enabled.
+ * A graphic cannot be edited: its preview and parameters are shown instead of its body and inner templates.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TemplateDefinitionEditorComponent, PublishTemplateComponent],
+  imports: [GraphicViewComponent, RouterLink, TemplateDefinitionEditorComponent, PublishTemplateComponent],
   providers: [SectionContext],
   selector: 'app-user-template-detail',
   templateUrl: './user-template-detail.component.html'
@@ -71,12 +75,14 @@ export class UserTemplateDetailComponent {
     return this.bodyChanged() || this.innerChanged() || this.name().trim() !== (saved?.name ?? '') || this.description() !== (saved?.description ?? '');
   });
 
-  /** What the engine would reject in the body (with engine 1.3.0 or later). */
+  readonly graphic = computed(() => isGraphicKind(this.definition()?.kind ?? null));
+
+  /** What the engine would reject in the body (with engine 1.3.0 or later); a graphic's preview says it cannot be shown. */
   readonly problems = computed((): SchemaProblem[] => {
     this.bodyEdits();
     const definition = this.definition();
     const tools = this.tools();
-    return definition?.kind && tools !== null ? tools.validator.validate(definition.kind, definition.value, { partial: true }) : [];
+    return definition?.kind && tools !== null && !this.graphic() ? tools.validator.validate(definition.kind, definition.value, { partial: true }) : [];
   });
 
   constructor() {

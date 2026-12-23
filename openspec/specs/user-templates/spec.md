@@ -18,7 +18,7 @@ A user template SHALL belong to one user and hold: id, `name`, `public_name` (em
 - **THEN** the API answers as if it did not exist
 
 ### Requirement: Template types
-A user template SHALL be of one of two types: Fruit template (an item, `fruit_item`) or Failure Strategy List (`fail_strategy_list`). The type is chosen when the template is created and MUST NOT change afterwards. Its body MAY declare parameters, as a local template can.
+A user template SHALL be a Fruit template (an item, `fruit_item`), a Failure Strategy List (`fail_strategy_list`) or one of the graphic types of `graphic-templates`. The type is chosen when the template is created and MUST NOT change afterwards. Its body MAY declare parameters, as a local template can.
 
 #### Scenario: Creating a template
 - **WHEN** the user presses Create Template on My Templates
@@ -66,11 +66,15 @@ The nav bar SHALL offer a My Templates entry for signed-in users. It opens the l
 - **THEN** the three are listed and the disabled one is marked as disabled
 
 ### Requirement: Detail and editing
-Selecting a user template SHALL open its detail, from which the user can edit its name, description and body and save the changes. Leaving with unsaved changes MUST ask for confirmation.
+Selecting a user template SHALL open its detail, from which the user can edit its name, description and, unless it is a graphic, its body, and save the changes. Leaving with unsaved changes MUST ask for confirmation.
 
 #### Scenario: Edit and save
 - **WHEN** the user opens a template's detail, changes its body and saves
 - **THEN** the new body is stored and adventures of that user that use it get the new body the next time they are expanded
+
+#### Scenario: Detail of a graphic
+- **WHEN** the user opens the detail of a graphic user template
+- **THEN** its name and description can be edited, and its preview and parameters are shown instead of a body editor
 
 ### Requirement: Enable and disable instead of delete
 The user SHALL be able to disable and enable each of their templates. A user template MUST NOT be deleted. A disabled template stays readable and editable by its owner.
@@ -95,7 +99,7 @@ The template library of a map or global section SHALL offer to convert a local t
 - **THEN** the conversion is refused before anything changes
 
 #### Scenario: Unsupported type
-- **WHEN** a local template's type is neither Fruit template nor Failure Strategy List
+- **WHEN** a local template's type is not one a user template can have
 - **THEN** the convert action is not offered for it
 
 ### Requirement: Converting the local templates it uses

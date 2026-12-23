@@ -6,14 +6,15 @@ import { ToastrService } from 'ngx-toastr';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { PublicTemplate } from '../../models/publicTemplate';
 import { userTemplateTypeLabel } from '../../models/userTemplate';
-import { kindLabel } from '../../models/templateLibrary';
+import { isGraphicKind, kindLabel } from '../../models/templateLibrary';
 import { PublicTemplateService, apiMessage } from '../../services/public-template.service';
+import { PublicGraphicComponent } from '../public-graphic/public-graphic.component';
 import { PublicTemplateParametersComponent } from '../public-template-parameters/public-template-parameters.component';
 
-/** One public template: what it is and what it asks for, never its body. Its creator can disable and enable it. */
+/** One public template: what it is and what it asks for, never its body (a graphic is drawn). Its creator can disable and enable it. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, PublicTemplateParametersComponent, RouterLink],
+  imports: [DatePipe, PublicGraphicComponent, PublicTemplateParametersComponent, RouterLink],
   selector: 'app-public-template-detail',
   templateUrl: './public-template-detail.component.html'
 })
@@ -26,6 +27,7 @@ export class PublicTemplateDetailComponent {
   readonly failed = signal<string | null>(null);
   readonly typeLabel = userTemplateTypeLabel;
   readonly kindLabel = kindLabel;
+  readonly isGraphic = isGraphicKind;
 
   constructor() {
     inject(ActivatedRoute).paramMap.pipe(

@@ -10,7 +10,8 @@ import { AuthService } from '../../services/auth.service';
 import { PublicTemplateService, apiMessage } from '../../services/public-template.service';
 import { UserTemplateService } from '../../services/user-template.service';
 import { asRecord, str } from '../../utils';
-import { kindLabel } from '../../models/templateLibrary';
+import { isGraphicKind, kindLabel } from '../../models/templateLibrary';
+import { GraphicViewComponent } from '../graphic-view/graphic-view.component';
 
 /** A public template another one replaces in the body being edited. */
 export interface Replacement {
@@ -33,7 +34,7 @@ type Step =
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, GraphicViewComponent, RouterLink],
   selector: 'app-publish-template',
   templateUrl: './publish-template.component.html'
 })
@@ -49,6 +50,8 @@ export class PublishTemplateComponent {
   readonly dirty = input.required<boolean>();
   readonly published = output<UserTemplate>();
   readonly replaced = output<Replacement>();
+
+  readonly isGraphic = isGraphicKind;
 
   readonly step = signal<Step | null>(null);
   /** Why the current step could not go on. */

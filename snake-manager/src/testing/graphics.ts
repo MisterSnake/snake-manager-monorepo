@@ -1,0 +1,78 @@
+import type { ConfiguracionResuelta, ManejadorPreview, OpcionesPreview, OpcionesVariables, ProblemaGrafica, VariablesMotor } from '../app/engine/snake-engine';
+import { GraphicsTools } from '../app/engine/engine-loader.service';
+import { JsonObject, asRecord, isRecord, str } from '../app/utils';
+import samples from '../../../snake-api/scripts/sample-graphics.json';
+
+/** The API's sample graphics, one of each type. */
+export function sampleGraphic(type: string) {
+  const sample = samples.find(item => item.template_type === type);
+  if (sample === undefined) {
+    throw new Error(`No sample of ${type}`);
+  }
+  return structuredClone(sample) as {
+    name: string; description: string; template_type: string; template: unknown; inner_templates: JsonObject[];
+    parameter_info: { name: string; label: string; type: 'number' | 'color'; min?: number; max?: number; step?: number }[];
+  };
+}
+
+export interface StubPreview {
+  canvas: HTMLCanvasElement;
+  /** What is shown now. */
+  definition: JsonObject;
+  options: OpcionesPreview;
+  destroyed: boolean;
+}
+
+/** Applies local templates and their parameters, as the engine does for the plain uses a graphic has. */
+function resolveUses(value: unknown, templates: ReadonlyMap<string, unknown>, parameters: JsonObject | null): unknown {
+  if (Array.isArray(value)) {
+    return value.map(item => resolveUses(item, templates, parameters));
+  }
+  if (!isRecord(value)) {
+    return value;
+  }
+  const parameter = str(value['template_parameter']);
+  if (parameter !== null) {
+    return structuredClone(parameters !== null && parameter in parameters ? parameters[parameter] : value['default_value']);
+  }
+  if ('template' in value) {
+    const { template, ...overrides } = value;
+    const { template_name, ...given } = isRecord(template) ? template : { template_name: template };
+    if (typeof template_name !== 'string' || !templates.has(template_name)) {
+      throw new Error(`Unknown template ${String(template_name)}`);
+    }
+    const passed = asRecord(resolveUses(given, templates, parameters));
+    const result = resolveUses(templates.get(template_name), templates, passed);
+    return isRecord(result) ? { ...result, ...asRecord(resolveUses(overrides, templates, parameters)) } : result;
+  }
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolveUses(item, templates, parameters)]));
+}
+
+/** A stand-in for the engine's graphics functions: records each preview, and says `problems` of every graphic. */
+export function stubGraphics(problems: (definition: unknown) => ProblemaGrafica[] = () => []) {
+  const previews: StubPreview[] = [];
+  const variables = vi.fn<(configuration: unknown, options?: OpcionesVariables) => Partial<VariablesMotor>>(() => ({ map_base_color: { red: 0, green: 200, blue: 0 } }));
+  const tools: GraphicsTools = {
+    resolverConfiguracion: (configuration): ConfiguracionResuelta => {
+      const { define_templates, ...general } = asRecord(asRecord(asRecord(configuration)['general_configurations'])['general']);
+      const templates = new Map((define_templates as JsonObject[]).map(entry => [String(entry['template_name']), entry['template_value']]));
+      return { general_configurations: { general: asRecord(resolveUses(general, templates, null)) }, custom_map: null };
+    },
+    crearPreview: (canvas, definition, options = {}): ManejadorPreview => {
+      const preview: StubPreview = { canvas, definition: asRecord(definition), options, destroyed: false };
+      previews.push(preview);
+      return {
+        get problemas() { return problems(preview.definition); },
+        reproducir: () => undefined,
+        pausar: () => undefined,
+        actualizar: (next, changes = {}) => { preview.definition = asRecord(next); preview.options = { ...preview.options, ...changes }; },
+        destruir: () => { preview.destroyed = true; }
+      };
+    },
+    variablesIniciales: variables
+  };
+  return { tools, previews, variables, loader: { loadGraphicsTools: () => Promise.resolve(tools), loadConfigurationTools: () => Promise.resolve(null) } };
+}
+
+/** An engine without graphics (older than 1.8.0, or none). */
+export const noGraphics = { loadGraphicsTools: () => Promise.resolve(null), loadConfigurationTools: () => Promise.resolve(null) };

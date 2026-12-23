@@ -158,4 +158,27 @@ describe('EngineLoaderService', () => {
       expect(schemaUrl('/play/src/motor/index.js')).toBe('/play/src/motor/snake-engine.schema.json');
     });
   });
+
+  describe('graphics', () => {
+    it('gives the graphics functions of engine 1.8.0', async () => {
+      const current = { VERSION_API: '1.8.0' };
+      importer.mockResolvedValue(current);
+      await expect(service.loadGraphicsTools()).resolves.toBe(current);
+    });
+
+    it('gives none, without a warning, with an older engine or no engine (spec: Older engine)', async () => {
+      importer.mockResolvedValueOnce({ VERSION_API: '1.7.0' });
+      await expect(service.loadGraphicsTools()).resolves.toBeNull();
+      expect(toastr.warning).not.toHaveBeenCalled();
+      await service.warnIfUnsupported('graphics');
+      expect(toastr.warning.mock.calls[0][0]).toContain('need game engine 1.8.0 or later (this one is 1.7.0)');
+    });
+
+    it('tries again after a failed download', async () => {
+      importer.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue({ VERSION_API: '1.8.0' });
+      await expect(service.loadGraphicsTools()).resolves.toBeNull();
+      await expect(service.loadGraphicsTools()).resolves.not.toBeNull();
+      expect(toastr.warning).not.toHaveBeenCalled();
+    });
+  });
 });

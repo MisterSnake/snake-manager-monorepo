@@ -40,4 +40,11 @@ describe('MyTemplatesComponent (spec: user-templates)', () => {
     element.querySelector<HTMLButtonElement>('#create_fail_strategy_list')!.click();
     expect(navigate).toHaveBeenCalledWith(['/templates/mine/new'], { queryParams: { type: 'fail_strategy_list' } });
   });
+
+  it('lists a graphic with its type (Listed with its type)', () => {
+    const { fixture, element, http } = render();
+    http.expectOne(`${environment.baseUrl}/user-templates`).flush([{ ...template('Bricks'), template_type: 'graphic_wall' }]);
+    fixture.detectChanges();
+    expect(element.querySelector('.template-row')!.textContent).toContain('Wall graphic');
+  });
 });

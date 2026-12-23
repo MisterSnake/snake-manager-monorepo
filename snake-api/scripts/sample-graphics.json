@@ -1,0 +1,172 @@
+[
+  {
+    "name": "Sample snake head",
+    "description": "A round head that opens its mouth to eat and closes its eyes when it dies.",
+    "template_type": "graphic_snake_head",
+    "parameter_info": [
+      { "name": "skin", "label": "Skin color", "type": "color" },
+      { "name": "eye_size", "label": "Eye size", "type": "number", "min": 14, "max": 36, "step": 1 }
+    ],
+    "inner_templates": [
+      {
+        "template_name": "eye",
+        "_editor": { "kind": "graphic_frame" },
+        "template_value": {
+          "circle": { "size": { "template_parameter": "size", "default_value": 24 }, "color": { "red": 255, "green": 255, "blue": 255 } },
+          "position": { "x": 22, "y": { "template_parameter": "y", "default_value": 0 } }
+        }
+      }
+    ],
+    "template": {
+      "rotate": true,
+      "animation": [
+        { "sphere": { "size": 102, "color": { "template_parameter": "skin", "default_value": { "red": 200, "green": 90, "blue": 20 } } } },
+        { "inner_template": { "template_name": "eye", "y": -42, "size": { "template_parameter": "eye_size", "default_value": 26 } } },
+        { "inner_template": { "template_name": "eye", "y": 42, "size": { "template_parameter": "eye_size", "default_value": 26 } } },
+        {
+          "circle": { "size": 12, "color": { "red": 20, "green": 20, "blue": 20 } },
+          "position": [{ "x": 28, "y": -42 }, { "x": 28, "y": 42 }],
+          "conditions": [{ "state": "normal" }, { "state": "poisoned" }, { "state": "burned" }, { "state": "frozen" }, { "state": "electrocuted" }, { "state": "initial" }]
+        },
+        {
+          "beam": { "from": { "x": 0, "y": -14 }, "to": { "x": 0, "y": 14 }, "width": 8, "color": { "red": 120, "green": 0, "blue": 0 } },
+          "position": [{ "x": 24, "y": -42 }, { "x": 24, "y": 42 }],
+          "conditions": { "state": "dead" }
+        },
+        {
+          "circle": { "size": 40, "color": { "red": 80, "green": 0, "blue": 10 } },
+          "position": { "x": 55, "y": 0 },
+          "conditions": { "action": "eating" }
+        }
+      ]
+    }
+  },
+  {
+    "name": "Sample snake body",
+    "description": "A ring of the body with a stripe across it.",
+    "template_type": "graphic_snake_body",
+    "parameter_info": [
+      { "name": "skin", "label": "Skin color", "type": "color" },
+      { "name": "stripe", "label": "Stripe color", "type": "color" }
+    ],
+    "inner_templates": [],
+    "template": {
+      "rotate": true,
+      "animation": [
+        { "sphere": { "size": 96, "color": { "template_parameter": "skin", "default_value": { "red": 200, "green": 90, "blue": 20 } } } },
+        {
+          "beam": {
+            "from": { "x": 0, "y": -50 }, "to": { "x": 0, "y": 50 }, "width": 22,
+            "color": { "template_parameter": "stripe", "default_value": { "red": 250, "green": 210, "blue": 90 } }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "Sample item",
+    "description": "A gem that turns slowly, with a halo.",
+    "template_type": "graphic_item",
+    "parameter_info": [
+      { "name": "gem", "label": "Gem color", "type": "color" },
+      { "name": "size", "label": "Size", "type": "number", "min": 40, "max": 90, "step": 5 }
+    ],
+    "inner_templates": [],
+    "template": {
+      "duration": 8,
+      "animation": [
+        {
+          "volume_star": {
+            "points": 6,
+            "size": { "template_parameter": "size", "default_value": 75 },
+            "color": { "template_parameter": "gem", "default_value": { "red": 40, "green": 160, "blue": 220 } }
+          },
+          "rotation": { "linear_function": { "a": 45, "b": 0 } },
+          "glow": { "blur": 10, "color": { "red": 180, "green": 230, "blue": 255 } }
+        }
+      ]
+    }
+  },
+  {
+    "name": "Sample enemy",
+    "description": "A creature that looks where it goes, with a pulsing core.",
+    "template_type": "graphic_enemy",
+    "parameter_info": [
+      { "name": "shell", "label": "Shell color", "type": "color" }
+    ],
+    "inner_templates": [],
+    "template": {
+      "rotate": true,
+      "duration": 4,
+      "animation": [
+        {
+          "polygon": {
+            "size": 100,
+            "coordinates": [{ "x": 5, "y": 15 }, { "x": 95, "y": 50 }, { "x": 5, "y": 85 }, { "x": 25, "y": 50 }],
+            "color": { "template_parameter": "shell", "default_value": { "red": 110, "green": 30, "blue": 140 } }
+          }
+        },
+        {
+          "sphere": {
+            "size": { "add": [32, { "product": [8, { "sen": { "a": 90, "b": 0 } }] }] },
+            "color": { "red": 255, "green": 120, "blue": 60 }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "Sample wall",
+    "description": "A block in the color of the map with a light that moves across it.",
+    "template_type": "graphic_wall",
+    "parameter_info": [
+      { "name": "light", "label": "Lightness of the inside", "type": "number", "min": 0, "max": 80, "step": 5 }
+    ],
+    "inner_templates": [],
+    "template": {
+      "duration": 6,
+      "animation": [
+        { "polygon": { "size": 111, "coordinates": [{ "x": 0, "y": 0 }, { "x": 100 }, { "y": 100 }, { "x": 0 }], "color": "{{map_base_color}}" } },
+        {
+          "polygon": {
+            "size": 80,
+            "coordinates": [{ "x": 0, "y": 0 }, { "x": 100 }, { "y": 100 }, { "x": 0 }],
+            "color": { "light": { "color": "{{map_base_color}}", "quantity": { "template_parameter": "light", "default_value": 35 } } }
+          }
+        },
+        {
+          "circle": { "size": 14, "color": { "red": 255, "green": 255, "blue": 255, "alpha": 150 } },
+          "position": { "x": { "product": [50, { "sen": { "a": 60, "b": 0 } }] }, "y": -40 }
+        }
+      ]
+    }
+  },
+  {
+    "name": "Sample effect",
+    "description": "Sparks that fly away and vanish.",
+    "template_type": "graphic_effect",
+    "parameter_info": [
+      { "name": "spark", "label": "Spark color", "type": "color" },
+      { "name": "reach", "label": "Reach", "type": "number", "min": 150, "max": 600, "step": 50 }
+    ],
+    "inner_templates": [],
+    "template": {
+      "duration": 6,
+      "animation": [
+        {
+          "sphere": {
+            "size": { "linear_function": { "start": 36, "end": 6 } },
+            "color": { "template_parameter": "spark", "default_value": { "red": 255, "green": 190, "blue": 40 } }
+          },
+          "position": {
+            "circle_movement": {
+              "radius": { "easing_function": { "start": 0, "end": { "template_parameter": "reach", "default_value": 350 }, "type": "ease_out" } },
+              "angle": { "product": [{ "index": "fraction" }, 360] }
+            }
+          },
+          "repeat": 12
+        }
+      ]
+    }
+  }
+]

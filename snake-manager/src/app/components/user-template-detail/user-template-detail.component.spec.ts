@@ -7,6 +7,7 @@ import { environment } from '../../../environments/environment';
 import { EngineLoaderService } from '../../engine/engine-loader.service';
 import { UserTemplate } from '../../models/userTemplate';
 import { UserTemplateDetailComponent } from './user-template-detail.component';
+import { sampleGraphic, stubGraphics } from '../../../testing/graphics';
 
 const url = `${environment.baseUrl}/user-templates`;
 
@@ -20,12 +21,13 @@ describe('UserTemplateDetailComponent (spec: user-templates)', () => {
   let element: HTMLElement;
   let http: HttpTestingController;
 
-  function render(params: Record<string, string>, query: Record<string, string> = {}) {
+  function render(params: Record<string, string>, query: Record<string, string> = {},
+    loader: object = { loadConfigurationTools: () => Promise.resolve(null) }) {
     TestBed.configureTestingModule({
       imports: [UserTemplateDetailComponent, ...testImports],
       providers: [
         ...testProviders,
-        { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } },
+        { provide: EngineLoaderService, useValue: loader },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap(params)), queryParamMap: of(convertToParamMap(query)) } },
       ]
     });
@@ -141,5 +143,37 @@ describe('UserTemplateDetailComponent (spec: user-templates)', () => {
     });
     request.flush({ ...stored, template: request.request.body.template });
     expect(navigate).toHaveBeenCalledWith(['/templates/mine', 't1'], { replaceUrl: true });
+  });
+
+  it('shows the preview and parameters of a graphic, and saves only its name and description (Detail of a graphic)', async () => {
+    const wall = sampleGraphic('graphic_wall');
+    const stub = stubGraphics();
+    render({ id: 't1' }, {}, stub.loader);
+    const graphic = { ...stored, ...wall, name: 'Bricks' } as UserTemplate;
+    http.expectOne(`${url}/t1`).flush(graphic);
+    http.expectOne(url).flush([]);
+    for (let i = 0; i < 2; i++) {
+      fixture.detectChanges();
+      await new Promise(resolve => setTimeout(resolve));
+    }
+    fixture.detectChanges();
+    expect(stub.previews).toHaveLength(1);
+    expect(element.querySelector('.graphic-parameter label')!.textContent).toBe('Lightness of the inside');
+    expect(element.textContent).toContain('It changes with the map');
+    expect(element.querySelector('app-template-definition-editor, app-template-library, .body-problems')).toBeNull();
+    expect(element.innerHTML).not.toMatch(/animation|template_parameter/);
+
+    // trying a value is not a change
+    const light = element.querySelector<HTMLInputElement>('[data-name="light"] input')!;
+    light.value = '60';
+    light.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(button('saveTemplate').disabled).toBe(true);
+
+    type('#templateName', 'Blocks');
+    button('saveTemplate').click();
+    const request = http.expectOne(`${url}/t1`);
+    expect(request.request.body).toEqual({ name: 'Blocks', description: wall.description });
+    request.flush({ ...graphic, name: 'Blocks' });
   });
 });

@@ -10,7 +10,7 @@
             [class.form-control-plaintext]="!isOpen(definition)" [readOnly]="!isOpen(definition)" [attr.tabindex]="isOpen(definition) ? null : -1"
             [class.is-invalid]="invalid().has(definition)" (change)="rename(definition, nameInput)">
           <span class="badge text-bg-info template-kind">{{kindLabel(definition.kind)}}</span>
-          @if (definition.inner.definitions.length > 0) {
+          @if (definition.inner.definitions.length > 0 && !isGraphic(definition.kind)) {
             <span class="small text-body-secondary inner-count">{{definition.inner.definitions.length}} inner {{definition.inner.definitions.length === 1 ? 'template' : 'templates'}}</span>
           }
           @for (target of promotions(definition); track target) {

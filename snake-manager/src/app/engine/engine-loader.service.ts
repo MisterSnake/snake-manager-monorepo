@@ -24,10 +24,14 @@ export const VARIABLES_MINOR = 5;
 /** Minor version of the contract that adds the calculation operations beyond sums and products, and `alAviso`. */
 export const OPERATIONS_MINOR = 6;
 
+/** Minor version of the contract that draws graphics outside a game, checks them and lets them be written where they are used. */
+export const GRAPHICS_MINOR = 8;
+
 /** The features that need a minor version of the engine; the editor warns once per session for each one in use. */
 export const ENGINE_FEATURES = {
   variables: { minor: VARIABLES_MINOR, uses: 'game values or calculations' },
-  operations: { minor: OPERATIONS_MINOR, uses: 'calculations such as "Kept between", "Rescaled", "Rounded" or "If"' }
+  operations: { minor: OPERATIONS_MINOR, uses: 'calculations such as "Kept between", "Rescaled", "Rounded" or "If"' },
+  graphics: { minor: GRAPHICS_MINOR, uses: 'graphics written where they are used' }
 } as const;
 export type EngineFeature = keyof typeof ENGINE_FEATURES;
 
@@ -36,6 +40,9 @@ export interface ConfigurationTools {
   resolve: SnakeEngine['resolverConfiguracion'];
   validator: SchemaValidator;
 }
+
+/** What the engine gives the editor to show graphics. */
+export type GraphicsTools = Pick<SnakeEngine, 'crearPreview' | 'resolverConfiguracion' | 'variablesIniciales'>;
 
 /** The schema's URL: next to the engine module (`/play/engine/` in production, the game's sources in development). */
 export function schemaUrl(engineUrl: string): string {
@@ -101,6 +108,19 @@ export class EngineLoaderService {
       return null;
     });
     return this.tools;
+  }
+
+  /**
+   * What drawing graphics needs, from engine 1.8.0 or later; null with an older engine or none. It does not warn: each
+   * preview says that it cannot be shown.
+   */
+  async loadGraphicsTools(): Promise<GraphicsTools | null> {
+    try {
+      const engine = await this.loadEngine();
+      return Number(engine.VERSION_API.split('.')[1]) >= GRAPHICS_MINOR ? engine : null;
+    } catch {
+      return null;
+    }
   }
 
   /**

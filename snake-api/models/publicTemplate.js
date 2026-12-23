@@ -23,7 +23,9 @@ const publicTemplateSchema = new mongoose.Schema({
     inner_templates: { type: [mongoose.Schema.Types.Mixed], default: [], immutable: true },
     template_dependency_list: { type: [mongoose.Schema.Types.Mixed], default: [], immutable: true },
     // taken from the body at publication, for the detail page
-    parameters: { type: [mongoose.Schema.Types.Mixed], default: [], immutable: true }
+    parameters: { type: [mongoose.Schema.Types.Mixed], default: [], immutable: true },
+    // as the user template had it (graphic types)
+    parameter_info: { type: [mongoose.Schema.Types.Mixed], default: [], immutable: true }
 }, { minimize: false })
 
 publicTemplateSchema.index({ user_template_id: 1, template_version: 1 }, { unique: true })

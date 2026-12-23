@@ -31,6 +31,14 @@ describe('checkConfiguration', () => {
     ]);
   });
 
+  it('says once that a graphic template cannot be drawn, without what is wrong in it (spec: Graphic that cannot be drawn)', () => {
+    const graphic = { template_name: 'gem', _editor: { kind: 'graphic_item' }, template_value: { animation: [{ circle: { sise: 3 } }, { triangle: {} }] } };
+    const configuration = { general_configurations: { general: {} }, custom_maps: [{ general: { define_templates: [graphic] } }] };
+    expect(checkConfiguration(configuration, tools).filter(problem => problem.template === 'gem')).toEqual([
+      { section: 'custom_maps[0].general', template: 'gem', path: '', message: 'the game cannot draw this graphic' }
+    ]);
+  });
+
   it('checks every device and reports a global problem once', () => {
     const configuration = {
       general_configurations: { general: { lives: 0 }, mobile: { game_speed: 99 } },

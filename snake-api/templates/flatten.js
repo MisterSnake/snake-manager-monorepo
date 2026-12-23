@@ -10,7 +10,8 @@ const { innerTemplatesOf } = require('./inner')
 
 /**
  * `container`: `{ template, inner_templates }`. `brought`: the templates it uses, directly or through each other, in
- * order: `{ key, name, kind, template, inner_templates }`. `useKey`: how they are used, `user_template` (by `key`, their
+ * order: `{ key, name, kind, info, template, inner_templates }` (`info`, if any: the other keys of its `_editor`, such as a
+ * graphic's description and parameters). `useKey`: how they are used, `user_template` (by `key`, their
  * id) or `template` (by `key`, their name).
  * Returns `{ template, inner_templates, renames }`, each rename `{ template, inner, name }`: the name of the template
  * brought in, the inner template's name (null for the template itself) and its new name.
@@ -53,7 +54,7 @@ function flattenTemplates(container, brought, useKey) {
                 const own = innerNames.get(template.key)
                 return [{
                     template_name: names.get(template.key),
-                    ...(typeof template.kind === 'string' && { _editor: { kind: template.kind } }),
+                    ...(typeof template.kind === 'string' && { _editor: { kind: template.kind, ...template.info } }),
                     template_value: rewriteIn(template.template, own)
                 }, ...innerList(template, own)]
             })

@@ -1,5 +1,5 @@
 import { SectionDevice } from '../engine/configuration-check';
-import { TemplateDefinition } from '../models/templateLibrary';
+import { GRAPHIC_KINDS, GraphicParameter, TemplateDefinition, isGraphicKind } from '../models/templateLibrary';
 import { UserTemplate, UserTemplateType } from '../models/userTemplate';
 import { JsonObject, asRecord, isRecord, str } from '../utils';
 import { BroughtTemplate, FlattenRename, flattenTemplates } from './flatten-templates';
@@ -12,8 +12,11 @@ export interface LocalTemplate {
 }
 
 export interface ConversionPlan {
-  /** The user template to create: its name, type, body and inner templates. */
-  template: { name: string; template_type: UserTemplateType; template: unknown; inner_templates: JsonObject[] } | null;
+  /** The user template to create: its name, type, body and inner templates, and for a graphic its description and parameters. */
+  template: {
+    name: string; template_type: UserTemplateType; template: unknown; inner_templates: JsonObject[];
+    description?: string; parameter_info?: GraphicParameter[];
+  } | null;
   /** The local templates it uses, directly or through each other, brought along as inner templates (they stay defined). */
   brought: string[];
   /** The inner templates renamed on the way. */
@@ -29,7 +32,7 @@ export interface ConvertedTemplate extends LocalTemplate {
   id: string;
 }
 
-export const CONVERTIBLE_KINDS: readonly string[] = ['fruit_item', 'fail_strategy_list'];
+export const CONVERTIBLE_KINDS: readonly string[] = ['fruit_item', 'fail_strategy_list', ...GRAPHIC_KINDS.map(k => k.kind)];
 
 const DEVICES: readonly SectionDevice[] = ['general', 'desktop', 'mobile'];
 
@@ -139,7 +142,7 @@ export function planConversion(
     return failed('Save the section before converting this template.');
   }
   if (first.kind === null || !CONVERTIBLE_KINDS.includes(first.kind)) {
-    return failed(`"${first.name}" is not a Fruit template or a Failure Strategy List, so it cannot be converted.`);
+    return failed(`"${first.name}" is not a Fruit template, a Failure Strategy List or a graphic, so it cannot be converted.`);
   }
   const name = userName.trim();
   if (name === '' || name.length > 100) {
@@ -211,7 +214,7 @@ export function planConversion(
   const flattened = flattenTemplates(
     { template: first.value, inner_templates: first.inner.validValues() },
     brought.map((definition): BroughtTemplate => ({
-      key: definition.name, name: definition.name, kind: definition.kind,
+      key: definition.name, name: definition.name, kind: definition.kind, info: definition.graphicInfo,
       template: definition.value, inner_templates: definition.inner.validValues()
     })),
     'template'
@@ -225,7 +228,10 @@ export function planConversion(
     }
   });
   return {
-    template: { name, template_type: first.kind as UserTemplateType, template: flattened.template, inner_templates: flattened.inner_templates },
+    template: {
+      name, template_type: first.kind as UserTemplateType, template: flattened.template, inner_templates: flattened.inner_templates,
+      ...(isGraphicKind(first.kind) && { description: first.description, parameter_info: first.parameterInfo })
+    },
     brought: brought.map(definition => definition.name),
     renames: flattened.renames,
     disabled: library.filter(template => !template.enabled && referred.has(template._id)),

@@ -21,6 +21,37 @@ export const TEMPLATE_KINDS: readonly TemplateKind[] = [
 ];
 
 /**
+ * The graphic types: the game's elements drawn by a template. They cannot be written by hand nor edited, so they are
+ * not among the types offered when adding a template.
+ */
+export const GRAPHIC_KINDS = [
+    { kind: 'graphic_snake_head', label: 'Snake head graphic' },
+    { kind: 'graphic_snake_body', label: 'Snake body graphic' },
+    { kind: 'graphic_item', label: 'Item graphic' },
+    { kind: 'graphic_enemy', label: 'Enemy graphic' },
+    { kind: 'graphic_wall', label: 'Wall graphic' },
+    { kind: 'graphic_effect', label: 'Effect graphic' }
+] as const satisfies readonly TemplateKind[];
+export type GraphicKind = typeof GRAPHIC_KINDS[number]['kind'];
+
+/** What the inner templates of a graphic are. */
+const GRAPHIC_PART_KINDS: readonly TemplateKind[] = [
+    { kind: 'graphic_frame', label: 'Graphic shape' },
+    { kind: 'graphic_value', label: 'Graphic number' },
+    { kind: 'graphic_color', label: 'Graphic colour' },
+    { kind: 'graphic_position', label: 'Graphic position' }
+];
+
+export function isGraphicKind(kind: string | null): kind is GraphicKind {
+    return GRAPHIC_KINDS.some(k => k.kind === kind);
+}
+
+/** True for a part of a graphic, which only means something inside it. */
+export function isGraphicPartKind(kind: string | null): boolean {
+    return GRAPHIC_PART_KINDS.some(k => k.kind === kind);
+}
+
+/**
  * The types of inner template a template of each type can use: those its body's editors offer a template for (and the
  * ones those bodies can use in turn, which are the same). An Item body, for instance, has conditions, actions,
  * strategies and x/y, but no item based on a template. A type missing here (a single action or strategy, a number, a
@@ -41,7 +72,31 @@ export function innerTemplateKinds(kind: string | null): TemplateKind[] {
 }
 
 export function kindLabel(kind: string | null): string {
-    return TEMPLATE_KINDS.find(k => k.kind === kind)?.label ?? (kind === null ? 'Untyped' : kind);
+    return [...TEMPLATE_KINDS, ...GRAPHIC_KINDS, ...GRAPHIC_PART_KINDS].find(k => k.kind === kind)?.label ?? (kind === null ? 'Untyped' : kind);
+}
+
+/** How the editor shows a parameter of a graphic; its default value is in the body. */
+export interface GraphicParameter {
+    name: string;
+    label: string;
+    type: 'number' | 'color';
+    min?: number;
+    max?: number;
+    step?: number;
+}
+
+/** The readable entries of a graphic's parameter information. */
+export function readGraphicParameters(value: unknown): GraphicParameter[] {
+    return (Array.isArray(value) ? value : []).flatMap((entry: unknown) => {
+        const { name, label, type, min, max, step } = asRecord(entry);
+        if (typeof name !== 'string' || (type !== 'number' && type !== 'color')) {
+            return [];
+        }
+        return [{
+            name, label: str(label) ?? name, type,
+            ...(typeof min === 'number' && { min }), ...(typeof max === 'number' && { max }), ...(typeof step === 'number' && step > 0 && { step })
+        }];
+    });
 }
 
 /** A new template's body before it is edited. */
@@ -223,7 +278,8 @@ function setAt(value: unknown, path: readonly (string | number)[], item: unknown
  * only the name and the value (the API turns the inner templates into local ones before); `_editor.kind` is the
  * editor's type for it (a node type of the engine's schema). An entry the editor cannot read (not an object, or no
  * name) is kept in `raw` and saved unchanged. An inner template is written the same way, without inner templates of
- * its own (a list it holds is kept as loaded, and the API refuses it).
+ * its own (a list it holds is kept as loaded, and the API refuses it). A graphic also has a description and what to show
+ * of its parameters: `_editor.description` and `_editor.parameters`.
  */
 export class TemplateDefinition {
     name = '';
@@ -235,7 +291,7 @@ export class TemplateDefinition {
     isInner = false;
     /** Loaded with an `inner_templates` list: it is saved even when empty. */
     private hadInner = false;
-    /** `_editor`'s other keys. */
+    /** `_editor`'s other keys (see `description` and `parameterInfo`). */
     editorExtra: JsonObject = {};
     /** The entry's other keys. */
     extra: JsonObject = {};
@@ -278,6 +334,32 @@ export class TemplateDefinition {
 
     get readable(): boolean {
         return this.raw === undefined;
+    }
+
+    /** Its text for the author; empty when it has none. */
+    get description(): string {
+        return str(this.editorExtra['description']) ?? '';
+    }
+
+    set description(text: string) {
+        if (text === '') {
+            delete this.editorExtra['description'];
+        } else {
+            this.editorExtra['description'] = text;
+        }
+    }
+
+    /** How to show the parameters of a graphic. */
+    get parameterInfo(): GraphicParameter[] {
+        return readGraphicParameters(this.editorExtra['parameters']);
+    }
+
+    /** What its `_editor` holds for a graphic besides its type, to keep when it is copied or becomes an inner template. */
+    get graphicInfo(): JsonObject | undefined {
+        const { description, parameters } = this.editorExtra;
+        return !isGraphicKind(this.kind) ? undefined : structuredClone({
+            ...(description !== undefined && { description }), ...(parameters !== undefined && { parameters })
+        });
     }
 
     /** The parameters of its body. */

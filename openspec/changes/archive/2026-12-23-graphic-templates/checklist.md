@@ -15,9 +15,9 @@ End-to-end order of the four graphics changes. Each line points to the detailed 
 - [ ] 2. [user] Read the guide before it is public (G task 5.3)
 
 ## Stage 2: graphic templates (M1)
-- [ ] 3. API (M1 group 1); needs the schema of step 1
-- [ ] 4. Editor (M1 groups 2 to 4)
-- [ ] 5. [user] Walk-through with the sample templates (M1 task 5.2)
+- [x] 3. API (M1 group 1); needs the schema of step 1
+- [x] 4. Editor (M1 groups 2 to 4)
+- [x] 5. [user] Walk-through with the sample templates (M1 task 5.2)
 
 ## Stage 3: assignment (M2)
 - [ ] 6. Defaults, items, effects and wall zones (M2 groups 1 to 4)

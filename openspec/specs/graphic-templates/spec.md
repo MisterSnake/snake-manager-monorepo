@@ -1,10 +1,10 @@
-# Spec Delta
+# graphic-templates Specification
 
 ## Purpose
 
 Graphics of the game's elements kept as templates: what a graphic template holds, how it is previewed with its parameters, and what the author can see and change of it.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Graphic template types
 There SHALL be six graphic template types: snake head, snake body, item, enemy, wall and effect. A graphic template can be a map template, a user template, a public template or an inner template. The type list for adding a template by hand MUST NOT offer them.
@@ -69,11 +69,15 @@ The editor SHALL NOT show the JSON of a graphic template nor of its inner templa
 - **THEN** they see its name, description, preview and parameters, and no body or inner template list
 
 ### Requirement: Preview
-Every place that shows a graphic template's detail SHALL show it drawn and animated by the engine.
+Every place that shows a graphic template's detail SHALL show it drawn and animated by the engine, over a soft grey grid of the board's cells.
 
 #### Scenario: Animated graphic
 - **WHEN** the user opens the detail of an animated wall graphic
 - **THEN** the wall is drawn and moves as in the game
+
+#### Scenario: Size of the element
+- **WHEN** the user opens the detail of an item graphic
+- **THEN** it is drawn in the middle cell of a soft grid of 3 by 3 cells, so its size can be compared with a cell
 
 #### Scenario: Graphic that depends on its cell
 - **WHEN** a graphic uses its column and row

@@ -110,5 +110,24 @@
             ],
             "renames": [{ "template": "safe", "inner": "edge", "name": "safe__edge" }]
         }
+    },
+    {
+        "description": "a graphic brought in keeps its description and parameters",
+        "use": "user_template",
+        "container": { "template": { "graphic": { "user_template": "idG" } } },
+        "brought": [{
+            "key": "idG", "name": "gem", "kind": "graphic_item",
+            "info": { "description": "A gem", "parameters": [{ "name": "size", "label": "Size", "type": "number" }] },
+            "template": { "animation": [{ "circle": { "size": { "template_parameter": "size", "default_value": 80 } } }] }
+        }],
+        "expected": {
+            "template": { "graphic": { "inner_template": "gem" } },
+            "inner_templates": [{
+                "template_name": "gem",
+                "_editor": { "kind": "graphic_item", "description": "A gem", "parameters": [{ "name": "size", "label": "Size", "type": "number" }] },
+                "template_value": { "animation": [{ "circle": { "size": { "template_parameter": "size", "default_value": 80 } } }] }
+            }],
+            "renames": []
+        }
     }
 ]

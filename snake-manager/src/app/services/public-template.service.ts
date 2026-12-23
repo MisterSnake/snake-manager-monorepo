@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, firstValueFrom, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  KnownPublicTemplate, PublicTemplate, PublicTemplateFilters, PublicTemplatePage, PublicTemplateState, PublishPreview
+  KnownPublicTemplate, PublicGraphic, PublicTemplate, PublicTemplateFilters, PublicTemplatePage, PublicTemplateState, PublishPreview
 } from '../models/publicTemplate';
 import { UserTemplate } from '../models/userTemplate';
 import { asRecord, num, str } from '../utils';
@@ -38,6 +38,11 @@ export class PublicTemplateService {
 
   get(id: string): Observable<PublicTemplate> {
     return this.http.get<PublicTemplate>(`${this.url()}/${id}`).pipe(tap(template => this.keep(template)));
+  }
+
+  /** What drawing a public graphic needs (graphic types only). */
+  graphic(id: string): Observable<PublicGraphic> {
+    return this.http.get<PublicGraphic>(`${this.url()}/${id}/graphic`);
   }
 
   /** The other available versions, newest first. */

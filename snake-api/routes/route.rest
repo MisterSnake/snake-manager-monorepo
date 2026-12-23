@@ -114,5 +114,30 @@ Content-Type: application/json
     ]
 }
 
+### Create a graphic
+# @name graphic
+POST http://localhost:3000/user-templates
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "name": "Red ball",
+    "description": "A ball of any size",
+    "template_type": "graphic_item",
+    "template": { "animation": [ { "sphere": { "size": { "template_parameter": "size", "default_value": 80 }, "color": { "red": 200, "green": 0, "blue": 0 } } } ] },
+    "parameter_info": [ { "name": "size", "label": "Size", "type": "number", "min": 20, "max": 100, "step": 5 } ]
+}
+
+### Must be 422 (a graphic cannot be edited)
+PATCH http://localhost:3000/user-templates/{{graphic.response.body._id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "template": { "animation": [ { "circle": { "size": 50 } } ] } }
+
+### What drawing a public graphic needs
+GET http://localhost:3000/public-templates/5eaab3f705e674386470dfe0/graphic
+Authorization: Bearer {{token}}
+
 ### Must be 401 (no token)
 GET http://localhost:3000/user-templates

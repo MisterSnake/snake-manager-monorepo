@@ -61,7 +61,7 @@ Graphics inside an adventure's configuration are not refused on save: the advent
 
 ### 6. Preview component
 
-`graphic-preview` takes the type, the body with its inner templates, parameter values and variables. It resolves (decision 2), calls `crearPreview`, and passes on the problems without showing them. For snake heads, bodies and enemies it shows selectors for direction and, for the snake, state and action, listing only the values the graphic has frames for. It destroys its preview with the component, and never puts engine objects in signals.
+`graphic-preview` takes the type, the body with its inner templates, parameter values and variables. It resolves (decision 2), calls `crearPreview`, and passes on the problems without showing them. For snake heads, bodies and enemies it shows selectors for direction and, for the snake, state and action, listing only the values the graphic has frames for. Behind the graphic there is a soft grid of cells (3 by 3, or 11 by 11 for an effect; none in a list's rows), drawn with CSS because the engine's canvas is transparent. It destroys its preview with the component, and never puts engine objects in signals.
 
 `graphic-parameters` shows a slider or number input, or a colour picker, per parameter, starting from the defaults. Trying values changes nothing that is saved.
 

@@ -20,6 +20,8 @@ export interface BroughtTemplate extends FlattenContainer {
   key: string;
   name: string;
   kind: string | null;
+  /** The other keys of its `_editor` as an inner template: a graphic's description and parameters. */
+  info?: JsonObject;
 }
 
 /** An inner template renamed: `inner` of `template` (null: the template itself) becomes `name`. */
@@ -95,7 +97,7 @@ export function flattenTemplates(container: FlattenContainer, brought: readonly 
         const own = innerNames.get(template.key) ?? new Map<string, string>();
         const entry: JsonObject = { template_name: names.get(template.key) ?? template.name };
         if (template.kind !== null) {
-          entry['_editor'] = { kind: template.kind };
+          entry['_editor'] = { kind: template.kind, ...template.info };
         }
         entry['template_value'] = rewriteIn(template.template, own);
         return [entry, ...innerList(template, own)];
