@@ -646,6 +646,36 @@ describe('WallsComponent behavior', () => {
       expect(corners(8, 3)).toEqual(['', 'var(--range-0)', 'var(--range-0)', '']);
     });
 
+    it('selects an item as it is placed, in the list and on the board', () => {
+      create({ fruits: [new FruitData(2, 3)] });
+      const selectedRows = () => Array.from(fixture.nativeElement.querySelectorAll('app-fruit-list-element li') as NodeListOf<HTMLElement>)
+        .flatMap((row, index) => row.classList.contains('active') ? [index] : []);
+      selectRow(0);
+      selectTool(eSelectButton.Fruits);
+
+      click(5, 5);
+      expect([selectedRows(), highlighted()]).toEqual([[1], [[5, 5]]]);
+      pressButton('Possible fruit range');
+      click(7, 1);
+      hover(7, 2);
+      click(7, 2);
+      expect([selectedRows(), highlighted()]).toEqual([[2], [[7, 1], [7, 2]]]);
+
+      selectRow(0);
+      expect([selectedRows(), highlighted()]).toEqual([[0], [[2, 3]]]);
+    });
+
+    it('scrolls the list, not the page, to the item just placed', () => {
+      create({});
+      const list = fixture.nativeElement.querySelector('.fruit-container') as HTMLElement;
+      vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 200, 300));
+      vi.spyOn(HTMLLIElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 390, 200, 40));
+      selectTool(eSelectButton.Fruits);
+      click(5, 5);
+      expect(list.scrollTop).toBe(30);
+      vi.restoreAllMocks();
+    });
+
     it('shows how many items share a range, on its last cell', () => {
       const range = (...[i, j, i2, j2]: number[]) => new FruitData(i, j, true, i2, j2);
       const copies = range(8, 8, 1, 1);

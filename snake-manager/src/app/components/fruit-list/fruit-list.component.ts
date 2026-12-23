@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, input, output, signal, viewChild, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ElementRef, afterRenderEffect, computed, input, linkedSignal, output, signal, viewChild, inject } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
@@ -45,7 +45,27 @@ export class FruitListComponent {
   /** The variable names to suggest in an item's conditions and actions. */
   readonly variableSuggestions = computed(() => this.section?.variableSuggestions() ?? []);
 
-  readonly selectedFruit = signal<FruitData | null>(null);
+  /** The item selected on the board, which also selects the one just placed there. */
+  readonly selected = input<FruitData | null>(null);
+  readonly selectedFruit = linkedSignal<FruitData | null>(() => this.selected());
+  private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
+  /** Brings the selected row into view inside the list only: `scrollIntoView` would also move the page, and the board with it. */
+  private readonly showSelected = afterRenderEffect(() => {
+    if (this.selected() === null) {
+      return;
+    }
+    const list = this.scroller().nativeElement;
+    const row = list.querySelector('li.active')?.getBoundingClientRect();
+    if (row === undefined) {
+      return;
+    }
+    const { top, bottom } = list.getBoundingClientRect();
+    if (row.bottom > bottom) {
+      list.scrollTop += row.bottom - bottom;
+    } else if (row.top < top) {
+      list.scrollTop -= top - row.top;
+    }
+  });
   readonly isSorting = signal(false);
   readonly isDeleting = signal(false);
  
@@ -105,8 +125,7 @@ export class FruitListComponent {
   deleteFruit(fruit: FruitData){
     this.isDeleting.set(true);
     this.childModal().show();
-    this.selectedFruit.set(fruit);
-
+    this.selectFruit(fruit);
   }
 
   changeFruitOrder(originFruitId: string, targetFruitId: string){

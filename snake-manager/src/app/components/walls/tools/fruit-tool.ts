@@ -59,7 +59,7 @@ export class FruitTool implements BoardTool {
   sharedRanges: (number[] | null)[][] = [];
   /** The range last previewed: that of the `FruitRangePreview` marks, while there are some. */
   preview: Region | null = null;
-  /** The item selected in the fruit list, if it is still in the list. */
+  /** The item selected, in the fruit list and on the board, if it is still in the list. */
   selected: FruitData | null = null;
   /**
    * The cells of the selected item's point or region, highlighted on the board: 0 for a cell outside it, else
@@ -87,20 +87,25 @@ export class FruitTool implements BoardTool {
   click(i: number, j: number): void {
     if (this.mode === eFruitMode.Point) {
       if (this.board.display[i][j] !== eCell.Wall) {
-        this.list.push(new FruitData(i, j));
+        this.add(new FruitData(i, j));
         this.toastr.success('Fruit created at the selected point', 'Fruit Created!');
         this.edited();
-        this.pointCounts[i][j] += 1;
       }
     } else if (this.rangeStart === null) {
       this.rangeStart = new Coordinates(i, j);
     } else {
-      this.list.push(new FruitData(this.rangeStart.i, this.rangeStart.j, true, i, j));
+      this.add(new FruitData(this.rangeStart.i, this.rangeStart.j, true, i, j));
       this.toastr.success('Fruit created in the selected range', 'Fruit Created!');
       this.edited();
       this.rangeStart = null;
-      this.draw();
     }
+  }
+
+  /** Adds an item placed on the board, and selects it. */
+  private add(fruit: FruitData): void {
+    this.list.push(fruit);
+    this.selected = fruit;
+    this.draw();
   }
 
   hover(i: number, j: number): void {
