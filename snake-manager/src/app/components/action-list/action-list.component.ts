@@ -3,7 +3,9 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import { TemplateUse, editableUse, referenceTo } from 'src/app/models/templateUse';
 import { SectionContext } from '../section-parameters/section-context';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
-import { ACTION_OPERATIONS, Action, ActionAmount, ActionItem, RawAction, ActionList, ActionOperation, VARIABLE_SCOPES, VariableScope } from 'src/app/models/action';
+import {
+  ACTION_OPERATIONS, Action, ActionAmount, ActionItem, RawAction, ActionList, ActionOperation, SCOPE_KEYS, VARIABLE_SCOPES, VariableScope
+} from 'src/app/models/action';
 import { isTemplateUse } from 'src/app/utils';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { fieldMoment } from 'src/app/models/engineVariables';
@@ -133,6 +135,17 @@ export class ActionListComponent {
   setName(action: Action, name: string): void {
     action.name = name.trim();
     this.publish();
+  }
+
+  /** Where an action's variable name is saved, for picking it as a template parameter. */
+  nameField(action: Action): string {
+    return SCOPE_KEYS[action.scope];
+  }
+
+  /** Where an action's number is saved: `set_value`, or its operation inside it. */
+  amountField(action: Action): string {
+    const choice = this.valueChoice(action);
+    return ACTION_OPERATIONS.some(operation => operation === choice) ? `set_value.${choice}` : 'set_value';
   }
 
   valueChoice(action: Action): ValueChoice {

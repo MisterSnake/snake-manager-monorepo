@@ -88,17 +88,57 @@ describe('Template library (spec: configuration-templates)', () => {
 
     change(fixture, 't_0_item_add_score_mode', 'number');
     change(fixture, 't_0_item_add_score', '20');
-    const field = byId<HTMLSelectElement>('t_0_paramField');
-    const scoreField = Array.from(field.options).find(o => o.textContent === 'on_eat › add_score');
-    change(fixture, 't_0_paramField', scoreField?.value ?? '');
-    byId<HTMLInputElement>('t_0_paramNew').value = 'points';
-    click(fixture, 't_0_addParam');
+    click(fixture, 't_0_pickParam');
+    expect(el.querySelector('.pick-hint')).not.toBeNull();
+    click(fixture, 't_0_item_add_score');
+    expect(el.querySelector('.picked-field')?.textContent).toBe('When it is eaten › Score (now 20)');
+    byId<HTMLInputElement>('t_0_pickedName').value = 'points';
+    click(fixture, 't_0_addPicked');
 
     expect(library.getSnakeParams()).toEqual([{
       template_name: 'golden', _editor: { kind: 'fruit_item' },
       template_value: { on_eat: { add_score: { template_parameter: 'points', default_value: 20 } } }
     }]);
-    expect(el.querySelector('.template-parameter')?.textContent).toContain('on_eat › add_score comes from parameter');
+    expect(el.querySelector('.pick-field')).toBeNull();
+    expect(el.querySelector('.template-parameter')?.textContent).toContain('When it is eaten › Score comes from parameter');
+  });
+
+  it('picks a field by clicking it without changing it, in a strategy row too, and an unset one has no default', () => {
+    setup();
+    const { fixture, library } = createLibrary();
+    addTemplate(fixture, 'golden', 'fruit_item');
+    click(fixture, 't_0_fail_addSearch');
+    change(fixture, 't_0_fail_0_margin', '5');
+    const stays = byId<HTMLInputElement>('t_0_item_stays');
+    const checked = stays.checked;
+
+    click(fixture, 't_0_pickParam');
+    click(fixture, 't_0_item_stays');
+    expect(stays.checked).toBe(checked);
+    expect(el.querySelector('.picked-field')?.textContent).toBe('When it is eaten › Removed from the board when eaten (not set)');
+    click(fixture, 't_0_fail_0_margin');
+    expect(el.querySelector('.picked-field')?.textContent).toBe('When it cannot be placed › 1. Search › Minimum distance (cells) (now 5)');
+    // only the last field clicked is highlighted
+    expect(Array.from(el.querySelectorAll('.param-picked'), node => node.getAttribute('data-param-field'))).toEqual(['margin']);
+    byId<HTMLInputElement>('t_0_pickedName').value = 'distance';
+    click(fixture, 't_0_addPicked');
+
+    click(fixture, 't_0_pickParam');
+    click(fixture, 't_0_item_stays');
+    byId<HTMLInputElement>('t_0_pickedName').value = 'stays';
+    click(fixture, 't_0_addPicked');
+
+    const value = (library.getSnakeParams() as { template_value: Record<string, unknown> }[])[0];
+    expect(value.template_value['fail']).toEqual([{ expand: false, margin: { template_parameter: 'distance', default_value: 5 } }]);
+    expect(value.template_value['on_eat']).toEqual({ remove_item: { template_parameter: 'stays' } });
+
+    click(fixture, 't_0_pickParam');
+    click(fixture, 't_0_fail_0_margin');
+    expect(el.querySelector('.picked-taken')).not.toBeNull();
+    click(fixture, 't_0_stopPicking');
+    expect(el.querySelector('.pick-field')).toBeNull();
+    expect(el.querySelector('.param-picked')).toBeNull();
+    expect(el.querySelector('.param-picking')).toBeNull();
   });
 
   it('starts an action template with one empty action and saves it once filled', () => {
@@ -127,9 +167,12 @@ describe('Template library (spec: configuration-templates)', () => {
     const { fixture, library } = createLibrary();
     addTemplate(fixture, 'gate', 'condition');
 
-    expect(Array.from(byId<HTMLSelectElement>('t_0_paramField').options).map(o => o.textContent)).toEqual(['The whole condition']);
-    byId<HTMLInputElement>('t_0_paramNew').value = 'parametro_1';
-    click(fixture, 't_0_addParam');
+    click(fixture, 't_0_pickParam');
+    el.querySelector<HTMLElement>('app-condition-editor')?.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.picked-field')?.textContent).toBe('The whole condition (now true)');
+    byId<HTMLInputElement>('t_0_pickedName').value = 'parametro_1';
+    click(fixture, 't_0_addPicked');
 
     expect(el.querySelector('.template-parameter')?.textContent).toContain('The whole condition comes from parameter');
     expect(el.querySelector('.whole-parameter')?.textContent).toContain('The condition below is the default of parameter "parametro_1"');
@@ -412,6 +455,37 @@ describe('Previews and device-specific values (spec: configuration-templates)', 
 
     const lines = Array.from(el.querySelectorAll('.preview-line')).map(line => line.textContent?.replace(/\s+/g, ' ').trim());
     expect(lines).toEqual(['desktop{"from":2,"to":30}', 'mobile{"from":2,"to":20}']);
+  });
+});
+
+describe('Position set by an item template', () => {
+  async function render(item: unknown, resolved: unknown) {
+    const seen: unknown[] = [];
+    const { context } = setup(fakeTools({ desktop: resolved, mobile: resolved }, seen), [option('gold', 'fruit_item')]);
+    context.place.set({ mapIndex: 0, device: 'general' });
+    const fruit = new FruitData();
+    fruit.loadConfiguration(item);
+    const fixture = TestBed.createComponent(FruitListDetailComponent);
+    el = fixture.nativeElement;
+    fixture.componentRef.setInput('fruit', fruit);
+    fixture.detectChanges();
+    await new Promise(resolve => setTimeout(resolve));
+    fixture.detectChanges();
+    return { fixture, fruit, seen };
+  }
+
+  it('warns that the template position is not used while the item has its own, and resolves the templates alone', async () => {
+    const { fixture, fruit, seen } = await render({ template: 'gold', x: 1, y: 2 }, { x: 10, y: 3 });
+    expect(seen[0]).toEqual({ custom_maps: [{ general: { _editor_preview: { template: 'gold' } } }] });
+    expect(el.querySelector('.template-position-ignored')?.textContent).toContain('not used for x and y');
+
+    change(fixture, `item_${fruit.id}_x_mode`, 'unset');
+    expect(el.querySelector('.template-position-ignored')?.textContent).toContain('not used for y: this item has its own');
+  });
+
+  it('says nothing when the template sets no position', async () => {
+    await render({ template: 'gold', x: 1, y: 2 }, { on_eat: { add_score: 5 } });
+    expect(el.querySelector('.template-position-ignored')).toBeNull();
   });
 });
 

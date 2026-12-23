@@ -1,7 +1,8 @@
-<div class="templatable-value d-flex align-items-center gap-2 flex-wrap">
+<div class="templatable-value d-flex align-items-baseline gap-2">
   @if (label()) {
-    <label for="{{key()}}_mode" class="small">{{label()}}</label>
+    <label for="{{key()}}_mode" class="small templatable-label" style="min-width: 1rem">{{label()}}</label>
   }
+  <div class="d-flex align-items-center gap-2 flex-wrap flex-grow-1">
   @if (mode() === 'raw') {
     <span class="badge text-bg-secondary">Saved unchanged</span>
   } @else {
@@ -19,25 +20,35 @@
       @case ('exact') {
         <app-numeric-value [value]="value()" [moment]="moment" [key]="key() + '_value'" [label]="label() || 'Value'" [revision]="key()"
           (valueChange)="setExactExpression($event)">
-          <input type="number" class="form-control form-control-sm w-auto" id="{{key()}}_value" #exactInput [value]="exact()" (change)="setExact(exactInput.value)">
+          <input type="number" class="form-control form-control-sm" style="width: 6rem" id="{{key()}}_value" #exactInput [value]="exact()" (change)="setExact(exactInput.value)">
         </app-numeric-value>
       }
       @case ('range') {
         @if (rangeKeys(); as keys) {
+          <span class="d-inline-flex align-items-center gap-1 text-nowrap range-end">
+          <span class="small text-body-secondary">{{keys[0]}}</span>
           <app-numeric-value [value]="rangeValue(0)" [moment]="moment" [key]="key() + '_' + keys[0]" [label]="(label() || 'Value') + ' ' + keys[0]"
             [revision]="key()" (valueChange)="setRangeExpression(0, $event)">
-            <input type="number" class="form-control form-control-sm w-auto" id="{{key()}}_{{keys[0]}}" #fromInput [placeholder]="keys[0]" [value]="rangeEnd(0) ?? ''" (change)="setRangeEnd(0, fromInput.value)">
+            <input type="number" class="form-control form-control-sm" style="width: 6rem" id="{{key()}}_{{keys[0]}}" #fromInput [placeholder]="keys[0]" [value]="rangeEnd(0) ?? ''" (change)="setRangeEnd(0, fromInput.value)">
           </app-numeric-value>
+          </span>
+          <span class="d-inline-flex align-items-center gap-1 text-nowrap range-end">
+          <span class="small text-body-secondary">{{keys[1]}}</span>
           <app-numeric-value [value]="rangeValue(1)" [moment]="moment" [key]="key() + '_' + keys[1]" [label]="(label() || 'Value') + ' ' + keys[1]"
             [revision]="key()" (valueChange)="setRangeExpression(1, $event)">
-            <input type="number" class="form-control form-control-sm w-auto" id="{{key()}}_{{keys[1]}}" #toInput [placeholder]="keys[1]" [value]="rangeEnd(1) ?? ''" (change)="setRangeEnd(1, toInput.value)">
+            <input type="number" class="form-control form-control-sm" style="width: 6rem" id="{{key()}}_{{keys[1]}}" #toInput [placeholder]="keys[1]" [value]="rangeEnd(1) ?? ''" (change)="setRangeEnd(1, toInput.value)">
           </app-numeric-value>
+          </span>
         }
       }
       @case ('template') {
         <select class="form-select form-select-sm w-auto" id="{{key()}}_template" #templateSelect (change)="setTemplate(templateSelect.value)">
-          @for (option of localOptions(); track option.name) {
-            <option [value]="optionKey(option)" [selected]="optionKey(option) === chosenKey()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
+          @if (localOptions().length > 0) {
+            <optgroup label="Adventure templates">
+              @for (option of localOptions(); track option.name) {
+                <option [value]="optionKey(option)" [selected]="optionKey(option) === chosenKey()">{{option.name}}{{option.perDevice ? ' (per device)' : ''}}</option>
+              }
+            </optgroup>
           }
           @if (innerOptions().length > 0) {
             <optgroup label="Inner templates">
@@ -56,4 +67,5 @@
       }
     }
   }
+  </div>
 </div>

@@ -7,14 +7,14 @@
     }
   </p>
 }
-<div class="mt-2">
+<div class="mt-2" #bodyArea [class.param-picking]="picking()">
   <app-template-body [body]="state().body" [key]="key()" (valueChange)="bodyChanged($event)"></app-template-body>
 </div>
-<h6 class="mt-2 small mb-0">Parameters</h6>
-<p class="small text-body-secondary mb-1">The parts of the template that each use can set.</p>
+<h6 class="mt-2 small mb-0 parameters-title">Parameters of this {{definition().isInner ? 'inner template' : 'template'}}</h6>
+<p class="small text-body-secondary mb-1">Fields above that each use of this template can change.</p>
 @for (parameter of state().parameters; track parameter) {
   <div class="d-flex align-items-center gap-2 mt-1 template-parameter">
-    <span class="small">{{fieldText(parameter.path)}} comes from parameter</span>
+    <span class="small" [title]="'Saved at ' + pathText(parameter.path)">{{fieldText(parameter.path)}} comes from parameter</span>
     <input class="form-control form-control-sm w-auto" id="{{key()}}_param_{{$index}}_name" #paramName [value]="parameter.name"
       aria-label="Parameter name" (change)="setParameterName(parameter, paramName.value)">
     <div class="form-check form-check-inline">
@@ -28,16 +28,31 @@
     <div class="form-text text-body-secondary no-default">No default: every use must give it, and the value above is not saved.</div>
   }
 }
-@if (freeFields().length > 0) {
-  <div class="d-flex align-items-center gap-2 mt-1">
-    <select class="form-select form-select-sm w-auto" id="{{key()}}_paramField" #paramField aria-label="Field">
-      @for (field of freeFields(); track field.index) {
-        <option [value]="field.index">{{field.text}}</option>
-      }
-    </select>
-    <input class="form-control form-control-sm w-auto" id="{{key()}}_paramNew" #paramNew placeholder="parameter name" aria-label="New parameter name">
-    <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_addParam"
-      (click)="addParameter(paramField.value, paramNew.value); paramNew.value = ''">Mark as parameter</button>
+@if (!picking()) {
+  <button type="button" class="btn btn-outline-primary btn-sm mt-1" id="{{key()}}_pickParam" (click)="startPicking()">Pick a field in the form</button>
+} @else {
+  <!-- kept in view at the bottom while picking, so a click on a field shows its result wherever the field is -->
+  <div class="border border-primary rounded p-2 mt-1 bg-body shadow pick-field" style="position: sticky; bottom: 0.5rem; z-index: 10">
+    <h6 class="small mb-1">Picking a field for a parameter</h6>
+    @if (pickedField(); as field) {
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="small picked-field" [title]="'Saved at ' + field.place"><strong>{{field.text}}</strong> ({{field.value === null ? 'not set' : 'now ' + field.value}})</span>
+        @if (field.taken) {
+          <span class="small text-warning picked-taken">It is a parameter already.</span>
+        } @else {
+          <input class="form-control form-control-sm w-auto" id="{{key()}}_pickedName" #pickedName placeholder="parameter name" aria-label="Parameter name"
+            (keydown.enter)="addPicked(pickedName.value)">
+          <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_addPicked" (click)="addPicked(pickedName.value)">Make it a parameter</button>
+        }
+      </div>
+      <p class="small text-body-secondary mb-0">
+        {{field.value === null ? 'It has no value: every use must give it.' : 'Its value now becomes the default, for a use that does not give it.'}}
+        Click another field to choose it instead.
+      </p>
+    } @else {
+      <p class="small mb-0 pick-hint">Click, in the form above, the field each use should set (the fields that can be chosen are outlined).</p>
+    }
+    <button type="button" class="btn btn-link btn-sm px-0" id="{{key()}}_stopPicking" (click)="stopPicking()">Cancel</button>
   </div>
 }
 @if (showInner()) {
@@ -50,7 +65,7 @@
         <span class="small text-body-secondary inner-count">{{innerCount() === 0 ? 'none' : innerCount() + (innerCount() === 1 ? ' template' : ' templates')}}</span>
       }
     </div>
-    <div id="{{key()}}_innerList" class="ms-3" [hidden]="!innerOpen()">
+    <div id="{{key()}}_innerList" class="ms-3 ps-2 border-start border-2" [hidden]="!innerOpen()">
       <p class="small text-body-secondary mb-1">Building blocks only this template and its other inner templates can use.</p>
       <app-template-library [library]="definition().inner" [container]="definition()" [kinds]="innerKinds()" [key]="key() + '_inner'" (changed)="innerChanged()"></app-template-library>
     </div>

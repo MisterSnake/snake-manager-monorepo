@@ -218,17 +218,6 @@ function setAt(value: unknown, path: readonly (string | number)[], item: unknown
     return record;
 }
 
-/** The places of the value's plain fields (numbers, booleans, text), which can be made parameters. */
-export function leafPaths(value: unknown, path: (string | number)[] = []): (string | number)[][] {
-    if (Array.isArray(value)) {
-        return value.flatMap((item, index) => leafPaths(item, [...path, index]));
-    }
-    if (isRecord(value)) {
-        return Object.entries(value).flatMap(([key, item]) => leafPaths(item, [...path, key]));
-    }
-    return value === undefined || value === null ? [] : [path];
-}
-
 /**
  * One `define_templates` entry: `{template_name, template_value, _editor: {kind}, inner_templates?}`. The engine reads
  * only the name and the value (the API turns the inner templates into local ones before); `_editor.kind` is the

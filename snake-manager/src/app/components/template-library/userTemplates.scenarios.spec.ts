@@ -104,7 +104,7 @@ describe('User template pickers (spec: template-references)', () => {
 
     const select = el.querySelector<HTMLSelectElement>(`#item_${fruit.id}_baseNew`)!;
     expect(Array.from(select.options, o => o.textContent!.trim())).toEqual(['None', 'local', 'Golden']);
-    expect(select.querySelector('optgroup')?.label).toBe('My templates');
+    expect(Array.from(select.querySelectorAll('optgroup'), group => group.label)).toEqual(['Adventure templates', 'My templates']);
 
     select.value = 'user:u1';
     select.dispatchEvent(new Event('change'));

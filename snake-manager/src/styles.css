@@ -216,3 +216,35 @@
 .form-select.form-select-sm.w-auto {
   min-width: 8.5rem;
 }
+
+/*
+ * Picking a template field to make it a parameter (template-definition-editor): the fields that can be chosen are
+ * outlined, and the chosen one stays highlighted. Most marks are on component hosts, inline by default: made blocks
+ * here so their outline surrounds them.
+ */
+.param-picking app-numeric-value[data-param-field],
+.param-picking app-range-details[data-param-field] {
+  display: inline-block;
+}
+.param-picking app-templatable-value[data-param-field],
+.param-picking app-condition-editor[data-param-field] {
+  display: block;
+}
+.param-picking [data-param-field] {
+  outline: 1px dashed var(--bs-primary) !important;
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+.param-picking [data-param-field],
+.param-picking [data-param-field] * {
+  cursor: crosshair !important;
+}
+.param-picking [data-param-field]:hover {
+  outline: 2px solid var(--bs-primary) !important;
+  background-color: rgba(var(--bs-primary-rgb), 0.08);
+}
+.param-picking .param-picked,
+.param-picking .param-picked:hover {
+  outline: 3px solid var(--bs-success) !important;
+  background-color: rgba(var(--bs-success-rgb), 0.15);
+}

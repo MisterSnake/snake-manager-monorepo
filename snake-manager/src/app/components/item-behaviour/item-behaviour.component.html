@@ -5,7 +5,7 @@
     <app-templated-badge [value]="template"></app-templated-badge>
   } @else {
     @for (amount of eatAmounts; track amount.field) {
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-1" [attr.data-key]="amount.key">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1" [attr.data-key]="amount.key" [attr.data-param-field]="'on_eat.' + amount.key">
         <label class="item-field-label" for="{{id}}_{{amount.key}}_mode">{{amount.label}}</label>
         @if (templatedField('eat', amount.key); as template) {
           <app-templated-badge [value]="template"></app-templated-badge>
@@ -28,12 +28,12 @@
         }
       </div>
     }
-    <div class="form-check">
+    <div class="form-check" data-param-field="on_eat.remove_item">
       <input type="checkbox" class="form-check-input" id="{{id}}_stays" [checked]="staysOnBoard()" [disabled]="templatedField('eat', 'remove_item') !== undefined"
         #staysInput (change)="setStaysOnBoard(staysInput.checked)">
       <label class="form-check-label" for="{{id}}_stays">It stays on the board</label>
     </div>
-    <div class="form-check">
+    <div class="form-check" data-param-field="on_eat.continue_with_secuency">
       <input type="checkbox" class="form-check-input" id="{{id}}_placesNext" [checked]="placesNext()" [disabled]="templatedField('eat', 'continue_with_secuency') !== undefined"
         #nextInput (change)="setPlacesNext(nextInput.checked)">
       <label class="form-check-label" for="{{id}}_placesNext">Eating it places the next item of the queue</label>
@@ -46,7 +46,7 @@
       @if (templatedField('eat', 'set_conditions'); as template) {
         <app-templated-badge [value]="template"></app-templated-badge>
       } @else {
-        <app-action-list [list]="actions('eat')" [key]="id + '_eatActions'" [suggestions]="suggestions()" (changed)="changed.emit()"></app-action-list>
+        <app-action-list data-param-scope="on_eat.set_conditions" [list]="actions('eat')" [key]="id + '_eatActions'" [suggestions]="suggestions()" (changed)="changed.emit()"></app-action-list>
       }
     </div>
   }
@@ -55,7 +55,7 @@
   @if (templatedEvent('on_put'); as template) {
     <app-templated-badge [value]="template"></app-templated-badge>
   } @else {
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-1" data-key="discount_item">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1" data-key="discount_item" data-param-field="on_put.discount_item">
       <label class="item-field-label" for="{{id}}_discount_item_mode">Weight for the item limit</label>
       @if (templatedField('put', 'discount_item'); as template) {
         <app-templated-badge [value]="template"></app-templated-badge>
@@ -82,7 +82,7 @@
       @if (templatedField('put', 'set_conditions'); as template) {
         <app-templated-badge [value]="template"></app-templated-badge>
       } @else {
-        <app-action-list [list]="actions('put')" [key]="id + '_putActions'" [suggestions]="suggestions()" (changed)="changed.emit()"></app-action-list>
+        <app-action-list data-param-scope="on_put.set_conditions" [list]="actions('put')" [key]="id + '_putActions'" [suggestions]="suggestions()" (changed)="changed.emit()"></app-action-list>
       }
     </div>
   }
@@ -103,7 +103,7 @@
           <label class="form-check-label" for="{{id}}_repeatLimited">At most</label>
         </div>
         @if (current.quantity !== null || current.kept.quantity !== undefined) {
-          <app-numeric-value [value]="current.kept.quantity ?? current.quantity" [moment]="moment" [key]="id + '_repeatQuantity'" label="Times"
+          <app-numeric-value [attr.data-param-field]="(repeatTrigger() === 'put' ? 'on_put' : 'on_eat') + '.enable_repeat.quantity'" [value]="current.kept.quantity ?? current.quantity" [moment]="moment" [key]="id + '_repeatQuantity'" label="Times"
             [revision]="fruit()" (valueChange)="setRepeatExpression('quantity', $event)">
             <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_repeatQuantity" min="1" step="1" #quantityInput aria-label="Times"
               [value]="current.quantity" (change)="setRepeatQuantity(quantityInput)">
@@ -115,7 +115,7 @@
           <option value="position" [selected]="current.delay !== null || current.kept.delay !== undefined">at a queue position</option>
         </select>
         @if (current.delay !== null || current.kept.delay !== undefined) {
-          <app-numeric-value [value]="current.kept.delay ?? current.delay" [moment]="moment" [key]="id + '_repeatDelay'" label="Queue position"
+          <app-numeric-value [attr.data-param-field]="(repeatTrigger() === 'put' ? 'on_put' : 'on_eat') + '.enable_repeat.delay'" [value]="current.kept.delay ?? current.delay" [moment]="moment" [key]="id + '_repeatDelay'" label="Queue position"
             [revision]="fruit()" (valueChange)="setRepeatExpression('delay', $event)">
             <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_repeatDelay" min="0" step="1" #delayInput aria-label="Queue position (0: next)"
               [value]="current.delay" (change)="setRepeatDelay(delayInput)">
