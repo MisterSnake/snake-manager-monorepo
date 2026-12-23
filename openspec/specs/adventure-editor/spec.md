@@ -1,13 +1,13 @@
-# Spec Delta
+# adventure-editor Specification
 
 ## Purpose
 
-The adventure editor page's own actions, shown in its header: going back to the author's adventure list and playing the adventure being edited without leaving the editor.
+The adventure editor page's own actions, shown at the top of the page: going back to the author's adventure list and playing the adventure being edited without leaving the editor.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Back to the adventure list
-The adventure editor page SHALL show a "Back to adventures" button in its header that navigates to the author's adventure list (`/Adventures`).
+The adventure editor page SHALL show a "Back to adventures" link above its header that navigates to the author's adventure list (`/Adventures`).
 
 #### Scenario: Going back
 - **WHEN** the author is editing an adventure and clicks "Back to adventures"

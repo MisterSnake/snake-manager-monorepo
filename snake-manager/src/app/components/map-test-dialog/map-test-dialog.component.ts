@@ -9,12 +9,18 @@ import { GamePlayerService } from '../../services/game-player.service';
 import { AdventureContext } from '../../variables/adventure-context';
 import { needsExpansion } from '../../utils';
 
+/** The device a test reads the configuration as; 'auto' is the author's own. */
+export type TestDevice = 'auto' | 'desktop' | 'mobile';
+
+const DEVICE_NAMES: Record<TestDevice, string> = { auto: 'this device', desktop: 'desktop', mobile: 'mobile' };
+
 interface MapTest {
   /** Which open() this is: the template renders new fields for each, so none keeps what was typed before. */
   opening: number;
   adventure: object;
   mapIndex: number;
   mapName: string;
+  device: TestDevice;
   levels: number[];
   level: number;
   variables: (GlobalVariable & { value: number | boolean })[];
@@ -58,7 +64,7 @@ export class MapTestDialogComponent {
     });
   }
 
-  open(adventure: GlobalAdventure, map: GlobalMap) {
+  open(adventure: GlobalAdventure, map: GlobalMap, device: TestDevice) {
     const maps = adventure.mapList ?? [];
     const mapIndex = maps.indexOf(map);
     if (mapIndex < 0) {
@@ -72,6 +78,7 @@ export class MapTestDialogComponent {
       adventure: json,
       mapIndex,
       mapName: map.mapName ?? '',
+      device,
       levels: maps.map((_, index) => index + 1),
       level: mapIndex + 1,
       variables: expands ? [] : testVariables(json, mapIndex),
@@ -89,6 +96,10 @@ export class MapTestDialogComponent {
     this.test.update(test => test === null || test.opening !== opening ? test : expanded === null
       ? { ...test, state: 'failed', reason: this.context?.expansionError() }
       : { ...test, state: 'ready', adventure: expanded, variables: testVariables(expanded, mapIndex) });
+  }
+
+  protected deviceName(device: TestDevice): string {
+    return DEVICE_NAMES[device];
   }
 
   protected setLevel(level: string) {
@@ -116,7 +127,8 @@ export class MapTestDialogComponent {
     const { configuration, options } = buildMapTestConfiguration(test.adventure, test.mapIndex, test.level);
     const globalVariables = Object.fromEntries(test.variables.map(variable => [variable.name, variable.value]));
     this.testedMap.set(test.mapName);
-    void this.player.play(async () => configuration, { ...options, globalVariables });
+    const device = test.device === 'auto' ? {} : { dispositivo: test.device };
+    void this.player.play(async () => configuration, { ...options, globalVariables, ...device });
     this.close();
   }
 

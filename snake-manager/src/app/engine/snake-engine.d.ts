@@ -1,6 +1,6 @@
 // Public contract of the game engine (/play/engine/snake-engine.js), copied from the game's release.
 // Do not edit by hand: when the major VERSION_API changes, copy the new file and update
-// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.6.0; snake-engine.schema.json is copied from the
+// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.7.0; snake-engine.schema.json is copied from the
 // same release.
 
 export declare const VERSION_API: string;
@@ -32,6 +32,14 @@ export interface OpcionesJuego {
    * map. The warning is also logged in the console; an error thrown here is logged and the game goes on loading.
    */
   alAviso?: (aviso: AvisoValor) => void;
+  /**
+   * The device the configuration is read for (API 1.7.0): the device sections applied to each map and globally, the
+   * ones templates and generation settings use, and `{{game_is_mobile}}`, also after a restart. The controls, layout
+   * and hardware settings follow the real device: on-screen direction buttons and the room kept for them, the board's
+   * position, mobile sound and graphics settings, and the full screen prompt. The keyboard steers on every device.
+   * Without it the detected device is used; so it is, with a console warning, for any other value.
+   */
+  dispositivo?: Dispositivo;
 }
 
 /** Why a numeric value was not used as written. */
@@ -81,7 +89,7 @@ export interface ManejadorPreview {
   destruir(): void;
 }
 
-/** The device whose sections are resolved. */
+/** A device with its own configuration sections. */
 export type Dispositivo = 'desktop' | 'mobile';
 
 export interface OpcionesResolucion {

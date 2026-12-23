@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, effect, input, signal, untracked } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, effect, input, signal, untracked, viewChild } from '@angular/core';
 import { GlobalMap } from 'src/app/models/globalMap';
 import { GlobalAdventure } from 'src/app/models/globalAdventure';
 import { MapParameters } from 'src/app/models/mapParameters';
@@ -8,6 +8,7 @@ import { SectionFallback } from '../section-parameters/section-context';
 
 import { EditMapParametersComponent } from '../edit-map-parameters/edit-map-parameters.component';
 import { MapListComponent } from '../map-list/map-list.component';
+import { MapTestDialogComponent, TestDevice } from '../map-test-dialog/map-test-dialog.component';
 
 type MapTabKey = 'list' | 'general' | 'desktop' | 'mobile';
 
@@ -22,7 +23,7 @@ interface MapTab {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EditMapParametersComponent, MapListComponent],
+  imports: [EditMapParametersComponent, MapListComponent, MapTestDialogComponent],
   selector: 'app-map-editor',
   templateUrl: './map-editor.component.html',
   styleUrls: ['./map-editor.component.css']
@@ -69,6 +70,9 @@ export class MapEditorComponent {
     ]);
   
     readonly selectedMap = signal<GlobalMap | null>(null);
+    /** The map list is creating, deleting or reordering maps: the device tabs offer no test meanwhile. */
+    readonly mapsBusy = signal(false);
+    private readonly testDialog = viewChild.required(MapTestDialogComponent);
 
     // The tab objects are mutated in place; a new array is published after each change so the view refreshes.
     readonly tabsArray = signal<[MapTabKey, MapTab][]>(Array.from(this.tabsInformation.entries()));
@@ -132,6 +136,16 @@ export class MapEditorComponent {
 
   private refreshTabs(){
     this.tabsArray.update(tabs => [...tabs]);
+  }
+
+  /** Opens the test dialog; its Accept is the click that starts the game. */
+  testMap(map: GlobalMap, device: TestDevice){
+    this.testDialog().open(this.globalAdventure(), map, device);
+  }
+
+  /** The device a tab's Test reads the configuration as; the general tab leaves it to the author's. */
+  testDevice(tab: MapTabKey): TestDevice {
+    return tab === 'desktop' || tab === 'mobile' ? tab : 'auto';
   }
 
   setSelectedTab(selectedTab: MapTabKey){

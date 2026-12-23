@@ -24,7 +24,7 @@ See proposal.md for why.
 ## Decisions
 
 ### D1. Header actions
-The header card gets "Back to adventures" (`routerLink="/Adventures"`, so the router's `NavigationStart` closes any player as it does today) and Play. Play calls `player.play(() => loadPlayableConfiguration(this.adventureService, id), …)` straight from the click (full screen needs it), with the route's id, and its tooltip says it plays the saved adventure. No new service method.
+A "Back to adventures" link above the header card (`routerLink="/Adventures"`, so the router's `NavigationStart` closes any player as it does today), and Play in the card. The link first sat inside the card; the user moved it above after seeing it. Play calls `player.play(() => loadPlayableConfiguration(this.adventureService, id), …)` straight from the click (full screen needs it), with the route's id, and its tooltip says it plays the saved adventure. No new service method.
 
 ### D2. The return label
 `GamePlayerService.play` takes a `returnTo: 'list' | 'editor'` (default `'list'`) beside the engine options, kept in a signal while the game is open; `game-player` shows "Exit to editor" / "Return to editor" for `'editor'`. Only the editor's Play passes `'editor'`. Map tests keep `'list'`: they return to the map list (spec `map-test`, "Returning to the map list"), so their label does not change.
