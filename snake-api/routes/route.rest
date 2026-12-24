@@ -139,5 +139,68 @@ Content-Type: application/json
 GET http://localhost:3000/public-templates/5eaab3f705e674386470dfe0/graphic
 Authorization: Bearer {{token}}
 
+### Generations left today
+GET http://localhost:3000/graphic-generations/quota
+Authorization: Bearer {{token}}
+
+### Generate a graphic (spends credits)
+# @name generation
+POST http://localhost:3000/graphic-generations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "types": ["graphic_item"], "animated": true, "description": "a gold coin that spins", "request_id": "{{$guid}}" }
+
+### Its state, and its graphics when it is ready
+GET http://localhost:3000/graphic-generations/{{generation.response.body._id}}
+Authorization: Bearer {{token}}
+
+### Ask for a change (spends credits)
+POST http://localhost:3000/graphic-generations/{{generation.response.body._id}}/modify
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "instruction": "make it silver", "request_id": "{{$guid}}" }
+
+### Try again after a failure (spends credits)
+POST http://localhost:3000/graphic-generations/{{generation.response.body._id}}/retry
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "request_id": "{{$guid}}" }
+
+### Unused graphics, and the one in progress
+GET http://localhost:3000/graphic-generations?page=1
+Authorization: Bearer {{token}}
+
+### Save it in the user's templates, with a name for each type
+POST http://localhost:3000/graphic-generations/{{generation.response.body._id}}/save
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "names": { "graphic_item": "Gold coin" } }
+
+### An adventure uses it now: it leaves the list
+POST http://localhost:3000/graphic-generations/{{generation.response.body._id}}/used
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "types": ["graphic_item"] }
+
+### Discard it for good
+DELETE http://localhost:3000/graphic-generations/{{generation.response.body._id}}
+Authorization: Bearer {{token}}
+
+### New graphics and templates since each list was opened
+GET http://localhost:3000/library-news
+Authorization: Bearer {{token}}
+
+### The list of unused graphics was read
+POST http://localhost:3000/library-news/unused_graphics/read
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "until": "2026-12-23T12:00:00.000Z" }
+
 ### Must be 401 (no token)
 GET http://localhost:3000/user-templates

@@ -1,9 +1,13 @@
 <div class="container app-content">
   <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
     <h2 class="me-auto mb-0">My Templates</h2>
+    <button type="button" class="btn btn-outline-primary" id="generateGraphic" [disabled]="canGenerate() !== true" (click)="generate()">Generate a graphic</button>
     <button type="button" class="btn btn-primary" id="createTemplate" [attr.aria-expanded]="choosingType()"
       (click)="choosingType.set(!choosingType())">Create Template</button>
   </div>
+  @if (canGenerate() === false) {
+    <p class="small text-body-secondary generation-unavailable">Generating graphics is not available for now.</p>
+  }
   @if (choosingType()) {
     <div class="card card-body mb-3 type-choice">
       <p class="mb-2">What kind of template?</p>
@@ -21,14 +25,45 @@
     @if (list.length === 0) {
       <p class="text-body-secondary">You have no templates yet. A template can be used in any of your adventures.</p>
     } @else {
+      <div class="d-flex gap-3 flex-wrap align-items-end mb-3 template-filters">
+        <div>
+          <label for="filterType" class="form-label small mb-0">Type</label>
+          <select class="form-select form-select-sm" id="filterType" #filterType (change)="type.set(filterType.value)">
+            <option value="">All types</option>
+            @for (option of filterTypes; track option.type) {
+              <option [value]="option.type" [selected]="option.type === type()">{{option.label}}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="sortBy" class="form-label small mb-0">Sort by</label>
+          <select class="form-select form-select-sm" id="sortBy" #sortBy (change)="setOrder(sortBy.value)">
+            @for (option of orders; track option.order) {
+              <option [value]="option.order" [selected]="option.order === order()">{{option.label}}</option>
+            }
+          </select>
+        </div>
+        <div class="form-check mb-1">
+          <input type="checkbox" class="form-check-input" id="hideDisabled" #hide [checked]="hideDisabled()" (change)="hideDisabled.set(hide.checked)">
+          <label class="form-check-label" for="hideDisabled">Hide disabled</label>
+        </div>
+      </div>
+      @if (shown().length === 0) {
+        <p class="text-body-secondary no-matches">No template matches these filters.</p>
+      } @else {
       <table class="table align-middle">
         <thead>
-          <tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Modified</th></tr>
+          <tr><th scope="col">Name</th><th scope="col">Preview</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Modified</th></tr>
         </thead>
         <tbody>
-          @for (template of list; track template._id) {
+          @for (template of shown(); track template._id) {
             <tr class="template-row">
               <td><a [routerLink]="['/templates/mine', template._id]">{{template.name}}</a></td>
+              <td>
+                @if (graphics().get(template._id); as graphic) {
+                  <app-graphic-thumbnail [graphic]="graphic"></app-graphic-thumbnail>
+                }
+              </td>
               <td>{{typeLabel(template.template_type)}}</td>
               <td>
                 @if (template.enabled) {
@@ -42,6 +77,7 @@
           }
         </tbody>
       </table>
+      }
     }
   } @else {
     <p class="text-body-secondary">Loading…</p>

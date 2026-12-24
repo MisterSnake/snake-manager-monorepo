@@ -34,6 +34,12 @@ export const GRAPHIC_KINDS = [
 ] as const satisfies readonly TemplateKind[];
 export type GraphicKind = typeof GRAPHIC_KINDS[number]['kind'];
 
+/** A graphic of a generation: it is in Unused graphics until an adventure is saved with a copy of it. */
+export interface GraphicOrigin {
+    generation: string;
+    type: GraphicKind;
+}
+
 /** What the inner templates of a graphic are. */
 const GRAPHIC_PART_KINDS: readonly TemplateKind[] = [
     { kind: 'graphic_frame', label: 'Graphic shape' },
@@ -283,6 +289,8 @@ function setAt(value: unknown, path: readonly (string | number)[], item: unknown
  */
 export class TemplateDefinition {
     name = '';
+    /** The unused graphic it was copied from; known only while the adventure is being edited, never saved. */
+    origin: GraphicOrigin | null = null;
     kind: string | null = null;
     value: unknown = {};
     /** Its inner templates: its own building blocks, used only by it and by each other. Always empty for an inner template. */
@@ -369,6 +377,7 @@ export class TemplateDefinition {
 
     clone(): TemplateDefinition {
         const copy = TemplateDefinition.fromConfiguration(this.getSnakeParams(), this.isInner);
+        copy.origin = this.origin;
         return copy;
     }
 
@@ -433,6 +442,7 @@ export class TemplateLibrary {
     clone(): TemplateLibrary {
         const copy = TemplateLibrary.from(this.definitions.map(d => d.getSnakeParams()), this.ofInnerTemplates);
         copy.single = this.single;
+        copy.definitions.forEach((definition, i) => { definition.origin = this.definitions[i].origin; });
         return copy;
     }
 

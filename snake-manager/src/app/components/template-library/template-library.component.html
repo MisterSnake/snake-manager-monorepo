@@ -7,7 +7,8 @@
             [attr.aria-label]="(isOpen(definition) ? 'Collapse ' : 'Expand ') + (definition.name || 'the template')" (click)="toggle(definition)">{{isOpen(definition) ? '▾' : '▸'}}</button>
           <label for="{{key()}}_{{i}}_name" class="small">Name</label>
           <input class="form-control form-control-sm w-auto" id="{{key()}}_{{i}}_name" #nameInput [value]="definition.name"
-            [class.form-control-plaintext]="!isOpen(definition)" [readOnly]="!isOpen(definition)" [attr.tabindex]="isOpen(definition) ? null : -1"
+            [class.form-control-plaintext]="!isOpen(definition)" [readOnly]="!isOpen(definition) || isUnsaved(definition)"
+            [title]="isUnsaved(definition) ? 'Save the section to rename it.' : ''" [attr.tabindex]="isOpen(definition) ? null : -1"
             [class.is-invalid]="invalid().has(definition)" (change)="rename(definition, nameInput)">
           <span class="badge text-bg-info template-kind">{{kindLabel(definition.kind)}}</span>
           @if (definition.inner.definitions.length > 0 && !isGraphic(definition.kind)) {
@@ -16,6 +17,9 @@
           @for (target of promotions(definition); track target) {
             <button type="button" class="btn btn-outline-primary btn-sm" [class.ms-auto]="$first" id="{{key()}}_{{i}}_promote_{{target}}"
               (click)="startPromotion(definition, target)">{{target === 'map' ? 'Make a map template' : 'Make a user template'}}</button>
+          }
+          @if (generates() && isGraphic(definition.kind)) {
+            <button type="button" class="btn btn-outline-primary btn-sm" [class.ms-auto]="!convertible(definition)" id="{{key()}}_{{i}}_variant" (click)="createVariant(definition)">Create variant</button>
           }
           @if (convertible(definition)) {
             <button type="button" class="btn btn-outline-primary btn-sm ms-auto" id="{{key()}}_{{i}}_convert" (click)="startConversion(definition)">Convert to user template</button>
@@ -128,6 +132,9 @@
         }
       </select>
       <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_add" (click)="add(newName.value, newKind.value); newName.value = ''">{{container() === null ? 'Add template' : 'Add inner template'}}</button>
+      @if (generates()) {
+        <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_generate" (click)="generate()">Generate a graphic</button>
+      }
     </div>
   }
 </div>

@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import type { LugarGrafica } from '../../engine/snake-engine';
 import {
-  EFFECT_PLACES, ELEMENT_PLACES, GraphicPlace, InheritedGraphic, InheritedGraphics, SectionGraphics, inheritedGraphic
+  EFFECT_PLACES, ELEMENT_PLACES, GraphicPlace, GraphicSlot, InheritedGraphic, InheritedGraphics, SectionGraphics, inheritedGraphic
 } from '../../models/sectionGraphics';
+import { TemplateUse } from '../../models/templateUse';
 import { GraphicSlotComponent } from '../graphic-slot/graphic-slot.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { WallZonesComponent } from '../wall-zones/wall-zones.component';
@@ -34,7 +35,7 @@ type Group = 'elements' | 'effects' | 'zones';
               @for (place of group.places; track place.label) {
                 <app-graphic-slot class="d-block" [attr.data-param-field]="paramField(place)" [slot]="graphics().slot(place)" [kind]="place.kind" [place]="defaultPlace(place)" [label]="place.label"
                   [key]="key() + '_' + place.entity + '_' + place.role" [inherited]="inheritedAt(place)" [emptyText]="emptyText()"
-                  (changed)="edited()"></app-graphic-slot>
+                  [pairKind]="pairOf(place)?.kind ?? null" (pairChosen)="choosePair(place, $event)" (changed)="edited()"></app-graphic-slot>
               } @empty {
                 <app-wall-zones [graphics]="graphics()" [key]="key() + '_zone'" [inherited]="inherited()" [copied]="copied()" (changed)="edited()"></app-wall-zones>
               }
@@ -93,6 +94,22 @@ export class SectionGraphicsComponent {
   paramField({ entity, role }: GraphicPlace): string | null {
     this.revision();
     return this.graphics().entities[entity].short ? null : `appearance.graphic_defaults.${entity}.${role}`;
+  }
+
+  /** The place that goes with it: the snake's head and body. */
+  pairOf(place: GraphicPlace): GraphicPlace | null {
+    return place.entity === 'snake' ? ELEMENT_PLACES.find(other => other.entity === 'snake' && other.role !== place.role) ?? null : null;
+  }
+
+  /** Uses, in the other place of the pair, the graphic generated with this one's. */
+  choosePair(place: GraphicPlace, use: TemplateUse): void {
+    const pair = this.pairOf(place);
+    if (pair !== null) {
+      // a new slot, so that its control reads it again
+      const slot = new GraphicSlot();
+      slot.choose(use);
+      this.graphics().entities[pair.entity].slots[pair.role] = slot;
+    }
   }
 
   clearKept(): void {

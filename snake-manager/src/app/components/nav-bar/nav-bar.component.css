@@ -29,9 +29,10 @@
 }
 
 /* Stretch the links to the bar's full height so the active tab can fill it. */
-@media (min-width: 768px) {
+@media (min-width: 1200px) {
   .navbar-collapse {
     align-items: stretch;
+    min-width: 0;
   }
 
   .navbar-nav,
@@ -41,6 +42,10 @@
 
   .session {
     align-self: center;
+  }
+
+  .nav-link {
+    white-space: nowrap;
   }
 }
 
@@ -76,9 +81,27 @@
   padding: 0.5rem 0 0.75rem;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1200px) {
   .session {
+    flex-wrap: nowrap;
+    min-width: 0;
     padding: 0;
+  }
+
+  /* A long name is cut before the links are. */
+  .user-chip {
+    min-width: 0;
+  }
+
+  .logout {
+    flex: none;
+  }
+}
+
+/* Every link fits in one line from the width where the bar opens. */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .navbar-nav .nav-link {
+    padding-inline: 0.6rem !important;
   }
 }
 

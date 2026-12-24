@@ -174,4 +174,4 @@ function checkGraphic({ template_type, template, inner_templates, parameter_info
     return readParameterInfo(parameter_info, template)
 }
 
-module.exports = { GRAPHIC_TYPES, MAX_BYTES, isGraphicType, checkGraphic }
+module.exports = { GRAPHIC_TYPES, PART_KINDS, MAX_BYTES, isGraphicType, checkGraphic }

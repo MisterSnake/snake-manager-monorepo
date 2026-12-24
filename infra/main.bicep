@@ -1,5 +1,6 @@
 // Azure resources of the Snake Manager: the database on DocumentDB, the API on
-// Container Apps and the site on Static Web Apps, all within their free allowances.
+// Container Apps and the site on Static Web Apps, all within their free allowances, and
+// what generating graphics needs: a key vault (cents a year) and a settings store (free).
 // See README.md in this folder.
 
 @description('Region of the database and the API. The free database tier exists only in some regions.')
@@ -29,6 +30,9 @@ param corsOrigins string = ''
 @minLength(16)
 @maxLength(128)
 param databasePassword string
+
+@description('Lets the API generate graphics. The vault must already hold the secret anthropic-api-key: see step 9 of README.md.')
+param graphicsGeneration bool = false
 
 var apiPort = 3000
 
@@ -86,6 +90,71 @@ resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   properties: {}
 }
 
+// ---------- generating graphics ----------
+// The identity has its roles before the API uses it, so the API is given both only with `graphicsGeneration`.
+
+resource graphicsIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' = {
+  name: 'snake-api-identity'
+  location: location
+}
+
+// It holds the key of the language model, which is stored by hand and never passes through this template.
+resource vault 'Microsoft.KeyVault/vaults@2026-02-01' = {
+  name: 'snake-kv-${uniqueString(resourceGroup().id)}'
+  location: location
+  properties: {
+    tenantId: subscription().tenantId
+    sku: { family: 'A', name: 'standard' }
+    enableRbacAuthorization: true
+  }
+}
+
+// Its values are not here because redeploying would reset them. The free tier refuses requests over its daily limit.
+resource settings 'Microsoft.AppConfiguration/configurationStores@2024-06-01' = {
+  name: 'snake-config-${uniqueString(resourceGroup().id)}'
+  location: location
+  sku: { name: 'free' }
+  properties: {
+    disableLocalAuth: true
+  }
+}
+
+var keyVaultSecretsUser = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4633458b-17de-408a-b874-0445c86b69e6')
+var appConfigurationDataReader = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '516239f1-63e1-4d78-a4de-a74fb236a071')
+
+resource readsSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: vault
+  name: guid(vault.id, graphicsIdentity.id, keyVaultSecretsUser)
+  properties: {
+    roleDefinitionId: keyVaultSecretsUser
+    principalId: graphicsIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource readsSettings 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: settings
+  name: guid(settings.id, graphicsIdentity.id, appConfigurationDataReader)
+  properties: {
+    roleDefinitionId: appConfigurationDataReader
+    principalId: graphicsIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// Without a version, the app takes a new one by itself.
+var graphicsSecrets = graphicsGeneration ? [
+  { name: 'anthropic-api-key', keyVaultUrl: '${vault.properties.vaultUri}secrets/anthropic-api-key', identity: graphicsIdentity.id }
+] : []
+
+var graphicsEnv = graphicsGeneration ? [
+  { name: 'ANTHROPIC_API_KEY', secretRef: 'anthropic-api-key' }
+  { name: 'APP_CONFIGURATION_ENDPOINT', value: settings.properties.endpoint }
+  { name: 'AZURE_CLIENT_ID', value: graphicsIdentity.properties.clientId }
+] : []
+
+// ---------- API ----------
+
 var requiredEnv = [
   { name: 'DATABASE_URL', secretRef: 'database-url' }
   { name: 'OAUTH_DOMAIN', value: oauthDomain }
@@ -106,7 +175,11 @@ var healthProbe = {
 resource api 'Microsoft.App/containerApps@2024-03-01' = {
   name: 'snake-api'
   location: location
-  dependsOn: [ databaseFirewall ]
+  dependsOn: [ databaseFirewall, readsSecrets, readsSettings ]
+  identity: graphicsGeneration ? {
+    type: 'UserAssigned'
+    userAssignedIdentities: { '${graphicsIdentity.id}': {} }
+  } : null
   properties: {
     managedEnvironmentId: environment.id
     configuration: {
@@ -116,9 +189,9 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
         targetPort: apiPort
         allowInsecure: false
       }
-      secrets: [
+      secrets: concat([
         { name: 'database-url', value: databaseUrl }
-      ]
+      ], graphicsSecrets)
     }
     template: {
       containers: [
@@ -129,7 +202,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: concat(requiredEnv, optionalEnv)
+          env: concat(requiredEnv, optionalEnv, graphicsEnv)
           probes: [
             { type: 'Liveness', httpGet: healthProbe, initialDelaySeconds: 5, periodSeconds: 30 }
             { type: 'Readiness', httpGet: healthProbe, periodSeconds: 10 }
@@ -148,3 +221,5 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
 output databaseConnectionTemplate string = database.properties.connectionString
 output apiUrl string = 'https://${api.properties.configuration.ingress.fqdn}'
 output siteUrl string = 'https://${site.properties.defaultHostname}'
+output vaultName string = vault.name
+output settingsStoreName string = settings.name

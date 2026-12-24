@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
+import { GraphicOrigin, TemplateLibrary } from '../models/templateLibrary';
 import { AdventureService } from '../services/adventure.service';
 import { asRecord, containsEngineExpression, containsInnerTemplateUse, containsLibraryTemplate, needsExpansion, str, usesNewOperations } from '../utils';
 import { ConfigurationProblem, SectionDevice, checkConfiguration } from '../engine/configuration-check';
@@ -36,6 +37,22 @@ export function applyReplacements<T extends object>(configuration: T, replacemen
     }
   }
   return copy;
+}
+
+/** The configuration's maps, or none. */
+const mapsOf = (configuration: object): unknown[] => {
+  const list = asRecord(configuration)['custom_maps'];
+  return Array.isArray(list) ? list : [];
+};
+/** The id the editor gave a map or the global section. */
+const editorId = (section: unknown) => str(asRecord(asRecord(section)['_editor'])['id']);
+
+/** A template copied from an unused graphic, in a saved section: a map by its id, or the global one (null). */
+interface CopiedGraphic {
+  map: string | null;
+  device: SectionDevice;
+  name: string;
+  origin: GraphicOrigin;
 }
 
 /** A key the game does not read, for expanding a value next to the configuration. */
@@ -94,12 +111,8 @@ export class AdventureContext {
     const stored = asRecord(this.stored());
     let section = asRecord(stored['general_configurations']);
     if (mapIndex !== null) {
-      const maps = (configuration: object) => {
-        const list = asRecord(configuration)['custom_maps'];
-        return Array.isArray(list) ? list : [];
-      };
-      const id = str(asRecord(asRecord(maps(this.configuration())[mapIndex])['_editor'])['id']);
-      section = asRecord(maps(stored).find((map: unknown) => id !== null && asRecord(asRecord(map)['_editor'])['id'] === id));
+      const id = editorId(mapsOf(this.configuration())[mapIndex]);
+      section = asRecord(mapsOf(stored).find(map => id !== null && editorId(map) === id));
     }
     const list = section['template_dependency_list'];
     return new Set((Array.isArray(list) ? list : [])
@@ -265,6 +278,32 @@ export class AdventureContext {
     const conversions = this.conversions;
     this.conversions = [];
     return conversions;
+  }
+
+  private copies: CopiedGraphic[] = [];
+  private readonly taken = new WeakSet<GraphicOrigin>();
+
+  /** A section was saved with these templates: the unused graphics copied into them are used once the adventure is saved. */
+  useGraphicsOnSave({ mapIndex, device }: { mapIndex: number | null; device: SectionDevice }, templates: TemplateLibrary): void {
+    const map = mapIndex === null ? null : editorId(mapsOf(this.configuration())[mapIndex]);
+    const invalid = templates.invalid();
+    this.copies = [
+      ...this.copies.filter(copy => copy.map !== map || copy.device !== device),
+      ...templates.definitions.flatMap(definition => definition.origin === null || invalid.has(definition) ? []
+        : [{ map, device, name: definition.name, origin: definition.origin }])
+    ];
+  }
+
+  /** The unused graphics a saved configuration has as templates, once. The others wait for the next save. */
+  takeUsedGraphics(saved: object): GraphicOrigin[] {
+    const isSaved = ({ map, device, name }: CopiedGraphic) => {
+      const level = map === null ? asRecord(saved)['general_configurations'] : mapsOf(saved).find(entry => editorId(entry) === map);
+      const templates = asRecord(asRecord(level)[device])['define_templates'];
+      return [templates].flat().some(entry => asRecord(entry)['template_name'] === name);
+    };
+    const used = this.copies.filter(copy => !this.taken.has(copy.origin) && isSaved(copy)).map(({ origin }) => origin);
+    used.forEach(origin => this.taken.add(origin));
+    return used;
   }
 
   /** The engine's resolver and schema, or null without engine 1.3.0 (see EngineLoaderService). */

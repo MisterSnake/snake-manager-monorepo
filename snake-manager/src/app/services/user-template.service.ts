@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, firstValueFrom, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { NewUserTemplate, UserTemplate, UserTemplateSummary, UserTemplateUpdate } from '../models/userTemplate';
+import { LibraryNewsService } from './library-news.service';
 
 /**
  * The signed-in user's template library. `templates` holds every template with its body once loaded (the pickers, the
@@ -11,6 +12,7 @@ import { NewUserTemplate, UserTemplate, UserTemplateSummary, UserTemplateUpdate 
 @Injectable({ providedIn: 'root' })
 export class UserTemplateService {
   private readonly http = inject(HttpClient);
+  private readonly news = inject(LibraryNewsService);
   private readonly url = () => `${environment.baseUrl}/user-templates`;
 
   readonly templates = signal<readonly UserTemplate[]>([]);
@@ -46,7 +48,15 @@ export class UserTemplateService {
   }
 
   create(template: NewUserTemplate): Observable<UserTemplate> {
-    return this.http.post<UserTemplate>(this.url(), template).pipe(tap(created => this.keep(created)));
+    return this.http.post<UserTemplate>(this.url(), template).pipe(tap(created => {
+      this.keep(created);
+      void this.news.refresh();
+    }));
+  }
+
+  /** Takes in templates that were created in another way (saved from the unused graphics). */
+  add(templates: readonly UserTemplate[]): void {
+    templates.forEach(template => this.keep(template));
   }
 
   update(id: string, changes: UserTemplateUpdate): Observable<UserTemplate> {

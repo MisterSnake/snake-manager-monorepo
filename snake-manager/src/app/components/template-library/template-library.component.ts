@@ -1,5 +1,5 @@
 import { JsonPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, forwardRef, inject, input, output, signal, untracked } from '@angular/core';
 import {
   TEMPLATE_KINDS, TemplateDefinition, TemplateKind, TemplateLibrary, findInnerTemplateUses, initialTemplateBody, isGraphicKind, isGraphicPartKind,
   isReservedTemplateName, kindLabel,
@@ -12,14 +12,16 @@ import { EventBusService } from 'src/app/services/event-bus.service';
 import { UserTemplateService } from 'src/app/services/user-template.service';
 import { CONVERTIBLE_KINDS, ConversionPlan, planConversion } from 'src/app/variables/template-conversion';
 import { FlattenRename } from 'src/app/variables/flatten-templates';
-import { UserTemplateType } from 'src/app/models/userTemplate';
+import { InnerTemplateEntry, UserTemplateType } from 'src/app/models/userTemplate';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { findTemplateUses } from 'src/app/variables/template-registry';
 import { TemplateDefinitionEditorComponent } from '../template-definition-editor/template-definition-editor.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
-import { SectionContext } from '../section-parameters/section-context';
+import { SectionContext, SectionGraphicLibrary } from '../section-parameters/section-context';
+import { GeneratedGraphic } from 'src/app/models/graphicGeneration';
+import { GraphicGenerationService } from 'src/app/services/graphic-generation.service';
 import { asRecord } from 'src/app/utils';
 import { InnerTemplateScope } from '../template-definition-editor/inner-template-scope';
 
@@ -67,6 +69,75 @@ export class TemplateLibraryComponent {
   readonly invalid = computed(() => { this.revision(); return this.library().invalid(); });
   /** Checks bodies against the engine's schema, once loaded. */
   private readonly fits = signal<FitCheck | null>(null);
+
+  // ---------- generated graphics ----------
+
+  private readonly generator = inject(GraphicGenerationService);
+  /** The graphics generated here; until the section is saved, only this list knows them. */
+  private readonly generated = signal<readonly TemplateDefinition[]>([]);
+  private readonly unsaved = computed(() => {
+    const place = this.section?.place();
+    const saved = new Set((this.adventure?.templates() ?? [])
+      .filter(entry => entry.mapIndex === place?.mapIndex && entry.device === place.device).map(entry => entry.name));
+    const definitions = this.definitions();
+    return this.generated().filter(definition => definitions.includes(definition) && !saved.has(definition.name));
+  });
+
+  /** A place of the section may use it by its name, and only saved uses are renamed. */
+  isUnsaved(definition: TemplateDefinition): boolean {
+    return this.unsaved().includes(definition);
+  }
+
+  /** Graphics are generated for the templates of a section of an adventure. */
+  readonly generates = computed(() => this.container() === null && this.adventure !== null && this.section !== null);
+
+  private readonly graphicLibrary: SectionGraphicLibrary = {
+    taken: name => this.library().definitions.some(definition => definition.name === name)
+      || (this.section?.templateOptions().some(option => option.source === undefined && option.name === name) ?? false),
+    addGraphics: (graphics, generation) => {
+      const definitions = graphics.map(graphic => {
+        const definition = TemplateDefinition.create(graphic.name, graphic.template_type, graphic.template);
+        definition.inner = TemplateLibrary.from(graphic.inner_templates, true);
+        definition.description = graphic.description;
+        definition.editorExtra['parameters'] = structuredClone(graphic.parameter_info);
+        definition.origin = { generation, type: graphic.template_type };
+        return definition;
+      });
+      this.generated.update(list => [...list, ...definitions]);
+      definitions.forEach(definition => this.added(definition));
+    },
+    holds: ({ generation, type }) => this.definitions().some(({ origin }) => origin?.generation === generation && origin.type === type),
+    unsaved: () => this.unsaved().map(definition => ({
+      name: definition.name, kind: definition.kind, parameters: definition.parameters, perDevice: false,
+      content: { body: definition.value, inner: definition.inner.validValues(), info: definition.parameterInfo }
+    }))
+  };
+
+  constructor() {
+    effect(() => {
+      const library = this.generates() ? this.graphicLibrary : null;
+      if (library !== null) {
+        untracked(() => this.section?.ownLibrary.set(library));
+      }
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.generates()) {
+        this.section?.ownLibrary.set(null);
+      }
+    });
+  }
+
+  generate(): void {
+    this.generator.open({ library: this.graphicLibrary });
+  }
+
+  createVariant(definition: TemplateDefinition): void {
+    const base: GeneratedGraphic = {
+      template_type: definition.kind as GeneratedGraphic['template_type'], name: definition.name, description: definition.description,
+      template: definition.value, inner_templates: definition.inner.validValues() as InnerTemplateEntry[], parameter_info: definition.parameterInfo
+    };
+    this.generator.open({ library: this.graphicLibrary, base: structuredClone(base) });
+  }
 
   /** The types an untyped template's body fits. */
   fittingKinds(definition: TemplateDefinition): string[] {

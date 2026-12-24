@@ -54,6 +54,8 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     element = fixture.nativeElement;
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+    // the badges of the nav bar
+    http.expectOne(`${api}/library-news`).flush({ unused_graphics: 0, user_templates: 0 });
     http.expectOne(`${api}/user-templates/t1/versions`).flush(versions);
     fixture.detectChanges();
     if (template.public_name !== '') {

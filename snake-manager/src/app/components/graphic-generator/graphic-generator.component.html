@@ -1,0 +1,152 @@
+@if (target(); as target) {
+  <div class="modal d-block graphic-generator" style="z-index: 1070" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="generator-title" #dialog
+    (keydown)="keyDown($event)">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 id="generator-title" class="modal-title">{{target.base ? 'Create a variant of ' + target.base.name : 'Generate a graphic'}}</h4>
+          <button type="button" class="btn-close" id="generatorClose" aria-label="Close" (click)="close()"></button>
+        </div>
+        <div class="modal-body">
+          @if (generation.refusal(); as text) {
+            <div class="alert alert-warning generator-refusal" role="alert">{{text}}</div>
+          }
+          @switch (step()) {
+            @case ('request') {
+              @if (request().base; as base) {
+                <app-graphic-preview class="d-block mb-3" [kind]="base.template_type" [body]="base.template" [inner]="base.inner_templates" key="generatorBase"></app-graphic-preview>
+              }
+              <div class="mb-3">
+                <label class="form-label" for="generatorType">What to draw</label>
+                <select class="form-select w-auto" id="generatorType" #type [disabled]="types().length === 1" (change)="setType(type.value)">
+                  @for (option of types(); track option.value) {
+                    <option [value]="option.value" [selected]="option.value === this.type()">{{option.label}}</option>
+                  }
+                </select>
+              </div>
+              @if (asksAnimation()) {
+                <fieldset class="mb-3 generator-animation">
+                  <legend class="form-label fs-6">Animation</legend>
+                  <div class="form-check form-check-inline">
+                    <input type="radio" class="form-check-input" name="generatorAnimation" id="generatorAnimated" [checked]="request().animated" (change)="edit({ animated: true })">
+                    <label class="form-check-label" for="generatorAnimated">Animated</label>
+                  </div>
+                  <div class="form-check form-check-inline">
+                    <input type="radio" class="form-check-input" name="generatorAnimation" id="generatorStatic" [checked]="!request().animated" (change)="edit({ animated: false })">
+                    <label class="form-check-label" for="generatorStatic">Static</label>
+                  </div>
+                </fieldset>
+              }
+              <label class="form-label" for="generatorText">{{request().base ? 'What to change' : 'Describe it'}}</label>
+              <textarea class="form-control" id="generatorText" #text rows="3" [maxLength]="maxText" [value]="request().text" (input)="edit({ text: text.value })"
+                [placeholder]="request().base ? 'with horns' : 'a ghost that floats'" aria-describedby="generatorPrivacy"></textarea>
+              <p class="form-text generator-privacy" id="generatorPrivacy">What you write is sent to Anthropic, whose model makes the graphic. Do not include personal data.</p>
+              <button type="button" class="btn btn-primary" id="generatorGenerate" [disabled]="!canAsk() || request().text.trim() === ''" (click)="generate()">Generate</button>
+            }
+            @case ('running') {
+              <div class="d-flex align-items-center gap-3 generator-running" role="status">
+                <span class="spinner-border" aria-hidden="true"></span>
+                <div>
+                  <p class="mb-0">Making “{{current()!.change ?? current()!.description}}”…</p>
+                  <p class="small text-body-secondary mb-0">It can take a few minutes. You can close this window: the result will be here when you open it again, and in Unused Graphics.</p>
+                </div>
+              </div>
+            }
+            @case ('ready') {
+              @if (foreign()) {
+                <div class="alert alert-info generator-foreign" role="status">You asked for this graphic elsewhere, and it does not fit this place. You can accept it as a template, or keep it for later to ask for another.</div>
+              }
+              <div class="d-flex gap-4 flex-wrap">
+                @for (graphic of graphics(); track graphic.template_type; let i = $index) {
+                  <div class="generated-graphic" style="max-width: 20rem">
+                    <h6>{{kindLabel(graphic.template_type)}}</h6>
+                    <app-graphic-preview [kind]="graphic.template_type" [body]="graphic.template" [inner]="graphic.inner_templates" [values]="ownValues()[i]"
+                      [key]="'generated_' + i"></app-graphic-preview>
+                    <p class="small mt-2 generated-description">{{graphic.description}}</p>
+                    <label class="form-label small mb-0" for="generatedName_{{i}}">Name</label>
+                    <input class="form-control form-control-sm" id="generatedName_{{i}}" #name maxlength="100" [class.is-invalid]="nameErrors()[i]" [value]="names()[i]"
+                      (input)="setName(i, name.value)" (keydown.enter)="accept()">
+                    @if (nameErrors()[i]; as error) {
+                      <div class="form-text text-danger generated-name-error" role="alert">{{error}}</div>
+                    }
+                  </div>
+                }
+                @if (controls().length > 0) {
+                  <div class="generated-parameters">
+                    <h6>Parameters</h6>
+                    <app-graphic-parameters [controls]="controls()" [values]="values()" key="generatedParameter" (valuesChange)="values.set($event)"></app-graphic-parameters>
+                    <p class="small text-body-secondary mb-0">
+                      {{target.use && !foreign() ? 'The values you leave here are used in this place; the template keeps its own.' : 'Try other values: the template keeps its own.'}}
+                    </p>
+                  </div>
+                }
+              </div>
+              @if (target.library) {
+                <fieldset class="mt-3 generated-destination">
+                  <legend class="form-label fs-6 mb-1">Keep it in</legend>
+                  <div class="form-check form-check-inline">
+                    <input type="radio" class="form-check-input" name="generatedDestination" id="generatedToMap" [checked]="destination() === 'map'" (change)="destination.set('map')">
+                    <label class="form-check-label" for="generatedToMap">This section</label>
+                  </div>
+                  <div class="form-check form-check-inline">
+                    <input type="radio" class="form-check-input" name="generatedDestination" id="generatedToUser" [checked]="destination() === 'user'" (change)="destination.set('user')">
+                    <label class="form-check-label" for="generatedToUser">My templates, for any adventure</label>
+                  </div>
+                </fieldset>
+              }
+              @if (acceptError(); as error) {
+                <div class="alert alert-danger mt-3 mb-0 generator-accept-error" role="alert">{{error}}</div>
+              }
+              <div class="d-flex gap-2 flex-wrap mt-3">
+                <button type="button" class="btn btn-success" id="generatorAccept" [disabled]="accepting()" (click)="accept()">Accept</button>
+                <button type="button" class="btn btn-outline-primary" id="generatorKeep" [disabled]="accepting()" (click)="keep()">Keep for later</button>
+                <button type="button" class="btn btn-outline-danger" id="generatorDiscard" [disabled]="accepting()" (click)="discard()">Discard</button>
+                @if (generation.previous().length > 0) {
+                  <button type="button" class="btn btn-outline-secondary" id="generatorBack" [disabled]="accepting()" (click)="generation.goBack()">Back to the previous result</button>
+                }
+              </div>
+              <hr>
+              <label class="form-label" for="generatorChange">Ask for a change</label>
+              <div class="d-flex gap-2 align-items-start">
+                <textarea class="form-control" id="generatorChange" #change rows="2" [maxLength]="maxText" [value]="changeText()" placeholder="make it darker"
+                  (input)="changeText.set(change.value)"></textarea>
+                <button type="button" class="btn btn-primary" id="generatorAskChange" [disabled]="!canAsk() || accepting() || changeText().trim() === ''" (click)="askChange()">Change</button>
+              </div>
+            }
+            @default {
+              @if (step() === 'declined') {
+                <p class="generator-declined" role="status">{{current()!.message || 'No graphic was made from this text. Try describing a graphic in another way.'}}</p>
+              } @else if (step() === 'unavailable') {
+                <p class="generator-unserved" role="status">Generating graphics is not available for now. This one was not counted.</p>
+              } @else {
+                <p class="generator-failed" role="status">The graphic could not be made this time.</p>
+              }
+              <div class="d-flex gap-2 flex-wrap">
+                @if (step() !== 'declined') {
+                  <button type="button" class="btn btn-primary" id="generatorRetry" [disabled]="!canRetry()" (click)="generation.retry()">Retry</button>
+                }
+                <button type="button" class="btn btn-outline-secondary" id="generatorLeave" [disabled]="generation.sending()" (click)="leave()">
+                  {{generation.previous().length > 0 ? 'Back to the previous result' : request().base ? 'Write another change' : 'Change the description'}}</button>
+              </div>
+              @if (step() === 'failed') {
+                <p class="form-text mb-0 generator-retry-cost">{{current()!.free_retries > 0 ? 'This retry does not count.' : 'This retry counts as one generation.'}}</p>
+              }
+            }
+          }
+        </div>
+        <div class="modal-footer justify-content-start small text-body-secondary generator-quota" aria-live="polite">
+          @if (generation.quota(); as quota) {
+            @if (unavailable()) {
+              Generating graphics is not available for now. Your graphics work as always.
+            } @else if (noneLeft()) {
+              You have no generations left today. You can generate again on {{nextDay() | date: 'MMM d, HH:mm'}}.
+            } @else {
+              {{generation.left()}} of {{quota.limit}} generations left today.
+            }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop show" style="z-index: 1065"></div>
+}

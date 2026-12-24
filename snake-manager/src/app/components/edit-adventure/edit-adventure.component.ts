@@ -24,6 +24,7 @@ import { applyConversion } from 'src/app/variables/template-conversion';
 import { AdventureContext, PublicReplacement, applyReplacements } from 'src/app/variables/adventure-context';
 import { PublicTemplateService } from 'src/app/services/public-template.service';
 import { collectPublicReferences } from 'src/app/models/templateUse';
+import { UnusedGraphicsService } from 'src/app/services/unused-graphics.service';
 import { UserTemplateService } from 'src/app/services/user-template.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -58,6 +59,7 @@ export class EditAdventureComponent implements OnInit {
  private _context = inject(AdventureContext);
  private _userTemplates = inject(UserTemplateService);
  private _publicTemplates = inject(PublicTemplateService);
+ private _unusedGraphics = inject(UnusedGraphicsService);
  private _player = inject(GamePlayerService);
 
 
@@ -214,6 +216,7 @@ export class EditAdventureComponent implements OnInit {
       next: saved => {
         this._context.setStored((saved as { configuration?: unknown } | null)?.configuration ?? params);
         this.forgetReplacements();
+        void this._unusedGraphics.used(this._context.takeUsedGraphics(params));
         this._eventBus.emit( new EmitEvent(eEmitEvent.saveComplete, true));
       },
       error: (error: unknown) => {

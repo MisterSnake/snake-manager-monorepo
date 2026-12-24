@@ -20,6 +20,13 @@ PORT=3000
 # OAUTH_ALLOWED_CLIENTS=<editor client id>,<game client id>
 # Optional: comma-separated origins allowed by CORS. Unset allows any origin.
 # CORS_ORIGINS=http://localhost:4200
+# Optional: key of the Claude API, to generate graphics. Without it generation is not available and the rest works.
+# ANTHROPIC_API_KEY=<key>
+# Optional: settings of the generation, with their defaults
+# GRAPHICS_ENABLED=true
+# GRAPHICS_MODEL=claude-opus-5-6
+# GRAPHICS_EFFORT=medium
+# GRAPHICS_DAILY_LIMIT=10
 ```
 
 For production use the production database and `OAUTH_AUDIENCE=https://snake-test-api-endpoint`.
@@ -56,7 +63,7 @@ docker build -t snake-api snake-api
 
 `GET /health` needs no token and returns `{ "status": "ok", "db": "connected" | "connecting" | "disconnected" }`.
 
-All `/adventures`, `/user-templates`, `/public-templates` and `/creator-profile` routes need `Authorization: Bearer <Auth0 access token>`; no token or a bad one returns a JSON 401.
+All `/adventures`, `/user-templates`, `/public-templates`, `/creator-profile`, `/graphic-generations` and `/library-news` routes need `Authorization: Bearer <Auth0 access token>`; no token or a bad one returns a JSON 401.
 
 | Method | Path | Description |
 |---|---|---|
@@ -104,6 +111,39 @@ The types `graphic_snake_head`, `graphic_snake_body`, `graphic_item`, `graphic_e
 
 A graphic cannot be edited: only its `name`, `description` and `enabled` change.
 
+### Generating graphics
+
+A language model (Claude) makes graphic templates from a description. A request is answered at once (202) and its result is read afterwards; other users' generations answer 404.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/graphic-generations/quota` | `{ limit, used, available }`: today's generations (UTC), and whether generating is possible now |
+| POST | `/graphic-generations` | Start: `{ types, animated, description, request_id }`. `types` is one graphic type, or `["graphic_snake_head", "graphic_snake_body"]`. With `base` (a graphic as `/user-templates` gives it) it is a variant, and `description` the change |
+| GET | `/graphic-generations` | The unused graphics (`ready`) and the one in progress, the last started first: `{ items, page, limit, total, totalPages }`, 20 a page. Query: `page`, `type`, `status=running` (only the one in progress) |
+| GET | `/graphic-generations/:id` | `{ _id, status, types, animated, description, change?, graphics?, message?, free_retries, started_at, ready_at? }` |
+| POST | `/graphic-generations/:id/modify` | A new generation from a `ready` one: `{ instruction, request_id }` |
+| POST | `/graphic-generations/:id/retry` | Again, the same generation, when it is `failed` or `unavailable`: `{ request_id }`. When it is `ready` but the engine refused it, with `problems: [{ graphic, code, path, detail }]` (up to 20) |
+| POST | `/graphic-generations/:id/save` | `{ names: { <type>: name } }` → `{ templates }`: moves the graphics to the user's templates, all or none (409 for a name in use). Repeating it gives the same templates |
+| POST | `/graphic-generations/:id/used` | `{ types }`: an adventure has those graphics now. The generation goes on with the others, or is deleted without any |
+| DELETE | `/graphic-generations/:id` | Discards it for good (409 while it is `running`). Gives nothing back of the daily limit |
+
+- `status` is `running`, `ready` (`graphics`, as `POST /user-templates` takes them), `declined` (the model did not make a graphic; `message` says why, or is empty), `failed` (the graphics were wrong; no response says why) or `unavailable` (not served: no credits, the service down, no time, the API restarted).
+- `request_id` (8 to 100 letters, digits or hyphens) is new for each request; repeating one does nothing.
+- Each generation, change and variant counts as one of the day. `unavailable` is given back. The first two retries of a generation are free (`free_retries`).
+- A `ready` generation is an *unused graphic*: it is kept until it is saved, used or discarded. Any other is deleted 7 days after its last run started (`expires_at`).
+- Errors with a `code`: `generation_in_progress` (409, one at a time), `not_ready` (409), `daily_limit` (429), `generation_unavailable` (503).
+
+`generation/` holds it all: `instructions.md` and `snake-engine.graphics.md` (the engine's guide: update it with each engine release, together with the schema; a test compares their versions) make the prompt, `output.js` reads the answers, `client.js` calls the model, `job.js` does the work with one automatic repair, and `settings.js` reads the settings: from Azure App Configuration when `APP_CONFIGURATION_ENDPOINT` is set (with the managed identity `AZURE_CLIENT_ID`), at most every 5 minutes, or else from the variables above. `unused.js` saves the graphics and takes them out: a template's id depends only on its graphic, so a repeated save finds it without transactions. The record of a generation, with its tokens, is deleted with it. `expiry.js` replaces, when the API starts, the index that used to delete every generation after 7 days.
+
+### Library news
+
+What reached the user's lists since they last opened each one (collection `library_visits`; nothing from before the first request counts).
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/library-news` | `{ unused_graphics, user_templates }`; a snake's head and body are two graphics |
+| POST | `/library-news/:list/read` | `list` is `unused_graphics` or `user_templates`; `{ until }` is when the newest entry seen arrived (`ready_at` or `creation_date`). The date never goes back. Answers as the GET |
+
 ### Public templates
 
 A public template is one frozen, published version of a user template. Its state is `available`, `disabled` (set by its creator: no new uses) or `removed` (set by the moderation script: no longer served). No response holds its body, the bodies of its inner templates (only `inner_templates: [{ template_name, kind }]`) or anything of the creator's account, except `/graphic`, for the bodies of graphics.
@@ -131,6 +171,8 @@ npm test        # node --test; uses an in-memory MongoDB (downloaded on first ru
 ```
 
 `node scripts/check-expansion-with-engine.mjs <path to snake-engine.js>` checks by hand that an engine build resolves an expanded configuration.
+
+`node scripts/compare-graphic-models.mjs --engine <path to snake-engine.js> --out <file.json> --budget <USD>` asks each model for the same graphics and measures validity, cost and time. It spends real credits, never more than `--budget`.
 
 ## Scripts (one-off, back up first)
 
