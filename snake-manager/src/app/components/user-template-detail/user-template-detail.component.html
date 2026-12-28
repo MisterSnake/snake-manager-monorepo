@@ -39,6 +39,7 @@
         @if (graphic()) {
           <app-graphic-view [kind]="current.kind ?? ''" [body]="saved()?.template" [inner]="saved()?.inner_templates ?? []"
             [info]="saved()?.parameter_info ?? []" key="userTemplate_graphic"></app-graphic-view>
+          <div class="mt-3"><button type="button" class="btn btn-outline-primary btn-sm" id="createVariant" (click)="createVariant()">Create variant</button></div>
         } @else {
           <app-template-definition-editor [definition]="current" key="userTemplate" (changed)="edited()"></app-template-definition-editor>
         }

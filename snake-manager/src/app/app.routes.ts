@@ -14,6 +14,8 @@ export const routes: Routes = [
   {path: "templates/mine/new", component: UserTemplateDetailComponent, canActivate: [authGuardFn], canDeactivate: [confirmLeaveTemplate]},
   {path: "templates/mine/:id", component: UserTemplateDetailComponent, canActivate: [authGuardFn], canDeactivate: [confirmLeaveTemplate]},
   // loaded on first use: not part of the initial bundle
+  {path: "templates/unused", canActivate: [authGuardFn],
+    loadComponent: () => import('./components/unused-graphics/unused-graphics.component').then(m => m.UnusedGraphicsComponent)},
   {path: "templates/public", canActivate: [authGuardFn],
     loadComponent: () => import('./components/public-templates/public-templates.component').then(m => m.PublicTemplatesComponent)},
   {path: "templates/public/:id", canActivate: [authGuardFn],

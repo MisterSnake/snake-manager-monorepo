@@ -29,19 +29,27 @@ Generation SHALL be offered in My Templates, in the template library of each sec
 - **THEN** it is a new user template
 
 ### Requirement: Result
-When the generation ends, the editor SHALL show the graphic drawn by the engine, the model's description of it, and its parameters, which the user can try. The user can accept it, reject it or ask for a change. The JSON MUST NOT be shown.
+When the generation ends, the editor SHALL show the graphic drawn by the engine, the model's description of it, and its parameters, which the user can try. The user can accept it, keep it for later, discard it or ask for a change. The JSON MUST NOT be shown.
 
 #### Scenario: Trying a parameter
 - **WHEN** the user changes the colour parameter of the result
 - **THEN** the preview changes and nothing is saved
 
-#### Scenario: Rejecting
-- **WHEN** the user rejects the result
-- **THEN** no template is created and the dialog returns to the request, with its text
+#### Scenario: Discarding the result
+- **WHEN** the user discards the result and confirms
+- **THEN** no template is created, the graphic is deleted for good and the dialog returns to the request, with its text
+
+#### Scenario: Keeping the result for later
+- **WHEN** the user keeps the result for later
+- **THEN** no template is created, the graphic stays in Unused graphics and the dialog returns to the request, without its text
 
 #### Scenario: Dialog closed while waiting
 - **WHEN** the user closes the dialog during a generation and opens it again
 - **THEN** the generation in progress, or its result, is shown
+
+#### Scenario: Page reloaded while waiting
+- **WHEN** the user reloads the page during a generation
+- **THEN** the dialog shows it in progress when opened again, and its result reaches Unused graphics
 
 ### Requirement: Generated graphics are templates with parameters
 A generated graphic SHALL be a self-contained graphic template, with a name, a description and parameters for what an author would most want to change, each with its label, type and range. It MAY hold inner templates.
@@ -51,18 +59,22 @@ A generated graphic SHALL be a self-contained graphic template, with a name, a d
 - **THEN** each use of it can set its parameters
 
 ### Requirement: Accepting
-Accepting SHALL create the template with the name the user confirms, as a map template or a user template. A name already in use MUST be refused without losing the result.
+Accepting SHALL create the template with the name the user confirms, as a map template or a user template. A name already in use MUST be refused without losing the result. Accepting as a user template takes the graphic out of Unused graphics at once; accepting as a map template, only when the section is saved.
 
 #### Scenario: Map template
 - **WHEN** the author accepts a graphic as a map template
 - **THEN** it is added to the library of the section being edited and saved with it
+
+#### Scenario: Left without saving
+- **WHEN** the author accepts a graphic as a map template and leaves the section without saving
+- **THEN** the map does not have it and it is still in Unused graphics
 
 #### Scenario: Name in use
 - **WHEN** the user accepts with the name of another of their templates
 - **THEN** the editor asks for another name and keeps the result
 
 ### Requirement: Head and body together
-The user SHALL be able to ask for a snake's head and body in one generation. The result is two independent templates that match, shown together, and accepted or rejected together. Each can also be asked for alone.
+The user SHALL be able to ask for a snake's head and body in one generation. The result is two independent templates that match, shown together, and accepted or discarded together. Each can also be asked for alone.
 
 #### Scenario: Matching snake
 - **WHEN** the user asks for the head and body of "a green dragon" and accepts
@@ -82,6 +94,85 @@ From a result, the user SHALL be able to ask for a change in words. The change s
 #### Scenario: Going back
 - **WHEN** the user prefers the result before the change
 - **THEN** they can return to it and accept it
+
+### Requirement: Unused graphics
+The nav bar SHALL offer an Unused graphics entry for signed-in users. It opens the list of the generated graphics that the user has not saved, used or discarded, newest first, showing for each its preview, name, description, type and date, and the generation in progress if there is one. Each result of a change is a graphic of its own. They MUST NOT expire. A graphic that the engine cannot draw offers Retry instead of Save.
+
+#### Scenario: Opening the list
+- **WHEN** a user with two unused graphics and one being made opens Unused graphics
+- **THEN** the one in progress and the two graphics are listed, the newest first
+
+#### Scenario: A month later
+- **WHEN** a graphic was generated a month ago and nothing was done with it
+- **THEN** it is still listed
+
+#### Scenario: Graphic that the engine refuses
+- **WHEN** the engine finds an error in a listed graphic
+- **THEN** its row says that it could not be made, without the reason, and offers Retry and Discard
+
+### Requirement: Saving an unused graphic
+Save SHALL ask for the name, create a user template with it and take the graphic out of Unused graphics. A name already in use MUST be refused without losing the graphic. A snake's head and body that are both unused are saved together.
+
+#### Scenario: Save
+- **WHEN** the user saves "Ghost" from Unused graphics
+- **THEN** "Ghost" is in My Templates and no longer in Unused graphics
+
+#### Scenario: Name in use when saving
+- **WHEN** the user saves a graphic with the name of one of their templates
+- **THEN** the editor asks for another name and the graphic stays in the list
+
+#### Scenario: Saving a snake
+- **WHEN** the user saves the head and body of a dragon
+- **THEN** both templates are created, or neither if one name is refused
+
+### Requirement: Discarding an unused graphic
+Discard SHALL ask for confirmation and delete the graphic for good, with what was asked for. It MUST NOT give back a generation of the daily limit.
+
+#### Scenario: Discard
+- **WHEN** the user discards a graphic and confirms
+- **THEN** it leaves the list and cannot be recovered
+
+#### Scenario: Discard not confirmed
+- **WHEN** the user presses Discard and then cancels
+- **THEN** the graphic stays in the list
+
+### Requirement: Badge of unused graphics
+The Unused graphics entry SHALL show how many graphics reached the list since the user last opened it, counting only those still in it, and no badge when there are none. Opening the list, from any device, clears it.
+
+#### Scenario: Two new graphics
+- **WHEN** two generations end after the user last opened the list
+- **THEN** the badge shows 2, and it disappears when the user opens the list
+
+#### Scenario: New graphic discarded
+- **WHEN** the badge shows 2 and the user discards one of those graphics in the dialog
+- **THEN** the badge shows 1
+
+### Requirement: Choosing an unused graphic
+Wherever a section of an adventure or a map chooses a graphic, the editor SHALL also offer the unused graphics of the type that fits, in a group of their own. Choosing one copies it as a template of the section, with a free name, and uses it there. It leaves Unused graphics when the section is saved with that template, and MUST stay there if it is not. Until then that section does not offer it again.
+
+#### Scenario: Chosen and saved
+- **WHEN** the author chooses the unused graphic "Lava" for a map's walls and saves the section
+- **THEN** the map has the template "Lava", its walls use it, and it is no longer in Unused graphics
+
+#### Scenario: Chosen and cancelled
+- **WHEN** the author chooses "Lava" and cancels the changes of the section, or leaves without saving
+- **THEN** the map does not have it and "Lava" is still in Unused graphics
+
+#### Scenario: Template removed before saving
+- **WHEN** the author chooses "Lava", removes that template from the section and saves
+- **THEN** "Lava" is still in Unused graphics
+
+#### Scenario: Only the head
+- **WHEN** the author chooses only the head of a generated snake and saves
+- **THEN** the head leaves the list and the body stays
+
+#### Scenario: Name taken in the map
+- **WHEN** the section can already use a template named "Lava"
+- **THEN** the copy gets another name, such as "Lava 2"
+
+#### Scenario: The list cannot be updated
+- **WHEN** the section is saved and the API does not answer when told that the graphic was used
+- **THEN** the map keeps the template and the graphic stays in the list, where it can be discarded
 
 ### Requirement: Create variant
 The editor SHALL offer to create a variant of each of the user's own graphic templates, map or user, by asking for a change in words. Accepting creates a new template and MUST leave the original unchanged. It is not offered on public templates.

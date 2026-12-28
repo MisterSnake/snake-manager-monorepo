@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true })
 const express = require('express');
 const cors = require('cors')
 const mongoose = require('mongoose');
+const { replaceOldExpiry } = require('./generation/expiry')
 const app = express();
 // CORS_ORIGINS (comma-separated) restricts cross-origin callers; unset allows any origin.
 const corsOrigins = process.env.CORS_ORIGINS?.split(',').map(origin => origin.trim()).filter(Boolean)
@@ -25,14 +26,16 @@ app.use('/adventures', adventureRouter);
 app.use('/user-templates', require('./routes/userTemplates'));
 app.use('/public-templates', require('./routes/publicTemplates'));
 app.use('/creator-profile', require('./routes/creatorProfile'));
+app.use('/graphic-generations', require('./routes/graphicGenerations'));
+app.use('/library-news', require('./routes/libraryNews'));
 
-// Central error handler: JSON responses, no internal details for 5xx.
+// Central error handler: JSON responses, no internal details for 5xx, except those with a code for the client.
 app.use((err, req, res, next) => {
     if (res.headersSent) {
         return next(err);
     }
     const status = err.status ?? err.statusCode ?? 500;
-    if (status >= 500) {
+    if (status >= 500 && err.details?.code === undefined) {
         console.error(err);
         return res.status(500).json({ message: 'Internal server error' });
     }
@@ -46,7 +49,10 @@ function start() {
             process.exit(1);
         });
     db.on('error', (error) => console.error(error));
-    db.once('open', () => console.log('Connected to database'));
+    db.once('open', () => {
+        console.log('Connected to database');
+        replaceOldExpiry().catch(err => console.error('The old expiry of the generated graphics could not be replaced', err));
+    });
 
     const port = process.env.PORT || 3000;
     app.listen(port, (err) => {

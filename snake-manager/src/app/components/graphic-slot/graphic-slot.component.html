@@ -19,6 +19,7 @@
     <span class="ms-auto d-flex gap-1">
       <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_choose" [attr.aria-expanded]="choosing() !== null"
         [attr.aria-label]="'Choose the graphic: ' + label()" (click)="toggleChoosing()">{{value() === null ? 'Choose' : 'Change'}}</button>
+      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_generate" [attr.aria-label]="'Generate a graphic: ' + label()" (click)="generate()">Generate</button>
       @if (value() !== null) {
         <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_adjust" [attr.aria-expanded]="adjusting()"
           [attr.aria-label]="(controls().length > 0 ? 'Adjust: ' : 'Preview: ') + label()" (click)="adjusting.set(!adjusting())">{{controls().length > 0 ? 'Adjust' : 'Preview'}}</button>
@@ -29,6 +30,9 @@
   @if (choosing(); as use) {
     <app-template-use-editor class="d-block mt-1" [use]="use" [options]="options()" [key]="key() + '_use'" [kind]="kind()"
       (changed)="choose(use)"></app-template-use-editor>
+    @if (graphicLibrary(); as library) {
+      <app-unused-graphic-options [kind]="kind()" [library]="library" (chosen)="chooseCopied($event)"></app-unused-graphic-options>
+    }
   }
   @if (adjusting() && value() !== null) {
     <div class="border rounded p-2 mt-1 d-flex gap-4 flex-wrap graphic-slot-adjust">

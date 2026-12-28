@@ -91,11 +91,53 @@ The prompt SHALL be built with the graphics guide of the same engine release as 
 - **THEN** the API's tests fail
 
 ### Requirement: Record of each generation
-The API SHALL record for each generation its model, tokens, duration, attempts and outcome, and MUST delete the record after 7 days.
+The API SHALL record for each generation its model, tokens, duration, attempts and outcome. The record of a generation without a result MUST be deleted after 7 days. One with a result is kept until its graphics are saved, used or discarded, and MUST be deleted then.
 
 #### Scenario: Measuring the cost
 - **WHEN** a generation ends
 - **THEN** its tokens and model are stored
+
+#### Scenario: Failed generation
+- **WHEN** 7 days pass since a generation failed
+- **THEN** it is deleted
+
+#### Scenario: Unused result
+- **WHEN** 7 days pass since a generation gave a graphic that nobody used
+- **THEN** it is still there
+
+### Requirement: Unused graphics in the API
+Only the owner of a generation SHALL be able to list it, save it, mark its graphics as used or discard it. Saving MUST create all its templates or none, and repeating a save, a use or a discard MUST change nothing more. The graphics of a pair can be marked as used one by one, and what is left goes on as a generation of its own type.
+
+#### Scenario: Save repeated
+- **WHEN** the answer to a save is lost and the editor sends it again
+- **THEN** there is one template for each graphic
+
+#### Scenario: Save interrupted
+- **WHEN** the API stops after creating the templates and before deleting the generation, and the save is repeated
+- **THEN** no template is duplicated and the generation is deleted
+
+#### Scenario: Head used
+- **WHEN** the head of a generated snake is marked as used
+- **THEN** the generation keeps only the body, which can be saved, changed or discarded
+
+#### Scenario: Another user's graphic
+- **WHEN** a user tries to save, use or discard the generation of another one
+- **THEN** the API answers as if it did not exist and changes nothing
+
+#### Scenario: Discarding one in progress
+- **WHEN** a discard arrives for a generation in progress
+- **THEN** it is refused
+
+### Requirement: What each user has seen
+The API SHALL store for each user when they last opened Unused graphics and My Templates, and answer how many graphics and templates arrived in each since then. What a user had before the first time they are asked for MUST NOT count as new. What arrives while a list is being read MUST still count.
+
+#### Scenario: First time
+- **WHEN** a user with 25 templates signs in for the first time after this change
+- **THEN** neither list has anything new
+
+#### Scenario: Arrival while reading
+- **WHEN** a generation ends after the list was loaded and before it is marked as read
+- **THEN** it counts as new
 
 ### Requirement: Privacy notice
 The dialog SHALL say that the description is sent to Anthropic. The API MUST NOT send the user's identity to the model.

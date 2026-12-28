@@ -1,18 +1,21 @@
-import { Component, ChangeDetectionStrategy, HostListener } from '@angular/core';
+import { Component, ChangeDetectionStrategy, HostListener, inject } from '@angular/core';
 import { GamePlayerComponent } from './components/game-player/game-player.component';
 import { setTheme } from 'ngx-bootstrap/utils';
 import { RouterOutlet } from '@angular/router';
+import { GraphicGeneratorComponent } from './components/graphic-generator/graphic-generator.component';
+import { GraphicGenerationService } from './services/graphic-generation.service';
 import { NavBarComponent } from './components/nav-bar/nav-bar.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, NavBarComponent, GamePlayerComponent],
+  imports: [RouterOutlet, NavBarComponent, GamePlayerComponent, GraphicGeneratorComponent],
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
 export class AppComponent {
   title = 'snake-manager';
+  readonly generator = inject(GraphicGenerationService).target;
 
   constructor(){
     setTheme('bs5');

@@ -1,6 +1,11 @@
 @let authenticated = auth.isAuthenticated$ | async;
 @let user = auth.user$ | async;
-<nav class="navbar navbar-expand-md navbar-dark sticky-top sb-nav">
+<ng-template #badge let-count>
+  @if (count > 0) {
+    <span class="badge rounded-pill text-bg-danger news-badge">{{ count }}<span class="visually-hidden"> new</span></span>
+  }
+</ng-template>
+<nav class="navbar navbar-expand-xl navbar-dark sticky-top sb-nav">
   <div class="container-fluid">
     <a class="navbar-brand" routerLink="/Home" aria-label="Snake vs. Blight, home">
       <app-brand-logo size="nav"></app-brand-logo>
@@ -26,6 +31,13 @@
           <li class="nav-item">
             <a class="nav-link my-templates-link" routerLink="/templates/mine" routerLinkActive="active" ariaCurrentWhenActive="page">
               <span class="fas fa-shapes" aria-hidden="true"></span> My Templates
+              <ng-container [ngTemplateOutlet]="badge" [ngTemplateOutletContext]="{ $implicit: news().user_templates }"></ng-container>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link unused-graphics-link" routerLink="/templates/unused" routerLinkActive="active" ariaCurrentWhenActive="page">
+              <span class="fas fa-wand-magic-sparkles" aria-hidden="true"></span> Unused Graphics
+              <ng-container [ngTemplateOutlet]="badge" [ngTemplateOutletContext]="{ $implicit: news().unused_graphics }"></ng-container>
             </a>
           </li>
           <li class="nav-item">
@@ -36,7 +48,7 @@
         }
       </ul>
 
-      <div class="session ms-md-auto">
+      <div class="session ms-xl-auto">
         @if (authenticated) {
           @if (user) {
             <span class="nav-chip user-chip">

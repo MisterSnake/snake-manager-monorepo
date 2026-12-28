@@ -9,12 +9,14 @@ import { UserTemplateService } from '../../services/user-template.service';
 import { hasKeys } from '../../utils';
 import { missingTemplateLabel } from '../../variables/template-registry';
 import { GraphicParametersComponent } from '../graphic-parameters/graphic-parameters.component';
-import { SectionContext } from '../section-parameters/section-context';
+import { SectionContext, SectionGraphicLibrary } from '../section-parameters/section-context';
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { DefaultGraphicComponent } from './default-graphic.component';
 import { injectGraphicContent } from './graphic-content';
+import { GraphicGenerationService } from '../../services/graphic-generation.service';
 import { GraphicValueComponent } from './graphic-value.component';
+import { UnusedGraphicOptionsComponent } from './unused-graphic-options.component';
 
 const GAME_DEFAULT = 'Game default';
 
@@ -25,7 +27,7 @@ const GAME_DEFAULT = 'Game default';
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DefaultGraphicComponent, GraphicParametersComponent, GraphicValueComponent, TemplateUseEditorComponent, TemplatedBadgeComponent],
+  imports: [DefaultGraphicComponent, GraphicParametersComponent, GraphicValueComponent, TemplateUseEditorComponent, TemplatedBadgeComponent, UnusedGraphicOptionsComponent],
   selector: 'app-graphic-slot',
   templateUrl: './graphic-slot.component.html'
 })
@@ -41,7 +43,11 @@ export class GraphicSlotComponent {
   /** The graphic that applies while none is chosen; null: `emptyText`. */
   readonly inherited = input<InheritedGraphic | null>(null);
   readonly emptyText = input(GAME_DEFAULT);
+  /** The type of the place that goes with this one (the snake's head and body): one generation can fill both. */
+  readonly pairKind = input<GraphicKind | null>(null);
   readonly changed = output<void>();
+  /** The graphic generated for the other place of the pair. */
+  readonly pairChosen = output<TemplateUse>();
 
   private readonly section = inject(SectionContext, { optional: true });
   private readonly library = inject(UserTemplateService);
@@ -75,6 +81,30 @@ export class GraphicSlotComponent {
   readonly choosing = linkedSignal<GraphicSlot, TemplateUse | null>({ source: this.slot, computation: () => null });
   readonly adjusting = linkedSignal<GraphicSlot, boolean>({ source: this.slot, computation: () => false });
 
+  private readonly generator = inject(GraphicGenerationService);
+
+  /** Asks for a graphic of this type; accepting it also chooses it here. */
+  generate(): void {
+    const pair = this.pairKind();
+    const slot = this.slot();
+    this.generator.open({
+      kind: this.kind(), pair: pair !== null, library: this.graphicLibrary(),
+      use: uses => {
+        const own = uses.get(this.kind());
+        const other = pair === null ? undefined : uses.get(pair);
+        if (own === undefined || slot !== this.slot()) {
+          return;
+        }
+        this.choosing.set(null);
+        slot.choose(own);
+        if (other !== undefined) {
+          this.pairChosen.emit(other);
+        }
+        this.edited();
+      }
+    });
+  }
+
   toggleChoosing(): void {
     this.choosing.update(choosing => choosing === null ? new TemplateUse() : null);
   }
@@ -87,6 +117,18 @@ export class GraphicSlotComponent {
       this.slot().choose(use);
       this.edited();
     }
+  }
+
+  /** The templates of the section, where an unused graphic can be copied; null outside an adventure. */
+  graphicLibrary(): SectionGraphicLibrary | null {
+    return this.section?.graphicLibrary() ?? null;
+  }
+
+  /** Uses an unused graphic, just copied to the section with this name. */
+  chooseCopied(name: string): void {
+    const use = new TemplateUse();
+    use.name = name;
+    this.choose(use);
   }
 
   setValues(values: Record<string, unknown>): void {

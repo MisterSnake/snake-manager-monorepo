@@ -5,3 +5,8 @@
 <div class="container-fluid app-content">
 <router-outlet></router-outlet>
 </div>
+@defer (when generator() !== null) {
+  @if (generator() !== null) {
+    <app-graphic-generator></app-graphic-generator>
+  }
+}

@@ -806,6 +806,7 @@ export class SectionParametersComponent {
   }
 
   constructor() {
+    this.context.outer = inject(SectionContext, { skipSelf: true, optional: true });
     this.context.hasUnsavedChanges = () => this.form.touched;
     this.context.markEdited = () => this.markEdited();
     effect(() => {
@@ -1089,6 +1090,9 @@ export class SectionParametersComponent {
       }
     }
     section.templates = templates.getSnakeParams() === null ? null : templates.clone();
+    if (!this.templateBody()) {
+      this.adventure?.useGraphicsOnSave(this.place(), templates);
+    }
     this.loadedNames = new Map(templates.definitions.map(definition => [definition, definition.name]));
     const profile = this.profile();
     section.profile = profile === null || profile.name === null ? null : TemplateUse.fromConfiguration(profile.getSnakeParams());

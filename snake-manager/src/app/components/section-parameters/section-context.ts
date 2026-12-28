@@ -4,6 +4,8 @@ import { InheritedStrategies } from 'src/app/models/failStrategy';
 import { SectionParameters } from 'src/app/models/sectionParameters';
 import { VariableSuggestion } from '../action-list/action-list.component';
 import { SectionDevice } from 'src/app/engine/configuration-check';
+import { GraphicLibrary } from 'src/app/models/graphicGeneration';
+import { GraphicOrigin } from 'src/app/models/templateLibrary';
 import { TemplateOption } from 'src/app/variables/template-registry';
 
 /** A section the game reads after another one, for a key the other leaves unset. */
@@ -44,6 +46,14 @@ export interface ZoneMarking {
   stop(): void;
 }
 
+/** The section's templates, for a graphic generated from one of its places. */
+export interface SectionGraphicLibrary extends GraphicLibrary {
+  /** The generated ones that are not saved yet: they can be used at once. */
+  unsaved(): readonly TemplateOption[];
+  /** True while the section has a copy of that unused graphic. */
+  holds(origin: GraphicOrigin): boolean;
+}
+
 /** What the editor of a template changes in the options of the pickers nested in it (InnerTemplateScope). */
 export interface InnerOptions {
   offered(options: readonly TemplateOption[]): TemplateOption[];
@@ -75,6 +85,16 @@ export class SectionContext {
   /** The zone being marked, for the board and for the bar shown meanwhile; null: none. */
   readonly zoneMarking = signal<ZoneMarking | null>(null);
 
+  /** The section around this one, for the body of a map-section template. */
+  outer: SectionContext | null = null;
+  /** The section's own templates, published by their editor. */
+  readonly ownLibrary = signal<SectionGraphicLibrary | null>(null);
+
+  /** Where a generated graphic can be kept as a map template; null outside an adventure. */
+  graphicLibrary(): SectionGraphicLibrary | null {
+    return this.ownLibrary() ?? this.outer?.graphicLibrary() ?? null;
+  }
+
   /** Whether nested editors with their own form hold something that cannot be saved (asked by the section's form). */
   readonly blockers = new Set<() => boolean>();
 
@@ -99,7 +119,9 @@ export class SectionContext {
 
   /** The templates of one type that values in this section can use. */
   templatesOfKind(...kinds: string[]): TemplateOption[] {
-    const options = this.templateOptions();
+    const saved = this.templateOptions();
+    const unsaved = this.graphicLibrary()?.unsaved() ?? [];
+    const options = unsaved.length === 0 ? saved : [...saved, ...unsaved];
     return (this.inner?.offered(options) ?? options).filter(option => option.kind !== null && kinds.includes(option.kind));
   }
 

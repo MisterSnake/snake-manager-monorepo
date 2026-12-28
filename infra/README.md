@@ -1,6 +1,6 @@
 # Azure setup (one time)
 
-Creates what `.github/workflows/` deploys to. Follow the steps in order. Everything stays within free allowances; step 1 adds a budget alert in case it doesn't.
+Creates what `.github/workflows/` deploys to. Follow the steps in order. Everything stays within free allowances, except the key vault of step 9 (0.03 USD per 10,000 operations: about a cent a month); step 1 adds a budget alert in case it doesn't.
 
 Each step starts with **Where**: either the **terminal** described below or a website in your **browser**.
 
@@ -103,7 +103,7 @@ curl <apiUrl>/health      # {"status":"ok","db":"connected"}
 
 **Where:** browser, https://portal.azure.com → resource group `snake-rg` → the `snake-db-…` cluster. It must show **Free tier**.
 
-To restrict the API to the editor's Auth0 application add `oauthAllowedClients=<client id>`. CORS allows only `siteUrl` unless `corsOrigins` is given. Running the deployment again sets the image back to `apiImage`, so pass the one in use, and the same password.
+To restrict the API to the editor's Auth0 application add `oauthAllowedClients=<client id>`. CORS allows only `siteUrl` unless `corsOrigins` is given. Running the deployment again sets the image back to `apiImage`, so pass the one in use, the same password and, once step 9 is done, `graphicsGeneration=true` (without it the API stops generating graphics). Step 9 has the whole command.
 
 ## 5. Auth0, production
 
@@ -173,6 +173,93 @@ Note both expiry dates: see [Token expiration](#token-expiration).
 Commit both and push.
 
 **Before merging to `main`**, the game repository must have published a release (it does so on each push to its `main`): the site includes it. Then merge the pull request. The merge deploys the API and the site; follow it in https://github.com/MisterSnake/snake-manager-monorepo/actions.
+
+## 9. Generating graphics (optional)
+
+Users of the editor can ask Claude for graphics. The API needs a key of the Claude API, kept in a key vault, and its settings, kept in an App Configuration store. Until this step is done everything else works, and the editor says that generating is not available.
+
+**Before starting**, in the [Claude Console](https://platform.claude.com): a workspace of its own for this API, with a spending limit, prepaid credits with **automatic reload off**, and a key of that workspace. What Claude costs is not in Azure's budget alert: the credits are the limit.
+
+### Create the vault and the store
+
+**Where:** terminal (signed in with `az login`, variables set). Your user must be **Owner** of the resource group, because the template assigns roles.
+
+```
+az provider register --namespace Microsoft.KeyVault --wait
+az provider register --namespace Microsoft.AppConfiguration --wait
+az provider register --namespace Microsoft.ManagedIdentity --wait
+```
+
+This is the deployment of step 4 with the image in use. The password must be the one the database has now: another one would replace it. If you gave `oauthAllowedClients` or `corsOrigins` in step 4, add them here too.
+
+```
+read -rsp "Database password: " DB_PASSWORD; echo
+deploy() {      # deploy <what-if | create> <graphicsGeneration: true | false>
+  local image
+  image=$(az containerapp show -g $RG -n snake-api --query "properties.template.containers[0].image" -o tsv | tr -d '\r')
+  [ -n "$image" ] || { echo "The image in use could not be read"; return 1; }
+  az deployment group $1 --resource-group $RG --template-file infra/main.bicep \
+    --parameters oauthDomain=dev-a7qrfvf5.au.auth0.com \
+                 oauthAudience=https://snake-test-api-endpoint \
+                 databasePassword="$DB_PASSWORD" \
+                 apiImage="$image" \
+                 graphicsGeneration=$2
+}
+deploy what-if false      # only shows what would change
+deploy create false
+```
+
+The preview must **create** (`+`) five resources: an identity, a vault, a store and two role assignments, and delete none. The database, the site, the environment and the Container App also appear as modified (`~`), with values the template does not set (such as `authConfig`, `repositoryUrl`, `workloadProfiles` or `traffic`) shown as deleted: it was so before this step too, because the preview compares with what Azure filled in. Stop if it shows another change in them, such as a different `image`.
+
+### Store the key and the settings
+
+**Where:** same terminal. Being the owner does not allow reading or writing what the vault and the store hold: the first commands give you those roles, which take a few minutes to apply (until then the next ones answer `Forbidden`: repeat them).
+
+```
+VAULT=$(az keyvault list -g $RG --query "[0].name" -o tsv | tr -d '\r')
+STORE=$(az appconfig list -g $RG --query "[0].name" -o tsv | tr -d '\r')
+ME=$(az ad signed-in-user show --query id -o tsv | tr -d '\r')
+az role assignment create --assignee $ME --role "Key Vault Secrets Officer" --scope $(az keyvault show -n $VAULT --query id -o tsv | tr -d '\r') -o none
+az role assignment create --assignee $ME --role "App Configuration Data Owner" --scope $(az appconfig show -n $STORE -g $RG --query id -o tsv | tr -d '\r') -o none
+
+read -rsp "Claude API key: " CLAUDE_KEY; echo      # not shown, and not in the shell history
+az keyvault secret set --vault-name $VAULT --name anthropic-api-key --value "$CLAUDE_KEY" -o none
+unset CLAUDE_KEY
+
+setting() { az appconfig kv set -n $STORE --auth-mode login --key "graphics:$1" --value "$2" --yes -o none; }
+setting enabled true
+setting model claude-opus-5-6
+setting effort medium
+setting daily-limit 10      # generations per user and day
+```
+
+### Give them to the API
+
+**Where:** same terminal, once the key is stored: without it this deployment fails.
+
+```
+deploy what-if true
+deploy create true
+curl <apiUrl>/health
+unset DB_PASSWORD
+```
+
+Now the preview must create nothing, and besides those same lines show only, in the Container App, its identity, one secret and three variables. Then, once the version of the API and the site that generates graphics is deployed, sign in to the editor and open **My Templates → Generate a graphic**: it must show the generations left today. If it says that generating is not available, look at `az containerapp logs show -g $RG -n snake-api --tail 50`.
+
+### Changing it later
+
+In a new terminal set `VAULT`, `STORE` and `setting` again. Everything here works without a deployment.
+
+| To | Do | It applies |
+|---|---|---|
+| Change the model | `setting model <id>`, and `setting effort <low, medium, high, xhigh or max>` if the new one needs another | Within 5 minutes |
+| Change the daily limit | `setting daily-limit <number up to 1000>` | Within 5 minutes |
+| Switch generating off, or on | `setting enabled false`, or `true` | Within 5 minutes; a graphic in progress ends |
+| Renew the key | Create the new key in the Console, store it with the `az keyvault secret set` above, and delete the old one in the Console once the API uses the new one | Within 30 minutes (the API restarts by itself) |
+
+A value that is not valid is ignored (the log says so) and the previous one stays. The free store takes 1,000 requests a day and the API makes fewer than 300; over the limit it refuses them until midnight UTC, and the API goes on with the last values it read.
+
+If the key may have leaked, delete it in the Claude Console first: that stops it at once.
 
 ## Token expiration
 

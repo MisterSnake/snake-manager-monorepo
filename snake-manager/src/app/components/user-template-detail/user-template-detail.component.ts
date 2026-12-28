@@ -8,6 +8,7 @@ import { ConfigurationTools, EngineLoaderService } from '../../engine/engine-loa
 import { SchemaProblem } from '../../engine/schema-validator';
 import { TemplateDefinition, TemplateLibrary, initialTemplateBody, isGraphicKind } from '../../models/templateLibrary';
 import { InnerTemplateEntry, USER_TEMPLATE_TYPES, UserTemplate, UserTemplateType, userTemplateTypeLabel } from '../../models/userTemplate';
+import { GraphicGenerationService } from '../../services/graphic-generation.service';
 import { UserTemplateService } from '../../services/user-template.service';
 import { publicTemplateOptions, userTemplateOptions } from '../../variables/template-registry';
 import { PublicTemplateService } from '../../services/public-template.service';
@@ -228,6 +229,17 @@ export class UserTemplateDetailComponent {
       next: template => this.saved.set(template),
       error: (error: unknown) => this.fail(error)
     });
+  }
+
+  private readonly generator = inject(GraphicGenerationService);
+
+  /** Another template from this graphic, which stays as it is. */
+  createVariant(): void {
+    const saved = this.saved();
+    if (saved !== null && isGraphicKind(saved.template_type)) {
+      const { template_type, name, description, template, inner_templates = [], parameter_info = [] } = saved;
+      this.generator.open({ base: { template_type, name, description, template, inner_templates, parameter_info } });
+    }
   }
 
   private fail(error: unknown): void {

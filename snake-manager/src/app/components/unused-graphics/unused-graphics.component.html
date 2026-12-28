@@ -1,0 +1,25 @@
+<div class="container app-content">
+  <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+    <h2 class="me-auto mb-0">Unused Graphics</h2>
+    <button type="button" class="btn btn-outline-primary" id="generateGraphic" [disabled]="canGenerate() !== true" (click)="generate()">Generate a graphic</button>
+  </div>
+  @if (canGenerate() === false) {
+    <p class="small text-body-secondary generation-unavailable">Generating graphics is not available for now.</p>
+  }
+  <p class="text-body-secondary">The graphics you generated and have not used yet. Save one to have it in My Templates, or choose it in a map.</p>
+  @if (failed()) {
+    <div class="alert alert-danger" role="alert">Your unused graphics could not be loaded.</div>
+  }
+  @if (items(); as list) {
+    @for (item of list; track item._id) {
+      <app-unused-graphic class="d-block mb-2" [generation]="item" [busy]="busy()"></app-unused-graphic>
+    } @empty {
+      <p class="no-unused-graphics">You have no unused graphics.</p>
+    }
+    @if (more()) {
+      <button type="button" class="btn btn-outline-secondary" id="moreGraphics" [disabled]="loading()" (click)="showMore()">Show more</button>
+    }
+  } @else if (!failed()) {
+    <p class="text-body-secondary">Loading…</p>
+  }
+</div>
