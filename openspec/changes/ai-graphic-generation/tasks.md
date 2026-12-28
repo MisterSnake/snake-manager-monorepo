@@ -47,7 +47,7 @@
 - [x] 6.1 Check the current prices of Key Vault and App Configuration; verify by reporting them before anything is created
 - [x] 6.2 Bicep: identity, vault, store, roles and the parameter `graphicsGeneration`; verify with `az bicep build` and a `what-if` that changes nothing else
 - [x] 6.3 Steps in `infra/README.md`: first deployment, storing the key and the settings, second deployment, changing the model, switching off, renewing the key; verify the text against the template
-- [ ] 6.4 [user] Follow those steps
+- [x] 6.4 [user] Follow those steps
 - [ ] 6.5 Verify in production that the key is a vault reference, that a change of model applies within 5 minutes, and that switching off works
 
 ## 7. Integration
