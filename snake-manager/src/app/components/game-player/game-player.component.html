@@ -5,14 +5,14 @@
   }
   @if (player.state() === 'paused' || player.cleared()) {
     <div class="game-toolbar">
+      <button type="button" class="sb-btn sb-btn--purple" (click)="player.close()">
+        <span class="fas fa-arrow-left" aria-hidden="true"></span> {{ player.cleared() ? 'Return to' : 'Exit to' }} {{ player.returnTo() }}
+      </button>
       @if (player.state() === 'paused') {
         <button type="button" class="sb-btn sb-btn--green" (click)="player.resume()">
           <span class="fas fa-expand" aria-hidden="true"></span> Back to full screen
         </button>
       }
-      <button type="button" class="sb-btn sb-btn--purple" (click)="player.close()">
-        <span class="fas fa-arrow-left" aria-hidden="true"></span> {{ player.cleared() ? 'Return to' : 'Exit to' }} {{ player.returnTo() }}
-      </button>
     </div>
   }
   <div #stage></div>

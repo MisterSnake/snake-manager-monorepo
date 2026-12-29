@@ -1,0 +1,51 @@
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+}
+
+.part {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--ed-line), 0 0.5rem 1rem rgba(31, 26, 51, 0.07);
+}
+
+.buttons {
+  grid-column: 1 / -1;
+}
+
+.form-label {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.publication {
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 0.9rem;
+  background: var(--ed-soft);
+}
+
+.publication--on {
+  border-color: #7fb3af;
+  background: #ebf7f1;
+}
+
+.publication .form-check {
+  margin: 0;
+}
+
+.publication .form-check-label {
+  font-weight: 600;
+}
+
+.publication p,
+.created {
+  margin: 0;
+  color: var(--sb-ink-soft);
+}

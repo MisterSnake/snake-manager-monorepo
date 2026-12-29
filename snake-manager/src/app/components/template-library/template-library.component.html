@@ -4,7 +4,7 @@
       @if (definition.readable) {
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <button type="button" class="btn btn-outline-secondary btn-sm template-toggle" id="{{key()}}_{{i}}_toggle" [attr.aria-expanded]="isOpen(definition)"
-            [attr.aria-label]="(isOpen(definition) ? 'Collapse ' : 'Expand ') + (definition.name || 'the template')" (click)="toggle(definition)">{{isOpen(definition) ? '▾' : '▸'}}</button>
+            [attr.aria-label]="(isOpen(definition) ? 'Collapse ' : 'Expand ') + (definition.name || 'the template')" (click)="toggle(definition)"><span class="fas" [class]="isOpen(definition) ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span></button>
           <label for="{{key()}}_{{i}}_name" class="small">Name</label>
           <input class="form-control form-control-sm w-auto" id="{{key()}}_{{i}}_name" #nameInput [value]="definition.name"
             [class.form-control-plaintext]="!isOpen(definition)" [readOnly]="!isOpen(definition) || isUnsaved(definition)"
@@ -124,16 +124,29 @@
     </div>
   }
   @if (kinds().length > 0) {
-    <div class="d-flex align-items-center gap-2 flex-wrap">
-      <input class="form-control form-control-sm w-auto" id="{{key()}}_newName" #newName [placeholder]="container() === null ? 'template name' : 'inner template name'" [attr.aria-label]="container() === null ? 'New template name' : 'New inner template name'">
-      <select class="form-select form-select-sm w-auto" id="{{key()}}_newKind" #newKind aria-label="New template type">
-        @for (kind of kinds(); track kind.kind) {
-          <option [value]="kind.kind">{{kind.label}}</option>
+    <div class="new-template" [class.new-template--choice]="generates()">
+      <div class="new-template-way">
+        @if (generates()) {
+          <p class="new-template-title">Create it by hand</p>
+          <p class="small text-body-secondary mb-2">Give it a name and a type, then fill it in.</p>
         }
-      </select>
-      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_add" (click)="add(newName.value, newKind.value); newName.value = ''">{{container() === null ? 'Add template' : 'Add inner template'}}</button>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <input class="form-control form-control-sm w-auto" id="{{key()}}_newName" #newName [placeholder]="container() === null ? 'template name' : 'inner template name'" [attr.aria-label]="container() === null ? 'New template name' : 'New inner template name'">
+          <select class="form-select form-select-sm w-auto" id="{{key()}}_newKind" #newKind aria-label="New template type">
+            @for (kind of kinds(); track kind.kind) {
+              <option [value]="kind.kind">{{kind.label}}</option>
+            }
+          </select>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_add" (click)="add(newName.value, newKind.value); newName.value = ''">{{container() === null ? 'Add template' : 'Add inner template'}}</button>
+        </div>
+      </div>
       @if (generates()) {
-        <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_generate" (click)="generate()">Generate a graphic</button>
+        <span class="new-template-or">or</span>
+        <div class="new-template-way">
+          <p class="new-template-title">Generate a graphic with AI</p>
+          <p class="small text-body-secondary mb-2">Describe it in words. You choose its name and type there.</p>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_generate" (click)="generate()">Generate a graphic</button>
+        </div>
       }
     </div>
   }

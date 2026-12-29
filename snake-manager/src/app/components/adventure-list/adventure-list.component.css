@@ -1,5 +1,46 @@
+/* Not as wide as the screen: each row's buttons stay near its name. */
+.adventure-page {
+  max-width: 72rem;
+  margin: 0 auto 2rem;
+}
+
 .adventure-list {
-    height: 14em;       /* Just for the demo          */
-    overflow-y: auto;    /* Trigger vertical scroll    */
-    overflow-x: hidden;  /* Hide the horizontal scroll */
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+app-adventure-list-element {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+app-adventure-list-element.open {
+  margin-bottom: 0;
+}
+
+/* one piece with the selected row above it */
+.adventure-detail {
+  margin-bottom: 0.75rem;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 2px solid #b07a2a;
+  border-top: 0;
+  border-radius: 0 0 1.1rem 1.1rem;
+  background: #fff;
+  box-shadow:
+    inset 3px 0 0 #f6db8c, inset -3px 0 0 #f6db8c, inset 0 -3px 0 #f6db8c,
+    0 0.4rem 0.8rem rgba(31, 26, 51, 0.12);
+  list-style: none;
+}
+
+.full-description {
+  margin: 0;
+  color: var(--sb-ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.created {
+  margin: 0.6rem 0 0;
+  color: var(--sb-ink-soft);
+  font-size: 0.95rem;
 }

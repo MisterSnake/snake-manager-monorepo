@@ -1,69 +1,30 @@
-<div class="row">
-  <div class="col-sm-6">
-    <div class="row">
-      <div class="col-sm-4">
-        Created:
-      </div>
-      <div class="col-sm-4">
-        <p class="text-dark">{{adventure().dateTime| date:'medium'}}</p>
-      </div>
-    </div>
-    <div class="row">
-      <div class="col-sm-4">
-        Type:
-      </div>
-      <div class="col-sm-4">
-        <p class="text-dark">Generic</p>
-      </div>
-    </div>
-    <div class="row">
-      <div class="col-sm-4">
-        Number of maps:
-      </div>
-      <div class="col-sm-4">
-        <p class="text-dark">0</p>
-      </div>
-    </div>
-    <div class="row">
-      <div class="col-sm-4">
-        Name:
-      </div>
-      <div class="col-sm-7">
-        <input class="form-control" [ngModel]="adventureName()" (ngModelChange)="setName($event)" />
-      </div>
-    </div>
+<div class="details">
+  <div class="part">
+  <div>
+    <label class="form-label" for="adventureName">Name</label>
+    <input class="form-control" id="adventureName" [ngModel]="adventureName()" (ngModelChange)="setName($event)" />
   </div>
-  <div class="col-sm-6">
-    <div class="row">
-      <div class="col-sm-4">
-        Description:
-      </div>
-      <div class="col-sm-8">
-        <textarea class="form-control" rows="3" [ngModel]="adventureDescription()" (ngModelChange)="setDescription($event)"></textarea>
-      </div>
-    </div>
-    <div div class="row">
-      <div class="form-check form-switch">
-        <input type="checkbox" class="form-check-input" id="published" name="published" [ngModel]="publish()" (ngModelChange)="setPublish($event)">
-        <label class="form-check-label"   for="published">Publish this Adventure</label>
-      </div>
-    </div>
+  <div>
+    <label class="form-label" for="adventureDescription">Description</label>
+    <textarea class="form-control" id="adventureDescription" rows="4" [ngModel]="adventureDescription()" (ngModelChange)="setDescription($event)"></textarea>
   </div>
-  <div class="row">
-    <div class="col-sm-12">
-      @if (changesMade()) {
-        <br/>
-        <button class="btn btn-outline-danger" (click)=cancelDescription()>Cancel</button>
-        <button class="btn btn-outline-primary" (click)=changeDescription()>Save Changes</button>
-      }
-    </div>
   </div>
-
+  <div class="part">
+  <div class="publication" [class.publication--on]="publish()">
+    <div class="form-check form-switch">
+      <input type="checkbox" class="form-check-input" id="published" name="published" [ngModel]="publish()" (ngModelChange)="setPublish($event)">
+      <label class="form-check-label" for="published">Publish this Adventure</label>
+    </div>
+    <p>{{publish() ? 'Other players can find it and play it.' : 'Only you can see it and play it.'}}</p>
+  </div>
+  @if (adventure().dateTime) {
+    <p class="created"><span class="fas fa-calendar-days" aria-hidden="true"></span> Created {{adventure().dateTime | date:'medium'}}</p>
+  }
+  </div>
+  @if (changesMade()) {
+    <div class="d-flex gap-2 buttons">
+      <button type="button" class="sb-btn sb-btn--sm sb-btn--green" (click)=changeDescription()>Save Changes</button>
+      <button type="button" class="sb-btn sb-btn--sm sb-btn--red" (click)=cancelDescription()>Cancel</button>
+    </div>
+  }
 </div>
-
-
-
-
-
-
-

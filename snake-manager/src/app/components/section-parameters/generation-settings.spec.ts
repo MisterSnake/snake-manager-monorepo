@@ -76,7 +76,7 @@ describe('Generation settings in the section editor', () => {
     create(map, 'map');
 
     toggle('difficulty_index');
-    type('#difficulty_index_k', '5000');
+    slide('difficulty_index', 5000);
     save();
 
     expect(map.getSnakeParams()).toEqual({ difficulty_index: 5000 });
@@ -155,6 +155,56 @@ describe('Generation settings in the section editor', () => {
     create(loaded(new AdventureGlobalParameters(), { base_difficulty_index: 4000 }), 'global');
 
     expect([slider('base_difficulty_index').max, slider('base_difficulty_index').value]).toEqual(['4000', '4000']);
+  });
+
+  it("edits a map's difficulty index with a slider up to 10000, stretched by a larger saved value (spec: Map's index)", () => {
+    create(new MapParameters(), 'map');
+    toggle('difficulty_index');
+    expect([slider('difficulty_index').min, slider('difficulty_index').max, slider('difficulty_index').value]).toEqual(['0', '10000', '1000']);
+
+    fixture.destroy();
+    const map = loaded(new MapParameters(), { difficulty_index: 12345 });
+    create(map, 'map');
+    expect(slider('difficulty_index').max).toBe('12345');
+    save();
+    expect(map.getSnakeParams()).toEqual({ difficulty_index: 12345 });
+  });
+
+  describe("a map's default difficulty index (spec: Map's default index)", () => {
+    const open = (general: object, mapIndex: number, scope: SectionScope = 'map') => {
+      const section = loaded(new AdventureGlobalParameters(), general);
+      create(new MapParameters(), scope, { mapIndex, fallbacks: [{ source: "the adventure's general section", section }] });
+    };
+    const shown = () => [slider('difficulty_index').value, slider('difficulty_index').max, row('difficulty_index')!.querySelector('.slider-mark')?.getAttribute('title')];
+
+    it.each([
+      ['the first map', {}, 0, '0'],
+      ['the third map', {}, 2, '600'],
+      ['difficulty 2', { difficulty: 2 }, 1, '1400'],
+      ['the global indexes', { difficulty: 2, base_difficulty_index: 500, difficulty_increase_per_level_index: 210 }, 3, '1130'],
+      ["the slider's end", { base_difficulty_index: 9700 }, 1, '10000']
+    ])('starts at it and marks it: %s', (_, general, mapIndex, value) => {
+      open(general, mapIndex);
+      toggle('difficulty_index');
+      expect(shown()).toEqual([value, '10000', `Default: ${value}`]);
+    });
+
+    it('starts at 10000 without a mark when it is larger', () => {
+      open({ base_difficulty_index: 9800 }, 1);
+      toggle('difficulty_index');
+      expect(shown()).toEqual(['10000', '10000', undefined]);
+    });
+
+    it('asks the engine when a global index is a calculation', async () => {
+      const asked = vi.spyOn(TestBed.inject(AdventureContext), 'graphicVariables')
+        .mockResolvedValue({ game_base_difficulty_index: 100, game_difficulty_increase_per_level_index: 450 });
+      open({ difficulty_increase_per_level_index: { multiply: ['{{game_chosen_difficulty}}', 450] } }, 2);
+      await fixture.whenStable();
+      toggle('difficulty_index');
+
+      expect(asked).toHaveBeenCalledWith(2, 'general');
+      expect(shown()).toEqual(['1000', '10000', 'Default: 1000']);
+    });
   });
 
   it('saves nothing for settings left off (spec: Untouched)', () => {
@@ -355,6 +405,17 @@ describe('Generation settings in the section editor', () => {
     const size = row('snake_size')!;
     expect(size.querySelector<HTMLInputElement>('input[type="range"]')!.value).toBe('3');
     expect(size.querySelector('.slider-mark')?.getAttribute('title')).toBe('Default: 3');
+  });
+
+  it('ends the snake size slider at 10, and keeps a larger saved size', () => {
+    const slider = () => row('snake_size')!.querySelector<HTMLInputElement>('input[type="range"]')!;
+    create(new AdventureGlobalParameters(), 'global');
+    toggle('snake_size');
+    expect(slider().max).toBe('10');
+
+    fixture.destroy();
+    create(loaded(new AdventureGlobalParameters(), { snake: { size: 25 } }), 'global');
+    expect([slider().max, slider().value]).toEqual(['25', '25']);
   });
 
   it('restores a slider and its switch on cancel', () => {

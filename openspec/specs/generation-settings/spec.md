@@ -40,7 +40,7 @@ Every setting SHALL be off until the author turns it on, showing that the game d
 - **THEN** the saved section has no `minimum_wall_percentage`
 
 ### Requirement: Difficulty level apart
-The difficulty level SHALL stay with the main fields of a global section, the last of them: under the snake size and just above "Automatic Map Generation". The two global indexes are optional settings of "Automatic Map Generation", and each replaces only its part of what the level gives.
+The difficulty level SHALL stay with the main fields of a global section, the last of them: after the snake size and beside the board dimensions. The two global indexes are optional settings of "Automatic Map Generation", and each replaces only its part of what the level gives.
 
 #### Scenario: Level and indexes
 - **WHEN** a global section is opened
@@ -79,12 +79,16 @@ While a global section sets the difficulty level and any "Automatic Map Generati
 - **THEN** the notice appears, and it goes away when no setting is on
 
 ### Requirement: Index sliders
-The base difficulty index SHALL be a slider from 0 to 2500 and the increase per level one from 0 to 600, each marked, as "Level 1" to "Level 3" (only the number on narrow screens) and explained by a line above, where its value is that of difficulty level 1, 2 or 3 (0, 1000 and 2000; 300, 400 and 500). A larger saved value MUST stretch its slider and be kept.
+The base difficulty index SHALL be a slider from 0 to 2500 and the increase per level one from 0 to 600, each marked, as "Level 1" to "Level 3" (only the number on narrow screens) and explained by a line above, where its value is that of difficulty level 1, 2 or 3 (0, 1000 and 2000; 300, 400 and 500). A map's difficulty index SHALL be a slider from 0 to 10000. A larger saved value MUST stretch its slider and be kept.
 
 #### Scenario: Larger saved value
 - **GIVEN** a saved base difficulty index of 4000
 - **WHEN** the section is opened
 - **THEN** the slider reaches 4000 and shows it
+
+#### Scenario: Map's index
+- **WHEN** the author turns on the difficulty index of a map
+- **THEN** a slider from 0 to 10000 appears
 
 ### Requirement: Indexes start at the game's values
 Turning on the base difficulty index or the increase per level SHALL start it at what the game uses at the difficulty in effect: `(difficulty - 1) * 1000` and `300 + 100 * (difficulty - 1)`, with difficulty 1 when none is set.
@@ -105,8 +109,8 @@ Every percentage and the colour variation SHALL be edited with a slider that sho
 - **WHEN** a slider has the focus and the author presses the right arrow
 - **THEN** its value goes up by 1
 
-### Requirement: Number inputs for amounts and indexes
-The minimum of fruits (1 to 20), of normal and random enemies (0 to 15) and a map's difficulty index (from 0) SHALL be edited with number inputs that accept only whole numbers in range. A value out of range MUST be marked next to its field.
+### Requirement: Number inputs for amounts
+The minimum of fruits (1 to 20) and of normal and random enemies (0 to 15) SHALL be edited with number inputs that accept only whole numbers in range. A value out of range MUST be marked next to its field.
 
 #### Scenario: Out of range
 - **WHEN** the author types 25 in the minimum of fruits
@@ -146,3 +150,16 @@ Every setting of "Automatic Map Generation" MUST take a number only, except the 
 - **GIVEN** a section with `base_difficulty_index` set to a calculation
 - **WHEN** the section is saved without touching it
 - **THEN** the calculation is saved unchanged
+
+### Requirement: Map's default index
+A map's difficulty index SHALL start at, and mark as "Default", what the game gives that map without one: the global base plus the increase per level for each map before it. When that is more than 10000 it MUST start at 10000 without a mark, and when it cannot be known (a map-section template, or a calculation without the engine) it starts at 1000 without a mark.
+
+#### Scenario: Second map at difficulty 2
+- **GIVEN** an adventure with difficulty 2 and no global indexes
+- **WHEN** the author turns on the difficulty index of the second map
+- **THEN** the slider starts at 1400 and its "Default" mark is at 1400
+
+#### Scenario: Default beyond the slider
+- **GIVEN** a map whose default index is 10100
+- **WHEN** the author turns on its difficulty index
+- **THEN** the slider starts at 10000 and has no mark

@@ -1,36 +1,49 @@
-<a class="back-to-adventures d-inline-block mb-2 px-2 link-underline-opacity-0 link-underline-opacity-100-hover" routerLink="/Adventures">
+<a class="back-to-adventures d-inline-block mb-2 px-2 page-back" routerLink="/Adventures">
   <span class="fas fa-arrow-left me-1" aria-hidden="true"></span> Back to adventures
 </a>
-<div class="card bg-secondary text-white">
-  <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
-    @if (adventure(); as adventure) {
-      <h1 class="mb-0"> {{adventure.name}}</h1>
-      <button type="button" class="btn btn-success play-adventure" title="Plays the adventure as last saved" (click)="play()">
-        <span class="fas fa-play" aria-hidden="true"></span> Play
-      </button>
-    }
-  </div>
-</div>
+@if (adventure(); as adventure) {
+  <header class="adventure-header">
+    <div class="scene" aria-hidden="true"><img src="assets/editor-header.webp" alt="" width="640" height="480" decoding="async"></div>
+    <div class="about">
+      <h1>{{adventure.name}}</h1>
+      <span class="state" [class.state--published]="adventure.ready">{{adventure.ready ? 'Published' : 'Draft'}}</span>
+      @if (adventure.description) {
+        <p>{{adventure.description}}</p>
+      }
+    </div>
+    <button type="button" class="sb-btn sb-btn--green play-adventure" title="Plays the adventure as last saved" (click)="play()">
+      <span class="fas fa-play" aria-hidden="true"></span> Play
+    </button>
+  </header>
+}
 
+<nav class="panels" aria-label="Parts of the adventure">
+  @for (panel of panels; track panel.key) {
+    <button type="button" class="panel-choice" [class.active]="openPanel() === panel.key" [attr.aria-expanded]="openPanel() === panel.key"
+      [attr.aria-controls]="'panel_' + panel.key" (click)="openPanel.set(panel.key)">
+      <app-menu-art [name]="panel.art" [icon]="panel.icon"></app-menu-art>
+      <span class="panel-text"><span class="panel-title">{{panel.title}}</span><span class="panel-about">{{panel.about}}</span></span>
+    </button>
+  }
+</nav>
 
-
-<accordion [isAnimated]="true">
-  <accordion-group heading="Description">
-    <h2>Description</h2>
+<!-- the closed ones stay rendered, so they keep what is not saved -->
+<section class="panel" id="panel_details" [hidden]="openPanel() !== 'details'">
+  <h2 class="visually-hidden">Description</h2>
     @if (adventure(); as adventure) {
       <app-adventure-preview
         [adventure]="adventure"
+        (savedAdventureEvent)="detailsSaved()"
         >
       </app-adventure-preview>
     }
-  </accordion-group>
-
-  <accordion-group heading="Global parameters">
-  <h2>Global parameters</h2>
+</section>
+<section class="panel" id="panel_global" [hidden]="openPanel() !== 'global'">
+  <h2 class="visually-hidden">Global parameters</h2>
   <p>Global parameters apply to all the game maps. These parameters will be overwritten if there are more specific definitions inside the maps</p>
   <div class="tab">
     @for (keyValue of tabsArray; track keyValue[0]) {
-      <button class="tablinks" [class.active]="keyValue[1].active" (click)="setSelectedTab(keyValue[0])">{{keyValue[1].title}} Config</button>
+      <button class="tablinks" [class.active]="keyValue[1].active" (click)="setSelectedTab(keyValue[0])"><app-menu-art [name]="keyValue[1].art"></app-menu-art>{{keyValue[1].title}} Config</button>
     }
   </div>
   @for (keyValue of tabsArray; track keyValue[0]) {
@@ -50,29 +63,22 @@
       </div>
     </div>
   }
-
-
-
-</accordion-group>
-<accordion-group heading="Map editor">
-  <h2>Map editor</h2>
+</section>
+<section class="panel" id="panel_maps" [hidden]="openPanel() !== 'maps'">
+  <h2 class="visually-hidden">Map editor</h2>
   @if (globalAdventure(); as globalAdventure) {
     <app-map-editor
       [globalAdventure] = "globalAdventure"
     ></app-map-editor>
   }
-</accordion-group>
-<accordion-group heading="JSON result">
-  <h2>JSON result</h2>
+</section>
+<section class="panel" id="panel_json" [hidden]="openPanel() !== 'json'">
+  <h2 class="visually-hidden">JSON result</h2>
   @if (globalAdventure(); as globalAdventure) {
     <app-json-viewer
       [configuration] = "globalAdventure"
       [events] = eventGenerateJson$
     ></app-json-viewer>
   }
-</accordion-group>
-</accordion>
+</section>
 <app-discard-changes-dialog></app-discard-changes-dialog>
-
-
-

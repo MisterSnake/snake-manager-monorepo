@@ -1,0 +1,10 @@
+#jsonText {
+  max-height: 75vh;
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  overflow: auto;
+  border: 2px solid var(--ed-navy);
+  border-radius: 1rem;
+  background: var(--ed-code);
+  color: var(--ed-on-dark);
+}

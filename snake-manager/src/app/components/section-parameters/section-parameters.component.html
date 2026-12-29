@@ -1,11 +1,12 @@
 <div class="section-blocks" [formGroup]="form">
   @if (scope() === 'map' && !templateBody() && showProfile()) {
-    <div class="card section-profile">
-    <button type="button" class="card-header d-flex w-100 align-items-center gap-2 text-start border-0 card-toggle" [class.border-bottom]="profileOpen()"
+    <div class="card section-profile sb-menu">
+    <button type="button" class="card-header d-flex w-100 text-start border-0 card-toggle sb-menu-header" [class.border-bottom]="profileOpen()"
       id="{{key()}}_profileToggle" [attr.aria-expanded]="profileOpen()" (click)="profileOpen.set(!profileOpen())">
-      <span>Map profile template</span>
+      <app-menu-art name="templates"></app-menu-art>
+      <span class="sb-menu-title">Map profile template</span>
       <span class="small text-body-secondary card-summary">{{profileSummary()}}</span>
-      <span class="ms-auto" aria-hidden="true">{{profileOpen() ? '▾' : '▸'}}</span>
+      <span class="ms-auto fas toggle-arrow" [class]="profileOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
     </button>
       <div class="card-body" [hidden]="!profileOpen()">
         @if (profile(); as use) {
@@ -47,6 +48,26 @@
   @if (!templateBody() && storedPublic().size > 0) {
     <app-public-template-alerts [ids]="storedPublic()" [mapIndex]="place().mapIndex"></app-public-template-alerts>
   }
+  <!-- first of the fields: the main part of a map -->
+  @if (!templateBody() && mapSection(); as map) {
+    @for (boardKey of templatedBoard(); track boardKey) {
+      <div class="row"><div class="col-sm-3">{{boardKey}}:</div><div class="col-sm-8"><app-templated-badge [value]="templated()[boardKey]"></app-templated-badge></div></div>
+    }
+    <app-board
+      [key]="key()+'_board'"
+      [inputGroup]="form.controls.board"
+      [parameters]="map"
+      [events]="eventSave$"
+      (eventActivate)="syncEnemyQuantities($event)"
+      (snakeLength)="boardSnakeLength.set($event)"
+    ></app-board>
+  }
+
+  @if (mapSection() !== null && !templateBody()) {
+    <app-animated-walls-notice></app-animated-walls-notice>
+  }
+  <h4 class="group-title">Game and snake</h4>
+  <div class="main-fields">
   @for (field of mainFields(); track field.key) {
     <div class="mb-3 row number-field" [attr.data-key]="field.key">
       <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: field }"></ng-container>
@@ -57,13 +78,58 @@
       </div>
     }
   }
+  @if (scope() === 'global') {
+    <div class="card dimensions-field sb-menu">
+      <div class="card-header sb-menu-header"><app-menu-art name="board-small"></app-menu-art><div class="row">
+          @if (dimensionsKept(); as template) {
+            <div class="col-sm-3 sb-menu-title">Board dimensions</div>
+            <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+          } @else {
+            <div class="col-sm-3">
+              <div class="form-check form-switch">
+                <input type="checkbox" class="form-check-input" #defineDimensionsInput id="defineDimensions_{{key()}}" formControlName="defineDimensions"
+                  (change)="setDefineDimensions(defineDimensionsInput.checked)">
+                <label class="form-check-label sb-menu-title" for="defineDimensions_{{key()}}">Board dimensions</label>
+              </div>
+              <p class="menu-about">Columns (X) and rows (Y) of every map</p>
+            </div>
+            @if (defineDimensions()) {
+              <ng-container formGroupName="dimensions">
+                <div class="col-sm-3 dimension-x">
+                  <label for="inputDimensionX_{{key()}}">X</label>
+                  <app-numeric-value [value]="expressions()['dimension_x'] ?? form.controls.dimensions.controls.inputDimensionX.value" [moment]="fieldMoment('dimensions')"
+                    [key]="'dimension_x_' + key()" label="Board width" [revision]="formRevision()" (valueChange)="setDimensionExpression('x', $event)">
+                    <input id="inputDimensionX_{{key()}}" formControlName="inputDimensionX" class="form-control" type="number" step="1" min="20" max="100" />
+                  </app-numeric-value>
+                </div>
+                <div class="col-sm-3 dimension-y">
+                  <label for="inputDimensionY_{{key()}}">Y</label>
+                  <app-numeric-value [value]="expressions()['dimension_y'] ?? form.controls.dimensions.controls.inputDimensionY.value" [moment]="fieldMoment('dimensions')"
+                    [key]="'dimension_y_' + key()" label="Board height" [revision]="formRevision()" (valueChange)="setDimensionExpression('y', $event)">
+                    <input id="inputDimensionY_{{key()}}" formControlName="inputDimensionY" class="form-control" type="number" step="1" min="15" max="100" />
+                  </app-numeric-value>
+                </div>
+              </ng-container>
+              <div class="col-sm-3">
+                <app-number-validation-messages [inputForm]="form.controls.dimensions" [inputs]="dimensionValidations"></app-number-validation-messages>
+              </div>
+            } @else {
+              <div class="col-sm-2">
+                <span class="d-inline-block">Not defined</span>
+              </div>
+            }
+          }
+      </div></div>
+    </div>
+  }
+  </div>
   <ng-template #numberField let-field>
     @if (keptValue(field); as kept) {
-      <div class="col-sm-3">{{field.label}}:</div>
+      <div class="col-sm-3">{{field.label}}</div>
       <div class="col-sm-8"><app-templated-badge [value]="kept" [clearable]="true" (cleared)="clearKept(field.key)"></app-templated-badge></div>
     } @else if (field.key === 'snake_size' && drawnSnake() !== null) {
       @if (drawnSnake(); as drawn) {
-        <div class="col-sm-3">{{field.label}}:</div>
+        <div class="col-sm-3">{{field.label}}</div>
         <div class="col-sm-8 drawn-snake-size">
           <span class="drawn-snake-length">{{drawn.length}}</span>
           <span class="form-text ms-2">as drawn {{drawn.where}}</span>
@@ -75,7 +141,7 @@
           <div class="form-check form-switch">
             <input type="checkbox" class="form-check-input" #defineInput id="define_{{field.key}}_{{key()}}" formControlName="define"
               (change)="setNumberDefined(field, defineInput.checked)">
-            <label class="form-check-label" for="define_{{field.key}}_{{key()}}">{{field.label}}:</label>
+            <label class="form-check-label" for="define_{{field.key}}_{{key()}}">{{field.label}}</label>
           </div>
         </div>
         @if (!numberDefined()[field.key]) {
@@ -121,21 +187,24 @@
     }
   </ng-template>
 
-  <div class="card">
+  <h4 class="group-title">Fruit and enemies</h4>
+  <div class="card sb-menu">
     @if (templated()['fruit_required']; as template) {
-      <div class="card-header"><div class="row">
-        <div class="col-sm-3">Fruit required:</div>
+      <div class="card-header sb-menu-header"><app-menu-art name="required-fruit"></app-menu-art><div class="row">
+        <div class="col-sm-3 sb-menu-title">Fruit required</div>
         <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
       </div></div>
     } @else {
-      <div class="card-header">
+      <div class="card-header sb-menu-header">
+        <app-menu-art name="required-fruit"></app-menu-art>
         <div class="row">
-          <div class="col-sm-3">
+          <div class="col-sm-4">
             <div class="form-check form-switch">
               <input type="checkbox" class="form-check-input" #defineFruitRequiredInput id="defineFruitRequiredCheckbox_{{key()}}" formControlName="defineFruitRequired"
                 (change)="defineFruitRequired.set(defineFruitRequiredInput.checked)">
-              <label class="form-check-label" for="defineFruitRequiredCheckbox_{{key()}}">Fruit required:</label>
+              <label class="form-check-label sb-menu-title" for="defineFruitRequiredCheckbox_{{key()}}">Fruit required</label>
             </div>
+            <p class="menu-about">How much fruit finishes the map</p>
           </div>
           @if (!defineFruitRequired()) {
             <div class="col-sm-4"><span class="d-inline-block">Not defined</span></div>
@@ -158,21 +227,23 @@
     }
   </div>
 
-  <div class="card">
+  <div class="card sb-menu">
     @if (templated()['simultaneous_fruits']; as template) {
-      <div class="card-header"><div class="row">
-        <div class="col-sm-3">Simultaneous fruit:</div>
+      <div class="card-header sb-menu-header"><app-menu-art name="simultaneous-fruit"></app-menu-art><div class="row">
+        <div class="col-sm-3 sb-menu-title">Simultaneous fruit</div>
         <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
       </div></div>
     } @else {
-      <div class="card-header">
+      <div class="card-header sb-menu-header">
+        <app-menu-art name="simultaneous-fruit"></app-menu-art>
         <div class="row">
-          <div class="col-sm-3">
+          <div class="col-sm-4">
             <div class="form-check form-switch">
               <input type="checkbox" class="form-check-input" #defineSimultaneousInput id="defineSimultaneousFruitCheckbox_{{key()}}" formControlName="defineSimultaneousFruit"
                 (change)="defineSimultaneousFruit.set(defineSimultaneousInput.checked)">
-              <label class="form-check-label" for="defineSimultaneousFruitCheckbox_{{key()}}">Simultaneous fruit:</label>
+              <label class="form-check-label sb-menu-title" for="defineSimultaneousFruitCheckbox_{{key()}}">Simultaneous fruit</label>
             </div>
+            <p class="menu-about">How much fruit is on the board at once</p>
           </div>
           @if (!defineSimultaneousFruit()) {
             <div class="col-sm-4"><span class="d-inline-block">Not defined</span></div>
@@ -203,7 +274,12 @@
   ></app-item-limit>
 
   @if (templated()['enemy_details']; as template) {
-    <div class="row"><div class="col-sm-3">Enemies:</div><div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div></div>
+    <div class="card sb-menu">
+      <div class="card-header sb-menu-header"><app-menu-art name="enemy-quantities"></app-menu-art><div class="row">
+        <div class="col-sm-3 sb-menu-title">Enemies</div>
+        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+      </div></div>
+    </div>
   } @else {
     <app-enemy-quantities
       [key]="key()+'_q'"
@@ -215,80 +291,21 @@
     ></app-enemy-quantities>
   }
 
-  @if (scope() === 'global') {
-    <div class="card dimensions-field">
-      <div class="card-header"><div class="row">
-          @if (dimensionsKept(); as template) {
-            <div class="col-sm-3">Board dimensions:</div>
-            <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
-          } @else {
-            <div class="col-sm-3">
-              <div class="form-check form-switch">
-                <input type="checkbox" class="form-check-input" #defineDimensionsInput id="defineDimensions_{{key()}}" formControlName="defineDimensions"
-                  (change)="setDefineDimensions(defineDimensionsInput.checked)">
-                <label class="form-check-label" for="defineDimensions_{{key()}}">Board dimensions:</label>
-              </div>
-            </div>
-            @if (defineDimensions()) {
-              <ng-container formGroupName="dimensions">
-                <div class="col-sm-3 dimension-x">
-                  <label for="inputDimensionX_{{key()}}">X</label>
-                  <app-numeric-value [value]="expressions()['dimension_x'] ?? form.controls.dimensions.controls.inputDimensionX.value" [moment]="fieldMoment('dimensions')"
-                    [key]="'dimension_x_' + key()" label="Board width" [revision]="formRevision()" (valueChange)="setDimensionExpression('x', $event)">
-                    <input id="inputDimensionX_{{key()}}" formControlName="inputDimensionX" class="form-control" type="number" step="1" min="20" max="100" />
-                  </app-numeric-value>
-                </div>
-                <div class="col-sm-3 dimension-y">
-                  <label for="inputDimensionY_{{key()}}">Y</label>
-                  <app-numeric-value [value]="expressions()['dimension_y'] ?? form.controls.dimensions.controls.inputDimensionY.value" [moment]="fieldMoment('dimensions')"
-                    [key]="'dimension_y_' + key()" label="Board height" [revision]="formRevision()" (valueChange)="setDimensionExpression('y', $event)">
-                    <input id="inputDimensionY_{{key()}}" formControlName="inputDimensionY" class="form-control" type="number" step="1" min="15" max="100" />
-                  </app-numeric-value>
-                </div>
-              </ng-container>
-              <div class="col-sm-3">
-                <app-number-validation-messages [inputForm]="form.controls.dimensions" [inputs]="dimensionValidations"></app-number-validation-messages>
-              </div>
-            } @else {
-              <div class="col-sm-2">
-                <span class="d-inline-block">Not defined</span>
-              </div>
-            }
-          }
-      </div></div>
-    </div>
-  }
-
-  @if (!templateBody() && mapSection(); as map) {
-    @for (boardKey of templatedBoard(); track boardKey) {
-      <div class="row"><div class="col-sm-3">{{boardKey}}:</div><div class="col-sm-8"><app-templated-badge [value]="templated()[boardKey]"></app-templated-badge></div></div>
-    }
-    <app-board
-      [key]="key()+'_board'"
-      [inputGroup]="form.controls.board"
-      [parameters]="map"
-      [events]="eventSave$"
-      (eventActivate)="syncEnemyQuantities($event)"
-      (snakeLength)="boardSnakeLength.set($event)"
-    ></app-board>
-  }
-
-  @if (mapSection() !== null && !templateBody()) {
-    <app-animated-walls-notice></app-animated-walls-notice>
-  }
+  <h4 class="group-title">Look</h4>
   @if (!graphicsOpen() && graphics().incomplete) {
     <div class="alert alert-danger zones-warning" role="alert">Cannot save: a wall zone in "Map graphics" has neither a graphic nor an effect.</div>
   }
-  <div class="card map-graphics">
-    <button type="button" class="card-header d-flex w-100 align-items-center gap-2 text-start border-0 card-toggle" [class.border-bottom]="graphicsOpen()"
+  <div class="card map-graphics sb-menu">
+    <button type="button" class="card-header d-flex w-100 text-start border-0 card-toggle sb-menu-header" [class.border-bottom]="graphicsOpen()"
       id="{{key()}}_graphicsToggle" [attr.aria-expanded]="graphicsOpen()" (click)="graphicsOpen.set(!graphicsOpen())">
-      <span>Map graphics</span>
+      <app-menu-art name="graphics"></app-menu-art>
+      <span class="sb-menu-title">Map graphics</span>
       <span class="small text-body-secondary card-summary">{{graphicsSummary()}}</span>
-      <span class="ms-auto" aria-hidden="true">{{graphicsOpen() ? '▾' : '▸'}}</span>
+      <span class="ms-auto fas toggle-arrow" [class]="graphicsOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
     </button>
     <div class="card-body" [hidden]="!graphicsOpen()">
       @if (templated()['base_color']; as template) {
-        <div class="mb-3 row base-color"><div class="col-sm-3">Base colour:</div>
+        <div class="mb-3 row graphics-field base-color"><div class="col-sm-3">Base colour</div>
           <div class="col-sm-8"><app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('base_color')"></app-templated-badge></div></div>
       } @else {
         <app-base-color [value]="baseColor()" [key]="key()" [revision]="formRevision()" (valueChange)="setBaseColor($event)"></app-base-color>
@@ -308,8 +325,14 @@
     </div>
   </div>
 
+  <h4 class="group-title">Rules and events</h4>
   @if (templated()['on_die']; as template) {
-    <div class="row"><div class="col-sm-3">On die:</div><div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div></div>
+    <div class="card sb-menu">
+      <div class="card-header sb-menu-header"><app-menu-art name="lose-a-life"></app-menu-art><div class="row">
+        <div class="col-sm-3 sb-menu-title">On die</div>
+        <div class="col-sm-8"><app-templated-badge [value]="template"></app-templated-badge></div>
+      </div></div>
+    </div>
   } @else {
     <app-on-die-parameters
       [key]="key()+'_onDie'"
@@ -322,12 +345,13 @@
   @if (!generationOpen() && appearanceWarning(); as warning) {
     <div class="alert alert-danger appearance-warning" role="alert">{{warning}}</div>
   }
-  <div class="card map-generation">
-    <button type="button" class="card-header d-flex w-100 align-items-center gap-2 text-start border-0 card-toggle" [class.border-bottom]="generationOpen()"
+  <div class="card map-generation sb-menu">
+    <button type="button" class="card-header d-flex w-100 text-start border-0 card-toggle sb-menu-header" [class.border-bottom]="generationOpen()"
       id="{{key()}}_generationToggle" [attr.aria-expanded]="generationOpen()" (click)="generationOpen.set(!generationOpen())">
-      <span>Automatic Map Generation</span>
+      <app-menu-art name="map-generation"></app-menu-art>
+      <span class="sb-menu-title">Automatic Map Generation</span>
       <span class="small text-body-secondary card-summary">{{generationSummary()}}</span>
-      <span class="ms-auto" aria-hidden="true">{{generationOpen() ? '▾' : '▸'}}</span>
+      <span class="ms-auto fas toggle-arrow" [class]="generationOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
     </button>
     <div class="card-body" [hidden]="!generationOpen()">
       @for (part of generationParts(); track part.part) {
@@ -347,12 +371,13 @@
     </div>
   </div>
 
-  <div class="card fail-strategies">
-    <button type="button" class="card-header d-flex w-100 align-items-center gap-2 text-start border-0 card-toggle" [class.border-bottom]="failOpen()"
+  <div class="card fail-strategies sb-menu">
+    <button type="button" class="card-header d-flex w-100 text-start border-0 card-toggle sb-menu-header" [class.border-bottom]="failOpen()"
       id="{{key()}}_failToggle" [attr.aria-expanded]="failOpen()" (click)="failOpen.set(!failOpen())">
-      <span>When an item cannot be placed</span>
+      <app-menu-art name="item-not-placed"></app-menu-art>
+      <span class="sb-menu-title">When an item cannot be placed</span>
       <span class="small text-body-secondary card-summary">{{failSummary()}}</span>
-      <span class="ms-auto" aria-hidden="true">{{failOpen() ? '▾' : '▸'}}</span>
+      <span class="ms-auto fas toggle-arrow" [class]="failOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
     </button>
     <div class="card-body" [hidden]="!failOpen()">
       @if (listUses()['default_strategy_item_fail']; as use) {
@@ -378,12 +403,13 @@
     </div>
   </div>
 
-  <div class="card map-events">
-    <button type="button" class="card-header d-flex w-100 align-items-center gap-2 text-start border-0 card-toggle" [class.border-bottom]="eventsOpen()"
+  <div class="card map-events sb-menu">
+    <button type="button" class="card-header d-flex w-100 text-start border-0 card-toggle sb-menu-header" [class.border-bottom]="eventsOpen()"
       id="{{key()}}_eventsToggle" [attr.aria-expanded]="eventsOpen()" (click)="eventsOpen.set(!eventsOpen())">
-      <span>Events</span>
+      <app-menu-art name="events"></app-menu-art>
+      <span class="sb-menu-title">Events</span>
       <span class="small text-body-secondary card-summary">{{eventsSummary()}}</span>
-      <span class="ms-auto" aria-hidden="true">{{eventsOpen() ? '▾' : '▸'}}</span>
+      <span class="ms-auto fas toggle-arrow" [class]="eventsOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
     </button>
     <div class="card-body" [hidden]="!eventsOpen()">
       @for (event of mapEvents(); track event.key) {
@@ -413,12 +439,13 @@
   </div>
 
   @if (!templateBody()) {
-    <div class="card section-templates">
-    <button type="button" class="card-header d-flex w-100 align-items-center gap-2 text-start border-0 card-toggle" [class.border-bottom]="templatesOpen()"
+    <div class="card section-templates sb-menu">
+    <button type="button" class="card-header d-flex w-100 text-start border-0 card-toggle sb-menu-header" [class.border-bottom]="templatesOpen()"
       id="{{key()}}_templatesToggle" [attr.aria-expanded]="templatesOpen()" (click)="templatesOpen.set(!templatesOpen())">
-      <span>Templates defined here</span>
+      <app-menu-art name="templates"></app-menu-art>
+      <span class="sb-menu-title">Templates defined here</span>
       <span class="small text-body-secondary card-summary">{{templatesSummary()}}</span>
-      <span class="ms-auto" aria-hidden="true">{{templatesOpen() ? '▾' : '▸'}}</span>
+      <span class="ms-auto fas toggle-arrow" [class]="templatesOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
     </button>
       <div class="card-body" [hidden]="!templatesOpen()">
         <app-template-library [library]="templates()" [key]="key() + '_tpl'" (changed)="markEdited()"></app-template-library>

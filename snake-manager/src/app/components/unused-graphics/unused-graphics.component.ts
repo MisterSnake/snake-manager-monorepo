@@ -4,11 +4,12 @@ import { GraphicGenerationService } from '../../services/graphic-generation.serv
 import { LibraryNewsService } from '../../services/library-news.service';
 import { UnusedGraphicsService } from '../../services/unused-graphics.service';
 import { UnusedGraphicComponent } from './unused-graphic.component';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 /** The generated graphics that were not saved, used or discarded, with the one in progress; the newest first. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UnusedGraphicComponent],
+  imports: [MenuArtComponent, UnusedGraphicComponent],
   selector: 'app-unused-graphics',
   templateUrl: './unused-graphics.component.html'
 })

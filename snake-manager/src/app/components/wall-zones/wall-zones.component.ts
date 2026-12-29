@@ -148,6 +148,8 @@ export class WallZonesComponent {
       return;
     }
     range[end] = value;
+    // written here too: the view does not refresh it when the end already had that value
+    input.value = String(value ?? '');
     if (range.from !== null && range.to !== null && range.from > range.to) {
       // the end just typed counts
       range.from = range.to = value;

@@ -1,11 +1,22 @@
-.snake-panel{
-    padding: 2rem;
+.maps {
+  padding: 0.5rem;
 }
 
-@media only screen and (max-width: 700px) {
-    .snake-panel{
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
-    }
-  }
-  
+.maps-about {
+  color: var(--sb-ink-soft);
+}
+
+.no-maps {
+  padding: 1.5rem 1rem;
+  border: 2px dashed var(--ed-line-strong);
+  border-radius: 0.9rem;
+  background: var(--ed-soft);
+  text-align: center;
+}
+
+.map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.25rem;
+}

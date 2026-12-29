@@ -151,7 +151,7 @@ describe('WallsComponent behavior', () => {
     fixture.detectChanges();
   }
 
-  const selectTool = (tool: eSelectButton) => pickInDropdown('_element', tool);
+  const selectTool = (tool: eSelectButton) => pressButton(eSelectButton[tool]);
 
   function save() {
     save$.next(true);

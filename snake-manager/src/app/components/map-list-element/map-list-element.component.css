@@ -1,8 +1,33 @@
-.selectable{
-    cursor: pointer;
+/* the map's place in the adventure */
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--ed-line-strong);
+  border-radius: 0.6rem;
+  background: var(--ed-tint);
+  color: var(--ed-navy);
+  font-family: var(--sb-font-display);
 }
 
-.selectable .item-name{
-    cursor: pointer;
+.active .number {
+  border-color: #b07a2a;
+  background: #f6db8c;
+  color: #5c3d00;
 }
 
+.item-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--sb-ink);
+  font-family: var(--sb-font-display);
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.new-name {
+  flex: 1 1 10rem;
+  width: auto;
+}

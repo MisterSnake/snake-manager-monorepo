@@ -8,11 +8,12 @@ import { ALL_USER_TEMPLATE_TYPES, userTemplateTypeLabel } from '../../models/use
 import { isGraphicKind } from '../../models/templateLibrary';
 import { PublicTemplateService } from '../../services/public-template.service';
 import { PublicGraphicComponent } from '../public-graphic/public-graphic.component';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 /** The available public templates (and, on request, the user's disabled ones), filtered by creator (or the user's own), type and version. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, PublicGraphicComponent, RouterLink],
+  imports: [MenuArtComponent, DatePipe, PublicGraphicComponent, RouterLink],
   selector: 'app-public-templates',
   templateUrl: './public-templates.component.html'
 })
@@ -55,9 +56,12 @@ export class PublicTemplatesComponent {
   }
 
   /** "Latest", or the version number typed. */
-  setVersion(value: string): void {
-    const version = Number(value);
+  setVersion(input: HTMLInputElement): void {
+    const version = Number(input.value);
     const valid = Number.isInteger(version) && version > 0;
+    if (!valid) {
+      input.value = '';
+    }
     this.filter({ latest: !valid, version: valid ? version : undefined });
   }
 

@@ -1,13 +1,125 @@
-
-.btn.same-width{
-    width: 150px;
-    max-width: 150px;
+.board-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin: 0.75rem 0;
+  padding: 0.6rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, var(--ed-soft), var(--ed-tint));
 }
 
-
-.alert.slim{
-    padding: 6px;
-    padding-left: 1.25rem;
-    margin-bottom: auto;
+.tool-choice,
+.modes,
+.enemy-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
+/* What to draw: a raised tile in the colour of what it draws, filled while chosen. */
+.tool {
+  --tool-top: #66718a;
+  --tool-bottom: #586279;
+  --tool-ledge: #3d4558;
+  --tool-text: #465067;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 1rem 0.5rem;
+  border: 2px solid var(--tool-ledge);
+  border-radius: 0.7rem;
+  background: #fff;
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--tool-top) 35%, #fff);
+  color: var(--tool-text);
+  font-family: var(--sb-font-display);
+  font-size: 1.1rem;
+}
+
+.tool--green { --tool-top: #2f8424; --tool-bottom: #26701c; --tool-ledge: #184d10; --tool-text: #26701c; }
+.tool--purple { --tool-top: #9a3fb0; --tool-bottom: #84309a; --tool-ledge: #5f1f70; --tool-text: #7a2a8e; }
+.tool--red { --tool-top: #c93a2b; --tool-bottom: #b32e20; --tool-ledge: #7a1c12; --tool-text: #a62a1d; }
+
+.tool:hover {
+  background: color-mix(in srgb, var(--tool-top) 12%, #fff);
+}
+
+.tool.active {
+  background: linear-gradient(180deg, var(--tool-top), var(--tool-bottom));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 -3px 0 var(--tool-ledge), 0 0 0 3px #f6db8c;
+  color: #fff;
+}
+
+/* How to draw it. */
+.mode {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.9rem;
+  border: 2px solid var(--ed-line-strong);
+  border-radius: 2rem;
+  background: #fff;
+  color: var(--ed-navy);
+  font-weight: 600;
+}
+
+.mode:hover {
+  background: var(--ed-tint);
+}
+
+.mode.active {
+  border-color: var(--ed-navy);
+  background: var(--ed-accent);
+  color: #fff;
+}
+
+.tool:focus-visible,
+.mode:focus-visible {
+  outline: 3px solid var(--ed-deep);
+  outline-offset: 3px;
+}
+
+.tool-hint {
+  flex: 0 1 auto;
+  margin: 0;
+  padding: 0.4rem 1rem;
+  border-width: 2px;
+  border-radius: 0.7rem;
+}
+
+/* the items go beside the board when it leaves them room, below it otherwise: they never narrow it */
+.board-and-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.board-place {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.items-place {
+  flex: 1 1 19rem;
+  min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+  .tool-choice,
+  .modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .tool {
+    justify-content: center;
+    padding-inline: 0.4rem;
+  }
+
+  .mode {
+    padding-inline: 0.4rem;
+    line-height: 1.15;
+  }
+}

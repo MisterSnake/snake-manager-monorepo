@@ -43,6 +43,13 @@ export class PublicTemplateSearchComponent {
     }
   }
 
+  /** Versions start at 1: any other number is cleared, since the search leaves it out. */
+  checkVersion(input: HTMLInputElement): void {
+    if (!(Number.isInteger(input.valueAsNumber) && input.valueAsNumber > 0)) {
+      input.value = '';
+    }
+  }
+
   search(creator: string, name: string, version: string): void {
     const run = ++this.searches;
     this.failed.set(false);

@@ -19,7 +19,6 @@ export class AdventurePreviewComponent {
 
 
   readonly adventure = input.required<Adventure>();
-  readonly editAdventureEvent = output<Adventure>();
   /** The adventure was changed in place after the server accepted it. */
   readonly savedAdventureEvent = output<Adventure>();
 

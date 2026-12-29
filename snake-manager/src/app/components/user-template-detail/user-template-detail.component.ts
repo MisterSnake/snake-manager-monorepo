@@ -18,6 +18,7 @@ import { SectionContext } from '../section-parameters/section-context';
 import { asRecord } from '../../utils';
 import { GraphicViewComponent } from '../graphic-view/graphic-view.component';
 import { TemplateDefinitionEditorComponent } from '../template-definition-editor/template-definition-editor.component';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 /** Asks before leaving a template with unsaved changes. */
 export const confirmLeaveTemplate: CanDeactivateFn<UserTemplateDetailComponent> = component => component.canLeave();
@@ -28,7 +29,7 @@ export const confirmLeaveTemplate: CanDeactivateFn<UserTemplateDetailComponent> 
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GraphicViewComponent, RouterLink, TemplateDefinitionEditorComponent, PublishTemplateComponent],
+  imports: [MenuArtComponent, GraphicViewComponent, RouterLink, TemplateDefinitionEditorComponent, PublishTemplateComponent],
   providers: [SectionContext],
   selector: 'app-user-template-detail',
   templateUrl: './user-template-detail.component.html'

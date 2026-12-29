@@ -9,12 +9,14 @@ import { SectionFallback } from '../section-parameters/section-context';
 import { EditMapParametersComponent } from '../edit-map-parameters/edit-map-parameters.component';
 import { MapListComponent } from '../map-list/map-list.component';
 import { MapTestDialogComponent, TestDevice } from '../map-test-dialog/map-test-dialog.component';
+import { MenuArtComponent, MenuPicture } from '../menu-art/menu-art.component';
 
 type MapTabKey = 'list' | 'general' | 'desktop' | 'mobile';
 
 /** The list tab only uses `active` and `title`. */
 interface MapTab {
   active: boolean;
+  art: MenuPicture;
   title: string;
   mapParameters: MapParameters | null;
   isGeneral: boolean;
@@ -23,7 +25,7 @@ interface MapTab {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EditMapParametersComponent, MapListComponent, MapTestDialogComponent],
+  imports: [MenuArtComponent, EditMapParametersComponent, MapListComponent, MapTestDialogComponent],
   selector: 'app-map-editor',
   templateUrl: './map-editor.component.html',
   styleUrls: ['./map-editor.component.css']
@@ -38,6 +40,7 @@ export class MapEditorComponent {
       ['list',     
       { 
         active : true,
+        art: 'map',
         title:'Map List',
         mapParameters : null,
         isGeneral: false,
@@ -48,6 +51,7 @@ export class MapEditorComponent {
         active : false, 
         mapParameters : null, 
         isGeneral: true, 
+        art: 'all-devices',
         title:'General Device Config',
         description:`General device configuration applies to all devices. 
         This configuration will be overwritten by more specific device configurations.
@@ -57,6 +61,7 @@ export class MapEditorComponent {
       { active : false, 
         mapParameters : null, 
         isGeneral: false, 
+        art: 'desktop',
         title:'Desktop Config',
         description:`Desktop configuration will only apply if the user is using a computer and not a tablet or smartphone. `
       }], 
@@ -64,6 +69,7 @@ export class MapEditorComponent {
       { active : false, 
         mapParameters : null, 
         isGeneral:false, 
+        art: 'mobile',
         title:'Mobile Config',
         description:`Mobile configuration will only apply if the user is using either a tablet or a smartphone.`
       }]
@@ -181,6 +187,24 @@ export class MapEditorComponent {
     map.parametersDesktop = this.tab('desktop').mapParameters;
     map.parametersMobile = this.tab('mobile').mapParameters;
     this.refreshTabs();
+  }
+
+  /**
+   * The device tabs call for attention when a map is chosen in the list: 1 or 2 while they do, taking turns so that
+   * choosing another map meanwhile starts it again, and 0 otherwise (showing the panel again would replay it).
+   */
+  readonly call = signal<0 | 1 | 2>(0);
+
+  pickMap(selected: GlobalMap | null): void {
+    this.setSelectedMap(selected);
+    this.call.update(call => selected === null ? 0 : call === 1 ? 2 : 1);
+  }
+
+  /** The last tab is the last to finish. */
+  endCall(event: AnimationEvent): void {
+    if (event.target instanceof Element && event.target.matches('.tablinks:last-of-type')) {
+      this.call.set(0);
+    }
   }
 
   setSelectedMap(selected : GlobalMap | null){

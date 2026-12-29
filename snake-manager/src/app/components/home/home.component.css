@@ -1,34 +1,11 @@
-/* The theme background goes on the page itself, not on body, so the editor keeps its white background. */
+/* The background behind it is page-background, shared by every page. */
 :host {
   position: relative;
   display: block;
   min-height: calc(100dvh - 3.75rem);
   overflow: hidden;
   padding: 2rem 0 3rem;
-  background: #f3eee6;
   color: var(--sb-ink);
-}
-
-/* Fixed to the window so the shapes keep their size however long the page is; the nav bar sits above it. */
-.bg {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 30% 45% at 40% 38%, #fff4d2 0%, rgba(255, 244, 210, 0) 100%),
-    radial-gradient(ellipse 25% 40% at 57% 8%, #fde2c6 0%, rgba(253, 226, 198, 0) 100%),
-    radial-gradient(ellipse 30% 40% at 82% 50%, #e6d2ef 0%, rgba(230, 210, 239, 0) 100%),
-    radial-gradient(ellipse 35% 45% at 100% 90%, #fbcadb 0%, rgba(251, 202, 219, 0) 100%),
-    radial-gradient(ellipse 35% 35% at 38% 100%, #d2e4ec 0%, rgba(210, 228, 236, 0) 100%),
-    radial-gradient(ellipse 30% 60% at 0% 60%, #b8ecd9 0%, rgba(184, 236, 217, 0) 100%),
-    linear-gradient(90deg, #c2f1dc 0%, #dcf1d8 22%, #fbf0d6 42%, #f9dccf 62%, #f2d2e2 80%, #e9d6f0 100%);
-}
-
-.bg-shapes {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 .decor {

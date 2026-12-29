@@ -65,10 +65,10 @@ export class NumericValidationParameters{
         if(this.onlyInteger){
             validatorList.push( this._validatorService.isInteger);
         }
-        if(this.min){
+        if(this.min !== null){
             validatorList.push(Validators.min(this.min));
         }
-        if(this.max){
+        if(this.max !== null){
             validatorList.push(Validators.max(this.max));
         }
         return { validators: validatorList, updateOn: "blur" }

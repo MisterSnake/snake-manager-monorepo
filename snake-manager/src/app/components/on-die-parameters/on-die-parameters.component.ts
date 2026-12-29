@@ -7,6 +7,7 @@ import { eSelectButton } from 'src/app/enums/eSelectButton';
 
 import { ReactiveFormsModule } from '@angular/forms';
 import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 /** The checkboxes this component adds to the `inputsOnDie` group it receives. */
 export interface OnDieControls {
@@ -16,7 +17,7 @@ export interface OnDieControls {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DropDownButtonComponent],
+  imports: [MenuArtComponent, ReactiveFormsModule, DropDownButtonComponent],
   selector: 'app-on-die-parameters',
   templateUrl: './on-die-parameters.component.html',
   styleUrls: ['./on-die-parameters.component.css']

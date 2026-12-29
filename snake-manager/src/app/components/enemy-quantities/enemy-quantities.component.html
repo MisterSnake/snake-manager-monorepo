@@ -1,11 +1,13 @@
-<div class="card">
-  <div class="card-header">
+<div class="card sb-menu">
+  <div class="card-header sb-menu-header">
+    <app-menu-art name="enemy-quantities"></app-menu-art>
     <div class="row">
-      <div class="col-sm-3">
+      <div class="col-sm-4">
         <div class="form-check form-switch">
           <input type="checkbox" [ngModel]="defineEnemyQuantities()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setDefineEnemyQuantities($event)"  class="form-check-input" id="defineEnemyQuantitiesCheckbox_{{key()}}"  >
-          <label class="form-check-label"   for="defineEnemyQuantitiesCheckbox_{{key()}}">Define Enemy Quantities:</label>
+          <label class="form-check-label sb-menu-title" for="defineEnemyQuantitiesCheckbox_{{key()}}">Define Enemy Quantities</label>
         </div>
+        <p class="menu-about">How many enemies of each kind appear</p>
       </div>
       @if (!defineEnemyQuantities()) {
         <div  class="col-sm-4">

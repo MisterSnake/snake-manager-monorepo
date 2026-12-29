@@ -1,11 +1,11 @@
-<article class="card card-body unused-graphic" [attr.data-id]="generation()._id">
+<article class="sb-row unused-graphic" [attr.data-id]="generation()._id">
   @if (generation().status === 'running') {
     <div class="d-flex align-items-center gap-3 unused-running" role="status">
       <span class="spinner-border" aria-hidden="true"></span>
       <span>Making “{{generation().change ?? generation().description}}”…</span>
     </div>
   } @else {
-    <div class="d-flex gap-3 flex-wrap align-items-start">
+    <div class="d-flex gap-3 flex-wrap align-items-center w-100">
       <div class="flex-grow-1">
         @for (graphic of graphics(); track graphic.template_type; let i = $index) {
           <div class="d-flex gap-3 mb-2 unused-item">
@@ -13,7 +13,7 @@
               <app-graphic-thumbnail [graphic]="graphic"></app-graphic-thumbnail>
             }
             <div>
-              <strong class="unused-name">{{graphic.name}}</strong>
+              <strong class="unused-name row-name">{{graphic.name}}</strong>
               <span class="badge text-bg-info ms-2">{{kindLabel(graphic.template_type)}}</span>
               <p class="small mb-0 unused-description">{{graphic.description}}</p>
               @if (names(); as written) {
@@ -31,23 +31,23 @@
       </div>
       <div class="d-flex gap-2">
         @if (names() !== null) {
-          <button type="button" class="btn btn-success btn-sm unused-confirm" [disabled]="working()" (click)="save()">Save in My Templates</button>
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--green unused-confirm" [disabled]="working()" (click)="save()">Save in My Templates</button>
           <button type="button" class="btn btn-link btn-sm unused-cancel" [disabled]="working()" (click)="names.set(null)">Cancel</button>
         } @else {
           @if (refused()) {
-            <button type="button" class="btn btn-primary btn-sm unused-retry" [disabled]="busy() || working()" [attr.aria-label]="'Retry ' + title()" (click)="retry()">Retry</button>
+            <button type="button" class="sb-btn sb-btn--sm sb-btn--navy unused-retry" [disabled]="busy() || working()" [attr.aria-label]="'Retry ' + title()" (click)="retry()">Retry</button>
           } @else {
-            <button type="button" class="btn btn-primary btn-sm unused-save" [disabled]="problems() === null || working()" [attr.aria-label]="'Save ' + title()" (click)="startSaving()">Save</button>
+            <button type="button" class="sb-btn sb-btn--sm sb-btn--green unused-save" [disabled]="problems() === null || working()" [attr.aria-label]="'Save ' + title()" (click)="startSaving()">Save</button>
           }
-          <button type="button" class="btn btn-outline-danger btn-sm unused-discard" [disabled]="working()" [attr.aria-label]="'Discard ' + title()" (click)="discard()">Discard</button>
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--red unused-discard" [disabled]="working()" [attr.aria-label]="'Discard ' + title()" (click)="discard()">Discard</button>
         }
       </div>
     </div>
     @if (refused()) {
-      <p class="mb-0 mt-2 unused-refused" role="status">This graphic could not be made.</p>
+      <p class="mb-0 w-100 unused-refused" role="status">This graphic could not be made.</p>
     }
     @if (error(); as text) {
-      <div class="alert alert-danger mt-2 mb-0 unused-error" role="alert">{{text}}</div>
+      <div class="alert alert-danger mb-0 w-100 unused-error" role="alert">{{text}}</div>
     }
   }
 </article>

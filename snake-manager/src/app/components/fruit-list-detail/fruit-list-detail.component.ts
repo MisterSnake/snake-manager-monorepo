@@ -226,9 +226,15 @@ export class FruitListDetailComponent {
     this.edited();
   }
 
-  setRepeat(text: string): void {
-    const value = Number(text);
-    this.fruit().repeat = text.trim() !== '' && Number.isInteger(value) && value > 1 ? value : null;
+  /** Empty or 1: a single item. Anything but a whole number from 1 is not accepted: the input shows the current value again. */
+  setRepeat(input: HTMLInputElement): void {
+    const fruit = this.fruit();
+    const value = Number(input.value);
+    if (input.value.trim() !== '' && !(Number.isInteger(value) && value >= 1)) {
+      input.value = String(fruit.repeat ?? '');
+      return;
+    }
+    fruit.repeat = value > 1 ? value : null;
     this.edited();
   }
 

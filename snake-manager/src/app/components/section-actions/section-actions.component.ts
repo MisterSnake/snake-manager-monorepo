@@ -9,14 +9,15 @@ const HEIGHT = '--section-actions-height';
   selector: 'app-section-actions',
   styles: `
     :host { display: block; position: sticky; bottom: 0; z-index: 9; }
+    .bar { border: 2px solid var(--ed-line-strong); border-radius: 1rem 1rem 0 0; background: #fff; box-shadow: 0 -0.3rem 1rem rgba(31, 26, 51, 0.15); }
     .test-blocked { flex: 1 1 0; }
     /* on a phone the reason goes below, so the buttons stay on one line */
     @media (max-width: 575px) { .test-blocked { order: 1; flex-basis: 100%; } }
   `,
   template: `
-    <div class="d-flex flex-wrap align-items-center gap-2 border-top bg-body shadow-sm p-2">
+    <div class="d-flex flex-wrap align-items-center gap-2 bar p-2">
       @if (testable()) {
-        <button type="button" class="btn btn-success test-tab-button" title="Test this map" [disabled]="testBlocked() !== null" (click)="test.emit()">
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--navy test-tab-button" title="Test this map" [disabled]="testBlocked() !== null" (click)="test.emit()">
           <span class="fas fa-play" aria-hidden="true"></span> Test
         </button>
         @if (testBlocked(); as reason) {
@@ -24,8 +25,8 @@ const HEIGHT = '--section-actions-height';
         }
       }
       <div class="d-flex gap-2 ms-auto">
-        <button type="button" class="btn btn-outline-danger cancel-section" [disabled]="!changed() || saving()" (click)="cancelled.emit()">Cancel</button>
-        <button type="button" class="btn btn-outline-primary save-section" [disabled]="!changed() || saving() || !valid()" (click)="save.emit()">Save Changes</button>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--red cancel-section" [disabled]="!changed() || saving()" (click)="cancelled.emit()">Cancel</button>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--green save-section" [disabled]="!changed() || saving() || !valid()" (click)="save.emit()">Save Changes</button>
       </div>
     </div>
   `

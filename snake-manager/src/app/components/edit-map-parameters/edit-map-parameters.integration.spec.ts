@@ -4,8 +4,6 @@ import { testImports, testProviders } from '../../../testing/test-setup';
 import { EditMapParametersComponent } from './edit-map-parameters.component';
 import { By } from '@angular/platform-browser';
 import { SectionParametersComponent } from '../section-parameters/section-parameters.component';
-import { DropDownButtonComponent } from '../drop-down-button/drop-down-button.component';
-import { eSelectButton } from '../../enums/eSelectButton';
 import { asRecord } from '../../utils';
 
 /** Renders the editor with its real children (no NO_ERRORS_SCHEMA), as the app does. */
@@ -119,10 +117,7 @@ describe('EditMapParametersComponent with real children', () => {
     await settle();
 
     // draw a snake with the board's snake tool
-    const toolDropdown = fixture.debugElement.queryAll(By.directive(DropDownButtonComponent))
-      .map(d => d.componentInstance as DropDownButtonComponent)
-      .find(d => d.key().endsWith('_walls_element'));
-    toolDropdown!.eventSelectButton.emit(eSelectButton.Snake);
+    Array.from(fixture.nativeElement.querySelectorAll('app-walls .tool') as NodeListOf<HTMLElement>).find(tool => tool.textContent?.trim() === 'Snake')!.click();
     await settle();
     const cell = (i: number, j: number) => el.querySelectorAll('app-walls tbody tr')[i].querySelectorAll('td')[j];
     for (const [i, j] of [[2, 2], [2, 5]]) {

@@ -1,15 +1,16 @@
-<div class="card">
-  <div class="card-header">
-    When the player loses a life
+<div class="card sb-menu">
+  <div class="card-header sb-menu-header">
+    <app-menu-art name="lose-a-life"></app-menu-art>
+    <span class="sb-menu-title">When the player loses a life</span>
   </div>
   <div class="card-body" [formGroup]="inputsOnDie()">
 
 
-    <div class="row" >
+    <div class="row setting" >
       <div class="col-sm-3" >
         <div class="form-check form-switch">
           <input type="checkbox"  class="form-check-input" #resetItemListCheckbox id="defineResetRequiredItemListCheckbox_{{key()}}" formControlName="defineResetRequiredItemListCheckbox" (change)="defineResetRequiredItemList.set(resetItemListCheckbox.checked)" >
-          <label class="form-check-label"   for="defineResetRequiredItemListCheckbox_{{key()}}">Reset Required Item List:</label>
+          <label class="form-check-label"   for="defineResetRequiredItemListCheckbox_{{key()}}">Reset Required Item List</label>
         </div>
       </div>
       <div class="col-sm-2">
@@ -26,13 +27,12 @@
         }
       </div>
     </div>
-    <hr/>
 
-    <div class="row">
+    <div class="row setting">
       <div class="col-sm-3" >
         <div class="form-check form-switch">
           <input type="checkbox"  class="form-check-input" #resetQuantitiesCheckbox id="defineResetRequiredItemQuantitiesCheckbox_{{key()}}" formControlName="defineResetRequiredItemQuantitiesCheckbox" (change)="defineResetRequiredItemQuantities.set(resetQuantitiesCheckbox.checked)" >
-          <label class="form-check-label"   for="defineResetRequiredItemQuantitiesCheckbox_{{key()}}">Reset Required Item Quantities:</label>
+          <label class="form-check-label"   for="defineResetRequiredItemQuantitiesCheckbox_{{key()}}">Reset Required Item Quantities</label>
         </div>
       </div>
       <div class="col-sm-2">

@@ -34,6 +34,32 @@ describe('FruitListDetailComponent', () => {
     fixture.detectChanges();
   }
 
+  describe('negative numbers', () => {
+    function type(suffix: string, value: string): string {
+      const input = el.querySelector<HTMLInputElement>(`[id$="${suffix}"]`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      return input.value;
+    }
+
+    it('are not accepted in a position or in the copies', () => {
+      const saved = { x: 5, y: { from: 1, to: 4 }, t_repeat: 3 };
+      const fruit = show(saved);
+
+      expect([type('_x_value', '-2'), type('_y_from', '-1'), type('_y_to', '-6'), type('_repeat', '-3')]).toEqual(['5', '1', '4', '3']);
+      expect(fruit.getSnakeParams()).toEqual(saved);
+      expect(changes).toBe(0);
+    });
+
+    it('are accepted in the effects of an item', () => {
+      const fruit = show({ x: 1, y: 2, on_eat: { add_score: 3 } });
+
+      type('_add_score', '-10');
+      expect(fruit.getSnakeParams()).toEqual({ x: 1, y: 2, on_eat: { add_score: -10 } });
+    });
+  });
+
   describe('variables and calculations', () => {
     const level = '{{map_current_level}}';
 

@@ -1,6 +1,7 @@
 @let id = key();
 <div class="item-behaviour">
-  <h6>When it is eaten</h6>
+  <section class="form-block form-block--tall">
+  <h6><span class="fas fa-utensils" aria-hidden="true"></span>When it is eaten</h6>
   @if (templatedEvent('on_eat'); as template) {
     <app-templated-badge [value]="template"></app-templated-badge>
   } @else {
@@ -51,7 +52,9 @@
     </div>
   }
 
-  <h6 class="mt-3">When it is placed</h6>
+  </section>
+  <section class="form-block">
+  <h6><span class="fas fa-arrow-down" aria-hidden="true"></span>When it is placed</h6>
   @if (templatedEvent('on_put'); as template) {
     <app-templated-badge [value]="template"></app-templated-badge>
   } @else {
@@ -87,7 +90,9 @@
     </div>
   }
 
-  <h6 class="mt-3">Repetition</h6>
+  </section>
+  <section class="form-block">
+  <h6><span class="fas fa-rotate-right" aria-hidden="true"></span>Repetition</h6>
   @if (templatedRepeat(); as template) {
     <app-templated-badge [value]="template"></app-templated-badge>
   } @else if (templatedEvent('on_put') === undefined && templatedEvent('on_eat') === undefined) {
@@ -125,8 +130,11 @@
     </div>
   }
 
+  </section>
+
   @if (queueModeOffered()) {
-    <h6 class="mt-3">How it uses the item queue</h6>
+    <section class="form-block form-block--wide">
+    <h6><span class="fas fa-list-ol" aria-hidden="true"></span>How it uses the item queue</h6>
     @if (queueMode() === null) {
       <span class="text-body-secondary queue-mode-kept">Not editable here, saved unchanged.</span>
     } @else {
@@ -136,5 +144,6 @@
         }
       </select>
     }
+    </section>
   }
 </div>

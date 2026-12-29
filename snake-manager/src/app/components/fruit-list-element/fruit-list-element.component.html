@@ -7,20 +7,17 @@
     >    
 
 
-                <li (click)=selectFruit() role="button" tabindex="0" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
-                    <div class="row">
-                        <div class="col-auto pe-0 d-flex align-items-center">
-                            <app-item-preview [own]="ownGraphic()" [fromTemplates]="templateGraphic()"></app-item-preview>
-                        </div>
-                        <div class="col-6">
+                <li (click)=selectFruit() role="button" tabindex="0" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="sb-row selectable" [class.active]="isSelected()">
+                        <app-item-preview [own]="ownGraphic()" [fromTemplates]="templateGraphic()"></app-item-preview>
+                        <div class="about">
                             @if (name(); as name) {
                                 <span class="item-name d-inline-block fw-semibold">{{name}}</span>
-                                <span class="item-position small ms-1" [class.text-body-secondary]="!isSelected()">{{position()}}</span>
+                                <span class="item-position small ms-1 text-body-secondary">{{position()}}</span>
                             } @else {
                                 <span class="item-name d-inline-block">{{position()}}</span>
                             }
                             @if (!drawn()) {
-                                <span class="d-block small not-drawn" [class.text-body-secondary]="!isSelected()">Not drawn on the board: its position is only known in the game, or falls outside it.</span>
+                                <span class="d-block small not-drawn text-body-secondary">Not drawn on the board: its position is only known in the game, or falls outside it.</span>
                             }
                             @for (base of templates(); track base; let first = $first) {
                                 <span class="badge text-bg-info ms-1 archetype-badge">{{first ? '' : '+ '}}{{baseName(base)}}</span>
@@ -29,11 +26,10 @@
                                 <span class="badge text-bg-secondary ms-1 repeat-badge">×{{repeat}}</span>
                             }
                         </div>
-                        <div class="col-auto ms-auto d-flex gap-1">
-                            <button type="button" class="btn btn-sm" [class.btn-outline-primary]="!isSelected()" [class.btn-light]="isSelected()" id="item_{{fruit().id}}_edit" aria-label="Edit the item" title="Edit the item" (click)="editFruit()"><i class="fas fa-pen"></i></button>
-                            <button type="button" class="btn btn-danger btn-sm" aria-label="Delete the item" title="Delete the item" (click)=deleteFruit()><i class="fas fa-trash"></i></button>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="item_{{fruit().id}}_edit" aria-label="Edit the item" title="Edit the item" (click)="editFruit()"><i class="fas fa-pen"></i></button>
+                            <button type="button" class="sb-btn sb-btn--sm sb-btn--red delete-item" aria-label="Delete the item" title="Delete the item" (click)=deleteFruit()><i class="fas fa-trash"></i></button>
                         </div>
-                    </div>
                 </li>
 
     </div>

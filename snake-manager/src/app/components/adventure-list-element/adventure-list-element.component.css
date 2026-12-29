@@ -1,7 +1,121 @@
-.selectable{
-    cursor: pointer;
+/* The published list's card, laid out as a row: blue, gold for the selected one. */
+.adventure-row {
+  --row-edge: var(--ed-line-strong);
+  --row-band: var(--ed-tint);
+  --row-inside: var(--ed-soft);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  border: 2px solid var(--row-edge);
+  border-radius: 1.1rem;
+  background: linear-gradient(180deg, #fff 0%, var(--row-inside) 60%);
+  box-shadow:
+    inset 0 0 0 3px var(--row-band),
+    0 0.25rem 0.6rem rgba(31, 26, 51, 0.1);
+  list-style: none;
 }
 
-.selectable .item-name{
-    cursor: pointer;
+.selectable {
+  cursor: pointer;
+}
+
+.selectable:hover {
+  box-shadow:
+    inset 0 0 0 3px var(--row-band),
+    0 0.45rem 1rem rgba(31, 26, 51, 0.2);
+}
+
+.selectable:focus-visible {
+  outline: 3px solid var(--ed-gold);
+  outline-offset: 2px;
+}
+
+:host .adventure-row.active {
+  --row-edge: #b07a2a;
+  --row-band: #f6db8c;
+  --row-inside: #fff8e6;
+}
+
+/* its details follow, in one piece with it */
+:host(.open) .adventure-row {
+  border-bottom: 0;
+  border-radius: 1.1rem 1.1rem 0 0;
+  box-shadow: inset 0 3px 0 var(--row-band), inset 3px 0 0 var(--row-band), inset -3px 0 0 var(--row-band);
+}
+
+.picture {
+  flex: none;
+  width: 7rem;
+}
+
+.about {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-name {
+  margin-right: 0.5rem;
+  color: var(--sb-ink);
+  font-family: var(--sb-font-display);
+  font-size: 1.3rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  border: 1.5px solid var(--ed-line-strong);
+  border-radius: 1rem;
+  background: var(--ed-mute);
+  color: var(--sb-ink-soft);
+  vertical-align: 0.2em;
+}
+
+.badge--published {
+  border-color: #2f8055;
+  background: #d5f3df;
+  color: #1c5a3a;
+}
+
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0.2rem 0 0;
+  color: var(--sb-ink-soft);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+}
+
+.new-name {
+  flex: 1;
+}
+
+@media (max-width: 767.98px) {
+  .adventure-row {
+    flex-wrap: wrap;
+    gap: 0.6rem 0.75rem;
+  }
+
+  .picture {
+    width: 5.5rem;
+  }
+
+  .actions {
+    flex: 1 0 100%;
+  }
+
+  .actions > .sb-btn:not(.delete-adventure) {
+    flex: 1;
+  }
+
+  .new-name {
+    flex: 1 0 100%;
+  }
 }

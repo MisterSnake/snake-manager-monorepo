@@ -1,9 +1,15 @@
-.list-group-item {
-    padding-top: 0;
-    padding-bottom: 0;
+.sb-row {
+  padding: 0.3rem 0.5rem;
 }
 
-.list-group-item .item-name{
-    margin: 0;
-    margin-top: 3px;
+.about {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sb-btn {
+  min-height: 2rem;
+  padding-inline: 0.6rem;
+  font-size: 0.9rem;
 }

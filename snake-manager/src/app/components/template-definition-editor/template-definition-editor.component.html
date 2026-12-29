@@ -21,7 +21,8 @@
   <div class="mt-2" #bodyArea [class.param-picking]="picking()">
     <app-template-body [body]="state().body" [key]="key()" (valueChange)="bodyChanged($event)"></app-template-body>
   </div>
-  <h6 class="mt-2 small mb-0 parameters-title">Parameters of this {{definition().isInner ? 'inner template' : 'template'}}</h6>
+  <section class="form-block mt-3">
+  <h6 class="parameters-title"><span class="fas fa-sliders" aria-hidden="true"></span>Parameters of this {{definition().isInner ? 'inner template' : 'template'}}</h6>
   <p class="small text-body-secondary mb-1">Fields above that each use of this template can change.</p>
   @for (parameter of state().parameters; track parameter) {
     <div class="d-flex align-items-center gap-2 mt-1 template-parameter">
@@ -41,7 +42,9 @@
   }
   @if (!picking()) {
     <button type="button" class="btn btn-outline-primary btn-sm mt-1" id="{{key()}}_pickParam" (click)="startPicking()">Pick a field in the form</button>
-  } @else {
+  }
+  </section>
+  @if (picking()) {
     <!-- kept in view at the bottom while picking, so a click on a field shows its result wherever the field is -->
     <div class="border border-primary rounded p-2 mt-1 bg-body shadow pick-field" style="position: sticky; bottom: calc(var(--section-actions-height, 0px) + 0.5rem); z-index: 10">
       <h6 class="small mb-1">Picking a field for a parameter</h6>
@@ -68,16 +71,16 @@
   }
 }
 @if (showInner()) {
-  <div class="mt-2 inner-templates">
+  <div class="form-block mt-3 inner-templates">
     <div class="d-flex align-items-center gap-2">
       <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_innerToggle" [attr.aria-expanded]="innerOpen()"
-        attr.aria-controls="{{key()}}_innerList" (click)="innerOpen.set(!innerOpen())">{{innerOpen() ? '▾' : '▸'}}</button>
-      <h6 class="small mb-0">Inner templates</h6>
+        attr.aria-controls="{{key()}}_innerList" aria-label="Show the inner templates" (click)="innerOpen.set(!innerOpen())"><span class="fas" [class]="innerOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span></button>
+      <h6 class="mb-0"><span class="fas fa-puzzle-piece" aria-hidden="true"></span>Inner templates</h6>
       @if (!innerOpen()) {
         <span class="small text-body-secondary inner-count">{{innerCount() === 0 ? 'none' : innerCount() + (innerCount() === 1 ? ' template' : ' templates')}}</span>
       }
     </div>
-    <div id="{{key()}}_innerList" class="ms-3 ps-2 border-start border-2" [hidden]="!innerOpen()">
+    <div id="{{key()}}_innerList" class="mt-2" [hidden]="!innerOpen()">
       <p class="small text-body-secondary mb-1">Building blocks only this template and its other inner templates can use.</p>
       <app-template-library [library]="definition().inner" [container]="definition()" [kinds]="innerKinds()" [key]="key() + '_inner'" (changed)="innerChanged()"></app-template-library>
     </div>

@@ -1,52 +1,43 @@
-<div class="mb-3" [hidden]="!editList()">
-  <div class="card">
-    <div class="card-header">
+<div class="adventure-page">
+  <header class="card sb-menu">
+    <div class="card-header page-header">
+      <app-menu-art name="adventure" size="page"></app-menu-art>
       <h2>Adventures List</h2>
-    </div>
-    <div class="card-body adventure-list" #scrollMe >
-      <ul class="list-group">
-        @for (adventure of adventures(); track adventure) {
-          <app-adventure-list-element
-            [adventure] = "adventure"
-            [isDeleting] = "isDeleting()"
-            [isCreating] = "!enableAdd()"
-            [isSelected] = "adventure.id === selectedAdventure()?.id"
-            [saved] = "adventure.dbId !== null"
-            [published] = "adventure.ready"
-            (playAdventureEvent) = play($event)
-            (deleteAdventureEvent) = deleteAdventure($event)
-            (editAdventureEvent) = editAdventureParameters($event)
-            (selectAdventureEvent) = selectAdventure($event)
-            (cancelCreateAdventureEvent) = cancelCreateAdventure($event)
-            (acceptCreateAdventureEvent) = acceptCreateAdventure($event)
-          ></app-adventure-list-element>
-        }
-      </ul>
-    </div>
-    <div class="card-footer">
       @if (enableAdd()) {
-        <button class="btn btn-primary" (click)=createAdventure()>Create Adventure</button>
+        <button type="button" class="sb-btn sb-btn--green create-adventure" (click)=createAdventure()>Create Adventure</button>
       }
     </div>
-  </div>
+  </header>
+  <ul class="adventure-list" #scrollMe>
+    @for (adventure of adventures(); track adventure; let i = $index) {
+      @let open = enableAdd() && adventure.id === selectedAdventure()?.id;
+      <app-adventure-list-element
+        [adventure] = "adventure"
+        [pattern] = "i"
+        [open] = "open"
+        [isDeleting] = "isDeleting()"
+        [isCreating] = "!enableAdd()"
+        [isSelected] = "adventure.id === selectedAdventure()?.id"
+        [saved] = "adventure.dbId !== null"
+        [published] = "adventure.ready"
+        (playAdventureEvent) = play($event)
+        (deleteAdventureEvent) = deleteAdventure($event)
+        (editAdventureEvent) = editAdventureParameters($event)
+        (selectAdventureEvent) = selectAdventure($event)
+        (cancelCreateAdventureEvent) = cancelCreateAdventure($event)
+        (acceptCreateAdventureEvent) = acceptCreateAdventure($event)
+      ></app-adventure-list-element>
+      @if (open) {
+        <li class="adventure-detail">
+          <p class="full-description">{{adventure.description || 'No description'}}</p>
+          @if (adventure.dateTime) {
+            <p class="created"><span class="fas fa-calendar-days" aria-hidden="true"></span> Created {{adventure.dateTime | date:'mediumDate'}}</p>
+          }
+        </li>
+      }
+    }
+  </ul>
 </div>
-@if (selectedAdventure(); as selected) {
-  @if (enableAdd()) {
-  <div class="card">
-    <div class="card-header">
-      <h2>{{selected.name}}</h2>
-    </div>
-    <div class="card-body">
-      <app-adventure-preview
-        [adventure] = "selected"
-        (editAdventureEvent) = editAdventure($event)
-        (savedAdventureEvent) = refreshList()
-      ></app-adventure-preview>
-    </div>
-  </div>
-  }
-}
-
 
 <div bsModal #childModal="bs-modal" class="modal fade" tabindex="-1"
   role="dialog" aria-labelledby="dialog-child-name"
@@ -59,8 +50,8 @@
       </div>
       <div class="modal-body text-center">
         <p>Do you want to confirm?</p>
-        <button type="button" class="btn btn-outline-danger" (click)="declineDeleteAdventure()" >No</button>
-        <button type="button" class="btn btn-outline-primary" (click)="confirmDeleteAdventure()" >Yes</button>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--navy me-2" (click)="declineDeleteAdventure()" >No</button>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--red" (click)="confirmDeleteAdventure()" >Yes</button>
       </div>
     </div>
   </div>

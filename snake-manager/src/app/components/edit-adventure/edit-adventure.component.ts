@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, DestroyRef, computed, signal, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy, DestroyRef, computed, signal, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Adventure } from '../../models/adventure';
 import { GlobalAdventure } from 'src/app/models/globalAdventure';
@@ -13,7 +13,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 
-import { AccordionModule } from 'ngx-bootstrap/accordion';
 import { AdventurePreviewComponent } from '../adventure-preview/adventure-preview.component';
 import { JsonViewerComponent } from '../json-viewer/json-viewer.component';
 import { MapEditorComponent } from '../map-editor/map-editor.component';
@@ -28,21 +27,25 @@ import { collectPublicReferences } from 'src/app/models/templateUse';
 import { UnusedGraphicsService } from 'src/app/services/unused-graphics.service';
 import { UserTemplateService } from 'src/app/services/user-template.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MenuArtComponent, MenuPicture } from '../menu-art/menu-art.component';
 
 
 type AdventureTabKey = 'general' | 'desktop' | 'mobile';
+
+type PanelKey = 'details' | 'global' | 'maps' | 'json';
 
 interface AdventureTab {
   active: boolean;
   globalParameters: AdventureGlobalParameters | null;
   isGeneral: boolean;
+  art: MenuPicture;
   title: string;
   description: string;
 }
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccordionModule, AdventurePreviewComponent, DiscardChangesDialogComponent, EditAdventureParametersComponent, JsonViewerComponent, MapEditorComponent, RouterLink],
+  imports: [MenuArtComponent, AdventurePreviewComponent, DiscardChangesDialogComponent, EditAdventureParametersComponent, JsonViewerComponent, MapEditorComponent, RouterLink],
   selector: 'app-edit-adventure',
   templateUrl: './edit-adventure.component.html',
   styleUrls: ['./edit-adventure.component.css'],
@@ -53,6 +56,7 @@ interface AdventureTab {
 
 export class EditAdventureComponent implements OnInit {
  private _destroyRef = inject(DestroyRef);
+ private _changeDetector = inject(ChangeDetectorRef);
  private _eventBus = inject(EventBusService);
  private _adventureService = inject(AdventureService);
  private _activatedRoute = inject(ActivatedRoute);
@@ -65,6 +69,15 @@ export class EditAdventureComponent implements OnInit {
 
 
  readonly adventure = signal<Adventure | null>(null);
+
+  /** The parts of the page, one open at a time. The maps are the main one. */
+  readonly panels: readonly { key: PanelKey; title: string; about: string; art: MenuPicture | null; icon: string | null }[] = [
+    { key: 'details', title: 'Description', about: 'Name, description and publishing', art: 'adventure', icon: null },
+    { key: 'global', title: 'Global parameters', about: 'What applies to every map', art: 'all-devices', icon: null },
+    { key: 'maps', title: 'Map editor', about: "Each map's board and rules", art: 'map', icon: null },
+    { key: 'json', title: 'JSON result', about: 'The configuration the game reads', art: null, icon: 'fa-code' }
+  ];
+  readonly openPanel = signal<PanelKey>('maps');
 
   eventGenerateJson : BehaviorSubject<object> = new BehaviorSubject<object>({}); 
   // Stable reference for the template: asObservable() would create a new one on every check.
@@ -79,6 +92,7 @@ export class EditAdventureComponent implements OnInit {
       active : true, 
       globalParameters : new AdventureGlobalParameters(), 
       isGeneral: true, 
+      art: 'all-devices',
       title:'General Device',
       description:`General device configuration applies to all devices. 
       This configuration will be overwritten by specific device configurations and
@@ -89,6 +103,7 @@ export class EditAdventureComponent implements OnInit {
     { active : false, 
       globalParameters : null, 
       isGeneral: false, 
+      art: 'desktop',
       title:'Desktop',
       description:`Desktop configuration will only apply if the user is using a computer and not a tablet or smartphone. 
       This configuration will be overwritten by the general and desktop configurations defined for each map.
@@ -98,6 +113,7 @@ export class EditAdventureComponent implements OnInit {
     { active : false, 
       globalParameters : null, 
       isGeneral:false, 
+      art: 'mobile',
       title:'Mobile',
       description:`Mobile configuration will only apply if the user is using either a tablet or a smartphone.
       This configuration will be overwritten by the general and mobile configurations defined for each map.
@@ -167,7 +183,7 @@ export class EditAdventureComponent implements OnInit {
       })
     ).subscribe({
       next: data => {
-        const adventure = new Adventure(0, data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date);
+        const adventure = new Adventure(0, data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready);
         this.resetTabs();
         this.forgetReplacements();
         const global = this.buildGlobalAdventure(adventure.details);
@@ -194,6 +210,11 @@ export class EditAdventureComponent implements OnInit {
       tab.active = key === 'general';
       tab.globalParameters = key === 'general' ? new AdventureGlobalParameters() : null;
     });
+  }
+
+  /** The Description panel changed the adventure in place: the header shows its name. */
+  detailsSaved(){
+    this._changeDetector.markForCheck();
   }
 
   /** Plays the adventure as stored on the server, on top of the editor. Must run within the click (full screen). */

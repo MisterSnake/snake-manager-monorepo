@@ -45,6 +45,7 @@ import { JsonObject, asRecord, containsTemplateUse, isEditableExpression, num } 
 import { fieldMoment } from 'src/app/models/engineVariables';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 import { UserTemplateService } from 'src/app/services/user-template.service';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 /** The lists a section can base on a template as a whole. */
 const LIST_KEYS = ['default_strategy_item_fail', 'on_start', 'on_finish', 'on_die'] as const;
@@ -147,7 +148,7 @@ const GENERATION_FIELDS: readonly NumberField[] = [
   globalIndex('base_difficulty_index', 'Base difficulty index', 2500, 50, difficulty => (difficulty - 1) * 1000),
   // the one setting of the card that also takes a calculation
   { ...globalIndex('difficulty_increase_per_level_index', 'Difficulty increase per level', 600, 10, difficulty => 300 + 100 * (difficulty - 1)), numberOnly: false },
-  generationField('Difficulty', 'difficulty_index', 'Difficulty index', { min: 0, max: null, defaultValue: 1000 }, { control: 'number', scopes: ['map'] }),
+  { ...generationField('Difficulty', 'difficulty_index', 'Difficulty index', { min: 0, max: null, defaultValue: 1000 }, { scopes: ['map'] }), sliderMax: 10000, step: 10 },
   { ...percentage('Starting amounts', 'minimum_wall_percentage', 'Minimum of walls', 0, 60, 6), marks: [{ value: 6 }] },
   amount('minimum_fruit_required', 'Minimum of fruits', 1, 20, 5),
   amount('minimum_normal_enemy_required', 'Minimum of normal enemies', 0, 15, 3),
@@ -187,7 +188,7 @@ export const NUMBER_FIELDS: readonly NumberField[] = [
   },
   {
     // `snake.size`: the game ignores it where a snake is drawn on the board (see `drawnSnake`)
-    key: 'snake_size', label: 'Snake size', min: 1, max: 50, defaultValue: 3, marks: [{ value: 3 }], scopes: ['global', 'map'],
+    key: 'snake_size', label: 'Snake size', min: 1, max: 10, defaultValue: 3, marks: [{ value: 3 }], scopes: ['global', 'map'],
     read: section => section.snakeSize,
     write: (section, value) => { section.snakeSize = value; },
     template: section => section.snakeSizeTemplate
@@ -251,7 +252,7 @@ export interface SectionHostControls {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ActionListComponent, AnimatedWallsNoticeComponent, SectionGraphicsComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
+  imports: [MenuArtComponent, ReactiveFormsModule, ActionListComponent, AnimatedWallsNoticeComponent, SectionGraphicsComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
     OnDieParametersComponent, RangeDetailsComponent, TemplatedBadgeComponent, NumericValueComponent, BaseColorComponent, NgTemplateOutlet, forwardRef(() => TemplateLibraryComponent), TemplateUseEditorComponent, PublicTemplateSearchComponent, PublicTemplateAlertsComponent],
   selector: 'app-section-parameters',
   templateUrl: './section-parameters.component.html',
@@ -419,7 +420,7 @@ export class SectionParametersComponent {
 
   /**
    * What the game uses when the field is not set, where that depends on something else: the difficulty (lives), the
-   * device (game speed) or the adventure's maps (maps to complete). The global indexes have their own marks.
+   * device (game speed), the adventure's maps (maps to complete) or the map's place (its difficulty index). The global indexes have their own marks.
    */
   private contextualDefault(field: NumberField): number | null {
     switch (field.key) {
@@ -429,7 +430,53 @@ export class SectionParametersComponent {
         const maps = asRecord(this.adventure?.configuration() ?? {})['custom_maps'];
         return Array.isArray(maps) && maps.length > 0 ? Math.min(maps.length, field.max ?? maps.length) : DEFAULT_MAPS;
       }
+      case 'difficulty_index': return this.mapDifficulty();
       default: return null;
+    }
+  }
+
+  /** The difficulty of this map as the engine works it out, asked for only when a global value is not a plain number. */
+  private readonly engineDifficulty = signal<number | null>(null);
+  private difficultyRuns = 0;
+
+  /** What the game gives this map without an index of its own: the global base plus the increase of each level before it. */
+  private mapDifficulty(): number | null {
+    const index = this.mapIndex();
+    if (index === null || this.templateBody()) {
+      return null;
+    }
+    const base = this.globalNumber('base_difficulty_index');
+    const increase = this.globalNumber('difficulty_increase_per_level_index');
+    return base === null || increase === null ? this.engineDifficulty() : Math.round(base + increase * index);
+  }
+
+  /** A global index as the game reads it, from its own setting or the difficulty level; null for a calculation or a template. */
+  private globalNumber(key: 'base_difficulty_index' | 'difficulty_increase_per_level_index'): number | null {
+    const sections = this.fallbacks().map(fallback => fallback.section).filter(section => section instanceof AdventureGlobalParameters);
+    const first = (name: string): number | null | undefined => {
+      const field = NUMBER_FIELDS.find(each => each.key === name);
+      const section = sections.find(each => field?.template(each) !== undefined || (field?.read(each) ?? null) !== null);
+      return section === undefined ? undefined : field?.template(section) !== undefined ? null : field?.read(section);
+    };
+    const own = first(key);
+    if (own !== undefined) {
+      return own;
+    }
+    return first('difficulty') === null ? null : NUMBER_FIELDS.find(each => each.key === key)?.fromDifficulty?.(this.difficultyInEffect()) ?? null;
+  }
+
+  private async askDifficulty(mapIndex: number | null, device: SectionDevice): Promise<void> {
+    const run = ++this.difficultyRuns;
+    this.engineDifficulty.set(null);
+    if (mapIndex === null || this.templateBody()
+      || (this.globalNumber('base_difficulty_index') !== null && this.globalNumber('difficulty_increase_per_level_index') !== null)) {
+      return;
+    }
+    const variables = await this.adventure?.graphicVariables(mapIndex, device);
+    const base = variables?.game_base_difficulty_index;
+    const increase = variables?.game_difficulty_increase_per_level_index;
+    if (run === this.difficultyRuns && base !== undefined && increase !== undefined) {
+      this.engineDifficulty.set(Math.round(base + increase * mapIndex));
     }
   }
 
@@ -438,6 +485,9 @@ export class SectionParametersComponent {
     const value = this.contextualDefault(field);
     if (value === null) {
       return field.marks ?? null;
+    }
+    if (field.sliderMax !== undefined && value > field.sliderMax) {
+      return null;
     }
     const general = field.key === 'game_speed' && this.device() === 'general';
     return [general ? { value, note: ` on a computer, ${MOBILE_SPEED} on mobile` } : { value }];
@@ -822,6 +872,7 @@ export class SectionParametersComponent {
       // resolved again after each load and save
       this.adventure?.expanded();
       untracked(() => void this.resolveGraphics(mapIndex, device));
+      untracked(() => void this.askDifficulty(mapIndex, device));
     });
     effect(() => {
       this.graphicsEdits();
@@ -890,7 +941,8 @@ export class SectionParametersComponent {
   setNumberDefined(field: NumberField, defined: boolean): void {
     const start = this.contextualDefault(field) ?? field.fromDifficulty?.(this.difficultyInEffect());
     if (defined && start !== undefined) {
-      this.numberGroup(field).controls.value.setValue(start);
+      // a map's default beyond its slider starts at the slider's end
+      this.numberGroup(field).controls.value.setValue(field.key === 'difficulty_index' ? Math.min(start, field.sliderMax ?? start) : start);
     }
     this.numberDefined.update(values => ({ ...values, [field.key]: defined }));
     if (!defined) {
