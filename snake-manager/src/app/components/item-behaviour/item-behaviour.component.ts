@@ -134,7 +134,7 @@ export class ItemBehaviourComponent {
 
   setWeight(input: HTMLInputElement): void {
     const put = this.put();
-    put.discountItem = this.number(input, put.discountItem);
+    put.discountItem = this.number(input, put.discountItem, 0);
     this.changed.emit();
   }
 
@@ -277,9 +277,10 @@ export class ItemBehaviourComponent {
     return null;
   }
 
-  private number(input: HTMLInputElement, current: AmountSetting): AmountSetting {
+  /** The number typed; an empty input or a number below `min` is not accepted, and the input shows the current one again. */
+  private number(input: HTMLInputElement, current: AmountSetting, min = -Infinity): AmountSetting {
     const value = Number(input.value);
-    const next = input.value.trim() !== '' && Number.isFinite(value) ? value : current;
+    const next = input.value.trim() !== '' && Number.isFinite(value) && value >= min ? value : current;
     input.value = typeof next === 'number' ? String(next) : '';
     return next;
   }

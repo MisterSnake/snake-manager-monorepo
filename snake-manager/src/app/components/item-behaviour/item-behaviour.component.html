@@ -72,9 +72,9 @@
           <option value="number" [selected]="mode === 'number'">A number</option>
         </select>
         @if (mode === 'number') {
-          <app-numeric-value [allowNegative]="true" [value]="expression ?? value" [moment]="moment" [key]="id + '_discount_item'" label="Weight" [revision]="fruit()"
+          <app-numeric-value [value]="expression ?? value" [moment]="moment" [key]="id + '_discount_item'" label="Weight" [revision]="fruit()"
             (valueChange)="setWeightExpression($event)">
-            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_discount_item" #weightInput aria-label="Weight"
+            <input type="number" class="form-control form-control-sm w-auto" id="{{id}}_discount_item" min="0" #weightInput aria-label="Weight"
               [value]="value" (change)="setWeight(weightInput)">
           </app-numeric-value>
         }
