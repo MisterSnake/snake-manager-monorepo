@@ -77,7 +77,7 @@ export class WallsComponent implements OnInit, OnDestroy {
   readonly snake = new SnakeTool(this.board, () => this.markAsEdited());
   readonly enemies = new EnemyTool(
     this.board,
-    { edited: () => this.markAsEdited(), touched: () => this.inputGroup().markAsTouched() },
+    { edited: () => this.markAsEdited(), dirty: () => this.inputGroup().markAsDirty() },
     inject(OptionButtonService),
     inject(EventBusService)
   );
@@ -334,7 +334,7 @@ export class WallsComponent implements OnInit, OnDestroy {
 
   private markAsEdited(): void {
     this.editedSinceResize = true;
-    this.inputGroup().markAsTouched();
+    this.inputGroup().markAsDirty();
     this.sendSnakeLength();
     this.publishBoard();
   }

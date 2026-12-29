@@ -75,7 +75,7 @@ export class RangeDetailsComponent {
     } else {
       control?.disable();
     }
-    this.conditionalInput().markAsTouched();
+    this.conditionalInput().markAsDirty();
   }
 
   private _minValueValidations :NumericValidationParameters | null = null;
@@ -151,7 +151,7 @@ export class RangeDetailsComponent {
 
   changeSelectedOption(option: eSelectButton){
     this.selectOption(option);
-    this.conditionalInput().markAsTouched();
+    this.conditionalInput().markAsDirty();
   }
 
   selectOption(option: eSelectButton){

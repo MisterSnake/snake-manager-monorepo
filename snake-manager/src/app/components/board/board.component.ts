@@ -159,7 +159,7 @@ export class BoardComponent {
   setExpression(axis: 'x' | 'y', value: unknown): void {
     this.expressions.update(all => ({ ...all, [axis]: value ?? undefined }));
     this.enableDimensionInputs();
-    this.inputGroup().markAsTouched();
+    this.inputGroup().markAsDirty();
   }
 
   /** An input takes part in validation while it holds the size: not while a variable or a calculation does. */
@@ -187,7 +187,7 @@ export class BoardComponent {
       this.wallsParameters.set(new WallParameters());
       //this.wallsParameters.setDimensions(this.dimensionX, this.dimensionY)
     }
-    this.inputGroup().markAsTouched()
+    this.inputGroup().markAsDirty()
   }
 
   changeDefineBoard(event: Event){
@@ -198,7 +198,7 @@ export class BoardComponent {
       this.snakeLength.emit(0);
     }
     this.defineBoardParameters.set(checked);
-    this.inputGroup().markAsTouched()
+    this.inputGroup().markAsDirty()
     this.eventActivate.emit(checked);
   }
 

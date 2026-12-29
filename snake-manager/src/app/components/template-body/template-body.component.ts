@@ -62,7 +62,7 @@ export class TemplateBodyComponent {
       if (model?.kind === 'map_section') {
         // the form also emits while the editor registers its controls: only an edit by the author counts
         const edits = model.host.valueChanges.subscribe(() => {
-          if (model.host.dirty || model.host.touched) {
+          if (model.host.dirty) {
             this.context?.markEdited();
           }
         });
@@ -124,6 +124,8 @@ export class TemplateBodyComponent {
     const model = this.model();
     if (model?.kind === 'map_section') {
       model.events.next(true);
+      // applied: a later change the author does not make must not count as an edit
+      model.host.markAsPristine();
       this.emit();
     }
   }

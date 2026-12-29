@@ -20,13 +20,6 @@
         ></app-map-list>
       } @else {
         @if (selectedMap() !== null && keyValue[1].mapParameters !== null) {
-          @if (selectedMap(); as map) {
-            @if (!mapsBusy()) {
-              <button type="button" class="btn btn-success mb-3 test-tab-button" title="Test this map" (click)="testMap(map, testDevice(keyValue[0]))">
-                <span class="fas fa-play" aria-hidden="true"></span> Test
-              </button>
-            }
-          }
           <app-edit-map-parameters
             [mapParameters] = "keyValue[1].mapParameters"
             [selectedMapName]="selectedMap()?.mapName"
@@ -37,6 +30,8 @@
             [fallbacks] = "fallbacks()[keyValue[0]]"
             [mapIndex] = "selectedMapIndex()"
             [device] = "deviceOf(keyValue[0])"
+            [testable] = "!mapsBusy()"
+            (test) = "testSelectedMap(keyValue[0])"
           ></app-edit-map-parameters>
         }
       }

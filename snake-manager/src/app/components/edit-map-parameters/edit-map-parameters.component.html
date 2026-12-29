@@ -1,19 +1,21 @@
 <h3>{{title()}}: {{selectedMapName()}} </h3>
 <p>{{description()}}</p>
 
-<form [formGroup]="mapParameterForm">
-  <div class="card card-body bg-light snake-panel">
-    <app-section-parameters
-      [section]="mapParameters()"
-      [scope]="'map'"
-      [key]="key()"
-      [hostGroup]="mapParameterForm"
-      [events]="eventSave$"
-      [fallbacks]="fallbacks()"
-      [device]="device()"
-      [mapIndex]="mapIndex()"
-    ></app-section-parameters>
-  </div>
-</form>
-<button [style.visibility]=" (mapParameterForm.dirty || mapParameterForm.touched || hasReplacements()) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
-<button [style.visibility]="(mapParameterForm.valid && (mapParameterForm.dirty || mapParameterForm.touched || hasReplacements())) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>
+<div class="section-with-actions">
+  <form [formGroup]="mapParameterForm">
+    <div class="card card-body bg-light snake-panel">
+      <app-section-parameters
+        [section]="mapParameters()"
+        [scope]="'map'"
+        [key]="key()"
+        [hostGroup]="mapParameterForm"
+        [events]="eventSave$"
+        [fallbacks]="fallbacks()"
+        [device]="device()"
+        [mapIndex]="mapIndex()"
+      ></app-section-parameters>
+    </div>
+  </form>
+  <app-section-actions [changed]="actions.changed()" [valid]="mapParameterForm.valid" [saving]="actions.saving()"
+    [testable]="testable()" [testBlocked]="actions.testBlocked()" (save)="saveChanges()" (cancelled)="cancelChanges()" (test)="test.emit()"></app-section-actions>
+</div>

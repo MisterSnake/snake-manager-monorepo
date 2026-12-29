@@ -83,12 +83,12 @@ export class OnDieParametersComponent {
 
   changeOptionList(option: eSelectButton){
     this.selectedOptionList.set(option);
-    this.inputsOnDie().markAsTouched();
+    this.inputsOnDie().markAsDirty();
   }
 
   changeOptionQuantities(option: eSelectButton){
     this.selectedOptionQuantities.set(option);
-    this.inputsOnDie().markAsTouched();
+    this.inputsOnDie().markAsDirty();
   }
 
 

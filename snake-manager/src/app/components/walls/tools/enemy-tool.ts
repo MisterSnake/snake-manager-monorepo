@@ -37,7 +37,7 @@ export interface EnemyToolCallbacks {
   /** An edit that a resize must keep. */
   edited(): void;
   /** Show the form as changed (Save/Cancel). */
-  touched(): void;
+  dirty(): void;
 }
 
 /** Places enemies, each with a type (normal or erratic) and the direction it starts in. */
@@ -155,7 +155,7 @@ export class EnemyTool implements BoardTool {
     this.selected = null;
     this.pending = null;
     this.board.clearMarks();
-    this.callbacks.touched();
+    this.callbacks.dirty();
   }
 
   /** The trash button. */
@@ -171,7 +171,7 @@ export class EnemyTool implements BoardTool {
       this.pending = null;
       this.stage = eEnemyStage.Placing;
       this.board.clearMarks();
-      this.callbacks.touched();
+      this.callbacks.dirty();
       this.syncCount(enemy.enemyType);
     }
   }

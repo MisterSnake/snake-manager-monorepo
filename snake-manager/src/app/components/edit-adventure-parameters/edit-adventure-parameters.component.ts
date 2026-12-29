@@ -2,26 +2,22 @@ import { Component, ChangeDetectionStrategy, input, inject } from '@angular/core
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { AdventureGlobalParameters } from '../../models/adventureGlobalParameters'
-import { EventBusService } from './../../services/event-bus.service';
-import { eEmitEvent } from './../../enums/eEmitEvent';
-import { EmitEvent } from './../../models/EmitEvent';
 import { SectionHostControls, SectionParametersComponent } from '../section-parameters/section-parameters.component';
 import { SectionDevice } from 'src/app/engine/configuration-check';
 import { SectionFallback } from '../section-parameters/section-context';
-import { AdventureContext } from 'src/app/variables/adventure-context';
+import { SectionActionsComponent } from '../section-actions/section-actions.component';
+import { injectSectionActions } from '../section-actions/section-actions';
 
 /** One of the adventure's global sections (general, desktop or mobile): the shared section editor in global scope. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, SectionParametersComponent],
+  imports: [ReactiveFormsModule, SectionActionsComponent, SectionParametersComponent],
   selector: 'app-edit-adventure-parameters',
   templateUrl: './edit-adventure-parameters.component.html',
   styleUrls: ['./edit-adventure-parameters.component.css']
 })
 export class EditAdventureParametersComponent {
   private _formBuilder = inject(NonNullableFormBuilder);
-  private _eventBus = inject(EventBusService);
-  private readonly adventure = inject(AdventureContext, { optional: true });
 
   readonly globalParameters = input.required<AdventureGlobalParameters>();
   readonly isGeneral = input.required<boolean>();
@@ -33,9 +29,6 @@ export class EditAdventureParametersComponent {
   /** Which of the level's sections it edits. */
   readonly device = input<SectionDevice>('general');
 
-  /** True while the adventure holds template versions changed and not saved. */
-  readonly hasReplacements = () => (this.adventure?.replaced().length ?? 0) > 0;
-
   /** The section editor adds its controls here. */
   readonly parametersForm = this._formBuilder.group<SectionHostControls>({});
 
@@ -43,15 +36,19 @@ export class EditAdventureParametersComponent {
   // Stable reference for the template: asObservable() would create a new one on every check.
   readonly eventSave$ = this.eventSave.asObservable();
 
+  readonly actions = injectSectionActions({
+    form: this.parametersForm,
+    key: () => this.key(),
+    label: () => `Global parameters: ${this.title()}`,
+    map: false,
+    apply: save => this.eventSave.next(save)
+  });
+
   saveChanges(){
-    this.eventSave.next(true);
-    this.parametersForm.reset(this.parametersForm.value);
-    this._eventBus.emit( new EmitEvent(eEmitEvent.updateJson, null));
+    this.actions.save();
   }
 
   cancelChanges(){
-    this.eventSave.next(false);
-    this.parametersForm.reset(this.parametersForm.value);
-    this._eventBus.emit(new EmitEvent(eEmitEvent.discardReplacements, null));
+    this.actions.cancel();
   }
 }

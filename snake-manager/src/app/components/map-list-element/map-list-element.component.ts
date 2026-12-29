@@ -20,6 +20,7 @@ export class MapListElementComponent {
   readonly index = input.required<number>();
   readonly disableSort = input.required<boolean>();
   readonly enableDelete = input.required<boolean>();
+  readonly testDisabled = input(false);
 
   readonly draggable_data = computed(() => ({
       originIndex: this.index(),
@@ -48,6 +49,13 @@ export class MapListElementComponent {
       return;
     }
     event.preventDefault();
+    this.selectMap();
+  }
+
+  selectWithClick(event: Event){
+    if(this.testDisabled() && (event.target as Element).closest('.test-area') !== null){
+      return;
+    }
     this.selectMap();
   }
 

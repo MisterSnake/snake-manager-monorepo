@@ -1,19 +1,22 @@
 <h3>{{title()}} Config</h3>
 <p>{{description()}}</p>
 
-<form [formGroup]="parametersForm">
-  <div class="card card-body bg-light snake-panel">
-    <app-section-parameters
-      [section]="globalParameters()"
-      [scope]="'global'"
-      [key]="key()"
-      [hostGroup]="parametersForm"
-      [events]="eventSave$"
-      [fallbacks]="fallbacks()"
-      [device]="device()"
-    ></app-section-parameters>
-  </div>
-</form>
-
-<button [style.visibility]="(parametersForm.dirty || parametersForm.touched || hasReplacements()) ? 'visible' : 'hidden'" class="btn btn-outline-danger" (click)=cancelChanges()>Cancel</button>
-<button [style.visibility]="(parametersForm.valid && (parametersForm.dirty || parametersForm.touched || hasReplacements())) ? 'visible' : 'hidden'"  class="btn btn-outline-primary" (click)=saveChanges() type="submit">Save Changes</button>
+<div class="section-with-actions">
+  <form [formGroup]="parametersForm">
+    <div class="card card-body bg-light snake-panel">
+      <app-section-parameters
+        [section]="globalParameters()"
+        [scope]="'global'"
+        [key]="key()"
+        [hostGroup]="parametersForm"
+        [events]="eventSave$"
+        [fallbacks]="fallbacks()"
+        [device]="device()"
+      ></app-section-parameters>
+    </div>
+  </form>
+  @if (actions.changed()) {
+    <app-section-actions [changed]="true" [valid]="parametersForm.valid" [saving]="actions.saving()"
+      (save)="saveChanges()" (cancelled)="cancelChanges()"></app-section-actions>
+  }
+</div>

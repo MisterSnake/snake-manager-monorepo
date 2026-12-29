@@ -73,7 +73,7 @@ export class ItemLimitComponent {
   setExpression(value: unknown): void {
     this.expression.set(value ?? undefined);
     this.updateEnabled();
-    this.form.markAsTouched();
+    this.form.markAsDirty();
   }
 
   constructor() {

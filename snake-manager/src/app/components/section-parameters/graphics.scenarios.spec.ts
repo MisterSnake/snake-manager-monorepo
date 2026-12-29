@@ -95,7 +95,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
       .toEqual(['Snake head', 'Snake body', 'Item', 'Normal enemy', 'Erratic enemy', 'Walls']);
     await choose('snake_head', 'Dragon');
     await choose('erratic_enemy_entity', 'Orc');
-    expect(host.touched).toBe(true);
+    expect(host.dirty).toBe(true);
     expect(summary()).toBe('2 set');
     expect(text('[data-group="elements"] .group-summary')).toBe('Snake head, Erratic enemy');
     expect(saved()).toEqual({ graphic_defaults: { snake: { head: { template: 'Dragon' } }, erratic_enemy: { entity: { template: 'Orc' } } } });
