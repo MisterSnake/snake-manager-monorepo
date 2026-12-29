@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The expected behaviour is in `openspec/specs/`; finished changes, with their designs, are in `openspec/changes/archive/`.
 
-`graphic-templates` (engine 1.8.0) is archived, the first of the graphics changes (the order of all of them is in its `checklist.md`): deploy the engine first, then the API (an older one refuses the graphic types), then the site. `graphic-assignment` is archived too: it changes only the site and needs the default graphics of the same engine release, so deploy it after those.
+`graphic-templates` (engine 1.8.0) is archived, the first of the graphics changes (the order of all of them is in its `checklist.md`): deploy the engine first, then the API (an older one refuses the graphic types), then the site. `graphic-assignment` is archived too: it changes only the site and needs the default graphics of the same engine release, so deploy it after those. `ai-graphic-generation`, the last of them, is archived and in production: it needs step 9 of `infra/README.md`, and the API before the site.
 
 `editor-adventure-actions-and-device-tests` (engine 1.7.0) is archived: merge and release the engine first, then this repo (its `checklist.md` steps 7 and 8). `editor-calculation-operations` (engine 1.6.0) is archived: deploy the site after the engine release. `template-inner-templates` is archived: deploy the API before the site (the editor sends inner templates the old API would refuse).
 
