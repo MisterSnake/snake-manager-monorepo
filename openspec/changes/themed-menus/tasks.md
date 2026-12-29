@@ -36,6 +36,7 @@
 - [x] 3.14 A map's difficulty index as a slider from 0 to 10000; verify with a spec that a larger saved value stretches it and is kept
 - [x] 3.15 Board dimensions of a global section with the main fields, under "Game and snake"; verify the order with a spec
 - [x] 3.16 Map graphics in a group of its own, "Look"; verify the groups with a spec, and in the browser that no hole is left beside "When the player loses a life" with each menu open
+- [x] 3.17 A map's difficulty index starts at the game's default for that map and marks it, or at 10000 without a mark when it is larger; verify with specs
 
 ## 4. Template pages
 

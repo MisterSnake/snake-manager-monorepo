@@ -170,6 +170,43 @@ describe('Generation settings in the section editor', () => {
     expect(map.getSnakeParams()).toEqual({ difficulty_index: 12345 });
   });
 
+  describe("a map's default difficulty index (spec: Map's default index)", () => {
+    const open = (general: object, mapIndex: number, scope: SectionScope = 'map') => {
+      const section = loaded(new AdventureGlobalParameters(), general);
+      create(new MapParameters(), scope, { mapIndex, fallbacks: [{ source: "the adventure's general section", section }] });
+    };
+    const shown = () => [slider('difficulty_index').value, slider('difficulty_index').max, row('difficulty_index')!.querySelector('.slider-mark')?.getAttribute('title')];
+
+    it.each([
+      ['the first map', {}, 0, '0'],
+      ['the third map', {}, 2, '600'],
+      ['difficulty 2', { difficulty: 2 }, 1, '1400'],
+      ['the global indexes', { difficulty: 2, base_difficulty_index: 500, difficulty_increase_per_level_index: 210 }, 3, '1130'],
+      ["the slider's end", { base_difficulty_index: 9700 }, 1, '10000']
+    ])('starts at it and marks it: %s', (_, general, mapIndex, value) => {
+      open(general, mapIndex);
+      toggle('difficulty_index');
+      expect(shown()).toEqual([value, '10000', `Default: ${value}`]);
+    });
+
+    it('starts at 10000 without a mark when it is larger', () => {
+      open({ base_difficulty_index: 9800 }, 1);
+      toggle('difficulty_index');
+      expect(shown()).toEqual(['10000', '10000', undefined]);
+    });
+
+    it('asks the engine when a global index is a calculation', async () => {
+      const asked = vi.spyOn(TestBed.inject(AdventureContext), 'graphicVariables')
+        .mockResolvedValue({ game_base_difficulty_index: 100, game_difficulty_increase_per_level_index: 450 });
+      open({ difficulty_increase_per_level_index: { multiply: ['{{game_chosen_difficulty}}', 450] } }, 2);
+      await fixture.whenStable();
+      toggle('difficulty_index');
+
+      expect(asked).toHaveBeenCalledWith(2, 'general');
+      expect(shown()).toEqual(['1000', '10000', 'Default: 1000']);
+    });
+  });
+
   it('saves nothing for settings left off (spec: Untouched)', () => {
     const map = new MapParameters();
     create(map, 'map');
