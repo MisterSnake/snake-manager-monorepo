@@ -1411,6 +1411,48 @@ body:has(app-home) .critters {
   color: var(--ed-deep);
 }
 
+/* a map was just chosen: its tabs hop, one after the other (two equal animations, so one can start over the other) */
+.app-content .tablinks.call-1 {
+  animation: sb-tab-call-1 0.7s ease-out both;
+}
+
+.app-content .tablinks.call-2 {
+  animation: sb-tab-call-2 0.7s ease-out both;
+}
+
+.app-content .tablinks:is(.call-1, .call-2):nth-of-type(3) {
+  animation-delay: 0.12s;
+}
+
+.app-content .tablinks:is(.call-1, .call-2):nth-of-type(4) {
+  animation-delay: 0.24s;
+}
+
+@keyframes sb-tab-call-1 {
+  30% { transform: translateY(-0.25rem) scale(1.02); border-color: var(--ed-gold); background: #fff8e3; }
+  55% { transform: translateY(0.05rem); border-color: var(--ed-gold); background: #fff8e3; }
+  70% { transform: translateY(-0.05rem); }
+  85% { transform: none; }
+}
+
+@keyframes sb-tab-call-2 {
+  30% { transform: translateY(-0.25rem) scale(1.02); border-color: var(--ed-gold); background: #fff8e3; }
+  55% { transform: translateY(0.05rem); border-color: var(--ed-gold); background: #fff8e3; }
+  70% { transform: translateY(-0.05rem); }
+  85% { transform: none; }
+}
+
+/* only the colour, without movement */
+@media (prefers-reduced-motion: reduce) {
+  .app-content .tablinks:is(.call-1, .call-2) {
+    animation-name: sb-tab-call-still;
+  }
+
+  @keyframes sb-tab-call-still {
+    30%, 55% { border-color: var(--ed-gold); background: #fff8e3; }
+  }
+}
+
 .app-content .tab[hidden] {
   display: none;
 }

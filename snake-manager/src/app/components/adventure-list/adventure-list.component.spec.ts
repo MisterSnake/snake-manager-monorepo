@@ -74,6 +74,37 @@ describe('AdventureListComponent', () => {
     await expect(loading).resolves.toEqual({ custom_maps: [] });
   });
 
+  it('closes the details with another click or key on the row, but not with its buttons (spec: Closing the details)', () => {
+    showDraft();
+    const click = (selector: string) => { element(selector).click(); fixture.detectChanges(); };
+
+    click('.play-button');
+    expect(element('.adventure-detail')).toBeNull();
+    click('.item-name');
+    expect(element('.adventure-detail')).not.toBeNull();
+    click('.play-button');
+    expect(element('.adventure-detail')).not.toBeNull();
+    click('.item-name');
+    expect(element('.adventure-detail')).toBeNull();
+
+    for (const open of [true, false]) {
+      element('.adventure-row').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      fixture.detectChanges();
+      expect(element('.adventure-row').getAttribute('aria-expanded')).toBe(String(open));
+    }
+  });
+
+  it('deletes the adventure whose details are open', () => {
+    const http = showDraft();
+    element('.item-name').click();
+    fixture.detectChanges();
+    element('.delete-adventure').click();
+    component.confirmDeleteAdventure();
+
+    http.expectOne(r => r.method === 'DELETE' && r.url.endsWith('/adventures/a1')).flush({});
+    expect(component.adventures()).toEqual([]);
+  });
+
   it('opens the details of the selected adventure right below it, only to read (spec: Details of an adventure)', async () => {
     TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/adventures/mine')).flush([
       { _id: 'a1', name: 'first', description: 'A long trip', ready: false, date: '2026-12-14T18:38:37.573Z' },

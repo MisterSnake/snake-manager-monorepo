@@ -18,7 +18,7 @@ describe('GamePlayerComponent', () => {
 
     state.set('paused');
     fixture.detectChanges();
-    const [resume, leave] = Array.from(element.querySelectorAll('button'));
+    const [leave, resume] = Array.from(element.querySelectorAll('button'));
     expect(leave.textContent?.trim()).toBe('Exit to list');
     resume.click();
     leave.click();
@@ -38,6 +38,6 @@ describe('GamePlayerComponent', () => {
     cleared.set(false);
     state.set('paused');
     fixture.detectChanges();
-    expect(element.querySelectorAll('button')[1].textContent?.trim()).toBe('Exit to editor');
+    expect(element.querySelectorAll('button')[0].textContent?.trim()).toBe('Exit to editor');
   });
 });

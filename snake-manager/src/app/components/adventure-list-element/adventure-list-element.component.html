@@ -13,7 +13,7 @@
     <ng-container [ngTemplateOutlet]="about"></ng-container>
   </li>
 } @else {
-  <li (click)=selectAdventure() role="button" tabindex="0" [attr.aria-expanded]="open()" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="adventure-row selectable" [class.active]="isSelected()">
+  <li (click)="selectWithClick($event)" role="button" tabindex="0" [attr.aria-expanded]="open()" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="adventure-row selectable" [class.active]="isSelected()">
     <ng-container [ngTemplateOutlet]="about"></ng-container>
     <div class="actions">
       @if (saved()) {

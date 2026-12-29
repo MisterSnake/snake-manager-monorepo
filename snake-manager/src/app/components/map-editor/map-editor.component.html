@@ -1,9 +1,10 @@
 
 <!-- the list alone needs no tab -->
-<div class="tab" [hidden]="selectedMap() === null">
+<div class="tab" [hidden]="selectedMap() === null" (animationend)="endCall($event)">
   @for (keyValue of tabsArray(); track keyValue[0]; let i = $index) {
     @if (i===0 || selectedMap() !== null) {
-      <button  class="tablinks" [class.active]="keyValue[1].active" (click)="setSelectedTab(keyValue[0])">
+      <button  class="tablinks" [class.active]="keyValue[1].active" [class.call-1]="i > 0 && call() === 1" [class.call-2]="i > 0 && call() === 2"
+        (click)="setSelectedTab(keyValue[0])">
         <app-menu-art [name]="keyValue[1].art"></app-menu-art>{{keyValue[1].title}}
       </button>
     }
@@ -15,7 +16,7 @@
       @if (i === 0) {
         <app-map-list
           [globalAdventure] = "globalAdventure()"
-          (eventSelectMap) = setSelectedMap($event)
+          (eventSelectMap) = "pickMap($event)"
           (testMapEvent) = "testMap($event, 'auto')"
           (busyChange) = "mapsBusy.set($event)"
         ></app-map-list>

@@ -189,6 +189,24 @@ export class MapEditorComponent {
     this.refreshTabs();
   }
 
+  /**
+   * The device tabs call for attention when a map is chosen in the list: 1 or 2 while they do, taking turns so that
+   * choosing another map meanwhile starts it again, and 0 otherwise (showing the panel again would replay it).
+   */
+  readonly call = signal<0 | 1 | 2>(0);
+
+  pickMap(selected: GlobalMap | null): void {
+    this.setSelectedMap(selected);
+    this.call.update(call => selected === null ? 0 : call === 1 ? 2 : 1);
+  }
+
+  /** The last tab is the last to finish. */
+  endCall(event: AnimationEvent): void {
+    if (event.target instanceof Element && event.target.matches('.tablinks:last-of-type')) {
+      this.call.set(0);
+    }
+  }
+
   setSelectedMap(selected : GlobalMap | null){
     this.selectedMap.set(selected);
     if(selected !== null){

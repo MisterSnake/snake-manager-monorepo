@@ -54,6 +54,13 @@ export class AdventureListElementComponent {
     this.selectAdventure();
   }
 
+  // The row's buttons do their own thing: they neither open nor close it.
+  selectWithClick(event: Event){
+    if(!(event.target as Element).closest('.actions')){
+      this.selectAdventure();
+    }
+  }
+
   selectAdventure(){
     this.selectAdventureEvent.emit(this.adventure());
   }

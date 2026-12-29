@@ -17,8 +17,9 @@
       <span class="small text-body-secondary graphic-slot-empty">{{emptyText()}}</span>
     }
     <span class="ms-auto d-flex gap-1">
-      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_choose" [attr.aria-expanded]="choosing() !== null"
-        [attr.aria-label]="'Choose the graphic: ' + label()" (click)="toggleChoosing()">{{value() === null ? 'Choose' : 'Change'}}</button>
+      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_choose" #chooseButton [attr.aria-expanded]="choosing() !== null"
+        [attr.aria-label]="(choosing() !== null ? 'Cancel choosing the graphic: ' : 'Choose the graphic: ') + label()"
+        (click)="toggleChoosing()">{{choosing() !== null ? 'Cancel' : value() === null ? 'Choose' : 'Change'}}</button>
       <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_generate" [attr.aria-label]="'Generate a graphic: ' + label()" (click)="generate()">Generate</button>
       @if (value() !== null) {
         <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_adjust" [attr.aria-expanded]="adjusting()"
@@ -33,6 +34,11 @@
     @if (graphicLibrary(); as library) {
       <app-unused-graphic-options [kind]="kind()" [library]="library" (chosen)="chooseCopied($event)"></app-unused-graphic-options>
     }
+    <!-- the list can be longer than the screen -->
+    <div class="text-end mt-1">
+      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_cancelChoosing" [attr.aria-label]="'Cancel choosing the graphic: ' + label()"
+        (click)="toggleChoosing(); chooseButton.focus()">Cancel</button>
+    </div>
   }
   @if (adjusting() && value() !== null) {
     <div class="border rounded p-2 mt-1 d-flex gap-4 flex-wrap graphic-slot-adjust">

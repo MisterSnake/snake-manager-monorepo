@@ -130,6 +130,21 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
     expect(slot.getSnakeParams()).toEqual({ user_template: 'b' });
   });
 
+  it('leaves the graphic as it was when choosing is cancelled, above or below the list (Cancel choosing)', async () => {
+    setUp(library());
+    await render({ user_template: 'a' });
+    const button = () => element.querySelector('#k_choose')!.textContent;
+    for (const cancel of ['#k_choose', '#k_cancelChoosing']) {
+      expect(button()).toBe('Change');
+      await click('#k_choose');
+      expect(button()).toBe('Cancel');
+      await click(cancel);
+      expect(element.querySelector('.graphic-option, #k_cancelChoosing')).toBeNull();
+    }
+    expect(slot.getSnakeParams()).toEqual({ user_template: 'a' });
+    expect(changes).toBe(0);
+  });
+
   it('shows the inherited graphic and where it comes from, again after clearing (Inherited graphic)', async () => {
     setUp(library());
     const definition = { animation: [{ sphere: { size: 33 } }] };

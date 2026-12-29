@@ -38,6 +38,10 @@
 - [x] 3.16 Map graphics in a group of its own, "Look"; verify the groups with a spec, and in the browser that no hole is left beside "When the player loses a life" with each menu open
 - [x] 3.17 A map's difficulty index starts at the game's default for that map and marks it, or at 10000 without a mark when it is larger; verify with specs
 - [x] 3.18 The two ways to make a template of a section, by hand or generated, as two blocks with "or" between them; verify at 1440 and 375 px that both work
+- [x] 3.19 "Cancel" while a graphic is being chosen, in the place of "Choose" and below the list; verify with a spec that the graphic stays as it was
+- [x] 3.20 Another click on an open adventure of the list closes it; verify with specs, also that the row's buttons do not and that deleting an open one works
+- [x] 3.21 The player's "Exit" button before "Back to full screen"; verify with its spec
+- [x] 3.22 The device tabs animated each time a map is chosen; verify with a spec, and in the browser that it plays again with another map, not when the panel is shown again, and without movement when reduced motion is preferred
 
 ## 4. Template pages
 

@@ -97,8 +97,9 @@ export class AdventureListComponent implements AfterViewChecked  {
     this.selectedAdventure.set(null);
   }
 
+  /** Opens its details, or closes them when they are open. */
   selectAdventure(adventure: Adventure){
-    this.selectedAdventure.set(adventure);
+    this.selectedAdventure.update(selected => selected?.id === adventure.id ? null : adventure);
   }
 
   createAdventure(){

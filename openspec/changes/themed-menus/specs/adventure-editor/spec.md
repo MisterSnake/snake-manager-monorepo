@@ -2,6 +2,13 @@
 
 ## ADDED Requirements
 
+### Requirement: Device tabs call for attention
+Each time the author chooses a map in the list, the tabs of its device configurations SHALL be animated for about a second, to show where the map is edited. With reduced motion preferred they MUST only change colour.
+
+#### Scenario: Map chosen
+- **WHEN** the author clicks a map of the list
+- **THEN** its three device tabs are highlighted one after the other, and go back to how they were
+
 ### Requirement: Board definition stands out
 In a map section, Board definition SHALL be the most prominent menu: the only one with the thick golden frame, a larger title and a large illustration. The illustration MUST NOT take width from the board while it is edited.
 

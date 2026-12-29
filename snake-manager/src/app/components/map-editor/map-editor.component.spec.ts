@@ -32,6 +32,27 @@ describe('MapEditorComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('makes the device tabs call for attention each time a map is chosen, until their animation ends (spec: Map chosen)', () => {
+    const adventure = new GlobalAdventure();
+    adventure.loadConfiguration({ custom_maps: [{ name: 'a' }, { name: 'b' }] });
+    fixture.componentRef.setInput('globalAdventure', adventure);
+    fixture.detectChanges();
+    const list: MapListComponent = fixture.debugElement.query(By.directive(MapListComponent)).componentInstance;
+    const tabs = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.tablinks'));
+    const calling = () => tabs().map(tab => tab.className.match(/call-\d/)?.[0] ?? '');
+    const pick = (index: number) => { list.eventSelectMap.emit(adventure.mapList![index]); fixture.detectChanges(); };
+    const end = (index: number) => { tabs()[index].dispatchEvent(new Event('animationend', { bubbles: true })); fixture.detectChanges(); };
+
+    pick(0);
+    expect(calling()).toEqual(['', 'call-1', 'call-1', 'call-1']);
+    pick(1);
+    expect(calling()).toEqual(['', 'call-2', 'call-2', 'call-2']);
+    end(1);
+    expect(calling()[3]).toBe('call-2');
+    end(3);
+    expect(calling()).toEqual(['', '', '', '']);
+  });
+
   describe('testing a map (spec: map-test)', () => {
     let adventure: GlobalAdventure;
 
