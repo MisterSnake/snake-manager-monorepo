@@ -1,0 +1,1427 @@
+/*
+ * "Snake vs. Blight" look of the pages and dialogs, over Bootstrap's markup. Every rule is under .app-content (pages)
+ * or .modal-content (dialogs), so none reaches the nav bar or the game player. The buttons are in styles.css.
+ *
+ * Dialogs are declared inside the pages' panels: no filter, backdrop-filter, transform, perspective or will-change
+ * on a panel (a dialog would open inside it), and no overflow: hidden around a section (its action bar would not stick).
+ */
+
+/* ---------- Bootstrap's colours ---------- */
+
+.app-content,
+.modal-content {
+  --bs-primary: rgb(var(--ed-focus-rgb));
+  --bs-primary-rgb: var(--ed-focus-rgb);
+  --bs-link-color: var(--ed-link);
+  --bs-link-color-rgb: var(--ed-link-rgb);
+  --bs-link-hover-color: var(--ed-deep);
+  --bs-link-hover-color-rgb: var(--ed-deep-rgb);
+  --bs-focus-ring-color: rgba(var(--ed-focus-rgb), 0.45);
+  --sb-focus: var(--ed-deep);
+}
+
+.app-content {
+  color: var(--sb-ink);
+}
+
+:is(.app-content, .modal-content) .btn {
+  --bs-btn-border-radius: 0.6rem;
+  --bs-btn-font-weight: 600;
+}
+
+:is(.app-content, .modal-content) .btn-sm {
+  --bs-btn-border-radius: 0.5rem;
+}
+
+:is(.app-content, .modal-content) .btn-primary {
+  --bs-btn-bg: var(--ed-accent);
+  --bs-btn-border-color: var(--ed-accent-dark);
+  --bs-btn-hover-bg: var(--ed-accent);
+  --bs-btn-hover-border-color: var(--ed-navy);
+  --bs-btn-active-bg: var(--ed-link);
+  --bs-btn-active-border-color: var(--ed-navy);
+  --bs-btn-disabled-bg: var(--ed-accent);
+  --bs-btn-disabled-border-color: var(--ed-accent-dark);
+  --bs-btn-focus-shadow-rgb: var(--ed-focus-rgb);
+}
+
+:is(.app-content, .modal-content) .btn-outline-primary {
+  --bs-btn-color: var(--ed-link);
+  --bs-btn-border-color: var(--ed-line-strong);
+  --bs-btn-hover-bg: var(--ed-navy);
+  --bs-btn-hover-border-color: var(--ed-navy);
+  --bs-btn-active-bg: var(--ed-deep);
+  --bs-btn-active-border-color: var(--ed-navy);
+  --bs-btn-disabled-color: var(--ed-link);
+  --bs-btn-disabled-border-color: var(--ed-line-strong);
+  --bs-btn-focus-shadow-rgb: var(--ed-focus-rgb);
+}
+
+/* one look whatever the option chosen */
+:is(.app-content, .modal-content) app-drop-down-button .btn {
+  --bs-btn-color: var(--ed-navy);
+  --bs-btn-bg: #fff;
+  --bs-btn-border-color: var(--ed-line-strong);
+  --bs-btn-hover-color: var(--ed-navy);
+  --bs-btn-hover-bg: var(--ed-tint);
+  --bs-btn-hover-border-color: var(--ed-navy);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--ed-deep);
+  --bs-btn-active-border-color: var(--ed-navy);
+  --bs-btn-focus-shadow-rgb: var(--ed-focus-rgb);
+}
+
+:is(.app-content, .modal-content) .dropdown-menu {
+  --bs-dropdown-border-color: var(--ed-line-strong);
+  --bs-dropdown-border-radius: var(--sb-radius-sm);
+  --bs-dropdown-link-hover-bg: var(--ed-tint);
+  --bs-dropdown-link-active-bg: var(--ed-accent);
+}
+
+/* labels: a type is lilac, a good state green, the rest gray */
+:is(.app-content, .modal-content) .badge:is(.text-bg-info, .text-bg-success, .text-bg-secondary) {
+  border: 1.5px solid var(--ed-line-strong);
+  border-radius: 1rem;
+  background-color: var(--ed-mute) !important;
+  color: var(--ed-ink-mute) !important;
+}
+
+:is(.app-content, .modal-content) .badge.text-bg-info {
+  border-color: var(--ed-line-strong);
+  background-color: var(--ed-tint) !important;
+  color: var(--ed-navy) !important;
+}
+
+:is(.app-content, .modal-content) .badge.text-bg-success {
+  border-color: #2f8055;
+  background-color: #d5f3df !important;
+  color: #1c5a3a !important;
+}
+
+:is(.app-content, .modal-content) .list-group {
+  --bs-list-group-border-radius: var(--sb-radius-sm);
+  --bs-list-group-active-bg: var(--ed-accent);
+  --bs-list-group-active-border-color: var(--ed-navy);
+}
+
+:is(.app-content, .modal-content) :is(.form-control, .form-select):focus {
+  border-color: var(--ed-accent);
+  box-shadow: 0 0 0 0.25rem rgba(var(--ed-focus-rgb), 0.35);
+}
+
+:is(.app-content, .modal-content) .form-check-input:checked {
+  background-color: var(--ed-on);
+  border-color: var(--ed-on-edge);
+}
+
+:is(.app-content, .modal-content) .form-check-input:focus {
+  border-color: var(--ed-navy);
+  box-shadow: 0 0 0 0.25rem rgba(var(--ed-focus-rgb), 0.45);
+}
+
+:is(.app-content, .modal-content) .form-range::-webkit-slider-thumb {
+  background-color: var(--ed-accent);
+}
+
+:is(.app-content, .modal-content) .form-range::-moz-range-thumb {
+  background-color: var(--ed-accent);
+}
+
+:is(.app-content, .modal-content) .form-range:focus::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px rgba(var(--ed-focus-rgb), 0.8);
+}
+
+:is(.app-content, .modal-content) .form-range:focus::-moz-range-thumb {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px rgba(var(--ed-focus-rgb), 0.8);
+}
+
+/* ---------- Titles ---------- */
+
+/* the home page has its own titles */
+.app-content :is(h1, h2, h3):not(app-home *),
+.modal-content .modal-title,
+.sb-menu-title {
+  color: var(--sb-ink);
+  font-family: var(--sb-font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+.app-content :is(h1, h2, h3):not(app-home *) {
+  overflow-wrap: anywhere;
+}
+
+.app-content h1:not(app-home *) { font-size: clamp(1.6rem, 3vw, 2.25rem); }
+.app-content h2:not(app-home *) { font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
+.app-content h3:not(app-home *) { font-size: clamp(1.2rem, 2vw, 1.5rem); }
+
+/* ---------- Menus ---------- */
+
+/* a card inside a menu stays plain: only its corners change */
+.app-content .card {
+  --bs-card-border-color: var(--ed-line);
+  --bs-card-border-radius: var(--sb-radius-sm);
+  --bs-card-inner-border-radius: calc(var(--sb-radius-sm) - 1px);
+  --bs-card-cap-bg: var(--ed-soft);
+}
+
+/* A thin outline, a pastel band and a plain inside. The colour is fixed per menu: see the modifiers. */
+.app-content .sb-menu {
+  --sb-menu-edge: var(--ed-line-strong);
+  --sb-menu-band: var(--ed-tint);
+  --bs-card-border-width: 2px;
+  --bs-card-border-color: var(--sb-menu-edge);
+  --bs-card-border-radius: 1.1rem;
+  --bs-card-inner-border-radius: calc(1.1rem - 2px);
+  --bs-card-cap-bg: var(--sb-menu-band);
+  --bs-card-bg: #fff;
+  box-shadow: inset 0 0 0 4px var(--sb-menu-band), 0 0.3rem 0.8rem rgba(31, 26, 51, 0.08);
+}
+
+.app-content .sb-menu > :is(.card-header, .card-footer) {
+  border-color: var(--sb-menu-band);
+}
+
+/* lit from above, like the buttons */
+.app-content .sb-menu > .card-header {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sb-menu-band) 45%, #fff), var(--sb-menu-band) 75%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* folded or not defined: the header is the whole menu */
+.app-content .sb-menu > .card-header:only-child,
+.app-content .sb-menu > .card-header:has(+ .card-body[hidden]) {
+  border-bottom: 0;
+  border-radius: var(--bs-card-inner-border-radius);
+}
+
+/* the picture, then the title and controls, which wrap by themselves */
+.app-content .sb-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--sb-ink);
+}
+
+.app-content .sb-menu-header > .row {
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+}
+
+.app-content .sb-menu-title {
+  font-size: 1.15rem;
+}
+
+.app-content .sb-menu-header .form-check {
+  margin-bottom: 0;
+}
+
+.app-content .sb-menu-header .form-check-input {
+  margin-top: 0.3rem;
+}
+
+.app-content .sb-menu-header .text-body-secondary {
+  color: var(--sb-ink-soft) !important;
+}
+
+@media (max-width: 575.98px) {
+  .app-content .sb-menu-title {
+    font-size: 1.05rem;
+  }
+}
+
+.app-content :is(.card-toggle, .tablinks):focus-visible {
+  outline: 3px solid var(--sb-focus);
+  outline-offset: -5px;
+}
+
+/* ---------- A section of the editor: white tiles, two in a line ---------- */
+
+.app-content .section-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(22rem, 40%)), 1fr));
+  align-items: start;
+  gap: 1.1rem;
+}
+
+.app-content .section-blocks .sb-menu {
+  margin: 0;
+}
+
+.app-content .section-blocks > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.app-content .section-blocks > :is(.sb-menu, app-item-limit, app-enemy-quantities, app-on-die-parameters):not(.section-profile) {
+  grid-column: auto;
+}
+
+/* an open one takes the whole line */
+.app-content .section-blocks > .sb-menu:has(> .card-toggle[aria-expanded='true']) {
+  grid-column: 1 / -1;
+}
+
+.app-content .group-title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  color: var(--ed-navy);
+  font-family: var(--sb-font-display);
+  font-size: 1.35rem;
+  font-weight: 400;
+}
+
+.app-content .group-title::after {
+  content: '';
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--ed-gold), transparent);
+}
+
+.app-content .section-blocks .sb-menu {
+  --bs-card-border-color: var(--ed-line);
+  --bs-card-cap-bg: transparent;
+  box-shadow: 0 3px 0 var(--ed-line), 0 0.5rem 1rem rgba(31, 26, 51, 0.07);
+}
+
+.app-content .section-blocks .sb-menu > .card-header {
+  padding: 0.85rem 1.1rem;
+  border-bottom-color: var(--ed-line-soft);
+  background: none;
+  box-shadow: none;
+}
+
+.app-content .section-blocks .sb-menu > .card-body {
+  padding: 1rem 1.1rem 1.2rem;
+}
+
+/* the picture on a tile of the menu's colour */
+.app-content .section-blocks .sb-menu-header > app-menu-art {
+  box-sizing: content-box;
+  align-self: flex-start;
+  padding: 0.35rem;
+  border-radius: 0.9rem;
+  background: var(--sb-menu-band);
+}
+
+/* the tile's colour says what the menu is about */
+.app-content .section-blocks app-menu-art:is([data-art='required-fruit'], [data-art='simultaneous-fruit'], [data-art='item-limit'], [data-art='item-not-placed']) { --sb-menu-band: #ffdcc4; }
+.app-content .section-blocks app-menu-art[data-art='enemy-quantities'] { --sb-menu-band: #e6d3fa; }
+.app-content .section-blocks app-menu-art[data-art='lose-a-life'] { --sb-menu-band: #cdeeb4; }
+.app-content .section-blocks app-menu-art[data-art='events'] { --sb-menu-band: #ffe9a3; }
+.app-content .section-blocks app-menu-art[data-art='templates'] { --sb-menu-band: #c4ecec; }
+
+/* the title with what it is for and its state below; its switch or arrow at the end */
+.app-content .section-blocks .sb-menu-header > .row {
+  display: flex;
+  align-items: center;
+  gap: 0 0.75rem;
+  margin: 0;
+}
+
+.app-content .section-blocks .sb-menu-header > .row > * {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  padding: 0;
+}
+
+.app-content .section-blocks .sb-menu-header > .row > :first-child {
+  flex: 1 0 100%;
+}
+
+.app-content .section-blocks :is(.sb-menu-header, .number-field, .generation-field, .graphics-field, .setting) .form-switch {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.app-content .section-blocks :is(.sb-menu-header, .number-field, .generation-field, .graphics-field, .setting) .form-switch .form-check-input {
+  float: none;
+  flex: none;
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.app-content .section-blocks :is(.sb-menu-header, .number-field, .generation-field, .graphics-field, .setting) .form-switch .form-check-label {
+  flex: 1;
+}
+
+.app-content .section-blocks .menu-about,
+.app-content .section-blocks .sb-menu-header .card-summary,
+.app-content .section-blocks .sb-menu-header .d-inline-block {
+  margin: 0;
+  color: var(--sb-ink-soft);
+  font-size: 0.95rem;
+}
+
+/* what is not set: a quiet label */
+.app-content .section-blocks :is(.sb-menu-header, .number-field, .generation-field, .graphics-field, .setting) .d-inline-block:not(.number-value) {
+  margin-top: 0.3rem;
+  padding: 0.05rem 0.7rem;
+  border-radius: 1rem;
+  background: var(--ed-mute);
+  color: var(--ed-ink-mute);
+  font-size: 0.85rem;
+}
+
+.app-content .section-blocks .card-toggle.sb-menu-header {
+  display: grid !important;
+  grid-template-columns: auto 1fr auto;
+  row-gap: 0.1rem;
+  height: 100%;
+}
+
+.app-content .section-blocks .card-toggle.sb-menu-header > app-menu-art { grid-row: 1 / 3; align-self: center; }
+.app-content .section-blocks .card-toggle.sb-menu-header > .sb-menu-title { align-self: end; }
+.app-content .section-blocks .card-toggle.sb-menu-header > .card-summary { grid-area: 2 / 2; align-self: start; }
+.app-content .section-blocks .card-toggle.sb-menu-header > .toggle-arrow { grid-area: 1 / 3 / 3 / 4; align-self: center; }
+
+.app-content .toggle-arrow {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: var(--ed-tint);
+  color: var(--ed-navy);
+  font-size: 0.9rem;
+}
+
+.app-content .card-toggle:hover .toggle-arrow {
+  background: var(--ed-accent);
+  color: #fff;
+}
+
+/* a number: its name and switch, then its value and slider */
+.app-content .section-blocks .main-fields,
+.app-content .section-blocks :is(.map-generation, .map-graphics) > .card-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20rem, 40%)), 1fr));
+  gap: 1rem;
+}
+
+.app-content .section-blocks .card-body[hidden] {
+  display: none !important;
+}
+
+.app-content .section-blocks :is(.main-fields, .map-generation > .card-body, .map-graphics > .card-body) > :not(.number-field, .generation-field, .graphics-field, .dimensions-field) {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.app-content .section-blocks :is(.number-field, .generation-field, .graphics-field) {
+  display: block;
+  margin: 0 !important;
+  padding: 0.85rem 1.1rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 1.1rem;
+  background: #fff;
+}
+
+/* beside the difficulty, whose notice goes below both */
+.app-content .section-blocks .main-fields > .dimensions-field {
+  margin: 0;
+}
+
+.app-content .section-blocks .main-fields > .difficulty-notice {
+  order: 1;
+}
+
+.app-content .section-blocks .main-fields > .number-field {
+  box-shadow: 0 3px 0 var(--ed-line), 0 0.5rem 1rem rgba(31, 26, 51, 0.07);
+}
+
+.app-content .section-blocks :is(.number-field, .generation-field, .graphics-field) > * {
+  width: 100%;
+  padding: 0;
+}
+
+.app-content .section-blocks :is(.number-field, .generation-field, .graphics-field) > .col-sm-3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.app-content .section-blocks :is(.number-field, .generation-field, .graphics-field) > .col-sm-9 {
+  margin-top: 0.75rem;
+}
+
+.app-content .section-blocks .number-control > .row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 1rem;
+  margin: 0;
+}
+
+.app-content .section-blocks .number-control > .row > * {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  padding: 0;
+}
+
+.app-content .section-blocks .number-control > .row > .col-sm-2 {
+  flex: none;
+}
+
+.app-content .section-blocks :is(.number-value, .drawn-snake-length) {
+  display: inline-block;
+  min-width: 3.25rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.7rem;
+  background: var(--ed-accent);
+  color: #fff;
+  font-family: var(--sb-font-display);
+  font-size: 1.15rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.app-content .number-control > .row .form-range {
+  margin-top: 0.4rem;
+}
+
+.app-content .section-blocks .drawn-snake-size {
+  margin-top: 0.75rem;
+}
+
+.app-content app-board .dropdown > .btn {
+  min-height: 2.6rem;
+}
+
+.app-content :is(app-edit-map-parameters, app-edit-adventure-parameters) > p {
+  color: var(--sb-ink-soft);
+}
+
+/* a kind and its value read as one control */
+.app-content .section-blocks .range-min .numeric-value[data-mode='number'],
+.app-content .section-blocks .range-max .numeric-value[data-mode='number'] {
+  flex-wrap: nowrap !important;
+}
+
+.app-content .numeric-value > .number-control {
+  min-width: 0;
+  flex-basis: 5rem;
+}
+
+.app-content .number-control > input {
+  max-width: 100%;
+}
+
+/* a slider needs room: it goes below its kind when there is little */
+.app-content .numeric-value:has(.form-range) {
+  flex-wrap: wrap !important;
+}
+
+.app-content .numeric-value:has(.form-range) > .number-control {
+  flex: 1 1 14rem;
+}
+
+.app-content .section-blocks h6 {
+  margin: 0.5rem 0 0.25rem;
+  color: var(--ed-navy);
+  font-family: var(--sb-font-display);
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+
+.app-content .section-blocks app-base-color .col-sm-4 {
+  width: 100%;
+  padding: 0;
+}
+
+.app-content .value-kind {
+  min-height: calc(1.5em + 0.75rem + 2px);
+  font-size: 1rem;
+  background-color: var(--ed-soft);
+}
+
+.app-content .setting {
+  align-items: center;
+  margin: 0;
+  padding: 0.6rem 0;
+}
+
+.app-content .setting + .setting {
+  border-top: 2px solid var(--ed-line-soft);
+}
+
+.app-content .setting > .col-sm-3 { flex: 1 1 16rem; width: auto; padding: 0; }
+.app-content .setting > .col-sm-2 { flex: 0 0 auto; padding: 0 0 0 1rem; }
+
+/* sliders you can grab */
+:is(.app-content, .modal-content) .form-range::-webkit-slider-runnable-track {
+  height: 0.7rem;
+  border: 1.5px solid var(--ed-line-strong);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, var(--ed-tint), var(--ed-tint));
+}
+
+:is(.app-content, .modal-content) .form-range::-moz-range-track {
+  height: 0.7rem;
+  border: 1.5px solid var(--ed-line-strong);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, var(--ed-tint), var(--ed-tint));
+}
+
+:is(.app-content, .modal-content) .form-range::-webkit-slider-thumb {
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: -0.42rem;
+  border: 2px solid var(--ed-navy);
+  background: linear-gradient(180deg, var(--ed-accent-light), var(--ed-accent));
+}
+
+:is(.app-content, .modal-content) .form-range::-moz-range-thumb {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--ed-navy);
+  background: linear-gradient(180deg, var(--ed-accent-light), var(--ed-accent));
+}
+
+:is(.app-content, .modal-content) :is(.form-control, .form-select) {
+  border: 2px solid var(--ed-line);
+  border-radius: 0.65rem;
+}
+
+body:has(app-home) .critters {
+  display: none;
+}
+
+/* ---------- Blocks of a long form: an item's settings, a template's body ---------- */
+
+.app-content .form-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 29rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+/* the blocks these hold are blocks of the form around them */
+.app-content .form-blocks :is(app-item-behaviour, .item-behaviour, app-item-graphics) {
+  display: contents;
+}
+
+.app-content .form-block {
+  min-width: 0;
+  padding: 1rem 1.1rem 1.15rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--ed-line), 0 0.5rem 1rem rgba(31, 26, 51, 0.07);
+}
+
+.app-content .form-block--wide {
+  grid-column: 1 / -1;
+}
+
+/* beside the shorter ones, when there are two columns */
+@media (min-width: 1200px) {
+  .app-content .form-block--first { grid-row: span 2; }
+  .app-content .form-block--tall { grid-row: span 3; }
+}
+
+.app-content .form-block > :is(h5, h6),
+.app-content .form-block > .d-flex > h6 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.75rem;
+  color: var(--ed-deep);
+  font-family: var(--sb-font-display);
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+
+.app-content .form-block > :is(h5, h6) > .fas,
+.app-content .form-block > .d-flex > h6 > .fas {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.65rem;
+  background: var(--ed-tint);
+  color: var(--ed-navy);
+  font-size: 0.95rem;
+}
+
+.app-content .form-block label.small,
+.app-content .form-block .item-field-label {
+  font-size: 1rem;
+}
+
+.app-content .form-block .item-field-label {
+  flex: 0 0 13rem;
+}
+
+.app-content .form-block span.item-field-label {
+  display: block;
+  margin: 0.75rem 0 0.35rem;
+  font-weight: 600;
+}
+
+.app-content .form-block .templatable-value {
+  margin-bottom: 0.5rem;
+}
+
+/* a range: how it is given, and its two ends one above the other beside it */
+.app-content .templatable-value > div:has(> .range-end) {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.4rem 0.9rem !important;
+}
+
+.app-content .templatable-value .range-end {
+  grid-column: 2;
+  align-items: flex-start !important;
+  gap: 0.5rem !important;
+  min-width: 0;
+  white-space: normal !important;
+}
+
+.app-content .templatable-value .range-end > .small {
+  flex: 0 0 2.4rem;
+  padding-top: 0.45rem;
+  font-size: 1rem;
+  text-align: end;
+}
+
+.app-content .form-block app-templatable-value + app-templatable-value > .templatable-value:has(.range-end) {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 2px solid var(--ed-line-soft);
+}
+
+@media (max-width: 575.98px) {
+  .app-content .templatable-value > div:has(> .range-end) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-content .templatable-value .range-end {
+    flex-direction: column;
+    grid-column: 1;
+    gap: 0.15rem !important;
+  }
+
+  .app-content .templatable-value .range-end > .small {
+    flex: none;
+    padding: 0;
+  }
+
+  .app-content .templatable-value .range-end > app-numeric-value {
+    width: 100%;
+  }
+
+  /* a calculation's terms fit beside their buttons */
+  .app-content .form-block app-numeric-node {
+    min-width: 0;
+  }
+
+  .app-content .form-block app-numeric-node .form-select {
+    min-width: 0;
+    max-width: 7.4rem;
+  }
+
+  .app-content .form-block .templatable-value > div {
+    min-width: 0;
+  }
+}
+
+.app-content .form-block .graphic-slot-label {
+  min-width: 8rem !important;
+}
+
+.app-content .form-block .graphic-slot {
+  padding: 0.35rem 0;
+}
+
+/* controls of one height, also beside a number's own selector */
+.app-content :is(.form-block, .section-blocks) :is(.form-select-sm, .form-control-sm) {
+  min-height: calc(1.5rem + 0.75rem + 2px);
+  font-size: 1rem;
+}
+
+.app-content :is(.form-block, .section-blocks) input[type='number'].form-control-sm {
+  max-width: 8rem;
+}
+
+/* a field: its name, then its value; the number of "A number" goes under it */
+@media (min-width: 576px) {
+  .app-content .form-block [data-param-field]:has(> .item-field-label),
+  .app-content .form-block [data-key]:has(> .item-field-label) {
+    display: grid !important;
+    grid-template-columns: 13rem 1fr;
+  }
+
+  .app-content .form-block .item-field-label ~ app-numeric-value {
+    grid-column: 2;
+  }
+
+  .app-content .form-block .form-select.w-auto {
+    justify-self: start;
+  }
+
+  .app-content .form-block--first .d-flex > label {
+    flex: 0 0 11rem;
+  }
+}
+
+.app-content .form-block [data-param-field] > .form-select {
+  max-width: 100%;
+}
+
+.app-content .form-block app-numeric-value {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 575.98px) {
+  .app-content .form-block .numeric-value > .number-control > input {
+    width: 100% !important;
+  }
+}
+
+/* an empty box and a warning must be seen on white */
+:is(.app-content, .modal-content) .form-check-input:not(:checked) {
+  border-color: var(--ed-line-strong);
+}
+
+/* what can be turned on says so: the hand, and a darker track and knob under it */
+:is(.app-content:not(:has(> app-home)), .modal-content) .form-check :is(.form-check-input, .form-check-label):not(:disabled, :disabled ~ *) {
+  cursor: pointer;
+}
+
+:is(.app-content:not(:has(> app-home)), .modal-content) .form-switch .form-check-input:not(:checked, :disabled) {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%235a72a0'/%3e%3c/svg%3e");
+}
+
+:is(.app-content:not(:has(> app-home)), .modal-content) .form-switch:hover .form-check-input:not(:disabled) {
+  box-shadow: 0 0 0 0.25rem rgba(var(--ed-focus-rgb), 0.3);
+}
+
+:is(.app-content, .modal-content) .text-warning {
+  color: #8a5300 !important;
+}
+
+/* ---------- Colour, graphics and events of a section ---------- */
+
+.app-content .base-color-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  width: auto;
+  padding: 0;
+}
+
+.app-content .base-color .form-control-color {
+  width: 5rem;
+  height: 2.6rem;
+  margin: 0.5rem 0 0.75rem;
+  border: 2px solid var(--ed-line);
+}
+
+.app-content .graphics-group > .btn {
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 0.9rem;
+  background: var(--ed-soft);
+  color: var(--sb-ink);
+  font-weight: 600;
+}
+
+.app-content .graphics-group > .btn:hover {
+  border-color: var(--ed-line-strong);
+  background: var(--ed-tint);
+}
+
+.app-content .map-event {
+  padding: 0.9rem 1.1rem 1.1rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 1rem;
+  background: var(--ed-soft);
+}
+
+.app-content .map-event .action {
+  background: #fff;
+}
+
+/* ---------- Actions and strategies: a row each ---------- */
+
+.app-content .list-group:is(.action-list, .fail-strategy-list) {
+  gap: 0.6rem;
+  margin: 0 0 0.6rem;
+}
+
+.app-content .list-group:is(.action-list, .fail-strategy-list):empty {
+  display: none;
+}
+
+.app-content .list-group-item:is(.action, .fail-strategy) {
+  padding: 0.75rem 0.9rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 0.9rem;
+  background: var(--ed-soft);
+}
+
+.app-content .fail-strategy::before {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--ed-accent);
+  color: #fff;
+  font-family: var(--sb-font-display);
+}
+
+.app-content .fail-strategy strong {
+  color: var(--ed-deep);
+  font-family: var(--sb-font-display);
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+
+.app-content .margins {
+  padding-top: 0.6rem;
+  border-top: 2px solid var(--ed-line-soft);
+}
+
+.app-content .margins-table {
+  --bs-table-bg: transparent;
+}
+
+.app-content .inherited-strategies {
+  margin-bottom: 0.6rem;
+  padding: 0.7rem 1rem;
+  border-radius: 0.8rem;
+  background: var(--ed-panel);
+}
+
+/* what adds something says so */
+.app-content .btn:is([id$='_add'], [id$='_addTemplate'], [id$='_addSearch'], [id$='_addGiveUp'], [id$='_addCondition'])::before {
+  content: '+ ' / '';
+  font-weight: 700;
+}
+
+.app-content .btn-outline-primary {
+  --bs-btn-bg: var(--ed-soft);
+  font-weight: 600;
+}
+
+/* ---------- Templates of a section ---------- */
+
+.app-content .template-library > .template-definition {
+  padding: 0.75rem 0.9rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 1rem;
+  background: var(--ed-soft);
+}
+
+.app-content .template-toggle,
+.app-content [id$='_innerToggle'] {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ed-tint);
+  color: var(--ed-navy);
+}
+
+.app-content .template-definition input.form-control-plaintext {
+  padding-left: 0.25rem;
+  border-color: transparent;
+  background: none;
+  font-weight: 600;
+}
+
+/* ---------- The page of one template ---------- */
+
+.app-content .template-form {
+  --section-actions-height: 4rem;
+  padding: 1rem;
+  border-radius: 0 0 1rem 1rem;
+  background: var(--ed-panel);
+}
+
+.app-content .save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0.6rem 1rem;
+  border: 2px solid var(--ed-line-strong);
+  border-radius: 1rem;
+  background: #fff;
+  color: var(--sb-ink-soft);
+  box-shadow: 0 -0.3rem 1rem rgba(31, 26, 51, 0.12);
+}
+
+.app-content .item-dialog .modal-body {
+  background: var(--ed-panel);
+}
+
+/* ---------- No holes beside a tall menu ---------- */
+
+@media (min-width: 992px) {
+  .app-content .section-blocks > app-on-die-parameters {
+    grid-row: span 2;
+  }
+
+  /* the class twice, to win over the rule that gives each menu half a line */
+  .app-content .section-blocks.section-blocks.section-blocks > app-enemy-quantities:has(.card-body) {
+    grid-column: 1 / -1;
+  }
+
+  /* the menus beside it are open, on lines of their own */
+  .app-content .section-blocks > app-on-die-parameters:has(~ :is(.map-generation, .fail-strategies) > .card-toggle[aria-expanded='true']) {
+    grid-row: auto;
+  }
+
+  .app-content .section-blocks > app-on-die-parameters:has(~ .map-generation > .card-toggle[aria-expanded='true']) {
+    grid-column: 1 / -1;
+  }
+
+  .app-content app-enemy-quantities .card-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 0 2.5rem;
+  }
+
+  .app-content app-enemy-quantities .card-body > hr {
+    display: none;
+  }
+}
+
+/* ---------- Board definition: the home page's feature card, only here ---------- */
+
+.app-content .sb-menu--hero {
+  --bs-card-border-width: 2px;
+  --bs-card-border-color: var(--ed-navy);
+  --bs-card-border-radius: 1.4rem;
+  --sb-hero-radius: 0.85rem;
+  padding: 9px;
+  background: linear-gradient(180deg, #fbe4a0 0%, #f6db8c 40%, #eec478 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), var(--sb-shadow);
+}
+
+.app-content .sb-menu--hero > .card-header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.75rem 1.25rem;
+  border: 2px solid var(--ed-navy);
+  border-radius: var(--sb-hero-radius);
+  /* a board's cells, fading in to the right */
+  background:
+    linear-gradient(90deg, var(--ed-navy-mid) 35%, rgba(var(--ed-mid-rgb), 0.35) 100%),
+    repeating-linear-gradient(0deg, transparent 0 1.9rem, rgba(var(--ed-grid-rgb), 0.45) 1.9rem 2rem),
+    repeating-linear-gradient(90deg, transparent 0 1.9rem, rgba(var(--ed-grid-rgb), 0.45) 1.9rem 2rem),
+    var(--ed-navy-mid);
+  box-shadow:
+    0 0 0 3px #c9945f,
+    inset 0 0 0 1px rgba(var(--ed-glow-rgb), 0.75),
+    inset 0 0 0.6rem 0.15rem rgba(var(--ed-glow-rgb), 0.45);
+  color: #fff;
+}
+
+.app-content .sb-menu--hero > .card-header:not(:only-child) {
+  border-radius: var(--sb-hero-radius) var(--sb-hero-radius) 0 0;
+}
+
+.app-content .sb-menu--hero > .card-header .sb-menu-title {
+  color: #fff;
+  font-size: clamp(1.4rem, 3vw, 2.25rem);
+  line-height: 1.15;
+  -webkit-text-stroke: 0.05em var(--ed-deep);
+  paint-order: stroke fill;
+}
+
+.app-content .sb-menu--hero > .card-header .form-check-input {
+  margin-top: 0.3em;
+  font-size: clamp(1.2rem, 2.4vw, 1.75rem);
+}
+
+.app-content .sb-menu--hero > .card-header .form-switch {
+  display: flex;
+  /* the switch at the right, as in the other menus */
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+}
+
+.app-content .sb-menu--hero > .card-header .form-check-input {
+  float: none;
+  flex: none;
+  margin: 0;
+}
+
+/* not defined: the whole header turns it on. Once defined only the switch and the title do, so no stray click drops the board */
+.app-content .sb-menu--hero > .card-header:only-child {
+  position: relative;
+}
+
+.app-content .sb-menu--hero > .card-header:only-child .form-check-label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--sb-hero-radius);
+}
+
+.app-content .sb-menu--hero > .card-header:only-child:hover .form-check-label::after {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.app-content .sb-menu--hero > .card-header .form-switch:hover .form-check-input,
+.app-content .sb-menu--hero > .card-header:only-child:hover .form-check-input {
+  box-shadow: 0 0 0 0.2rem var(--ed-gold);
+}
+
+.app-content .sb-menu--hero > .card-header .form-check-input:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.app-content .sb-menu--hero > .card-body {
+  padding: 0.75rem 0.5rem 0.5rem;
+  border: 2px solid var(--ed-navy);
+  border-top: 0;
+  border-radius: 0 0 var(--sb-hero-radius) var(--sb-hero-radius);
+  background: #fff;
+  box-shadow: 0 0 0 3px #c9945f;
+}
+
+/* ---------- Rows of a list ---------- */
+
+.app-content .sb-rows {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.app-content .sb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 0.8rem;
+  background: linear-gradient(180deg, #fff, var(--ed-soft));
+  color: var(--sb-ink);
+  list-style: none;
+}
+
+.app-content .sb-row.selectable {
+  cursor: pointer;
+}
+
+.app-content .sb-row.selectable:hover {
+  border-color: var(--ed-line-strong);
+  background: var(--ed-soft);
+}
+
+.app-content .sb-row.active {
+  border-color: #b07a2a;
+  background: linear-gradient(180deg, #fffaf0, #fdedc4);
+}
+
+.app-content .sb-row:focus-visible {
+  outline: 3px solid var(--sb-focus);
+  outline-offset: 1px;
+}
+
+/* apart from the fields that follow it */
+.app-content app-board {
+  padding-bottom: 0.75rem;
+}
+
+@media (max-width: 767.98px) {
+  .app-content .sb-menu--hero { padding: 6px; }
+  .app-content .sb-menu--hero > .card-header { gap: 0.75rem; padding: 0.5rem 0.6rem; }
+  .app-content .sb-menu--hero > .card-body { padding: 0.5rem 0.25rem 0.25rem; }
+}
+
+/* ---------- Pages ---------- */
+
+/* the header of a page: picture, title and main actions */
+.app-content .page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1.25rem;
+}
+
+/* the title takes what the picture leaves; the actions go to the next line when they do not fit */
+.app-content .page-header > :is(h1, h2) {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin: 0;
+}
+
+/* on the night blue behind the page */
+.app-content .page-back {
+  color: #dce8ff;
+  font-weight: 600;
+}
+
+.app-content .page-back:hover {
+  color: #fff;
+}
+
+.app-content .page-back:focus-visible {
+  outline: 3px solid var(--ed-gold);
+  outline-offset: 3px;
+}
+
+.app-content > .text-body-secondary {
+  color: #dce8ff !important;
+}
+
+/* night blue too, as the adventure's own header */
+.app-content .sb-menu > .page-header {
+  border-color: var(--ed-deep);
+  background:
+    linear-gradient(90deg, var(--ed-navy-mid) 35%, rgba(var(--ed-mid-rgb), 0.35) 100%),
+    repeating-linear-gradient(0deg, transparent 0 1.9rem, rgba(var(--ed-grid-rgb), 0.4) 1.9rem 2rem),
+    repeating-linear-gradient(90deg, transparent 0 1.9rem, rgba(var(--ed-grid-rgb), 0.4) 1.9rem 2rem),
+    var(--ed-navy-mid);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3);
+}
+
+.app-content .page-header > :is(h1, h2) {
+  color: #fff;
+}
+
+.app-content .page-header .btn:not(:hover) {
+  background: #fff;
+}
+
+.app-content .page-header .sb-btn--navy:not(:disabled) {
+  --sb-btn-gloss: #a9c6f7;
+  --sb-btn-top: #3f74cf;
+  --sb-btn-bottom: #2f5fb3;
+  --sb-btn-ledge: #1b3d7d;
+}
+
+.app-content .page-header .sb-btn:focus-visible {
+  outline-color: var(--ed-gold);
+}
+
+/* a template's type and state go beside its name */
+.app-content .page-header > h2:has(+ .badge) {
+  flex: 0 1 auto;
+}
+
+/* a table wider than a phone scrolls inside its card */
+.app-content .page-table {
+  overflow-x: auto;
+}
+
+/* each row is a card, as in the other lists */
+.app-content .page-table > .table {
+  --bs-table-bg: transparent;
+  margin-bottom: 0.25rem;
+  border-collapse: separate;
+  border-spacing: 0 0.5rem;
+}
+
+.app-content .page-table th {
+  padding-block: 0;
+  border: 0;
+  color: var(--sb-ink-soft);
+  font-size: 0.9rem;
+}
+
+.app-content .page-table td {
+  padding: 0.6rem 0.75rem;
+  border: solid var(--ed-line);
+  border-width: 2px 0;
+  background: linear-gradient(180deg, #fff, var(--ed-soft));
+}
+
+.app-content .page-table td:first-child {
+  border-left-width: 2px;
+  border-radius: 0.8rem 0 0 0.8rem;
+}
+
+.app-content .page-table td:last-child {
+  border-right-width: 2px;
+  border-radius: 0 0.8rem 0.8rem 0;
+}
+
+.app-content .page-table tr:hover > td {
+  border-color: var(--ed-line-strong);
+  background: var(--ed-soft);
+}
+
+.app-content .row-name {
+  font-family: var(--sb-font-display);
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+
+.app-content a.row-name {
+  text-decoration: none;
+}
+
+.app-content a.row-name:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+/* on a phone the row's values go one after another, under its name */
+@media (max-width: 767.98px) {
+  .app-content .page-table thead { display: none; }
+  .app-content .page-table :is(.table, tbody) { display: block; }
+
+  .app-content .page-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.9rem;
+    margin-bottom: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    border: 2px solid var(--ed-line);
+    border-radius: 0.8rem;
+    background: linear-gradient(180deg, #fff, var(--ed-soft));
+  }
+
+  .app-content .page-table tr > td,
+  .app-content .page-table tr:hover > td {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .app-content .page-table td:first-child { flex: 1 0 100%; }
+}
+
+/* the filters above a list */
+.app-content :is(.template-filters, .public-filters) {
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, var(--ed-soft), var(--ed-tint));
+}
+
+/* ---------- Tabs ---------- */
+
+.app-content .tab {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  padding: 0.35rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 1.1rem;
+  background: var(--ed-tint);
+}
+
+.app-content .tablinks {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 1.1rem 0.2rem 0.6rem;
+  border: 2px solid transparent;
+  border-radius: 0.8rem;
+  background: none;
+  color: var(--sb-ink-soft);
+  font-weight: 600;
+  text-align: start;
+}
+
+.app-content .tablinks:hover {
+  background: var(--ed-tint);
+}
+
+.app-content .tablinks.active {
+  border-color: var(--ed-line-strong);
+  background: #fff;
+  box-shadow: 0 0.15rem 0.4rem rgba(31, 26, 51, 0.18);
+  color: var(--ed-deep);
+}
+
+.app-content .tab[hidden] {
+  display: none;
+}
+
+.app-content .tabcontent.disabled {
+  display: none;
+}
+
+/* the section's surface: light and plain, for its fields */
+.app-content .card.snake-panel {
+  padding: 0.5rem 0 1rem;
+  border: 0;
+  background: none;
+}
+
+@media (max-width: 767.98px) {
+  .app-content .tab {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .app-content .tablinks {
+    padding: 0.2rem 0.4rem;
+    line-height: 1.2;
+  }
+
+  .app-content .card.snake-panel {
+    padding: 0.5rem 0;
+  }
+}
+
+/* ---------- Dialogs ---------- */
+
+.modal-content {
+  --bs-modal-bg: #fff;
+  --bs-modal-color: var(--sb-ink);
+  --bs-modal-border-color: var(--ed-navy);
+  --bs-modal-border-width: 2px;
+  --bs-modal-border-radius: 1.1rem;
+  --bs-modal-inner-border-radius: calc(1.1rem - 2px);
+  --bs-modal-header-border-color: var(--ed-tint);
+  --bs-modal-footer-border-color: var(--ed-tint);
+  box-shadow: inset 0 0 0 4px var(--ed-tint), var(--sb-shadow);
+}
+
+.modal-content > .modal-header {
+  background: var(--ed-tint);
+}
+
+.modal-content .modal-title {
+  min-width: 0;
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
+}
+
+.modal-content > .modal-footer {
+  margin: 0 4px 4px;
+}

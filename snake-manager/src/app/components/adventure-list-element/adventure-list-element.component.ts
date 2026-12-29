@@ -2,12 +2,15 @@ import { Component, ChangeDetectionStrategy, input, output } from '@angular/core
 import { Adventure } from 'src/app/models/adventure';
 
 import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { MapThumbnailComponent } from '../map-thumbnail/map-thumbnail.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, MapThumbnailComponent, NgTemplateOutlet, RouterLink],
   selector: 'app-adventure-list-element',
+  host: { '[class.open]': 'open()' },
   templateUrl: './adventure-list-element.component.html',
   styleUrls: ['./adventure-list-element.component.css']
 })
@@ -21,6 +24,10 @@ export class AdventureListElementComponent {
   /** The server has it, so it can be played. */
   readonly saved = input.required<boolean>();
   readonly published = input.required<boolean>();
+  /** Its place in the list: picks the row's colour and picture. */
+  readonly pattern = input(0);
+  /** Its details are shown right below it. */
+  readonly open = input(false);
   readonly playAdventureEvent = output<Adventure>();
   readonly deleteAdventureEvent = output<Adventure>();
   readonly selectAdventureEvent = output<Adventure>();

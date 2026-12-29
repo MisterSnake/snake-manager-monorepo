@@ -1,7 +1,8 @@
-<div class="card mb-4 publishing">
-  <div class="card-header d-flex align-items-center gap-2">
-    <span class="me-auto">Public versions</span>
-    <button type="button" class="btn btn-success btn-sm" id="publishTemplate" (click)="publish()" [disabled]="dirty() || unchanged()">Publish</button>
+<div class="card mb-4 publishing sb-menu">
+  <div class="card-header sb-menu-header">
+    <app-menu-art name="templates"></app-menu-art>
+    <span class="me-auto sb-menu-title">Public versions</span>
+    <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="publishTemplate" (click)="publish()" [disabled]="dirty() || unchanged()">Publish</button>
   </div>
   @if (dirty()) {
     <div class="card-body py-2 small text-body-secondary unsaved">Save your changes before publishing.</div>
@@ -54,14 +55,14 @@
               <input class="form-control mb-1" id="creatorName" #creator maxlength="100" [value]="suggestion()"
                 (keydown.enter)="chooseCreatorName(creator.value)">
               <p class="form-text">Everyone sees it on the templates you publish. You cannot change it later.</p>
-              <button type="button" class="btn btn-primary" id="chooseCreatorName" (click)="chooseCreatorName(creator.value)">Continue</button>
+              <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="chooseCreatorName" (click)="chooseCreatorName(creator.value)">Continue</button>
             }
             @case ('publicName') {
               <label class="form-label" for="publicName">Public name</label>
               <input class="form-control mb-1" id="publicName" #publicName maxlength="100" [value]="suggestion()"
                 (keydown.enter)="choosePublicName(publicName.value)">
               <p class="form-text">The name of this template for everyone, in every version. It cannot be changed later.</p>
-              <button type="button" class="btn btn-primary" id="choosePublicName" (click)="choosePublicName(publicName.value)">Continue</button>
+              <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="choosePublicName" (click)="choosePublicName(publicName.value)">Continue</button>
             }
             @case ('preview') {
               @if (isGraphic(template().template_type)) {
@@ -86,14 +87,14 @@
                   }
                 </ul>
               }
-              <button type="button" class="btn btn-primary" id="confirmPublish" (click)="confirmPublish()">Publish</button>
+              <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="confirmPublish" (click)="confirmPublish()">Publish</button>
             }
             @case ('replace') {
               @if (step.alternatives.length > 0) {
                 <p>Use another version instead. Then save and publish again.</p>
                 <div class="d-flex flex-wrap gap-2">
                   @for (option of step.alternatives; track option.id) {
-                    <button type="button" class="btn btn-outline-primary replacement" (click)="replace(step.from, option.id)">
+                    <button type="button" class="sb-btn sb-btn--sm sb-btn--navy replacement" (click)="replace(step.from, option.id)">
                       {{option.name}} v{{option.version}}
                     </button>
                   }
@@ -104,7 +105,7 @@
             }
             @case ('disableEarlier') {
               <p>Version {{step.version}} is published. Disable the earlier versions, so that new uses take this one?</p>
-              <button type="button" class="btn btn-primary me-2" id="disableEarlier" (click)="disableEarlier(step.earlier)">Disable earlier versions</button>
+              <button type="button" class="sb-btn sb-btn--sm sb-btn--green me-2" id="disableEarlier" (click)="disableEarlier(step.earlier)">Disable earlier versions</button>
               <button type="button" class="btn btn-link" id="keepEarlier" (click)="close()">Keep them available</button>
             }
             @default {

@@ -1,16 +1,19 @@
-<div class="card" [formGroup]=inputGroup()>
-  <div class="card-header text-white bg-success">
-    <div class="row">
-      <div class="col-sm-3">
+<div class="card sb-menu--hero" [formGroup]=inputGroup()>
+  <div class="card-header">
+    <app-menu-art name="board" [size]="defineBoardParameters() ? 'board' : 'board-low'"></app-menu-art>
+    <div class="board-title">
+      <div>
         <div class="form-check form-switch">
           <input type="checkbox"  class="form-check-input" id="defineBoardParametersCheckBox_{{key()}}" formControlName="defineBoardParametersCheckBox" (change)=changeDefineBoard($event) >
-          <label class="form-check-label"   for="defineBoardParametersCheckBox_{{key()}}">Board definition:</label>
+          <label class="form-check-label sb-menu-title" for="defineBoardParametersCheckBox_{{key()}}">Board definition</label>
         </div>
       </div>
       @if (!defineBoardParameters()) {
-        <div class="col-sm-4">
-          <span class="d-inline-block">Not defined</span>
+        <div>
+          <span class="d-inline-block">Not defined. Click to turn it on and draw the board</span>
         </div>
+      } @else {
+        <p class="board-about">Draw the walls, the snake, the enemies and the fruit</p>
       }
     </div>
   </div>
@@ -56,7 +59,6 @@
           ></app-number-validation-messages>
         </div>
       </div>
-      <br/>
       <div class="row">
         <div class="col-sm-12">
           @if (defineBoard()) {
@@ -74,32 +76,6 @@
           }
         </div>
       </div>
-      <!--<div class="card">
-      <div class="card-header">
-        <div class="form-check form-switch">
-          <input type="checkbox"  class="form-check-input" id="defineSnakeCheckBox_{{key}}" >
-          <label class="form-check-label"   for="defineSnakeCheckBox_{{key}}">Define Snake</label>
-        </div>
-      </div>
-      <div class="card-body">
-      </div>
-      <div class="card-header">
-        <div class="form-check form-switch">
-          <input type="checkbox"  class="form-check-input" id="defineEnemiesCheckBox_{{key}}" >
-          <label class="form-check-label"   for="defineEnemiesCheckBox_{{key}}">Define enemies</label>
-        </div>
-      </div>
-      <div class="card-body">
-      </div>
-      <div class="card-header">
-        <div class="form-check form-switch">
-          <input type="checkbox"  class="form-check-input" id="defineFruitsCheckBox_{{key}}" >
-          <label class="form-check-label"   for="defineFruitsCheckBox_{{key}}">Define fruits</label>
-        </div>
-      </div>
-      <div class="card-body">
-      </div>
-    </div>-->
   </div>
 }
 </div>

@@ -11,6 +11,7 @@ import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RangeControls, RangeDetailsComponent } from '../range-details/range-details.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 /** The groups this component adds to the `enemyQuantitiesInput` group it receives, one per range-details child. */
 export interface EnemyQuantitiesControls {
@@ -20,7 +21,7 @@ export interface EnemyQuantitiesControls {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ReactiveFormsModule, RangeDetailsComponent, TemplatedBadgeComponent],
+  imports: [MenuArtComponent, FormsModule, ReactiveFormsModule, RangeDetailsComponent, TemplatedBadgeComponent],
   selector: 'app-enemy-quantities',
   templateUrl: './enemy-quantities.component.html',
   styleUrls: ['./enemy-quantities.component.css']

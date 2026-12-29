@@ -8,6 +8,7 @@ import { GraphicGenerationService } from '../../services/graphic-generation.serv
 import { LibraryNewsService } from '../../services/library-news.service';
 import { UserTemplateService } from '../../services/user-template.service';
 import { GraphicThumbnailComponent } from './graphic-thumbnail.component';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 type Order = 'name' | 'newest' | 'oldest';
 
@@ -21,7 +22,7 @@ const ORDERS: Readonly<Record<Order, (a: UserTemplateSummary, b: UserTemplateSum
 /** The signed-in user's template library, and the start of a new template. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, GraphicThumbnailComponent, RouterLink],
+  imports: [MenuArtComponent, DatePipe, GraphicThumbnailComponent, RouterLink],
   selector: 'app-my-templates',
   templateUrl: './my-templates.component.html'
 })

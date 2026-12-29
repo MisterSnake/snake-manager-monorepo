@@ -45,13 +45,13 @@ describe('AdventureListComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(r => r.url.endsWith('/adventures/mine')).flush([]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.card-footer button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.create-adventure')).not.toBeNull();
 
     component.createAdventure();
     fixture.detectChanges();
 
     expect(component.adventures().length).toBe(1);
-    expect(fixture.nativeElement.querySelector('.card-footer button')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.create-adventure')).toBeNull();
   });
 
   function showDraft() {
@@ -74,19 +74,22 @@ describe('AdventureListComponent', () => {
     await expect(loading).resolves.toEqual({ custom_maps: [] });
   });
 
-  it('updates the badge after publishing from the preview', async () => {
-    const http = showDraft();
+  it('opens the details of the selected adventure right below it, only to read (spec: Details of an adventure)', async () => {
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/adventures/mine')).flush([
+      { _id: 'a1', name: 'first', description: 'A long trip', ready: false, date: '2026-12-14T18:38:37.573Z' },
+      { _id: 'a2', name: 'second', ready: true, date: '2026-12-13T18:38:37.573Z' }
+    ]);
+    fixture.detectChanges();
+    expect(element('.adventure-detail')).toBeNull();
+
     element('app-adventure-list-element li').click();
     await fixture.whenStable();
-    const publish = element<HTMLInputElement>('app-adventure-preview input[type=checkbox]');
-    publish.click();
-    await fixture.whenStable();
 
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('app-adventure-preview button')) as HTMLButtonElement[];
-    buttons.find(b => b.textContent?.includes('Save'))!.click();
-    http.expectOne(r => r.method === 'PATCH').flush({});
-    await fixture.whenStable();
-
-    expect(element('.badge').textContent?.trim()).toBe('Published');
+    const detail = element('.adventure-detail');
+    expect(detail.previousElementSibling?.textContent).toContain('first');
+    expect(detail.textContent).toContain('A long trip');
+    expect(detail.textContent).toContain('Created Dec 14, 2026');
+    expect(detail.querySelector('input, textarea, select, button')).toBeNull();
+    expect(element('.edit-adventure').getAttribute('href')).toBe('/Adventures/Edit/a1');
   });
 });

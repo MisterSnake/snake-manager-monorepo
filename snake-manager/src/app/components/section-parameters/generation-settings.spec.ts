@@ -76,7 +76,7 @@ describe('Generation settings in the section editor', () => {
     create(map, 'map');
 
     toggle('difficulty_index');
-    type('#difficulty_index_k', '5000');
+    slide('difficulty_index', 5000);
     save();
 
     expect(map.getSnakeParams()).toEqual({ difficulty_index: 5000 });
@@ -155,6 +155,19 @@ describe('Generation settings in the section editor', () => {
     create(loaded(new AdventureGlobalParameters(), { base_difficulty_index: 4000 }), 'global');
 
     expect([slider('base_difficulty_index').max, slider('base_difficulty_index').value]).toEqual(['4000', '4000']);
+  });
+
+  it("edits a map's difficulty index with a slider up to 10000, stretched by a larger saved value (spec: Map's index)", () => {
+    create(new MapParameters(), 'map');
+    toggle('difficulty_index');
+    expect([slider('difficulty_index').min, slider('difficulty_index').max, slider('difficulty_index').value]).toEqual(['0', '10000', '1000']);
+
+    fixture.destroy();
+    const map = loaded(new MapParameters(), { difficulty_index: 12345 });
+    create(map, 'map');
+    expect(slider('difficulty_index').max).toBe('12345');
+    save();
+    expect(map.getSnakeParams()).toEqual({ difficulty_index: 12345 });
   });
 
   it('saves nothing for settings left off (spec: Untouched)', () => {
@@ -355,6 +368,17 @@ describe('Generation settings in the section editor', () => {
     const size = row('snake_size')!;
     expect(size.querySelector<HTMLInputElement>('input[type="range"]')!.value).toBe('3');
     expect(size.querySelector('.slider-mark')?.getAttribute('title')).toBe('Default: 3');
+  });
+
+  it('ends the snake size slider at 10, and keeps a larger saved size', () => {
+    const slider = () => row('snake_size')!.querySelector<HTMLInputElement>('input[type="range"]')!;
+    create(new AdventureGlobalParameters(), 'global');
+    toggle('snake_size');
+    expect(slider().max).toBe('10');
+
+    fixture.destroy();
+    create(loaded(new AdventureGlobalParameters(), { snake: { size: 25 } }), 'global');
+    expect([slider().max, slider().value]).toEqual(['25', '25']);
   });
 
   it('restores a slider and its switch on cancel', () => {

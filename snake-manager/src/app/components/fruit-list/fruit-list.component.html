@@ -1,9 +1,7 @@
 
 
-<div class="card">
-  <div class="card-header">
-    Fruit List
-  </div>
+<div class="card items">
+  <div class="card-header sb-menu-title">Fruit List</div>
   <div class="card-body fruit-container" #scroller>
     <div class="form-check form-switch mb-2">
       <input class="form-check-input" type="checkbox" role="switch" id="fruitList_shuffle" #shuffleSwitch [checked]="shuffle()"
@@ -13,8 +11,8 @@
     @if (shuffle()) {
       <p class="small text-body-secondary order-not-meaningful">The order below is not meaningful: the game shuffles it.</p>
     }
-    <div class="mb-3" >
-      <ul class="list-group">
+    <div>
+      <ul class="sb-rows">
         @for (fruit of fruitList(); track fruit; let i = $index) {
           <app-fruit-list-element
             [fruit] = "fruit"
@@ -40,7 +38,7 @@
 <div bsModal #editModalFruit="bs-modal" class="modal fade" tabindex="-1"
   role="dialog" aria-labelledby="fruit-edit-title"
   (onHidden)="editingFruit.set(null)">
-  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable item-dialog">
     <div class="modal-content">
       <div class="modal-header">
         <h4 id="fruit-edit-title" class="modal-title">Edit item {{ editingFruit()?.name ?? editingFruit()?.getDisplayText() }}</h4>
@@ -63,7 +61,7 @@
         }
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-primary" id="fruitEdit_done" (click)="closeEdit()">Done</button>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="fruitEdit_done" (click)="closeEdit()">Done</button>
       </div>
     </div>
   </div>
@@ -80,8 +78,8 @@
       </div>
       <div class="modal-body text-center">
         <p>Do you want to confirm?</p>
-        <button type="button" class="btn btn-outline-danger" (click)="declineDeleteFruit()" >No</button>
-        <button type="button" class="btn btn-outline-primary" (click)="confirmDeleteFruit(selectedFruit())" >Yes</button>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--navy me-2" (click)="declineDeleteFruit()" >No</button>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--red" (click)="confirmDeleteFruit(selectedFruit())" >Yes</button>
       </div>
     </div>
   </div>

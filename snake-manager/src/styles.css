@@ -1,6 +1,6 @@
 /* You can add global styles to this file, and also import other style files */
 
-/* "Snake vs. Blight" theme tokens. They paint nothing by themselves, so the editor pages keep their look. */
+/* "Snake vs. Blight" theme tokens, used by theme.css (pages and dialogs) and by the components' own styles. */
 :root {
   --sb-green: #4caf2a;
   --sb-green-dark: #2f7d17;
@@ -20,7 +20,98 @@
   --sb-font-display: 'Lilita One', system-ui, sans-serif;
 }
 
-/* Space between the nav bar and the editor pages; the home page paints its background edge to edge. */
+/*
+ * The editor's colours (theme.css and the editor components): night blue, the green of the logo for the main action and for what is on,
+ * and gold for what is open or has the focus. Purple is only for the Blight. The home page keeps its own.
+ */
+:root {
+  --ed-line: #b9c8e0;
+  --ed-line-strong: #7890b8;
+  --ed-line-soft: #dde6f3;
+  --ed-panel: #e3ebf7;
+  --ed-soft: #f3f7fd;
+  --ed-mute: #e2e9f3;
+  --ed-tint: #cfdef4;
+  --ed-navy: #1b2f5c;
+  --ed-deep: #0f1b38;
+  --ed-navy-mid: #1f3a70;
+  --ed-navy-light: #2f57a4;
+  --ed-link: #1f4fa3;
+  --ed-accent: #2b7f1f;
+  --ed-accent-dark: #1c5a13;
+  --ed-accent-light: #8ad94f;
+  --ed-on-dark: #d6e4fb;
+  --ed-ink-mute: #43516b;
+  --ed-code: #0f1b38;
+  --ed-focus-rgb: 31, 95, 200;
+  --ed-link-rgb: 31, 79, 163;
+  --ed-deep-rgb: 15, 27, 56;
+  --ed-grid-rgb: 120, 170, 245;
+  --ed-glow-rgb: 120, 165, 235;
+  --ed-mid-rgb: 31, 58, 112;
+  --ed-on: #2b7f1f;
+  --ed-on-edge: #1c5a13;
+  --ed-gold: #f5b82e;
+}
+
+.app-content:has(> app-home) {
+  --ed-on: #2f8055;
+  --ed-on-edge: #1f6e52;
+  --ed-line: #cbbfe6;
+  --ed-line-strong: #a08cc6;
+  --ed-line-soft: #eee8f8;
+  --ed-panel: #f3eefb;
+  --ed-soft: #f6f2fc;
+  --ed-mute: #e9e7f0;
+  --ed-tint: #e2d8f5;
+  --ed-navy: #57307f;
+  --ed-deep: #43205a;
+  --ed-navy-mid: #6f489c;
+  --ed-navy-light: #8452c4;
+  --ed-link: #5c2e98;
+  --ed-accent: #6d3fb5;
+  --ed-accent-dark: #6b41a5;
+  --ed-accent-light: #b58be0;
+  --ed-on-dark: #efe4fb;
+  --ed-ink-mute: #4a4560;
+  --ed-code: #2a2140;
+  --ed-focus-rgb: 109, 63, 181;
+  --ed-link-rgb: 92, 46, 152;
+  --ed-deep-rgb: 67, 32, 90;
+  --ed-grid-rgb: 230, 205, 250;
+  --ed-glow-rgb: 200, 160, 230;
+  --ed-mid-rgb: 113, 76, 160;
+}
+
+.app-content:not(:has(> app-home)),
+.modal-content {
+  --sb-ink: #1a2335;
+  --sb-ink-soft: #465268;
+}
+
+/* The colour behind page-background, when the page is pulled past its end. */
+body {
+  background-color: #f3eee6;
+}
+
+/* behind the pages other than the home page: a night sky, so the panels and pictures stand out */
+body:has(.app-content):not(:has(app-home)) {
+  background-color: #14244a;
+}
+
+body:has(.app-content):not(:has(app-home)) app-page-background {
+  background:
+    radial-gradient(ellipse 45% 60% at 0% 75%, rgba(38, 122, 104, 0.75) 0%, rgba(38, 122, 104, 0) 100%),
+    radial-gradient(ellipse 45% 60% at 100% 20%, rgba(52, 104, 196, 0.8) 0%, rgba(52, 104, 196, 0) 100%),
+    linear-gradient(120deg, #14244a 0%, #1a3264 55%, #16294f 100%);
+}
+
+body:has(.app-content):not(:has(app-home)) app-page-background polygon {
+  fill: #fff;
+  opacity: 0.13;
+}
+
+/* Space between the nav bar and the editor pages; the home page has its own. */
 .app-content {
   padding-top: 1.5rem;
 }
@@ -163,6 +254,144 @@
   --sb-btn-halo: #f8d98e;
   --sb-btn-text: #f8e0b0;
   --sb-btn-text-edge: #4c2456;
+}
+
+/* The editor's other actions, beside a green one. */
+.sb-btn--navy {
+  --sb-btn-gloss: #8fa6d3;
+  --sb-btn-top: #41598c;
+  --sb-btn-bottom: #2f4269;
+  --sb-btn-bevel: #3d5487;
+  --sb-btn-ledge: #1a253d;
+  --sb-btn-edge: #1a253d;
+  --sb-btn-halo: #b9cbe6;
+  --sb-btn-text: #fff;
+  --sb-btn-text-edge: #1a253d;
+}
+
+/* Compact, for forms and dialogs: no halo or outline, normal case, and a body dark enough for its white text. */
+.sb-btn--sm {
+  --sb-btn-halo-shadow: 0 0 0 0 transparent;
+  --sb-btn-text: #fff;
+  gap: 0.45rem;
+  min-height: 2.35rem;
+  padding: 0.3rem 1rem 0.45rem;
+  border-radius: 0.6rem;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  -webkit-text-stroke: 0;
+  white-space: normal;
+  box-shadow:
+    inset 0 2px 0 var(--sb-btn-gloss),
+    inset 0 -3px 0 var(--sb-btn-ledge),
+    0 0.15rem 0.35rem rgba(31, 26, 51, 0.2);
+}
+
+/* so an action bar's three buttons fit in a line */
+@media (max-width: 575.98px) {
+  .sb-btn--sm {
+    padding-inline: 0.6rem;
+    font-size: 1rem;
+  }
+}
+
+.sb-btn--sm::before,
+.sb-btn--sm::after {
+  content: none;
+}
+
+.sb-btn--sm:active {
+  box-shadow: inset 0 2px 0 var(--sb-btn-gloss), inset 0 -1px 0 var(--sb-btn-ledge);
+}
+
+.sb-btn--sm:focus-visible {
+  outline-offset: 2px;
+}
+
+.sb-btn--sm.sb-btn--green {
+  --sb-btn-gloss: #6fc495;
+  --sb-btn-top: #2f8055;
+  --sb-btn-bottom: #27734b;
+  --sb-btn-ledge: #1c5a3a;
+}
+
+.sb-btn--sm.sb-btn--purple {
+  --sb-btn-gloss: #b58be0;
+  --sb-btn-top: #7f4cc2;
+  --sb-btn-bottom: #7040b0;
+  --sb-btn-ledge: #57307f;
+}
+
+/* Only for what deletes or discards; always compact. */
+.sb-btn--red {
+  --sb-btn-gloss: #f09a90;
+  --sb-btn-top: #c93a2b;
+  --sb-btn-bottom: #b32e20;
+  --sb-btn-ledge: #8a2015;
+  --sb-btn-edge: #7a1c12;
+}
+
+.sb-btn:disabled {
+  --sb-btn-gloss: #f1eff6;
+  --sb-btn-top: #dedbe6;
+  --sb-btn-bottom: #d3cfde;
+  --sb-btn-bevel: #d3cfde;
+  --sb-btn-ledge: #bbb6c9;
+  --sb-btn-edge: #a9a3b8;
+  --sb-btn-halo: transparent;
+  --sb-btn-text: #55506a;
+  --sb-btn-text-edge: transparent;
+  text-shadow: none;
+  filter: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* the logo's green */
+.app-content:not(:has(> app-home)) .sb-btn--green,
+.modal-content .sb-btn--green {
+  --sb-btn-gloss: #c9f59a;
+  --sb-btn-top: #4a9c2e;
+  --sb-btn-bottom: #2f7f1e;
+  --sb-btn-bevel: #3f9328;
+  --sb-btn-ledge: #1f5e12;
+  --sb-btn-edge: #1a4f10;
+  --sb-btn-halo: #c4f08e;
+  --sb-btn-text-edge: #1a4f10;
+}
+
+.app-content:not(:has(> app-home)) .sb-btn--sm.sb-btn--green,
+.modal-content .sb-btn--sm.sb-btn--green {
+  --sb-btn-gloss: #86cf5e;
+  --sb-btn-top: #2f8424;
+  --sb-btn-bottom: #26701c;
+  --sb-btn-ledge: #184d10;
+}
+
+/* the editor's greys are bluish */
+.app-content:not(:has(> app-home)) .sb-btn.sb-btn:disabled,
+.modal-content .sb-btn.sb-btn:disabled {
+  --sb-btn-gloss: #f2f5f9;
+  --sb-btn-top: #dce2ea;
+  --sb-btn-bottom: #d0d8e2;
+  --sb-btn-bevel: #d0d8e2;
+  --sb-btn-ledge: #b3bfcd;
+  --sb-btn-edge: #a1afc0;
+  --sb-btn-text: #4c5a6e;
+}
+
+.app-content:not(:has(> app-home)) .thumb {
+  border-color: var(--ed-line);
+}
+
+/* these keep the colours above over the ones of their size */
+.sb-btn--sm.sb-btn--green:disabled,
+.sb-btn--sm.sb-btn--purple:disabled {
+  --sb-btn-gloss: #f1eff6;
+  --sb-btn-top: #dedbe6;
+  --sb-btn-bottom: #d3cfde;
+  --sb-btn-ledge: #bbb6c9;
 }
 
 .col-sm-1 {

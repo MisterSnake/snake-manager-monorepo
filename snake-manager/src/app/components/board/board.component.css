@@ -1,0 +1,9 @@
+.board-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.board-about {
+  margin: 0.25rem 0 0;
+  color: var(--ed-on-dark);
+}

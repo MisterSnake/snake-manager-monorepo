@@ -1,38 +1,39 @@
-
-
 @if (adventure().isNew) {
-  <li class="list-group-item list-group-item-primary">
-    <input class="form-control" type="text" name="adventure.name" [(ngModel)]=adventure().name />
-    <button class="btn btn-danger btn-xs col-md-2" (click)=cancelCreateAdventure()>Cancel</button>
-    @if (adventure().name && adventure().name.trim() !=='') {
-      <button class="btn btn-success btn-xs col-md-2" (click)=acceptName()>Save</button>
-    }
+  <li class="adventure-row adventure-row--new">
+    <input class="form-control new-name" type="text" name="adventure.name" aria-label="Name" [(ngModel)]=adventure().name />
+    <div class="actions">
+      @if (adventure().name && adventure().name.trim() !=='') {
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--green" (click)=acceptName()>Save</button>
+      }
+      <button type="button" class="sb-btn sb-btn--sm sb-btn--red" (click)=cancelCreateAdventure()>Cancel</button>
+    </div>
+  </li>
+} @else if (isDeleting() || isCreating()) {
+  <li class="adventure-row" [class.active]="isSelected()">
+    <ng-container [ngTemplateOutlet]="about"></ng-container>
   </li>
 } @else {
-  @if (isDeleting() || isCreating()) {
-    <li class="list-group-item" [class.active]="isSelected()">
-      <span class="item-name d-inline-block">{{adventure().name}}</span>
-    </li>
-  } @else {
-    <li (click)=selectAdventure() role="button" tabindex="0" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
-      <div class="row">
-        <div class="col-8">
-          <span class="item-name d-inline-block">{{adventure().name}}</span>
-          @if (saved()) {
-            <span class="badge ms-2" [class]="published() ? 'text-bg-success' : 'text-bg-secondary'">{{published() ? 'Published' : 'Draft'}}</span>
-          }
-        </div>
-        <div class="col-4 ms-auto">
-          <button class="float-end btn btn-info btn-xs ms-2"  routerLink="/Adventures/Edit/{{adventure().dbId}}"><i class="fas fa-edit "></i></button>
-          <button class="float-end btn btn-danger btn-xs" (click)=deleteAdventure()><i class="fas fa-trash"></i></button>
-          @if (saved()) {
-            <button type="button" class="float-end btn btn-success btn-xs me-2 play-button" title="Play" aria-label="Play" (click)=playAdventure()><i class="fas fa-play"></i></button>
-          }
-        </div>
-      </div>
-    </li>
-  }
+  <li (click)=selectAdventure() role="button" tabindex="0" [attr.aria-expanded]="open()" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="adventure-row selectable" [class.active]="isSelected()">
+    <ng-container [ngTemplateOutlet]="about"></ng-container>
+    <div class="actions">
+      @if (saved()) {
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--green play-button" (click)=playAdventure()><span class="fas fa-play" aria-hidden="true"></span> Play</button>
+      }
+      <a class="sb-btn sb-btn--sm sb-btn--navy edit-adventure" routerLink="/Adventures/Edit/{{adventure().dbId}}"><span class="fas fa-pen-to-square" aria-hidden="true"></span> Edit</a>
+      <button type="button" class="sb-btn sb-btn--sm sb-btn--red delete-adventure" title="Delete" aria-label="Delete" (click)=deleteAdventure()><span class="fas fa-trash" aria-hidden="true"></span></button>
+    </div>
+  </li>
 }
 
-
-
+<ng-template #about>
+  <app-map-thumbnail class="picture" [variant]="pattern() % 2 === 0 ? 'green' : 'purple'" [pattern]="pattern()"></app-map-thumbnail>
+  <div class="about">
+    <span class="item-name">{{adventure().name}}</span>
+    @if (saved()) {
+      <span class="badge" [class.badge--published]="published()">{{published() ? 'Published' : 'Draft'}}</span>
+    }
+    @if (!open() && adventure().description; as description) {
+      <p class="description">{{description}}</p>
+    }
+  </div>
+</ng-template>

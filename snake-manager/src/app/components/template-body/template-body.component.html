@@ -1,5 +1,6 @@
 @if (model(); as model) {
-  <div class="template-body" [attr.data-kind]="body().kind">
+  <div class="template-body" [attr.data-kind]="body().kind" [class.form-blocks]="model.kind === 'fruit_item'"
+    [class.form-block]="model.kind !== 'fruit_item' && model.kind !== 'map_section'">
     @switch (model.kind) {
       @case ('fail_strategy') {
         <app-fail-strategy-list [list]="model.list" [key]="key() + '_fail'" [single]="true" (changed)="emit()"></app-fail-strategy-list>
@@ -17,22 +18,27 @@
         <app-action-list [list]="model.list" [key]="key() + '_actions'" [suggestions]="suggestions()" defaultRepeat="place" (changed)="emit()"></app-action-list>
       }
       @case ('fruit_item') {
+        <section class="form-block">
+        <h6><span class="fas fa-location-dot" aria-hidden="true"></span>Position</h6>
         <app-templatable-value data-param-field="x" [value]="model.x" valueKind="axis_position" [key]="key() + '_x'" label="x" (valueChange)="setItemAxis('x', $event)"></app-templatable-value>
         <app-templatable-value data-param-field="y" [value]="model.y" valueKind="axis_position" [key]="key() + '_y'" label="y" (valueChange)="setItemAxis('y', $event)"></app-templatable-value>
         <p class="form-text mt-0 mb-1 template-position-hint">Used only by items whose x or y is Not set: an item's own position wins.</p>
+        </section>
         <app-item-graphics [fruit]="model.fruit" [key]="key() + '_item'" [ofTemplate]="true" (changed)="emit()"></app-item-graphics>
-        <h6 class="mt-2">Condition to appear</h6>
+        <section class="form-block">
+        <h6><span class="fas fa-circle-question" aria-hidden="true"></span>Condition to appear</h6>
         @if (model.condition; as condition) {
           <app-condition-editor data-param-field="conditions" [condition]="condition" [key]="key() + '_condition'" [suggestions]="suggestions()" (changed)="emit()"></app-condition-editor>
           <button type="button" class="btn btn-outline-danger btn-sm mt-1" id="{{key()}}_removeCondition" (click)="removeCondition()">Remove the condition</button>
         } @else {
           <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_addCondition" (click)="addCondition()">Add a condition</button>
         }
-        <div class="mt-2">
+        </section>
           <app-item-behaviour [fruit]="model.fruit" [key]="key() + '_item'" [suggestions]="suggestions()" (changed)="emit()"></app-item-behaviour>
-        </div>
-        <h6 class="mt-2">When it cannot be placed</h6>
+        <section class="form-block form-block--wide">
+        <h6><span class="fas fa-ban" aria-hidden="true"></span>When it cannot be placed</h6>
         <app-fail-strategy-list data-param-scope="fail" [list]="model.fail" [key]="key() + '_fail'" (changed)="emit()"></app-fail-strategy-list>
+        </section>
       }
       @case ('map_section') {
         <app-section-parameters [section]="model.section" [scope]="'map'" [key]="key() + '_section'" [hostGroup]="model.host"

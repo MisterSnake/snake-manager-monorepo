@@ -45,6 +45,7 @@ import { JsonObject, asRecord, containsTemplateUse, isEditableExpression, num } 
 import { fieldMoment } from 'src/app/models/engineVariables';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 import { UserTemplateService } from 'src/app/services/user-template.service';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 /** The lists a section can base on a template as a whole. */
 const LIST_KEYS = ['default_strategy_item_fail', 'on_start', 'on_finish', 'on_die'] as const;
@@ -147,7 +148,7 @@ const GENERATION_FIELDS: readonly NumberField[] = [
   globalIndex('base_difficulty_index', 'Base difficulty index', 2500, 50, difficulty => (difficulty - 1) * 1000),
   // the one setting of the card that also takes a calculation
   { ...globalIndex('difficulty_increase_per_level_index', 'Difficulty increase per level', 600, 10, difficulty => 300 + 100 * (difficulty - 1)), numberOnly: false },
-  generationField('Difficulty', 'difficulty_index', 'Difficulty index', { min: 0, max: null, defaultValue: 1000 }, { control: 'number', scopes: ['map'] }),
+  { ...generationField('Difficulty', 'difficulty_index', 'Difficulty index', { min: 0, max: null, defaultValue: 1000 }, { scopes: ['map'] }), sliderMax: 10000, step: 50 },
   { ...percentage('Starting amounts', 'minimum_wall_percentage', 'Minimum of walls', 0, 60, 6), marks: [{ value: 6 }] },
   amount('minimum_fruit_required', 'Minimum of fruits', 1, 20, 5),
   amount('minimum_normal_enemy_required', 'Minimum of normal enemies', 0, 15, 3),
@@ -187,7 +188,7 @@ export const NUMBER_FIELDS: readonly NumberField[] = [
   },
   {
     // `snake.size`: the game ignores it where a snake is drawn on the board (see `drawnSnake`)
-    key: 'snake_size', label: 'Snake size', min: 1, max: 50, defaultValue: 3, marks: [{ value: 3 }], scopes: ['global', 'map'],
+    key: 'snake_size', label: 'Snake size', min: 1, max: 10, defaultValue: 3, marks: [{ value: 3 }], scopes: ['global', 'map'],
     read: section => section.snakeSize,
     write: (section, value) => { section.snakeSize = value; },
     template: section => section.snakeSizeTemplate
@@ -251,7 +252,7 @@ export interface SectionHostControls {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ActionListComponent, AnimatedWallsNoticeComponent, SectionGraphicsComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
+  imports: [MenuArtComponent, ReactiveFormsModule, ActionListComponent, AnimatedWallsNoticeComponent, SectionGraphicsComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
     OnDieParametersComponent, RangeDetailsComponent, TemplatedBadgeComponent, NumericValueComponent, BaseColorComponent, NgTemplateOutlet, forwardRef(() => TemplateLibraryComponent), TemplateUseEditorComponent, PublicTemplateSearchComponent, PublicTemplateAlertsComponent],
   selector: 'app-section-parameters',
   templateUrl: './section-parameters.component.html',

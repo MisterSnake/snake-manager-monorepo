@@ -1,8 +1,11 @@
 <div class="container app-content">
-  <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
-    <h2 class="me-auto mb-0">Unused Graphics</h2>
-    <button type="button" class="btn btn-outline-primary" id="generateGraphic" [disabled]="canGenerate() !== true" (click)="generate()">Generate a graphic</button>
-  </div>
+  <div class="card sb-menu mb-4">
+    <div class="card-header page-header">
+      <app-menu-art name="graphics" size="page"></app-menu-art>
+      <h2>Unused Graphics</h2>
+      <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generateGraphic" [disabled]="canGenerate() !== true" (click)="generate()">Generate a graphic</button>
+    </div>
+    <div class="card-body">
   @if (canGenerate() === false) {
     <p class="small text-body-secondary generation-unavailable">Generating graphics is not available for now.</p>
   }
@@ -22,4 +25,6 @@
   } @else if (!failed()) {
     <p class="text-body-secondary">Loading…</p>
   }
+    </div>
+  </div>
 </div>

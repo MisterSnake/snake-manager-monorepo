@@ -1,8 +1,9 @@
-.fruit-container{
-    height: 300px;
-    overflow-y: auto;
+.items {
+  height: 100%;
 }
 
-.card-header {
-    padding: .5rem 1.25rem;
+/* it scrolls by itself, so the board stays in view while its items are looked through */
+.fruit-container {
+  max-height: 26rem;
+  overflow-y: auto;
 }

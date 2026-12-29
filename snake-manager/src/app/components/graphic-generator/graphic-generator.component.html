@@ -41,7 +41,7 @@
               <textarea class="form-control" id="generatorText" #text rows="3" [maxLength]="maxText" [value]="request().text" (input)="edit({ text: text.value })"
                 [placeholder]="request().base ? 'with horns' : 'a ghost that floats'" aria-describedby="generatorPrivacy"></textarea>
               <p class="form-text generator-privacy" id="generatorPrivacy">What you write is sent to Anthropic, whose model makes the graphic. Do not include personal data.</p>
-              <button type="button" class="btn btn-primary" id="generatorGenerate" [disabled]="!canAsk() || request().text.trim() === ''" (click)="generate()">Generate</button>
+              <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="generatorGenerate" [disabled]="!canAsk() || request().text.trim() === ''" (click)="generate()">Generate</button>
             }
             @case ('running') {
               <div class="d-flex align-items-center gap-3 generator-running" role="status">
@@ -98,11 +98,11 @@
                 <div class="alert alert-danger mt-3 mb-0 generator-accept-error" role="alert">{{error}}</div>
               }
               <div class="d-flex gap-2 flex-wrap mt-3">
-                <button type="button" class="btn btn-success" id="generatorAccept" [disabled]="accepting()" (click)="accept()">Accept</button>
-                <button type="button" class="btn btn-outline-primary" id="generatorKeep" [disabled]="accepting()" (click)="keep()">Keep for later</button>
-                <button type="button" class="btn btn-outline-danger" id="generatorDiscard" [disabled]="accepting()" (click)="discard()">Discard</button>
+                <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="generatorAccept" [disabled]="accepting()" (click)="accept()">Accept</button>
+                <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generatorKeep" [disabled]="accepting()" (click)="keep()">Keep for later</button>
+                <button type="button" class="sb-btn sb-btn--sm sb-btn--red" id="generatorDiscard" [disabled]="accepting()" (click)="discard()">Discard</button>
                 @if (generation.previous().length > 0) {
-                  <button type="button" class="btn btn-outline-secondary" id="generatorBack" [disabled]="accepting()" (click)="generation.goBack()">Back to the previous result</button>
+                  <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generatorBack" [disabled]="accepting()" (click)="generation.goBack()">Back to the previous result</button>
                 }
               </div>
               <hr>
@@ -110,7 +110,7 @@
               <div class="d-flex gap-2 align-items-start">
                 <textarea class="form-control" id="generatorChange" #change rows="2" [maxLength]="maxText" [value]="changeText()" placeholder="make it darker"
                   (input)="changeText.set(change.value)"></textarea>
-                <button type="button" class="btn btn-primary" id="generatorAskChange" [disabled]="!canAsk() || accepting() || changeText().trim() === ''" (click)="askChange()">Change</button>
+                <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generatorAskChange" [disabled]="!canAsk() || accepting() || changeText().trim() === ''" (click)="askChange()">Change</button>
               </div>
             }
             @default {
@@ -123,9 +123,9 @@
               }
               <div class="d-flex gap-2 flex-wrap">
                 @if (step() !== 'declined') {
-                  <button type="button" class="btn btn-primary" id="generatorRetry" [disabled]="!canRetry()" (click)="generation.retry()">Retry</button>
+                  <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="generatorRetry" [disabled]="!canRetry()" (click)="generation.retry()">Retry</button>
                 }
-                <button type="button" class="btn btn-outline-secondary" id="generatorLeave" [disabled]="generation.sending()" (click)="leave()">
+                <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generatorLeave" [disabled]="generation.sending()" (click)="leave()">
                   {{generation.previous().length > 0 ? 'Back to the previous result' : request().base ? 'Write another change' : 'Change the description'}}</button>
               </div>
               @if (step() === 'failed') {

@@ -1,10 +1,12 @@
 <div class="container app-content">
-  <p><a routerLink="/templates/mine">← My Templates</a></p>
+  <p><a class="page-back" routerLink="/templates/mine">← My Templates</a></p>
   @if (failed()) {
     <div class="alert alert-danger" role="alert">The template could not be loaded.</div>
   } @else if (definition(); as definition) {
-    <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
-      <h2 class="mb-0">{{saved()?.name ?? 'New template'}}</h2>
+    <div class="card sb-menu mb-4">
+    <div class="card-header page-header">
+      <app-menu-art [name]="graphic() ? 'graphics' : 'templates'" size="page"></app-menu-art>
+      <h2>{{saved()?.name ?? 'New template'}}</h2>
       <span class="badge text-bg-info template-type">{{typeLabel(definition.kind)}}</span>
       @if (saved(); as template) {
         @if (template.enabled) {
@@ -15,15 +17,18 @@
         }
       }
     </div>
-    <div class="mb-2">
+    <div class="card-body template-form">
+    <section class="form-block mb-3">
+    <div class="mb-3">
       <label for="templateName" class="form-label">Name</label>
       <input class="form-control" id="templateName" #nameInput maxlength="100" [value]="name()" (input)="name.set(nameInput.value)">
     </div>
-    <div class="mb-3">
+    <div>
       <label for="templateDescription" class="form-label">Description</label>
       <textarea class="form-control" id="templateDescription" #descriptionInput maxlength="2000" rows="2" [value]="description()"
         (input)="description.set(descriptionInput.value)"></textarea>
     </div>
+    </section>
     @if (problems().length > 0) {
       <div class="alert alert-warning body-problems" role="status">
         <strong>The game would not accept some values:</strong>
@@ -34,7 +39,7 @@
         </ul>
       </div>
     }
-    <div class="card card-body mb-3">
+    <div class="template-content" [class.form-block]="graphic()">
       @for (current of [definition]; track current) {
         @if (graphic()) {
           <app-graphic-view [kind]="current.kind ?? ''" [body]="saved()?.template" [inner]="saved()?.inner_templates ?? []"
@@ -48,8 +53,13 @@
     @if (innerInvalid()) {
       <p class="small text-danger inner-invalid">Give each inner template a name no other inner template of this template has.</p>
     }
-    <button type="button" class="btn btn-primary mb-4" id="saveTemplate" [disabled]="!dirty() || name().trim() === '' || innerInvalid() || saving()"
+    <div class="save-bar">
+    <span>{{dirty() ? 'Unsaved changes' : 'No changes to save'}}</span>
+    <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="saveTemplate" [disabled]="!dirty() || name().trim() === '' || innerInvalid() || saving()"
       (click)="save()">Save</button>
+    </div>
+    </div>
+    </div>
     @if (saved(); as template) {
       <app-publish-template [template]="template" [dirty]="dirty()" (published)="published($event)"
         (replaced)="replacePublic($event)"></app-publish-template>

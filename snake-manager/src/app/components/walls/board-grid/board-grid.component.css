@@ -1,4 +1,5 @@
 :host{
+    --grid-line: #93a1b8;
     /* the tint of a cell by how many item ranges cover it */
     --range-0: white;
     --range-1: #f7eacd;
@@ -12,7 +13,7 @@
     width: 25px;
     height:25px;
     border-style: solid;
-    border-color: black;
+    border-color: var(--grid-line);
     border-width: thin;
     cursor: pointer;
 }
@@ -183,21 +184,6 @@
     background-color: #f7e22d;
 }
 
-/*.qr1{
-    border-color: #2e1300;
-}
-
-.qr2{
-    border-color: #3f1b01;
-}
-
-.qr3{
-    border-color: #572400;
-}
-
-.qr4{
-    border-color: #6b2e02;
-}*/
 
 
 
@@ -259,7 +245,7 @@
     background-position: top left, top right, bottom right, bottom left;
     background-repeat: no-repeat;
 }
-/* the outline of a range or a point, with the same corners: a little darker than its tint, or marked while drawn or selected; its outer grid lines stay black */
+/* the outline of a range or a point, with the same corners: a little darker than its tint, or marked while drawn or selected; its outer grid lines stay as the others */
 .snake-board-cell.region::before{
     content: '';
     position: absolute;
@@ -271,10 +257,10 @@
 .snake-board-cell.region.point.preview-fruit-point::before{ border-color: #a84300; }
 .snake-board-cell.region.selected-outline::before{ border-color: #dc3545; }
 .snake-board-cell.region.preview-fruit-range::before{ border-color: #ff6803; }
-.snake-board-cell.region.outline-top{ border-top-color: black; }
-.snake-board-cell.region.outline-right{ border-right-color: black; }
-.snake-board-cell.region.outline-bottom{ border-bottom-color: black; }
-.snake-board-cell.region.outline-left{ border-left-color: black; }
+.snake-board-cell.region.outline-top{ border-top-color: var(--grid-line); }
+.snake-board-cell.region.outline-right{ border-right-color: var(--grid-line); }
+.snake-board-cell.region.outline-bottom{ border-bottom-color: var(--grid-line); }
+.snake-board-cell.region.outline-left{ border-left-color: var(--grid-line); }
 .snake-board-cell.region.outline-top::before{ border-top-width: 2px; }
 .snake-board-cell.region.outline-right::before{ border-right-width: 2px; }
 .snake-board-cell.region.outline-bottom::before{ border-bottom-width: 2px; }

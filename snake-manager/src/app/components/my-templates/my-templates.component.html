@@ -1,10 +1,13 @@
 <div class="container app-content">
-  <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
-    <h2 class="me-auto mb-0">My Templates</h2>
-    <button type="button" class="btn btn-outline-primary" id="generateGraphic" [disabled]="canGenerate() !== true" (click)="generate()">Generate a graphic</button>
-    <button type="button" class="btn btn-primary" id="createTemplate" [attr.aria-expanded]="choosingType()"
-      (click)="choosingType.set(!choosingType())">Create Template</button>
-  </div>
+  <div class="card sb-menu mb-4">
+    <div class="card-header page-header">
+      <app-menu-art name="templates" size="page"></app-menu-art>
+      <h2>My Templates</h2>
+      <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generateGraphic" [disabled]="canGenerate() !== true" (click)="generate()">Generate a graphic</button>
+      <button type="button" class="sb-btn sb-btn--green" id="createTemplate" [attr.aria-expanded]="choosingType()"
+        (click)="choosingType.set(!choosingType())">Create Template</button>
+    </div>
+    <div class="card-body">
   @if (canGenerate() === false) {
     <p class="small text-body-secondary generation-unavailable">Generating graphics is not available for now.</p>
   }
@@ -51,14 +54,14 @@
       @if (shown().length === 0) {
         <p class="text-body-secondary no-matches">No template matches these filters.</p>
       } @else {
-      <table class="table align-middle">
+      <div class="page-table"><table class="table align-middle">
         <thead>
           <tr><th scope="col">Name</th><th scope="col">Preview</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Modified</th></tr>
         </thead>
         <tbody>
           @for (template of shown(); track template._id) {
             <tr class="template-row">
-              <td><a [routerLink]="['/templates/mine', template._id]">{{template.name}}</a></td>
+              <td><a class="row-name" [routerLink]="['/templates/mine', template._id]">{{template.name}}</a></td>
               <td>
                 @if (graphics().get(template._id); as graphic) {
                   <app-graphic-thumbnail [graphic]="graphic"></app-graphic-thumbnail>
@@ -76,10 +79,12 @@
             </tr>
           }
         </tbody>
-      </table>
+      </table></div>
       }
     }
   } @else {
     <p class="text-body-secondary">Loading…</p>
   }
+    </div>
+  </div>
 </div>

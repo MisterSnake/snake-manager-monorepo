@@ -1,6 +1,6 @@
-<div class="card fruit-list-detail">
-  <div class="card-header">Item settings</div>
-  <div class="card-body">
+<div class="fruit-list-detail form-blocks">
+    <section class="form-block form-block--first">
+    <h6><span class="fas fa-tag" aria-hidden="true"></span>Name and templates</h6>
     <div class="mb-2 item-name-field">
       <div class="d-flex align-items-center gap-2">
         <label for="item_{{fruit().id}}_name" class="small">Name</label>
@@ -92,7 +92,9 @@
       <input type="number" class="form-control form-control-sm w-auto" id="item_{{fruit().id}}_repeat" #repeatInput min="1" step="1"
         placeholder="1" [value]="repeat() ?? ''" (change)="setRepeat(repeatInput.value)">
     </div>
-    <h6>Position</h6>
+    </section>
+    <section class="form-block">
+    <h6><span class="fas fa-location-dot" aria-hidden="true"></span>Position</h6>
     <app-templatable-value [value]="axes().x" valueKind="axis_position" [key]="'item_' + fruit().id + '_x'" label="x" (valueChange)="setAxis('x', $event)"></app-templatable-value>
     <app-templatable-value [value]="axes().y" valueKind="axis_position" [key]="'item_' + fruit().id + '_y'" label="y" (valueChange)="setAxis('y', $event)"></app-templatable-value>
     @if (ignoredTemplateAxes().length > 0) {
@@ -102,8 +104,10 @@
         Set {{both ? 'them' : 'it'}} to Not set to use the template's.
       </div>
     }
+    </section>
     <app-item-graphics [fruit]="fruit()" [key]="'item_' + fruit().id" [bases]="basesOnly()" (changed)="changed.emit()"></app-item-graphics>
-    <h6>Condition to appear</h6>
+    <section class="form-block">
+    <h6><span class="fas fa-circle-question" aria-hidden="true"></span>Condition to appear</h6>
     @if (templatedConditions() !== undefined) {
       <app-templated-badge [value]="templatedConditions()"></app-templated-badge>
     } @else if (condition(); as current) {
@@ -120,7 +124,7 @@
       <button type="button" class="btn btn-outline-primary btn-sm" id="item_{{fruit().id}}_addCondition" (click)="addCondition()">Add a condition</button>
     }
 
-    <div class="mt-3">
+    </section>
       <app-item-behaviour
         [fruit]="fruit()"
         [key]="'item_' + fruit().id"
@@ -128,9 +132,9 @@
         [queueModeOffered]="queueModeOffered()"
         (changed)="changed.emit()"
       ></app-item-behaviour>
-    </div>
 
-    <h6 class="mt-3">When it cannot be placed</h6>
+    <section class="form-block form-block--wide">
+    <h6><span class="fas fa-ban" aria-hidden="true"></span>When it cannot be placed</h6>
     @if (failStrategies(); as list) {
       <app-fail-strategy-list
         [list]="list"
@@ -141,5 +145,5 @@
     } @else {
       <app-templated-badge [value]="templatedFail()"></app-templated-badge>
     }
-  </div>
+    </section>
 </div>

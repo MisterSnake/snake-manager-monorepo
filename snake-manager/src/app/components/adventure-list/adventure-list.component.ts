@@ -6,15 +6,16 @@ import { AdventureListElementComponent} from '../adventure-list-element/adventur
 import { ModalDirective } from 'ngx-bootstrap/modal';
 
 import { ModalModule } from 'ngx-bootstrap/modal';
-import { AdventurePreviewComponent } from '../adventure-preview/adventure-preview.component';
+import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
 import { GamePlayerService } from '../../services/game-player.service';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalModule, AdventureListElementComponent, AdventurePreviewComponent],
+  imports: [MenuArtComponent, ModalModule, AdventureListElementComponent, DatePipe],
   selector: 'app-adventure-list',
   templateUrl: './adventure-list.component.html',
   styleUrls: ['./adventure-list.component.css']
@@ -29,7 +30,6 @@ export class AdventureListComponent implements AfterViewChecked  {
   readonly childModal = viewChild.required<ModalDirective>('childModal');
   readonly adventures = signal<Adventure[]>([]);
   readonly selectedAdventure = signal<Adventure | null>(null);
-  readonly editList = signal(true);
   readonly isDeleting = signal(false);
   maximumId = 1;
   mustScrollToBottom = false;
@@ -126,11 +126,6 @@ export class AdventureListComponent implements AfterViewChecked  {
     })
   }
 
-  editAdventure(adventure: Adventure){
-    this.selectedAdventure.set(adventure);
-    this.editList.set(false);
-  }
-
 
   showChildModal(): void {
     this.childModal().show();
@@ -190,7 +185,7 @@ export class AdventureListComponent implements AfterViewChecked  {
 
   scrollToBottom(): void {
     try {
-        this.myScrollContainer().nativeElement.scrollTop = this.myScrollContainer().nativeElement.scrollHeight;
+        this.myScrollContainer().nativeElement.lastElementChild.scrollIntoView({ block: 'center' });
     } catch { /* the container is not rendered yet */ }                 
   }
 

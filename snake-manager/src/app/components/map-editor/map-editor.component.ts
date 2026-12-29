@@ -9,12 +9,14 @@ import { SectionFallback } from '../section-parameters/section-context';
 import { EditMapParametersComponent } from '../edit-map-parameters/edit-map-parameters.component';
 import { MapListComponent } from '../map-list/map-list.component';
 import { MapTestDialogComponent, TestDevice } from '../map-test-dialog/map-test-dialog.component';
+import { MenuArtComponent, MenuPicture } from '../menu-art/menu-art.component';
 
 type MapTabKey = 'list' | 'general' | 'desktop' | 'mobile';
 
 /** The list tab only uses `active` and `title`. */
 interface MapTab {
   active: boolean;
+  art: MenuPicture;
   title: string;
   mapParameters: MapParameters | null;
   isGeneral: boolean;
@@ -23,7 +25,7 @@ interface MapTab {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EditMapParametersComponent, MapListComponent, MapTestDialogComponent],
+  imports: [MenuArtComponent, EditMapParametersComponent, MapListComponent, MapTestDialogComponent],
   selector: 'app-map-editor',
   templateUrl: './map-editor.component.html',
   styleUrls: ['./map-editor.component.css']
@@ -38,6 +40,7 @@ export class MapEditorComponent {
       ['list',     
       { 
         active : true,
+        art: 'map',
         title:'Map List',
         mapParameters : null,
         isGeneral: false,
@@ -48,6 +51,7 @@ export class MapEditorComponent {
         active : false, 
         mapParameters : null, 
         isGeneral: true, 
+        art: 'all-devices',
         title:'General Device Config',
         description:`General device configuration applies to all devices. 
         This configuration will be overwritten by more specific device configurations.
@@ -57,6 +61,7 @@ export class MapEditorComponent {
       { active : false, 
         mapParameters : null, 
         isGeneral: false, 
+        art: 'desktop',
         title:'Desktop Config',
         description:`Desktop configuration will only apply if the user is using a computer and not a tablet or smartphone. `
       }], 
@@ -64,6 +69,7 @@ export class MapEditorComponent {
       { active : false, 
         mapParameters : null, 
         isGeneral:false, 
+        art: 'mobile',
         title:'Mobile Config',
         description:`Mobile configuration will only apply if the user is using either a tablet or a smartphone.`
       }]

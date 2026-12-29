@@ -39,7 +39,7 @@ describe('Unsaved sections of the adventure editor (spec: adventure-editor, map-
       providers: [
         ...testProviders,
         { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null), loadGraphicsTools: () => Promise.resolve(null), load: () => Promise.resolve(null), warnIfUnsupported: () => Promise.resolve() } },
-        { provide: AdventureService, useValue: { getStoredAdventure: () => of({ _id: 'abc', name: 'A', description: '', configuration: structuredClone(configuration) }), updateAdventure: (...args: unknown[]) => updateAdventure(...args) } },
+        { provide: AdventureService, useValue: { getStoredAdventure: () => of({ _id: 'abc', name: 'A', description: '', ready: true, configuration: structuredClone(configuration) }), updateAdventure: (...args: unknown[]) => updateAdventure(...args) } },
         { provide: GamePlayerService, useValue: { play: vi.fn(), testWarnings: () => [] } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'abc' })), snapshot: {} } },
       ]
@@ -232,12 +232,12 @@ describe('Unsaved sections of the adventure editor (spec: adventure-editor, map-
 
     it('drops a map that could not be created when cancelled', async () => {
       updateAdventure.mockReturnValueOnce(throwError(() => new Error('down')));
-      await click(all('app-map-list .card-footer button')[0]);
+      await click(all('app-map-list .map-actions button')[0]);
       const name = element.querySelector<HTMLInputElement>('app-map-list-element input')!;
       name.value = 'new';
       name.dispatchEvent(new Event('input'));
       await settle();
-      await click('app-map-list-element .btn-success');
+      await click('app-map-list-element .sb-btn--green');
       await mapTab('General Device Config');
 
       await click(cancel(mapHost())!);
@@ -281,7 +281,7 @@ describe('Unsaved sections of the adventure editor (spec: adventure-editor, map-
     it('asks before creating a map', async () => {
       await editMapMobile();
       await mapTab('Map List');
-      await click(all('app-map-list .card-footer button')[0]);
+      await click(all('app-map-list .map-actions button')[0]);
       expect(rows().length).toBe(2);
 
       await click(dialog().querySelector<HTMLElement>('.discard-changes')!);
@@ -310,12 +310,54 @@ describe('Unsaved sections of the adventure editor (spec: adventure-editor, map-
       await editMapMobile();
       await mapTab('Map List');
 
-      await click(rows()[1].querySelector<HTMLElement>('.btn-danger')!);
+      await click(rows()[1].querySelector<HTMLElement>('.delete-map')!);
 
       const lost = element.querySelector('app-map-list .lost-changes')!.textContent!;
       expect(lost).toContain('Mobile Config');
       expect(lost).not.toContain('Global');
       expect(selected()).toBe(0);
     });
+  });
+
+  it('opens one part of the adventure at a time, the maps first, and keeps what is not saved in the others (spec: Parts of the adventure)', async () => {
+    const choices = all('.panel-choice');
+    const open = () => all('section.panel').filter(panel => !panel.hidden).map(panel => panel.id);
+    expect(choices.map(choice => choice.querySelector('.panel-title')?.textContent)).toEqual(['Description', 'Global parameters', 'Map editor', 'JSON result']);
+    expect(choices.map(choice => choice.querySelector('app-menu-art img, app-menu-art .fas') !== null)).toEqual([true, true, true, true]);
+    expect(open()).toEqual(['panel_maps']);
+    expect(choices.map(choice => choice.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'true', 'false']);
+
+    await click(choices[1]);
+    expect(open()).toEqual(['panel_global']);
+    await click(speed('general'));
+    await click(choices[0]);
+    await click(choices[1]);
+    expect(save(globalHost())!.disabled).toBe(false);
+  });
+
+  it('shows the picture of each device in the tabs (spec: site-theme)', async () => {
+    const pictures = (tabs: string) => all(tabs + ' > .tab > .tablinks img').map(image => image.getAttribute('src'));
+    const devices = ['assets/menus/all-devices.webp', 'assets/menus/desktop.webp', 'assets/menus/mobile.webp'];
+    expect(pictures('#panel_global')).toEqual(devices);
+    await click(rows()[0]);
+    expect(pictures('app-map-editor')).toEqual(['assets/menus/map.webp', ...devices]);
+  });
+
+  it('keeps a published adventure published when its name changes, and shows the new name (spec: Changing the details in the editor)', async () => {
+    const preview = element.querySelector<HTMLElement>('app-adventure-preview')!;
+    expect(preview.querySelector<HTMLInputElement>('#published')!.checked).toBe(true);
+
+    const name = preview.querySelector<HTMLInputElement>('input.form-control')!;
+    name.value = 'Renamed';
+    name.dispatchEvent(new Event('input'));
+    await settle();
+    const answer = new Subject<unknown>();
+    updateAdventure.mockReturnValue(answer);
+    await click(all('button', preview).find(button => button.textContent?.includes('Save'))!);
+    expect(updateAdventure).toHaveBeenCalledWith('abc', 'Renamed', '', null, true);
+
+    answer.next({});
+    await fixture.whenStable();
+    expect(element.querySelector('h1')?.textContent).toBe('Renamed');
   });
 });

@@ -6,34 +6,29 @@
     [dndDisableIf]="disableSort()"
     >
     @if (isNew()) {
-      <li class="list-group-item list-group-item-primary">
-        <input class="form-control" type="text" name="name" [(ngModel)]=mapParameters().mapName />
-        <button class="btn btn-danger btn-xs col-md-2" (click)=cancelCreateMap()>Cancel</button>
+      <li class="sb-row active">
+        <span class="number" aria-hidden="true">{{index() + 1}}</span>
+        <input class="form-control new-name" type="text" name="name" aria-label="Name" [(ngModel)]=mapParameters().mapName />
         @if (mapParameters().mapName?.trim()) {
-          <button class="btn btn-success btn-xs col-md-2" (click)=finishCreateMap()>Save</button>
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--green" (click)=finishCreateMap()>Save</button>
         }
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--red" (click)=cancelCreateMap()>Cancel</button>
+      </li>
+    } @else if (!enableDelete()) {
+      <li class="sb-row" [class.active]="isSelected()">
+        <span class="number" aria-hidden="true">{{index() + 1}}</span>
+        <span class="item-name">{{mapParameters().mapName}}</span>
       </li>
     } @else {
-      @if (!enableDelete()) {
-        <li class="list-group-item" [class.active]="isSelected()">
-          <span class="item-name d-inline-block">{{mapParameters().mapName}}</span>
-        </li>
-      } @else {
-        <li (click)="selectWithClick($event)" role="button" tabindex="0" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="list-group-item list-group-item-action selectable" [class.active]="isSelected()">
-          <div class="row">
-            <div class="col-6">
-              <span class="item-name d-inline-block">{{mapParameters().mapName}}</span>
-            </div>
-            <div class="col-4 ms-auto">
-              <button class="float-end btn btn-danger btn-xs" (click)=deleteMap()><i class="fas fa-trash"></i></button>
-              <!-- a disabled button lets clicks through to what is around it: they must not select the row -->
-              <span class="float-end me-2 test-area">
-                <button type="button" class="btn btn-success btn-xs test-button" title="Test this map" [disabled]="testDisabled()" (click)=testMap()><i class="fas fa-play"></i> Test</button>
-              </span>
-            </div>
-          </div>
-        </li>
-      }
+      <li (click)="selectWithClick($event)" role="button" tabindex="0" (keydown.enter)="selectWithKey($event)" (keydown.space)="selectWithKey($event)" class="sb-row selectable" [class.active]="isSelected()">
+        <span class="number" aria-hidden="true">{{index() + 1}}</span>
+        <span class="item-name">{{mapParameters().mapName}}</span>
+        <!-- a disabled button lets clicks through to what is around it: they must not select the row -->
+        <span class="test-area">
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--navy test-button" title="Test this map" [disabled]="testDisabled()" (click)=testMap()><span class="fas fa-play" aria-hidden="true"></span> Test</button>
+        </span>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--red delete-map" title="Delete" aria-label="Delete" (click)=deleteMap()><span class="fas fa-trash" aria-hidden="true"></span></button>
+      </li>
     }
   </div>
 

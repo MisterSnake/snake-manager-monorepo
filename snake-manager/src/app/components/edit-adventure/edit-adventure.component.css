@@ -1,74 +1,226 @@
-/* Style the tab */
-.tab {
-    overflow: hidden;
-    border: 1px solid #ccc;
-    background-color: #f1f1f1;
-  }
-  
-  /* Style the buttons that are used to open the tab content */
-  .tab button {
-    background-color: inherit;
-    float: left;
-    border: none;
-    outline: none;
-    cursor: pointer;
-    padding: 14px 16px;
-    transition: 0.3s;
-  }
-  
-  /* Change background color of buttons on hover */
-  .tab button:hover {
-    background-color: #ddd;
-  }
-  
-  /* Create an active/current tablink class */
-  .tab button.active {
-    background-color: #ccc;
-  }
-  
-  /* Style the tab content */
-  .tabcontent {
+/* Not as wide as a big screen, but enough for a board with its items beside it. */
+:host {
+  display: block;
+  max-width: 88rem;
+  margin: 0 auto 2rem;
+}
 
-    padding: 6px 12px;
-    border: 1px solid #ccc;
-    border-top: none;
+/* The adventure itself: dark, so it does not look like one more menu. */
+.adventure-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  position: relative;
+  overflow: hidden;
+  min-height: 9.5rem;
+  padding: 1rem 1.75rem 1.25rem 20rem;
+  border: 2px solid var(--ed-deep);
+  border-radius: 1.4rem;
+  background:
+    linear-gradient(90deg, var(--ed-navy-mid) 30%, rgba(var(--ed-mid-rgb), 0.4) 100%),
+    repeating-linear-gradient(0deg, transparent 0 1.9rem, rgba(var(--ed-grid-rgb), 0.35) 1.9rem 2rem),
+    repeating-linear-gradient(90deg, transparent 0 1.9rem, rgba(var(--ed-grid-rgb), 0.35) 1.9rem 2rem),
+    var(--ed-navy-mid);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -4px 0 var(--ed-deep), var(--sb-shadow);
+  color: #fff;
+}
+
+/* the home page's picture of the editor, fading into the header */
+.scene {
+  position: absolute;
+  inset: 0 auto 4px 0;
+  width: 20rem;
+  -webkit-mask-image: linear-gradient(90deg, #000 65%, transparent);
+  mask-image: linear-gradient(90deg, #000 65%, transparent);
+}
+
+.scene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.about {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.about h1 {
+  display: inline;
+  margin: 0 0.75rem 0 0;
+  color: #fff;
+  vertical-align: middle;
+}
+
+.about p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0.35rem 0 0;
+  color: var(--ed-on-dark);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.state {
+  display: inline-block;
+  padding: 0.1rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--ed-mute);
+  color: var(--ed-ink-mute);
+  font-size: 0.85rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.state--published {
+  background: #d5f3df;
+  color: #1c5a3a;
+}
+
+/* What can be edited: raised cards, the open one filled and pointing at its content. */
+.panels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.9rem;
+  margin: 1.1rem 0;
+}
+
+.panel-choice {
+  --edge: var(--ed-line-strong);
+  --band: var(--ed-tint);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem 1rem 1rem;
+  border: 2px solid var(--edge);
+  border-radius: 1.1rem;
+  background: linear-gradient(180deg, #fff 0%, var(--band) 100%);
+  box-shadow: inset 0 -4px 0 var(--edge), 0 0.3rem 0.8rem rgba(31, 26, 51, 0.12);
+  color: var(--sb-ink);
+  text-align: start;
+}
+
+.panel-choice app-menu-art {
+  --art-width: 4rem;
+  --art-height: 4rem;
+}
+
+.panel-text {
+  min-width: 0;
+}
+
+.panel-title,
+.panel-about {
+  display: block;
+}
+
+.panel-title {
+  font-family: var(--sb-font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.panel-about {
+  margin-top: 0.15rem;
+  color: var(--sb-ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.panel-choice:hover {
+  box-shadow: inset 0 -4px 0 var(--edge), 0 0.5rem 1.1rem rgba(31, 26, 51, 0.25);
+}
+
+.panel-choice:focus-visible {
+  outline: 3px solid var(--ed-gold);
+  outline-offset: 3px;
+}
+
+.panel-choice.active {
+  --edge: var(--ed-gold);
+  border-color: var(--ed-gold);
+  background: linear-gradient(180deg, var(--ed-navy-light), var(--ed-navy-mid));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 -4px 0 var(--ed-gold), 0 0.3rem 0.8rem rgba(31, 26, 51, 0.2);
+  color: #fff;
+}
+
+.panel-choice.active .panel-about {
+  color: var(--ed-on-dark);
+}
+
+.panel-choice.active::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 0.7rem);
+  border: 0.7rem solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--ed-gold);
+}
+
+.panel {
+  padding: 1.25rem;
+  border: 2px solid var(--ed-line-strong);
+  border-radius: 1.2rem;
+  background: var(--ed-panel);
+  box-shadow: var(--sb-shadow);
+}
+
+@media (max-width: 1099.98px) {
+  .panels {
+    grid-template-columns: 1fr 1fr;
   }
 
-  .tabcontent.disabled {
-    display: none;
+  .panel-choice.active::after {
+    content: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .adventure-header {
+    min-height: 0;
+    padding: 7rem 1rem 1.1rem;
   }
 
-  .mypanel {
-    background-color: white;
-    color: #222;
-  }
-  
-  .mypanel .title {
-    background-color: #ccc;
+  .scene {
+    inset: 0 0 auto;
     width: 100%;
-    padding: 10px;
-    cursor: pointer;
-    border-bottom: 1px solid #666;
+    height: 7.5rem;
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
   }
-  
-  .mypanel .body {
-    padding: 10px;
+}
+
+@media (max-width: 575.98px) {
+
+  .panels {
+    gap: 0.6rem;
   }
-  
-  .mypanel .body.hidden {
+
+  .panel-choice {
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.6rem 0.5rem 0.8rem;
+    text-align: center;
+  }
+
+  .panel-choice app-menu-art {
+    --art-width: 3rem;
+    --art-height: 3rem;
+  }
+
+  .panel-title {
+    font-size: 1.05rem;
+  }
+
+  .panel-about {
     display: none;
   }
 
-  @media only screen and (max-width: 700px) {
-    .snake-panel{
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
-    }
-
-    .panel-body.card-block.card-body{
-      padding-left: 0.5rem;
-      padding-right: 0.5rem;
-    }
-    
-
+  .panel {
+    padding: 0.6rem 0.4rem;
   }
+}

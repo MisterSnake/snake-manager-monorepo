@@ -69,7 +69,12 @@ export class WallsComponent implements OnInit, OnDestroy {
   protected readonly eEnemyStage = eEnemyStage;
   protected readonly eFruitMode = eFruitMode;
 
-  readonly toolOptions: eSelectButton[] = [eSelectButton.Walls, eSelectButton.Snake, eSelectButton.Enemies, eSelectButton.Fruits];
+  readonly tools = [
+    { option: eSelectButton.Walls, name: 'Walls', icon: 'fa-cubes', colour: 'gray' },
+    { option: eSelectButton.Snake, name: 'Snake', icon: 'fa-worm', colour: 'green' },
+    { option: eSelectButton.Enemies, name: 'Enemies', icon: 'fa-ghost', colour: 'purple' },
+    { option: eSelectButton.Fruits, name: 'Fruits', icon: 'fa-apple-whole', colour: 'red' }
+  ];
   selectedTool = eSelectButton.Walls;
 
   readonly board = new BoardState(() => this.dimensions());

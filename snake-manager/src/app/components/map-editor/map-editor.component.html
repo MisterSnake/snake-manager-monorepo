@@ -1,16 +1,17 @@
 
-<div class="tab">
+<!-- the list alone needs no tab -->
+<div class="tab" [hidden]="selectedMap() === null">
   @for (keyValue of tabsArray(); track keyValue[0]; let i = $index) {
     @if (i===0 || selectedMap() !== null) {
       <button  class="tablinks" [class.active]="keyValue[1].active" (click)="setSelectedTab(keyValue[0])">
-        {{keyValue[1].title}}
+        <app-menu-art [name]="keyValue[1].art"></app-menu-art>{{keyValue[1].title}}
       </button>
     }
   }
 </div>
 @for (keyValue of tabsArray(); track keyValue; let i = $index) {
   <div >
-    <div class="tabcontent" [class.snake-panel]="i > 0"  [class.disabled]="!keyValue[1].active" >
+    <div class="tabcontent" [class.alone]="selectedMap() === null" [class.snake-panel]="i > 0"  [class.disabled]="!keyValue[1].active" >
       @if (i === 0) {
         <app-map-list
           [globalAdventure] = "globalAdventure()"

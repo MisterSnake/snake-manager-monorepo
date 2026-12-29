@@ -57,8 +57,19 @@ From the author's source files (outside the repo): cropped to their opaque area 
 
 JSON result uses a Font Awesome icon in the same box. Unused Graphics and Public Templates use `graphics.webp` and `templates.webp`. In a global section two neighbours may share a colour; that is accepted.
 
-### D6. Accordion headings
-`edit-adventure` replaces `heading="…"` with ngx-bootstrap's `accordion-heading` slot to hold the picture and the title. The heading stays a button with its expanded state.
+### D6. Parts of the adventure page
+The accordion goes: closed, it was four empty bars as wide as the screen. `edit-adventure` has a purple header (name, state, description, Play) and four cards that choose the part shown below them, one at a time, starting with Map editor. The other parts stay rendered and hidden, so what is not saved in them is kept. The page has a maximum width that still leaves the fruit list beside a board of 30 columns.
+
+### D6b. A section's form
+Inside a section the menus are white tiles, two in a line (one on a phone), under four titles: "Game and snake", "Fruit and enemies", "Look" (only Map graphics) and "Rules and events". The mint or lilac of D3 is only behind each menu's picture. A tile says what it is for, with its switch or arrow at its end; an open folding menu takes the whole line. Each number is a tile with its value and slider. The order of the menus is still D9's.
+
+### D6c. Long forms
+An item's settings and a Fruit template's body are blocks with a title and an icon (`form-block` in `form-blocks`), in two columns where they fit; the item dialog is wider for it. Actions and strategies are a row each. The page of a user template keeps its Save in view at the bottom and says whether there is something to save. The JSON result scrolls in a dark box of its own.
+
+### D6d. The editor's palette
+The user found the site too purple, and its first replacement (pastel blue and green) washed out. The pages other than the home page have a night-blue background and headers, light blue panels and white cards. Green, the logo's, is for the main action (Play, Create, Save) and for what is on; gold for the open part, the groups' lines and the focus on the dark background; the other actions are navy, and red still deletes or discards. This replaces the colours named in D3 to D6c: the menus no longer alternate, and the tile behind each menu's picture says what it is about (fruit peach, enemies lilac, losing a life green, events yellow, templates aqua, the map blue). Purple is left for the Blight. The colours are the `--ed-*` variables of `styles.css`. The home page and the nav bar keep theirs: `styles.css` gives the home page the old values of those variables, since `theme.css` reaches its controls too. The adventure's header has its own navy copy of the home page's picture (`editor-header.webp`).
+
+A closed menu or a field never takes more than half a line, also when it is alone in it.
 
 ### D7. Tabs
 The `.tab` / `.tablinks` CSS is duplicated in `edit-adventure` and `map-editor`. Both copies go, replaced by one set of rules in `theme.css`; the class names stay. The unused `.mypanel` rules go with them.
@@ -67,7 +78,9 @@ The `.tab` / `.tablinks` CSS is duplicated in `edit-adventure` and `map-editor`.
 `.sb-btn--sm` is the compact size (no halo, normal case, smaller text and height). Which button gets what:
 - `.sb-btn` (green or purple): the main action of a page or header (Play, Create Adventure, Create Map, Create Template).
 - `.sb-btn--sm`: Test, Save Changes, Cancel and the dialogs' buttons, with a new `--red` for deleting and discarding. A disabled look is added, which `.sb-btn` does not have.
-- Every other button keeps its Bootstrap classes, with the theme's radius and colours: rows of a form, `drop-down-button` (its colours name the board's tools), badges.
+- The rows of the adventure, map and fruit lists: their buttons are `.sb-btn--sm` too (Play and Test green, Edit purple, Delete red).
+- The board's tools: what to draw is four visible buttons, each with its colour and icon, instead of a drop-down; how to draw it, a row of pills.
+- Every other button keeps its Bootstrap classes, with the theme's radius and colours: rows of a form, `drop-down-button` (in the theme's purple), badges.
 
 `.play-button` and `.rotate-notice` keep their rules.
 

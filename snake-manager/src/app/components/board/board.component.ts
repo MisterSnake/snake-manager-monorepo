@@ -15,6 +15,7 @@ import { WallsComponent } from '../walls/walls.component';
 import { fieldMoment } from 'src/app/models/engineVariables';
 import { JsonObject, isEditableExpression } from 'src/app/utils';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 /** The controls this component adds to the `inputGroup` it receives. */
 export interface BoardControls {
@@ -25,7 +26,7 @@ export interface BoardControls {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, WallsComponent, NumericValueComponent],
+  imports: [MenuArtComponent, ReactiveFormsModule, DropDownButtonComponent, NumberValidationMessagesComponent, WallsComponent, NumericValueComponent],
   selector: 'app-board',
   templateUrl: './board.component.html',
   styleUrls: ['./board.component.css']

@@ -1,72 +1,58 @@
-<div class="card">
-  <div card-body class="card-body p-2">
-    <div class="row">
-      <div class="col-sm-2 pb-2">
-        <app-drop-down-button
-          [key]="key()+'_element'"
-          [optionList]="toolOptions"
-          [initialOption]="selectedTool"
-          [useSmallButton]="false"
-          [useLateralDropDown]="false"
-          (eventSelectButton)="changeSelectedTool($event)"
-        ></app-drop-down-button>
+<div>
+    <div class="board-tools">
+      <div class="tool-choice" role="group" aria-label="What to draw">
+        @for (tool of tools; track tool.option) {
+          <button type="button" class="tool" [class]="'tool--' + tool.colour" [class.active]="selectedTool === tool.option"
+            [attr.aria-pressed]="selectedTool === tool.option" (click)="changeSelectedTool(tool.option)">
+            <span class="fas" [class]="tool.icon" aria-hidden="true"></span>{{tool.name}}</button>
+        }
       </div>
       @switch (selectedTool) {
         @case (eSelectButton.Walls) {
-          <div class="col-sm-10">
-            <div class="btn-group pb-2" role="group" aria-label="Wall tools">
-              <button (click)="walls.setMode(eWallTool.ChangeOne)" type="button" class="btn"
-                [class.btn-outline-info]="walls.mode !== eWallTool.ChangeOne"
-                [class.btn-info]="walls.mode === eWallTool.ChangeOne">
+            <div class="modes" role="group" aria-label="Wall tools">
+              <button (click)="walls.setMode(eWallTool.ChangeOne)" type="button" class="mode" [class.active]="walls.mode === eWallTool.ChangeOne" [attr.aria-pressed]="walls.mode === eWallTool.ChangeOne">
                 Change Cell</button>
-              <button (click)="walls.setMode(eWallTool.AddRange)" type="button" class="btn"
-                [class.btn-outline-primary]="walls.mode !== eWallTool.AddRange"
-                [class.btn-primary]="walls.mode === eWallTool.AddRange">
+              <button (click)="walls.setMode(eWallTool.AddRange)" type="button" class="mode" [class.active]="walls.mode === eWallTool.AddRange" [attr.aria-pressed]="walls.mode === eWallTool.AddRange">
                 Wall Range</button>
-              <button (click)="walls.setMode(eWallTool.ClearRange)" type="button" class="btn"
-                [class.btn-outline-danger]="walls.mode !== eWallTool.ClearRange"
-                [class.btn-danger]="walls.mode === eWallTool.ClearRange">
+              <button (click)="walls.setMode(eWallTool.ClearRange)" type="button" class="mode" [class.active]="walls.mode === eWallTool.ClearRange" [attr.aria-pressed]="walls.mode === eWallTool.ClearRange">
                 Clear Range</button>
-              <button (click)="walls.setMode(eWallTool.InvertRange)" type="button" class="btn"
-                [class.btn-outline-info]="walls.mode !== eWallTool.InvertRange"
-                [class.btn-info]="walls.mode === eWallTool.InvertRange">
+              <button (click)="walls.setMode(eWallTool.InvertRange)" type="button" class="mode" [class.active]="walls.mode === eWallTool.InvertRange" [attr.aria-pressed]="walls.mode === eWallTool.InvertRange">
                 Invert Range</button>
             </div>
-          </div>
         }
         @case (eSelectButton.Snake) {
           @switch (snake.stage) {
             @case (eSnakeStage.Head) {
-              <div class="col-sm-6 alert alert-info slim" role="alert">
+              <div class="tool-hint alert alert-info" role="alert">
                 First: Select a cell to place the snake head
               </div>
             }
             @case (eSnakeStage.FirstSegment) {
-              <div class="col-sm-6 alert alert-info slim" role="alert">
+              <div class="tool-hint alert alert-info" role="alert">
                 Second: Now select a valid cell to place a segment of the body of the snake
               </div>
-              <div class="col-sm-1">
-                <button class="float-start btn btn-danger btn-xs" (click)="removeSnake()"><i class="fas fa-trash"></i></button>
+              <div>
+                <button type="button" class="sb-btn sb-btn--sm sb-btn--red" aria-label="Delete" title="Delete" (click)="removeSnake()"><i class="fas fa-trash"></i></button>
               </div>
             }
             @case (eSnakeStage.Segments) {
-              <div class="col-sm-6 alert alert-success slim" role="alert">
+              <div class="tool-hint alert alert-success" role="alert">
                 Done! If you want, you can add another segment of the body of the snake
               </div>
-              <div class="col-sm-1">
-                <button class="float-start btn btn-danger btn-xs" (click)="removeSnake()"><i class="fas fa-trash"></i></button>
+              <div>
+                <button type="button" class="sb-btn sb-btn--sm sb-btn--red" aria-label="Delete" title="Delete" (click)="removeSnake()"><i class="fas fa-trash"></i></button>
               </div>
             }
           }
         }
         @case (eSelectButton.Enemies) {
           @if (enemies.stage === eEnemyStage.Placing) {
-            <div class="col-sm-6 alert alert-info slim" role="alert">
+            <div class="tool-hint alert alert-info" role="alert">
               Select an empty cell to place an enemy. Select an enemy to edit or delete it.
             </div>
           } @else {
-            <div class="col-sm-6">
-              <div class="btn-group flex-wrap pb-2" role="group">
+            <div>
+              <div class="enemy-options" role="group" aria-label="Enemy">
                 <app-drop-down-button
                   [key]="key()+'_enemyType'"
                   [optionList]="enemies.types"
@@ -86,40 +72,35 @@
                   (eventSelectButton)="enemies.changeDirection($event)"
                 ></app-drop-down-button>
                 @if (enemies.stage === eEnemyStage.Configuring) {
-                  <button (click)="enemies.finishEditing()" type="button" class="btn btn-outline-danger same-width">
+                  <button (click)="enemies.finishEditing()" type="button" class="sb-btn sb-btn--sm sb-btn--red">
                     Cancel</button>
                 } @else {
-                  <button (click)="enemies.finishEditing()" type="button" class="btn btn-outline-success same-width">
+                  <button (click)="enemies.finishEditing()" type="button" class="sb-btn sb-btn--sm sb-btn--green">
                     Done</button>
                 }
               </div>
             </div>
             @if (enemies.stage === eEnemyStage.Selected) {
-              <div class="col-sm-1">
-                <button class="float-start btn btn-danger btn-xs" (click)="enemies.removeSelected()"><i class="fas fa-trash"></i></button>
+              <div>
+                <button type="button" class="sb-btn sb-btn--sm sb-btn--red" aria-label="Delete" title="Delete" (click)="enemies.removeSelected()"><i class="fas fa-trash"></i></button>
               </div>
             }
           }
         }
         @case (eSelectButton.Fruits) {
-          <div class="col-sm-10">
-            <div class="btn-group pb-2" role="group" aria-label="Fruit tools">
-              <button (click)="fruits.setMode(eFruitMode.Point)" type="button" class="btn"
-                [class.btn-outline-info]="fruits.mode !== eFruitMode.Point"
-                [class.btn-info]="fruits.mode === eFruitMode.Point">
+            <div class="modes" role="group" aria-label="Fruit tools">
+              <button (click)="fruits.setMode(eFruitMode.Point)" type="button" class="mode" [class.active]="fruits.mode === eFruitMode.Point" [attr.aria-pressed]="fruits.mode === eFruitMode.Point">
                 Fixed fruit position</button>
-              <button (click)="fruits.setMode(eFruitMode.Range)" type="button" class="btn"
-                [class.btn-outline-primary]="fruits.mode !== eFruitMode.Range"
-                [class.btn-primary]="fruits.mode === eFruitMode.Range">
+              <button (click)="fruits.setMode(eFruitMode.Range)" type="button" class="mode" [class.active]="fruits.mode === eFruitMode.Range" [attr.aria-pressed]="fruits.mode === eFruitMode.Range">
                 Possible fruit range</button>
             </div>
-          </div>
         }
       }
     </div>
 
+    <div class="board-and-items">
     <!-- the margins leave room for the nav bar and for the bar shown while a zone is marked -->
-    <app-board-grid class="d-block" style="scroll-margin: 5rem 0 8rem"
+    <app-board-grid class="d-block board-place" style="scroll-margin: 5rem 0 8rem"
       [board]="board"
       [enemyDirections]="enemies.facing"
       [fruitPoints]="fruits.pointCounts"
@@ -141,7 +122,7 @@
       (boardLeave)="onBoardLeave()"
     ></app-board-grid>
 
-    <app-fruit-list
+    <app-fruit-list class="items-place"
       [fruitList]="fruits.list"
       [notDrawn]="fruits.notDrawn"
       [selected]="fruits.selected"
@@ -151,5 +132,5 @@
       (eventUpdate)="updateFromList()"
       (eventSelect)="fruits.select($event)"
     ></app-fruit-list>
-  </div>
+    </div>
 </div>

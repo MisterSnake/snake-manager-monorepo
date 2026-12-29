@@ -8,6 +8,7 @@ import { NumberValidationMessagesComponent } from '../number-validation-messages
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { fieldMoment } from 'src/app/models/engineVariables';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 export interface ItemLimitControls {
   define: FormControl<boolean>;
@@ -34,7 +35,7 @@ export const ITEM_LIMIT_MODES: readonly { mode: ItemLimitMode; label: string }[]
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NumberValidationMessagesComponent, TemplatedBadgeComponent, NumericValueComponent],
+  imports: [MenuArtComponent, ReactiveFormsModule, NumberValidationMessagesComponent, TemplatedBadgeComponent, NumericValueComponent],
   selector: 'app-item-limit',
   templateUrl: './item-limit.component.html'
 })

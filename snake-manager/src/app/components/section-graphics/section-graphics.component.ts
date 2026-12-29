@@ -28,7 +28,7 @@ type Group = 'elements' | 'effects' | 'zones';
             [attr.aria-expanded]="open()[group.key]" (click)="toggle(group.key)">
             <span>{{group.label}}</span>
             <span class="small text-body-secondary group-summary">{{summary(group)}}</span>
-            <span class="ms-auto" aria-hidden="true">{{open()[group.key] ? '▾' : '▸'}}</span>
+            <span class="ms-auto fas toggle-arrow" [class]="open()[group.key] ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
           </button>
           @if (open()[group.key]) {
             <div class="pt-2">

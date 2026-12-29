@@ -18,17 +18,17 @@ export const DEFAULT_BASE_COLOR = '#969696';
   imports: [NumericValueComponent, TemplatedBadgeComponent],
   selector: 'app-base-color',
   template: `
-    <div class="mb-3 row base-color">
+    <div class="mb-3 row graphics-field base-color">
       @let color = value();
       @if (color !== null && templated()) {
-        <div class="col-sm-3">Base colour:</div>
+        <div class="col-sm-3">Base colour</div>
         <div class="col-sm-8"><app-templated-badge [value]="color" [clearable]="true" (cleared)="valueChange.emit(null)"></app-templated-badge></div>
       } @else {
         <div class="col-sm-3">
           <div class="form-check form-switch">
             <input type="checkbox" class="form-check-input" #defineInput id="define_base_color_{{key()}}" [checked]="color !== null"
               (change)="setDefined(defineInput.checked)">
-            <label class="form-check-label" for="define_base_color_{{key()}}">Base colour:</label>
+            <label class="form-check-label" for="define_base_color_{{key()}}">Base colour</label>
           </div>
         </div>
         <div class="col-sm-4">

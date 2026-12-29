@@ -12,6 +12,7 @@ import { UserTemplateService } from '../../services/user-template.service';
 import { asRecord, str } from '../../utils';
 import { isGraphicKind, kindLabel } from '../../models/templateLibrary';
 import { GraphicViewComponent } from '../graphic-view/graphic-view.component';
+import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 /** A public template another one replaces in the body being edited. */
 export interface Replacement {
@@ -34,7 +35,7 @@ type Step =
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, GraphicViewComponent, RouterLink],
+  imports: [MenuArtComponent, DatePipe, GraphicViewComponent, RouterLink],
   selector: 'app-publish-template',
   templateUrl: './publish-template.component.html'
 })

@@ -20,8 +20,8 @@ import { AdventureContext } from 'src/app/variables/adventure-context';
             <p class="mb-0 discard-sections">The unsaved changes in {{sections()}} will be lost.</p>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline-danger discard-changes" (click)="answer(true)">Discard changes</button>
-            <button type="button" class="btn btn-primary keep-editing" (click)="answer(false)">Keep editing</button>
+            <button type="button" class="sb-btn sb-btn--sm sb-btn--red discard-changes" (click)="answer(true)">Discard changes</button>
+            <button type="button" class="sb-btn sb-btn--sm sb-btn--green keep-editing" (click)="answer(false)">Keep editing</button>
           </div>
         </div>
       </div>

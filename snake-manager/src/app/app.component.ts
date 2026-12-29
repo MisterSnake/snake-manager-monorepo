@@ -5,10 +5,11 @@ import { RouterOutlet } from '@angular/router';
 import { GraphicGeneratorComponent } from './components/graphic-generator/graphic-generator.component';
 import { GraphicGenerationService } from './services/graphic-generation.service';
 import { NavBarComponent } from './components/nav-bar/nav-bar.component';
+import { PageBackgroundComponent } from './components/page-background/page-background.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, NavBarComponent, GamePlayerComponent, GraphicGeneratorComponent],
+  imports: [RouterOutlet, NavBarComponent, GamePlayerComponent, GraphicGeneratorComponent, PageBackgroundComponent],
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']

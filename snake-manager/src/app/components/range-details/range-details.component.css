@@ -1,0 +1,40 @@
+/* the name and how it is given on a line, the values below */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin: 0;
+}
+
+.row > * {
+  flex: 1 0 100%;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.row > .col-sm-1 {
+  order: -1;
+  flex: 0 0 8rem;
+}
+
+.row > .col-sm-1 + .col-sm-2 {
+  order: -2;
+  flex: 1 1 calc(100% - 9.5rem);
+  font-weight: 600;
+}
+
+.row > :is(.range-min, .range-max) {
+  flex: 1 1 calc(50% - 0.5rem);
+  min-width: 12rem;
+}
+
+.row > :has(> app-number-validation-messages:empty) {
+  display: none;
+}
+
+p {
+  margin: 0;
+  color: var(--sb-ink-soft);
+}
