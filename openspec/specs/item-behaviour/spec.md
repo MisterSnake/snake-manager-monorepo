@@ -22,7 +22,7 @@ Each fruit-list item SHALL offer its `on_eat` effects: score (engine default, no
 - **THEN** the saved `on_eat` holds `continue_with_secuency: false` and the editor warns that the map is not cleared if this item brings the required fruits to 0
 
 ### Requirement: Effects when placed
-Each fruit-list item SHALL offer its `on_put` options: its weight for the item limit (default, does not count, or a number).
+Each fruit-list item SHALL offer its `on_put` options: its weight for the item limit (default, does not count, or a number, which cannot be negative).
 
 #### Scenario: Item outside the limit
 - **WHEN** the author marks an item as "does not count for the limit"

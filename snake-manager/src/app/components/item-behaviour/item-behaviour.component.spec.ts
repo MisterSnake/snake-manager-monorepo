@@ -85,6 +85,13 @@ describe('ItemBehaviourComponent', () => {
 
   it('marks an item as not counting for the limit (spec: Item outside the limit)', () => {
     create({});
+    change('i_discount_item_mode', 'number');
+    change('i_discount_item', '2.5');
+    change('i_discount_item', '-3');
+    expect(el.querySelector<HTMLInputElement>('#i_discount_item')!.value).toBe('2.5');
+    expect(fruit.getSnakeParams()).toEqual({ on_put: { discount_item: 2.5 } });
+    expect(Array.from(el.querySelector<HTMLSelectElement>('#i_discount_item_kind')!.options, o => o.value)).not.toContain('minus');
+
     change('i_discount_item_mode', 'none');
     expect(fruit.getSnakeParams()).toEqual({ on_put: { discount_item: false } });
   });
