@@ -18,8 +18,8 @@ Branch in both repos: `features/map-graphic-styles`.
 - What the author does not touch must look exactly as before.
 
 ## Stage 1: engine 1.9.0 (G)
-- [ ] 1. Regression net, shading, styles, background and default graphics (G groups 1 to 5)
-- [ ] 2. Previews, schema, types and guide (G group 6)
+- [x] 1. Regression net, shading, styles, background and default graphics (G groups 1 to 5)
+- [x] 2. Previews, schema, types and guide (G group 6)
 - [ ] 3. [user] Guide read, existing adventures compared (G group 7)
 
 ## Stage 2: styles in the editor (M1)
