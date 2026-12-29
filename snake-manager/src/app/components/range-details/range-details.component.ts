@@ -135,18 +135,16 @@ export class RangeDetailsComponent {
     inject(DestroyRef).onDestroy(() => this.removeControls());
   }
 
-  removeControls(){
+  /** Removes the inputs, except those of the option given. */
+  removeControls(except: eSelectButton | null = null){
     const conditionalInput = this.conditionalInput();
-    if(conditionalInput.contains('inputFixed')){
+    if(except !== eSelectButton.Fixed){
       conditionalInput.removeControl('inputFixed');
     }
-    if(conditionalInput.contains('inputMin')){
+    if(except !== eSelectButton.Range){
       conditionalInput.removeControl('inputMin');
-    }
-    if(conditionalInput.contains('inputMax')){
       conditionalInput.removeControl('inputMax');
     }
-
   }
 
   changeSelectedOption(option: eSelectButton){
@@ -155,7 +153,7 @@ export class RangeDetailsComponent {
   }
 
   selectOption(option: eSelectButton){
-    this.removeControls();
+    this.removeControls(option);
     switch(option){
       case eSelectButton.Fixed:
         this.createFixedValueForm();
@@ -173,19 +171,23 @@ export class RangeDetailsComponent {
   }
 
   createFixedValueForm(){
-    const defaultValue = this.rangeQuantity().value1;
-    const inputFixed = this._formBuilder.control<number | null>(defaultValue,this.fixedValueValidations.getReactiveFormValidators());
-    this.conditionalInput().addControl('inputFixed',inputFixed);
-
+    this.setInput('inputFixed', this.rangeQuantity().value1, this.fixedValueValidations);
   }
 
   createRangeValueForm(){
-    const defaultMinValue = this.rangeQuantity().value1;
-    const inputMin = this._formBuilder.control<number | null>(defaultMinValue, this.minValueValidations.getReactiveFormValidators());
-    this.conditionalInput().addControl('inputMin',inputMin);
-    const defaultMaxValue = this.rangeQuantity().value2;
-    const inputMax = this._formBuilder.control<number | null>(defaultMaxValue,this.maxValueValidations.getReactiveFormValidators());
-    this.conditionalInput().addControl('inputMax',inputMax);
+    this.setInput('inputMin', this.rangeQuantity().value1, this.minValueValidations);
+    this.setInput('inputMax', this.rangeQuantity().value2, this.maxValueValidations);
+  }
+
+  /** Gives an input its value. An input already shown stays bound to its control, so that control is used again, never replaced. */
+  private setInput(name: keyof RangeControls, value: number | null, validations: NumericValidationParameters){
+    const control = this.conditionalInput().controls[name];
+    if(control === undefined){
+      this.conditionalInput().addControl(name, this._formBuilder.control<number | null>(value, validations.getReactiveFormValidators()));
+      return;
+    }
+    control.reset(value);
+    control.enable();
   }
 
   resolveSave(value: boolean) {

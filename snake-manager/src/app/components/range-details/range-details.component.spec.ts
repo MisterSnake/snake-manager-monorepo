@@ -1,5 +1,5 @@
 import { FormGroup } from '@angular/forms';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { Quantity } from '../../models/quantity';
 import { eSelectButton } from '../../enums/eSelectButton';
 import { testImports, testProviders, testSchemas } from '../../../testing/test-setup';
@@ -50,5 +50,57 @@ describe('RangeDetailsComponent', () => {
     component.selectOption(eSelectButton.Free);
     component.saveChanges();
     expect(quantity.getSnakeParams()).toEqual({ min: 1, max: { template: 'most' } });
+  });
+
+  // Regression: the shown input stayed locked, bound to the control its calculation had disabled.
+  describe('a calculation chosen and then cancelled', () => {
+    const el = () => fixture.nativeElement as HTMLElement;
+    const inputs = () => Array.from(el().querySelectorAll<HTMLInputElement>('.number-control input'));
+    let events: Subject<boolean>;
+    let quantity: Quantity;
+
+    const show = (saved: unknown) => {
+      events = new Subject<boolean>();
+      quantity = new Quantity();
+      quantity.loadConfiguration(saved);
+      fixture.componentRef.setInput('events', events);
+      fixture.componentRef.setInput('buttonOptionList', [eSelectButton.Fixed, eSelectButton.Range, eSelectButton.Free]);
+      fixture.componentRef.setInput('rangeQuantity', quantity);
+      fixture.detectChanges();
+    };
+    const chooseAndCancel = () => {
+      const select = el().querySelector<HTMLSelectElement>('.value-kind')!;
+      select.value = 'multiply';
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      events.next(false);
+      fixture.detectChanges();
+    };
+    const type = (input: HTMLInputElement, value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+    };
+
+    it('gives back the number, which can be changed and saved', () => {
+      show(4);
+      chooseAndCancel();
+
+      expect([inputs()[0].disabled, inputs()[0].value]).toEqual([false, '4']);
+      type(inputs()[0], '7');
+      events.next(true);
+      expect(quantity.getSnakeParams()).toBe(7);
+    });
+
+    it('gives back both ends of a range', () => {
+      show({ min: 1, max: 8 });
+      chooseAndCancel();
+
+      expect(inputs().map(input => [input.disabled, input.value])).toEqual([[false, '1'], [false, '8']]);
+      type(inputs()[0], '3');
+      events.next(true);
+      expect(quantity.getSnakeParams()).toEqual({ min: 3, max: 8 });
+    });
   });
 });
