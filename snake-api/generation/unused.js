@@ -42,7 +42,8 @@ async function saveGraphics(generation, names) {
     if (repeated !== undefined) throw nameInUse(repeated.name)
     const existing = new Set((await UserTemplate.find({ _id: { $in: ids } }).select('_id').lean()).map(template => String(template._id)))
     const missing = templates.filter(template => !existing.has(String(template._id)))
-    const taken = await UserTemplate.findOne({ userId, nameKey: { $in: missing.map(template => template.nameKey) } }).lean()
+    // not one of these templates: a save of the same graphic may have just created it
+    const taken = await UserTemplate.findOne({ _id: { $nin: ids }, userId, nameKey: { $in: missing.map(template => template.nameKey) } }).lean()
     if (taken !== null) throw nameInUse(taken.name)
     const created = []
     try {

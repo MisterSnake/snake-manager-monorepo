@@ -447,6 +447,24 @@ test('graphic generations', async t => {
         assert.strictEqual((await ben.post(`/graphic-generations/${_id}/save`).send({ names: { graphic_item: 'Coin' } })).status, 404)
     })
 
+    await t.test('a save that another one of the same graphic overtakes gives the same templates', async s => {
+        const { _id } = await item('Ghost')
+        const save = () => post(`/${_id}/save`, { names: { graphic_item: 'Coin' } })
+        let first
+        // the other one ends just before this one checks the names
+        const find = s.mock.method(UserTemplate, 'findOne', query => ({
+            lean: async () => {
+                find.mock.restore()
+                first = await save()
+                return UserTemplate.findOne(query).lean()
+            }
+        }))
+        const second = await save()
+        assert.deepStrictEqual([first.status, second.status], [200, 200])
+        assert.strictEqual(second.body.templates[0]._id, first.body.templates[0]._id)
+        assert.deepStrictEqual(await templates(), ['Coin'])
+    })
+
     await t.test('a save that stopped before deleting the generation is completed', async () => {
         const { _id } = await snake()
         const generation = await stored(_id)
