@@ -37,6 +37,7 @@
 - [x] 3.15 Board dimensions of a global section with the main fields, under "Game and snake"; verify the order with a spec
 - [x] 3.16 Map graphics in a group of its own, "Look"; verify the groups with a spec, and in the browser that no hole is left beside "When the player loses a life" with each menu open
 - [x] 3.17 A map's difficulty index starts at the game's default for that map and marks it, or at 10000 without a mark when it is larger; verify with specs
+- [x] 3.18 The two ways to make a template of a section, by hand or generated, as two blocks with "or" between them; verify at 1440 and 375 px that both work
 
 ## 4. Template pages
 

@@ -923,6 +923,50 @@ body:has(app-home) .critters {
 
 /* ---------- Templates of a section ---------- */
 
+/* two ways to make a template: one or the other */
+.app-content .new-template--choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.app-content .new-template--choice > .new-template-way {
+  flex: 1 1 18rem;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 0.9rem;
+  background: var(--ed-soft);
+}
+
+.app-content .new-template-title {
+  margin: 0;
+  color: var(--ed-navy);
+  font-weight: 700;
+}
+
+.app-content .new-template-or {
+  align-self: center;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--ed-navy);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (max-width: 767.98px) {
+  .app-content .new-template--choice {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .app-content .new-template--choice > .new-template-way {
+    flex: none;
+  }
+}
+
 .app-content .template-library > .template-definition {
   padding: 0.75rem 0.9rem;
   border: 2px solid var(--ed-line);
