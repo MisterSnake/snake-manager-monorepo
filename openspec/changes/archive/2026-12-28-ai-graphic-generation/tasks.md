@@ -23,8 +23,8 @@
 - [x] 3.1 Model client: streaming, caching, structured output, time limit and each stop reason; verify with tests over a fake SDK client for a complete answer, a refusal, `max_tokens`, `schema_enforcement_failed`, no credits, rate limit and time limit
 - [x] 3.2 Generation model with deletion after 7 days, and the job with its check and one repair; verify with tests for "Repaired", "Wrong twice" and "API restarted"
 - [x] 3.3 The five routes; verify with route tests for "Long generation", "Another user's generation", "Repeated request", "Second request", "Oversized report" and that no response holds a problem's detail
-- [ ] 3.4 `snake-api/README.md`, `.env` variables and `routes/route.rest`; verify the sample requests work with a real key
-  - Written. The requests were run through the routes with the answers of the model written by hand, at the user's request, to save credits; the call of `client.js` with a real key is left for 7.2
+- [x] 3.4 `snake-api/README.md`, `.env` variables and `routes/route.rest`; verify the sample requests work with a real key
+  - Written. The requests were run through the routes with the answers of the model written by hand, at the user's request, to save credits; the call of `client.js` with a real key was confirmed by the user in production on 2026-12-28
 
 ## 4. Editor: dialog (spec `graphic-generation`, design D7)
 
@@ -48,7 +48,7 @@
 - [x] 6.2 Bicep: identity, vault, store, roles and the parameter `graphicsGeneration`; verify with `az bicep build` and a `what-if` that changes nothing else
 - [x] 6.3 Steps in `infra/README.md`: first deployment, storing the key and the settings, second deployment, changing the model, switching off, renewing the key; verify the text against the template
 - [x] 6.4 [user] Follow those steps
-- [ ] 6.5 Verify in production that the key is a vault reference, that a change of model applies within 5 minutes, and that switching off works
+- [x] 6.5 Verify in production that the key is a vault reference, that a change of model applies within 5 minutes, and that switching off works
 
 ## 7. Integration
 
