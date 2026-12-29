@@ -8,7 +8,7 @@
       <input class="form-control form-control-sm w-auto" id="{{key()}}_publicName" #name placeholder="Name" aria-label="Template name"
         (keydown.enter)="search(creator.value, name.value, version.value)">
       <input type="number" min="1" class="form-control form-control-sm w-auto" id="{{key()}}_publicVersion" #version placeholder="Version"
-        aria-label="Version" (keydown.enter)="search(creator.value, name.value, version.value)">
+        aria-label="Version" (change)="checkVersion(version)" (keydown.enter)="search(creator.value, name.value, version.value)">
       <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_publicFind"
         (click)="search(creator.value, name.value, version.value)">Search</button>
     </div>

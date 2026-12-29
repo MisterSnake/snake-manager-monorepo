@@ -90,7 +90,7 @@
     <div class="d-flex align-items-center gap-2 mb-2">
       <label for="item_{{fruit().id}}_repeat" class="small">Copies</label>
       <input type="number" class="form-control form-control-sm w-auto" id="item_{{fruit().id}}_repeat" #repeatInput min="1" step="1"
-        placeholder="1" [value]="repeat() ?? ''" (change)="setRepeat(repeatInput.value)">
+        placeholder="1" [value]="repeat() ?? ''" (change)="setRepeat(repeatInput)">
     </div>
     </section>
     <section class="form-block">

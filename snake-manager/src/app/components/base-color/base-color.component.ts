@@ -50,7 +50,7 @@ export const DEFAULT_BASE_COLOR = '#969696';
                 <app-numeric-value [value]="color[channel.key] ?? 0" [moment]="moment" [key]="'base_color_' + channel.key + '_' + key()"
                   [label]="channel.label" [revision]="revision()" (valueChange)="setChannel(channel.key, $event)">
                   <input type="number" class="form-control form-control-sm" id="base_color_{{channel.key}}_{{key()}}_number" min="0" max="255" step="1"
-                    [attr.aria-label]="channel.label" [value]="channelNumber(channel.key)" (change)="setChannelNumber(channel.key, $any($event.target).value)">
+                    [attr.aria-label]="channel.label" #channelInput [value]="channelNumber(channel.key)" (change)="setChannelNumber(channel.key, channelInput)">
                 </app-numeric-value>
               </div>
             }
@@ -85,10 +85,13 @@ export class BaseColorComponent {
     this.valueChange.emit({ ...this.value() ?? {}, [channel]: value ?? 0 });
   }
 
-  setChannelNumber(channel: Channel, text: string): void {
-    const value = Number(text);
-    if (text.trim() !== '' && Number.isFinite(value)) {
-      this.setChannel(channel, Math.round(Math.min(255, Math.max(0, value))));
+  setChannelNumber(channel: Channel, input: HTMLInputElement): void {
+    const value = Number(input.value);
+    const accepted = input.value.trim() !== '' && Number.isFinite(value) ? Math.round(Math.min(255, Math.max(0, value))) : this.channelNumber(channel);
+    // written here too: the view does not refresh it when the channel already had that value
+    input.value = String(accepted);
+    if (accepted !== this.channelNumber(channel)) {
+      this.setChannel(channel, accepted);
     }
   }
 

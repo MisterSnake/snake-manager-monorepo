@@ -36,6 +36,8 @@ export class TemplatableValueComponent {
 
   private readonly context = inject(SectionContext, { optional: true });
   readonly rangeKeys = computed(() => RANGE_KEYS[this.valueKind()]);
+  /** Positions and quantities are never negative; a Number template can be, since it can be an action's amount or an item's effect. */
+  readonly min = computed(() => this.valueKind() === 'number' ? null : 0);
   readonly options = computed(() => this.context?.templatesOfKind(this.valueKind()) ?? []);
 
   readonly mode = computed((): Mode => {
@@ -96,26 +98,37 @@ export class TemplatableValueComponent {
     }
   }
 
-  setExact(text: string): void {
-    const value = Number(text);
-    if (text.trim() !== '' && Number.isFinite(value)) {
+  /** A number typed is not accepted when it is below the minimum: the input shows the current value again. */
+  setExact(input: HTMLInputElement): void {
+    const value = Number(input.value);
+    if (input.value.trim() !== '' && this.accepts(value)) {
       this.valueChange.emit(value);
+    } else {
+      input.value = String(this.exact() ?? '');
     }
   }
 
-  setRangeEnd(index: 0 | 1, text: string): void {
+  setRangeEnd(index: 0 | 1, input: HTMLInputElement): void {
     const keys = this.rangeKeys();
     if (keys === null) {
       return;
     }
     const range = { ...asRecord(this.value()) };
-    const value = Number(text);
-    if (text.trim() === '' || !Number.isFinite(value)) {
+    const value = Number(input.value);
+    if (input.value.trim() === '') {
       delete range[keys[index]];
-    } else {
+    } else if (this.accepts(value)) {
       range[keys[index]] = value;
+    } else {
+      input.value = String(this.rangeEnd(index) ?? '');
+      return;
     }
     this.valueChange.emit(range);
+  }
+
+  private accepts(value: number): boolean {
+    const min = this.min();
+    return Number.isFinite(value) && (min === null || value >= min);
   }
 
   /** Bases it on the option of that key (an inner template is used with `inner_template`, a local one with `template`). */

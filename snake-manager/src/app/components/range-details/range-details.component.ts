@@ -45,8 +45,8 @@ export class RangeDetailsComponent {
   readonly valueName = input.required<string>();
   readonly rangeQuantity = input.required<Quantity>();
  
-  // No limits unless a parent passes them: a 0 here used to be bound to the HTML min/max validators.
-  readonly min = input<number | null>(null); 
+  /** Quantities are never negative. There is no maximum unless a parent passes one. */
+  readonly min = input<number | null>(0);
   readonly max = input<number | null>(null);  
   readonly enableEdit = input<boolean | null>(true);
   readonly listQuantity = input<number>(0);

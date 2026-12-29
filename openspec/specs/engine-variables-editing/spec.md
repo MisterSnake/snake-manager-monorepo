@@ -92,9 +92,19 @@ A calculation in a numeric field SHALL offer only numeric game values ("On mobil
 ### Requirement: Negative only where it can be used
 A numeric field whose value cannot be negative MUST NOT offer "Negative" as the calculation itself. It SHALL be offered only for the amounts of actions and the effects of items, which accept negative values. A "Negative" already saved in another field MUST be kept and shown until the author changes it. Inside a calculation, a term can always be a negative.
 
+Such a field MUST NOT accept a negative number typed in its input either. Negative numbers SHALL be accepted for the amounts of actions, the effects of items, the numbers of conditions, the variables of a map test, the terms of a calculation and a Number template.
+
 #### Scenario: Not offered
 - **WHEN** the author opens the calculation kinds of the fruits required
 - **THEN** the list has Number, Product and Sum
+
+#### Scenario: A negative number typed
+- **WHEN** the author types -3 as the fruits required
+- **THEN** the field says the minimum is 0 and the section cannot be saved until it is corrected
+
+#### Scenario: A negative position typed
+- **WHEN** the author types -3 as an item's column
+- **THEN** the field shows the previous column again
 
 #### Scenario: Offered for an action
 - **WHEN** the author opens the calculation kinds of an action's amount

@@ -53,7 +53,7 @@ describe('RangeDetailsComponent', () => {
   });
 
   // Regression: the shown input stayed locked, bound to the control its calculation had disabled.
-  describe('a calculation chosen and then cancelled', () => {
+  describe('the shown inputs', () => {
     const el = () => fixture.nativeElement as HTMLElement;
     const inputs = () => Array.from(el().querySelectorAll<HTMLInputElement>('.number-control input'));
     let events: Subject<boolean>;
@@ -91,6 +91,16 @@ describe('RangeDetailsComponent', () => {
       type(inputs()[0], '7');
       events.next(true);
       expect(quantity.getSnakeParams()).toBe(7);
+    });
+
+    it('does not accept a negative number, but accepts 0', () => {
+      show({ min: 1, max: 8 });
+
+      type(inputs()[0], '-1');
+      expect(component.conditionalInput().invalid).toBe(true);
+      expect(el().textContent).toContain('must be at least 0');
+      type(inputs()[0], '0');
+      expect(component.conditionalInput().valid).toBe(true);
     });
 
     it('gives back both ends of a range', () => {

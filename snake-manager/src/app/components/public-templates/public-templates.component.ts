@@ -56,9 +56,12 @@ export class PublicTemplatesComponent {
   }
 
   /** "Latest", or the version number typed. */
-  setVersion(value: string): void {
-    const version = Number(value);
+  setVersion(input: HTMLInputElement): void {
+    const version = Number(input.value);
     const valid = Number.isInteger(version) && version > 0;
+    if (!valid) {
+      input.value = '';
+    }
     this.filter({ latest: !valid, version: valid ? version : undefined });
   }
 

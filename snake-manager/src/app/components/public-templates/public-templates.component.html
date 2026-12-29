@@ -33,7 +33,7 @@
     <div>
       <label for="filterVersion" class="form-label small mb-0">Version</label>
       <input type="number" min="1" class="form-control form-control-sm" id="filterVersion" #version placeholder="Latest"
-        (change)="setVersion(version.value)">
+        (change)="setVersion(version)">
     </div>
     <div class="form-check mb-1">
       <input type="checkbox" class="form-check-input" id="filterAll" #all [checked]="!filters().latest && filters().version === undefined"
