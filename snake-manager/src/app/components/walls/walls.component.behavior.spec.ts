@@ -235,7 +235,7 @@ describe('WallsComponent behavior', () => {
     it('toggles a single cell and saves it', () => {
       click(1, 1);
       expect(board()[1]).toBe('.#........');
-      expect(inputGroup.touched).toBe(true);
+      expect(inputGroup.dirty).toBe(true);
 
       click(1, 2);
       click(1, 2);
@@ -393,7 +393,7 @@ describe('WallsComponent behavior', () => {
       selectTool(eSelectButton.Snake);
 
       pressTrash();
-      expect(inputGroup.touched).toBe(true);
+      expect(inputGroup.dirty).toBe(true);
 
       resize(8, 8);
       expect(board()[2]).toBe('........');

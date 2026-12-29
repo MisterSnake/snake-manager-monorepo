@@ -114,7 +114,7 @@ export class FruitListComponent {
   /** The selected item's settings were edited in place: an edit of the map. */
   editFruit(fruit: FruitData){
     this.eventUpdate.emit(fruit);
-    this.inputGroup().markAsTouched();
+    this.inputGroup().markAsDirty();
   }
 
   selectFruit(fruit: FruitData){
@@ -140,7 +140,7 @@ export class FruitListComponent {
     const fruitList = this.fruitList();
     clearArray(fruitList);
     fruitList.push(...copyList);
-    this.inputGroup().markAsTouched();
+    this.inputGroup().markAsDirty();
   }
 
   unselectDeleteFruitModal(){
@@ -167,7 +167,7 @@ export class FruitListComponent {
     fruitList.push(...copyList);
     this.eventUpdate.emit(fruit);
     this.isDeleting.set(false);
-    this.inputGroup().markAsTouched();
+    this.inputGroup().markAsDirty();
   }
 
 

@@ -80,14 +80,14 @@ describe('EditAdventureParametersComponent', () => {
     fixture.detectChanges();
     expect(slider().value).toBe('18');
     expect(el.querySelector('.number-value')?.textContent).toContain('18');
-    expect(component.parametersForm.dirty || component.parametersForm.touched).toBe(true);
+    expect(component.parametersForm.dirty).toBe(true);
 
     component.cancelChanges();
     fixture.detectChanges();
 
     expect(slider().value).toBe('12');
     expect(el.querySelector('.number-value')?.textContent).toContain('12');
-    expect(component.parametersForm.dirty || component.parametersForm.touched).toBe(false);
+    expect(component.parametersForm.dirty).toBe(false);
     component.saveChanges();
     expect(parameters.getSnakeParams()).toEqual({ game_speed: 12, enemy_details: { quantities: { normal: 2 } } });
     expect(buttons().length).toBeGreaterThanOrEqual(0);
@@ -95,7 +95,7 @@ describe('EditAdventureParametersComponent', () => {
 
   it('does not show the Save and Cancel buttons until something is edited, with a map section template', () => {
     load({ define_templates: [{ template_name: 'night', _editor: { kind: 'map_section' }, template_value: { color_variation: 10 } }] });
-    const touched = () => component.parametersForm.dirty || component.parametersForm.touched;
+    const touched = () => component.parametersForm.dirty;
 
     expect(touched()).toBe(false);
     component.saveChanges();

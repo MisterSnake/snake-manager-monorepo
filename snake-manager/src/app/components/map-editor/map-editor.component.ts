@@ -85,8 +85,15 @@ export class MapEditorComponent {
         const selected = this.selectedMap();
         if (selected !== null && !maps.includes(selected)) {
           const same = maps.find(map => map.editorId === selected.editorId);
+          const active = this.tabsArray().find(([, tab]) => tab.active)?.[0] ?? 'list';
           if (same !== undefined) {
             this.setSelectedMap(same);
+            // a device tab without a section of its own gets one to edit
+            this.setSelectedTab(active);
+          } else {
+            // a map that was never saved, gone after a Cancel
+            this.selectedMap.set(null);
+            this.setSelectedTab('list');
           }
         }
       });
@@ -141,6 +148,13 @@ export class MapEditorComponent {
   /** Opens the test dialog; its Accept is the click that starts the game. */
   testMap(map: GlobalMap, device: TestDevice){
     this.testDialog().open(this.globalAdventure(), map, device);
+  }
+
+  testSelectedMap(tab: MapTabKey){
+    const map = this.selectedMap();
+    if(map !== null){
+      this.testMap(map, this.testDevice(tab));
+    }
   }
 
   /** The device a tab's Test reads the configuration as; the general tab leaves it to the author's. */

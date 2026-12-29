@@ -43,7 +43,7 @@
     <button type="button" class="btn btn-outline-primary btn-sm mt-1" id="{{key()}}_pickParam" (click)="startPicking()">Pick a field in the form</button>
   } @else {
     <!-- kept in view at the bottom while picking, so a click on a field shows its result wherever the field is -->
-    <div class="border border-primary rounded p-2 mt-1 bg-body shadow pick-field" style="position: sticky; bottom: 0.5rem; z-index: 10">
+    <div class="border border-primary rounded p-2 mt-1 bg-body shadow pick-field" style="position: sticky; bottom: calc(var(--section-actions-height, 0px) + 0.5rem); z-index: 10">
       <h6 class="small mb-1">Picking a field for a parameter</h6>
       @if (pickedField(); as field) {
         <div class="d-flex align-items-center gap-2 flex-wrap">

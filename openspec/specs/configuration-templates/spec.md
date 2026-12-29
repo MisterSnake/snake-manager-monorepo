@@ -121,7 +121,7 @@ Each template of a section's list SHALL be collapsible. Those loaded MUST start 
 - **THEN** each inner template is collapsed
 
 ### Requirement: Map section templates are saved with the section
-Editing the body of a map section template MUST show the section's Save and Cancel buttons, and saving the section MUST write what was typed into the template, without a separate step. Opening a section MUST NOT show the buttons.
+Editing the body of a map section template MUST enable the section's Save and Cancel buttons, and saving the section MUST write what was typed into the template, without a separate step. Opening a section MUST NOT enable the buttons.
 
 #### Scenario: Edit and save
 - **GIVEN** a map section template with an empty body
@@ -130,4 +130,4 @@ Editing the body of a map section template MUST show the section's Save and Canc
 
 #### Scenario: Nothing edited
 - **WHEN** the author opens a section that defines a map section template
-- **THEN** the Save and Cancel buttons are hidden
+- **THEN** the Save and Cancel buttons are not available

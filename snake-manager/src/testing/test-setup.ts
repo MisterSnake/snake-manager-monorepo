@@ -18,6 +18,13 @@ globalThis.IntersectionObserver ??= class {
   disconnect() { /* nothing */ }
 } as unknown as typeof IntersectionObserver;
 
+// nor does it lay anything out
+globalThis.ResizeObserver ??= class {
+  observe() { /* never resized */ }
+  unobserve() { /* nothing */ }
+  disconnect() { /* nothing */ }
+} as unknown as typeof ResizeObserver;
+
 /** Shared TestBed setup for component specs. Override AuthService to test a signed-in state. */
 export const testImports = [
   CommonModule,

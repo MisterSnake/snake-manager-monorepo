@@ -47,7 +47,7 @@ describe('EditMapParametersComponent with real children', () => {
   });
 
   it('loads saved values as a valid form, so they can be saved', async () => {
-    component.mapParameterForm.markAsTouched();
+    component.mapParameterForm.markAsDirty();
     await settle();
 
     expect(component.mapParameterForm.valid).toBe(true);
@@ -61,7 +61,7 @@ describe('EditMapParametersComponent with real children', () => {
       control.dispatchEvent(new Event('change'));
       await settle();
     };
-    const state = () => [component.mapParameterForm.valid, component.mapParameterForm.touched || component.mapParameterForm.dirty];
+    const state = () => [component.mapParameterForm.valid, component.mapParameterForm.dirty];
     const id = 'map_general_fruitRequired_fixed';
 
     await change(id + '_kind', 'clamp');
@@ -84,15 +84,15 @@ describe('EditMapParametersComponent with real children', () => {
       await settle();
     };
     const id = 'map_general_fruitRequired_fixed';
-    expect(component.mapParameterForm.touched).toBe(false);
+    expect(component.mapParameterForm.dirty).toBe(false);
     el.querySelector<HTMLButtonElement>('#' + id + '_toggle')!.click();
     await settle();
 
     await change(id + '_t2_number', '15');
-    expect([component.mapParameterForm.valid, component.mapParameterForm.touched]).toEqual([true, true]);
-    component.mapParameterForm.markAsUntouched();
+    expect([component.mapParameterForm.valid, component.mapParameterForm.dirty]).toEqual([true, true]);
+    component.mapParameterForm.markAsPristine();
     await change(id + '_t0_when_type', 'never');
-    expect([component.mapParameterForm.valid, component.mapParameterForm.touched]).toEqual([true, true]);
+    expect([component.mapParameterForm.valid, component.mapParameterForm.dirty]).toEqual([true, true]);
   });
 
   it('shows a validation message when a value is cleared and hides it when fixed', async () => {

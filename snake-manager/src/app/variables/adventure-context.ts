@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { GraphicOrigin, TemplateLibrary } from '../models/templateLibrary';
@@ -53,6 +53,24 @@ interface CopiedGraphic {
   device: SectionDevice;
   name: string;
   origin: GraphicOrigin;
+}
+
+/** A section of the editor with edits that are not saved. */
+export interface UnsavedSection {
+  /** Its host's key, unique among the sections on screen. */
+  key: string;
+  /** How the editor names it. */
+  label: string;
+  /** True for a section of the selected map, false for a global one. */
+  map: boolean;
+  /** Drops its edits. */
+  revert(): void;
+}
+
+/** A question waiting for the author: whether the changes of these sections can be discarded. */
+export interface DiscardRequest {
+  sections: readonly UnsavedSection[];
+  answer(discard: boolean): void;
 }
 
 /** A key the game does not read, for expanding a value next to the configuration. */
@@ -247,6 +265,76 @@ export class AdventureContext {
     } catch {
       return null;
     }
+  }
+
+  /** The sections with edits that are not saved, registered by their hosts. */
+  readonly unsavedSections = signal<readonly UnsavedSection[]>([]);
+
+  /** Adds or updates a section with edits; null removes it. */
+  setUnsaved(key: string, section: UnsavedSection | null): void {
+    this.unsavedSections.update(list => {
+      const index = list.findIndex(entry => entry.key === key);
+      if (index < 0) {
+        return section === null ? list : [...list, section];
+      }
+      return section === null ? list.filter(entry => entry.key !== key) : list.map((entry, i) => i === index ? section : entry);
+    });
+  }
+
+  private readonly pendingSaves = signal(0);
+  /** A save has not been answered. */
+  readonly saving = computed(() => this.pendingSaves() > 0);
+  /** The last save failed: the editor's model holds what the server does not. */
+  readonly saveFailed = signal(false);
+
+  saveStarted(): void {
+    this.pendingSaves.update(n => n + 1);
+  }
+
+  saveEnded(saved: boolean): void {
+    this.pendingSaves.update(n => Math.max(0, n - 1));
+    this.saveFailed.set(!saved);
+  }
+
+  /** Forgets the saves of the adventure edited before. */
+  resetSaves(): void {
+    this.pendingSaves.set(0);
+    this.saveFailed.set(false);
+  }
+
+  /** Why a map cannot be tested now, or null when it can: a test plays the saved adventure. */
+  readonly testBlocked = computed((): string | null => {
+    if (this.saving()) {
+      return 'Saving: Test is available when it is done.';
+    }
+    const unsaved = this.unsavedSections();
+    if (unsaved.length > 0) {
+      return `Save or cancel to test. Unsaved changes in: ${unsaved.map(section => section.label).join(', ')}.`;
+    }
+    if (this.saveFailed()) {
+      return 'The last save failed: save again or cancel to test.';
+    }
+    return this.replaced().length > 0 ? 'Save or cancel the new template version to test.' : null;
+  });
+
+  /** The question being asked, shown by `discard-changes-dialog`. */
+  readonly discardRequest = signal<DiscardRequest | null>(null);
+
+  /** Asks the author whether the changes of these sections can be discarded. */
+  confirmDiscard(sections: readonly UnsavedSection[]): Promise<boolean> {
+    this.discardRequest()?.answer(false);
+    return new Promise(resolve => {
+      const request: DiscardRequest = {
+        sections,
+        answer: discard => {
+          if (this.discardRequest() === request) {
+            this.discardRequest.set(null);
+          }
+          resolve(discard);
+        }
+      };
+      this.discardRequest.set(request);
+    });
   }
 
   private renames: TemplateRename[] = [];

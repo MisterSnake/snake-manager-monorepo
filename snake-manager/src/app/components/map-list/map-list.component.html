@@ -6,6 +6,9 @@
   </div>
   <div class="card-body">
 
+    @if (testBlocked(); as reason) {
+      <p class="small text-body-secondary test-blocked" role="status">{{reason}}</p>
+    }
     <div class="mb-3" >
       <ul class="list-group">
         @for (mapParameters of maps(); track mapParameters; let i = $index) {
@@ -16,6 +19,7 @@
             [isNew] = "mapParameters.id === selectedMap()?.id && isCreating() && !isDeleting()"
             [index] = i
             [disableSort] = "disableSort()"
+            [testDisabled] = "testBlocked() !== null"
             (deleteMapEvent) = deleteMap($event)
             (testMapEvent) = "testMapEvent.emit($event)"
             (selectMapEvent) = selectMap($event)
@@ -62,11 +66,14 @@
   <div class="modal-dialog modal-sm">
     <div class="modal-content">
       <div class="modal-header">
-        <h4 id="dialog-child-name" class="modal-title float-start">Delete {{ selectedMapName() }}</h4>
+        <h4 id="dialog-child-name" class="modal-title float-start">Delete {{ mapToDeleteName() }}</h4>
         <button type="button" class="btn-close float-end" aria-label="Close" (click)="declineDeleteMap()"></button>
       </div>
       <div class="modal-body text-center">
         <p>Do you want to confirm?</p>
+        @if (lostSections()) {
+          <p class="text-danger lost-changes">Unsaved changes will be lost in: {{ lostSections() }}.</p>
+        }
         <button type="button" class="btn btn-outline-danger" (click)="declineDeleteMap()" >No</button>
         <button type="button" class="btn btn-outline-primary" (click)="confirmDeleteMap()" >Yes</button>
       </div>

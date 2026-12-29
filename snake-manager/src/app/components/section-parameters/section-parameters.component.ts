@@ -807,7 +807,7 @@ export class SectionParametersComponent {
 
   constructor() {
     this.context.outer = inject(SectionContext, { skipSelf: true, optional: true });
-    this.context.hasUnsavedChanges = () => this.form.touched;
+    this.context.hasUnsavedChanges = () => this.form.dirty;
     this.context.markEdited = () => this.markEdited();
     effect(() => {
       const ids = this.storedPublic();
@@ -857,7 +857,11 @@ export class SectionParametersComponent {
     // Reload the form whenever a different section is received.
     effect(() => {
       this.section();
-      untracked(() => this.load());
+      untracked(() => {
+        this.load();
+        // nothing typed before is in another section
+        this.hostGroup().markAsPristine();
+      });
     });
     effect(onCleanup => {
       const subscription = this.events().subscribe(save => untracked(() => save ? this.save() : this.cancel()));
@@ -1019,7 +1023,7 @@ export class SectionParametersComponent {
 
   /** An edit outside the form controls: shows the Save and Cancel buttons. */
   markEdited(): void {
-    this.form.markAsTouched();
+    this.form.markAsDirty();
     this.form.updateValueAndValidity();
   }
 

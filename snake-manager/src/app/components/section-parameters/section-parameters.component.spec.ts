@@ -137,7 +137,7 @@ describe('SectionParametersComponent', () => {
 
     click('k_fail_addSearch');
     click('k_fail_addGiveUp');
-    expect(host.touched).toBe(true);
+    expect(host.dirty).toBe(true);
     events.next(true);
     expect(section.getSnakeParams()).toEqual({ default_strategy_item_fail: [{ expand: false }, { ignore: true }] });
 

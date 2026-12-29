@@ -68,7 +68,7 @@ describe('Choosing an unused graphic (spec: graphic-generation)', () => {
     await settle();
   }
   const panel = () => element.querySelector('app-edit-adventure-parameters')!;
-  const button = (text: string) => Array.from(panel().querySelectorAll<HTMLButtonElement>(':scope > button')).find(item => item.textContent === text)!;
+  const button = (text: string) => Array.from(panel().querySelectorAll<HTMLButtonElement>('app-section-actions button')).find(item => item.textContent?.trim() === text)!;
   /** Opens the chooser of a place, with these unused graphics. */
   async function chooser(place: string, type: string, ...items: object[]) {
     await click(`#general_graphics_${place}_choose`);

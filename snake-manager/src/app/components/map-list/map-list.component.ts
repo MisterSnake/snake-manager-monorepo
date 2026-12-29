@@ -5,6 +5,7 @@ import { ModalDirective } from 'ngx-bootstrap/modal';
 import { EventBusService } from 'src/app/services/event-bus.service';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
+import { AdventureContext, UnsavedSection } from 'src/app/variables/adventure-context';
 
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { MapListElementComponent } from '../map-list-element/map-list-element.component';
@@ -18,6 +19,7 @@ import { MapListElementComponent } from '../map-list-element/map-list-element.co
 })
 export class MapListComponent {
   private _eventBus = inject(EventBusService);
+  private readonly adventure = inject(AdventureContext, { optional: true });
 
 
   readonly globalAdventure = input.required<GlobalAdventure>();
@@ -39,14 +41,27 @@ export class MapListComponent {
   });
   readonly maps = linkedSignal<GlobalMap[]>(() => [...(this.globalAdventure().mapList ?? [])]);
 
-  readonly selectedMap = signal<GlobalMap | null>(null);
+  /** The same map of a reloaded adventure, or none when it is not there. */
+  readonly selectedMap = linkedSignal<GlobalAdventure, GlobalMap | null>({
+    source: () => this.globalAdventure(),
+    computation: (global, previous) => {
+      const id = previous?.value?.editorId;
+      return global.mapList?.find(map => map.editorId === id) ?? null;
+    }
+  });
+  /** The map the delete dialog asks about. */
+  readonly mapToDelete = signal<GlobalMap | null>(null);
   readonly isDeleting = signal(false);
   readonly isCreating = signal(false);
   readonly enableAdd = signal(true);
   readonly isSorting = signal(false);
   readonly disableSort = signal(false);
 
-  readonly selectedMapName = computed(() => this.selectedMap()?.mapName ?? '');
+  readonly mapToDeleteName = computed(() => this.mapToDelete()?.mapName ?? '');
+  /** The sections of the selected map with edits that are not saved. */
+  private readonly unsavedMapSections = computed((): readonly UnsavedSection[] => this.adventure?.unsavedSections().filter(section => section.map) ?? []);
+  readonly lostSections = computed(() => this.unsavedMapSections().map(section => section.label).join(', '));
+  readonly testBlocked = computed(() => this.adventure?.testBlocked() ?? null);
 
   readonly childModal = viewChild.required<ModalDirective>('childModalMap');
   private readonly busy = computed(() => this.isCreating() || this.isDeleting() || this.isSorting());
@@ -56,11 +71,35 @@ export class MapListComponent {
   }
 
   selectMap(map: GlobalMap){
-    this.selectedMap.set(map);
-    this.eventSelectMap.emit(map);
+    if(map === this.selectedMap()){
+      return;
+    }
+    this.leaveSelectedMap(() => {
+      this.selectedMap.set(map);
+      this.eventSelectMap.emit(map);
+    });
+  }
+
+  /** Runs `proceed`, which leaves the selected map, asking first when that would discard changes of it. */
+  private leaveSelectedMap(proceed: () => void){
+    const unsaved = this.unsavedMapSections();
+    if(this.adventure === null || unsaved.length === 0){
+      proceed();
+      return;
+    }
+    void this.adventure.confirmDiscard(unsaved).then(discard => {
+      if(discard){
+        unsaved.forEach(section => section.revert());
+        proceed();
+      }
+    });
   }
 
   createMap(){
+    this.leaveSelectedMap(() => this.addMap());
+  }
+
+  private addMap(){
     this.enableAdd.set(false);
     this.isCreating.set(true);
     this.disableSort.set(true);
@@ -99,14 +138,14 @@ export class MapListComponent {
     this.isDeleting.set(true);
     this.enableAdd.set(false);
     this.disableSort.set(true);
+    this.mapToDelete.set(map);
     this.childModal().show();
-    this.selectedMap.set(map);
   }
 
   confirmDeleteMap(){
-    const selectedId = this.selectedMap()?.id;
+    const deleted = this.mapToDelete();
     const global = this.globalAdventure();
-    global.mapList = (global.mapList ?? []).filter( x => selectedId !== x.id);
+    global.mapList = (global.mapList ?? []).filter( x => x !== deleted);
     this.maps.set([...global.mapList]);
     this.selectedMap.set(null);
     this.eventSelectMap.emit(null);

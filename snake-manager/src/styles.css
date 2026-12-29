@@ -248,3 +248,7 @@
   outline: 3px solid var(--bs-success) !important;
   background-color: rgba(var(--bs-success-rgb), 0.15);
 }
+/* a field reached with the keyboard must not end up under a section's action bar */
+.section-with-actions :is(input, select, textarea, button, a, [tabindex]) {
+  scroll-margin-bottom: var(--section-actions-height, 0px);
+}

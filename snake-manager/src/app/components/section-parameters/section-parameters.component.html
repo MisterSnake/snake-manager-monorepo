@@ -428,7 +428,7 @@
 
   @if (zoneMarking(); as marking) {
     <!-- kept in view at the bottom while marking, like the bar for picking a template's parameter -->
-    <div class="border border-primary rounded p-2 mt-1 bg-body shadow marking-zone" role="status" style="position: sticky; bottom: 0.5rem; z-index: 10">
+    <div class="border border-primary rounded p-2 mt-1 bg-body shadow marking-zone" role="status" style="position: sticky; bottom: calc(var(--section-actions-height, 0px) + 0.5rem); z-index: 10">
       <div class="d-flex align-items-center gap-2 flex-wrap">
         <strong class="small">Marking {{marking.name().toLowerCase()}}</strong>
         <span class="small marking-place">{{marking.place()}}</span>

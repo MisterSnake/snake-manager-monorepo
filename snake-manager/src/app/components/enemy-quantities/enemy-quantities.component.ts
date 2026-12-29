@@ -49,7 +49,7 @@ export class EnemyQuantitiesComponent {
 
    // Called when the user toggles the checkbox.
    setDefineEnemyQuantities(value: boolean){
-    this.enemyQuantitiesInput().markAsTouched();
+    this.enemyQuantitiesInput().markAsDirty();
     this.defineEnemyQuantities.set(value);
    }
 

@@ -436,16 +436,16 @@ describe('Generation settings in the section editor', () => {
     it('shows the Save button after an operation is built in the fruits required', () => {
       create(loaded(new MapParameters(), { fruit_required: 7 }), 'map');
       host.markAsPristine();
-      host.markAsUntouched();
+      host.markAsPristine();
 
       change('k_fruitRequired_fixed_kind', 'clamp');
-      expect([host.touched, host.valid]).toEqual([true, true]);
-      host.markAsUntouched();
+      expect([host.dirty, host.valid]).toEqual([true, true]);
+      host.markAsPristine();
       change('k_fruitRequired_fixed_t0_type', 'if');
-      expect([host.touched, host.valid]).toEqual([true, true]);
-      host.markAsUntouched();
+      expect([host.dirty, host.valid]).toEqual([true, true]);
+      host.markAsPristine();
       change('k_fruitRequired_fixed_t0_t0_number', '28');
-      expect([host.touched, host.valid]).toEqual([true, true]);
+      expect([host.dirty, host.valid]).toEqual([true, true]);
     });
 
     it('rescales the game speed by the level (spec: Game speed by level)', () => {

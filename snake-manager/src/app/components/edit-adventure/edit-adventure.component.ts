@@ -22,6 +22,7 @@ import { SectionFallback } from '../section-parameters/section-context';
 import { applyTemplateRenames } from 'src/app/variables/template-registry';
 import { applyConversion } from 'src/app/variables/template-conversion';
 import { AdventureContext, PublicReplacement, applyReplacements } from 'src/app/variables/adventure-context';
+import { DiscardChangesDialogComponent } from '../discard-changes-dialog/discard-changes-dialog.component';
 import { PublicTemplateService } from 'src/app/services/public-template.service';
 import { collectPublicReferences } from 'src/app/models/templateUse';
 import { UnusedGraphicsService } from 'src/app/services/unused-graphics.service';
@@ -41,7 +42,7 @@ interface AdventureTab {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccordionModule, AdventurePreviewComponent, EditAdventureParametersComponent, JsonViewerComponent, MapEditorComponent, RouterLink],
+  imports: [AccordionModule, AdventurePreviewComponent, DiscardChangesDialogComponent, EditAdventureParametersComponent, JsonViewerComponent, MapEditorComponent, RouterLink],
   selector: 'app-edit-adventure',
   templateUrl: './edit-adventure.component.html',
   styleUrls: ['./edit-adventure.component.css'],
@@ -133,6 +134,13 @@ export class EditAdventureComponent implements OnInit {
     // would replace the loaded config with empty objects and drop it on the next save.
     // The general tab always needs an object; an empty one serializes to nothing.
     global.generalGlobalConfiguration ??= new AdventureGlobalParameters();
+    // and so does the tab on screen, when the editors are reloaded on a device one
+    if(this.tab('desktop').active){
+      global.desktopGlobalConfiguration ??= new AdventureGlobalParameters();
+    }
+    if(this.tab('mobile').active){
+      global.mobileGlobalConfiguration ??= new AdventureGlobalParameters();
+    }
     this.tab('general').globalParameters = global.generalGlobalConfiguration;
     this.tab('desktop').globalParameters = global.desktopGlobalConfiguration;
     this.tab('mobile').globalParameters = global.mobileGlobalConfiguration;
@@ -166,6 +174,8 @@ export class EditAdventureComponent implements OnInit {
         this.adventure.set(adventure);
         this.globalAdventure.set(global);
         const params = global.getSnakeParams();
+        this.lastSaved = params;
+        this._context.resetSaves();
         this._context.adventureId = adventure.dbId;
         this._context.setStored(adventure.details);
         void this._context.refresh(params);
@@ -212,8 +222,11 @@ export class EditAdventureComponent implements OnInit {
     // the draft is saved whatever the check finds
     void this._context.refresh(params);
     this.eventGenerateJson.next(params);
+    this._context.saveStarted();
     this._adventureService.updateAdventure(adventure.dbId,null,null,params).subscribe({
       next: saved => {
+        this.lastSaved = params;
+        this._context.saveEnded(true);
         this._context.setStored((saved as { configuration?: unknown } | null)?.configuration ?? params);
         this.forgetReplacements();
         void this._unusedGraphics.used(this._context.takeUsedGraphics(params));
@@ -221,11 +234,15 @@ export class EditAdventureComponent implements OnInit {
       },
       error: (error: unknown) => {
         // saveComplete is deliberately not emitted: the changes are not persisted
+        this._context.saveEnded(false);
         const reason = error instanceof HttpErrorResponse && error.status === 422 ? (error.error as { message?: string } | null)?.message : undefined;
         this._toastr.error(reason ?? 'Your changes could not be saved. Please try again.', 'Save failed');
       }
     });
   }
+
+  /** The configuration as last loaded or saved, which Cancel returns to after a failed save. */
+  private lastSaved: object | null = null;
 
   /** The configuration as it was before the first replacement that is not saved yet. */
   private beforeReplacements: object | null = null;
@@ -242,7 +259,14 @@ export class EditAdventureComponent implements OnInit {
     this.show(applyReplacements(current, [replacement]));
   }
 
+  /** Undoes what is in the model and not saved: a failed save, or template versions changed. */
   private discardReplacements(): void {
+    if(this._context.saveFailed() && this.lastSaved !== null){
+      this._context.saveFailed.set(false);
+      this.forgetReplacements();
+      this.show(this.lastSaved);
+      return;
+    }
     const before = this.beforeReplacements;
     if(before !== null){
       this.forgetReplacements();
