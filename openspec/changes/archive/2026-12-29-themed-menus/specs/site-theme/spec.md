@@ -7,11 +7,11 @@ The "Snake vs. Blight" look shared by every page and dialog of Snake Manager, wi
 ## ADDED Requirements
 
 ### Requirement: Same look on every page
-Every page SHALL use the home page's theme: its pastel background, framed cards with rounded corners, the display font in page and menu titles, and chunky buttons for the main actions. Dialogs MUST use the same frame, title font and buttons.
+Every page SHALL share the home page's style: a background of shapes, framed cards with rounded corners, the display font in page and menu titles, and chunky buttons for the main actions. The home page keeps its pastel colours; the other pages MUST use a night blue background, green for the main action and gold for what is open. Dialogs MUST use the same frame, title font and buttons.
 
 #### Scenario: Opening the editor from the home page
 - **WHEN** the author goes from the home page to the adventure list and opens an adventure
-- **THEN** both pages show the home page's background, cards and buttons
+- **THEN** both pages have the same kind of cards, titles and buttons, on the night blue background
 
 #### Scenario: Template pages
 - **WHEN** a signed-in user opens My Templates, Unused Graphics, Public Templates or a template's page

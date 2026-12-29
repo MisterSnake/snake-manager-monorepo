@@ -54,7 +54,7 @@
 - [x] 5.1 Update `CLAUDE.md` (theme.css and its scope, `menu-art`, the pictures, the shared background, what frames must not use, the board first; "editor pages keep their white background" is no longer true); verify the text matches the code
 - [x] 5.2 `npm run lint`, `npm test` and `npm run build` pass, with no new budget warning
 - [x] 5.3 "After" screenshots of everything in 1.1, compared with "before": no sideways scrolling at 375 px, nav bar unchanged, and no editor picture requested by the home page
-- [ ] 5.4 [user] Walk-through of the look: list, editor, board, a dialog and the template pages, on a computer and a phone
+- [x] 5.4 [user] Walk-through of the look: list, editor, board, a dialog and the template pages, on a computer and a phone
 
 ## Workflow follow-up
 
