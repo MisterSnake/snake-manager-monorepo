@@ -20,7 +20,7 @@ Branch in both repos: `features/map-graphic-styles`.
 ## Stage 1: engine 1.9.0 (G)
 - [x] 1. Regression net, shading, styles, background and default graphics (G groups 1 to 5)
 - [x] 2. Previews, schema, types and guide (G group 6)
-- [ ] 3. [user] Guide read, existing adventures compared (G group 7)
+- [x] 3. [user] Guide read, existing adventures compared (G group 7)
 
 ## Stage 2: styles in the editor (M1)
 - [ ] 4. Copies of the contract and API (M1 group 1)
