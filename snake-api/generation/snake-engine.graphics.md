@@ -1,4 +1,4 @@
-# HyperSnake graphics format (API 1.8.0)
+# HyperSnake graphics format (API 1.9.0)
 
 How to write a graphic for HyperSnake as JSON. Written for a language model that generates or edits graphics.
 
@@ -52,7 +52,8 @@ A frame is **exactly one shape**, or a group. These keys can go beside the shape
 | Shape | Drawing | Its own keys |
 |---|---|---|
 | `circle` | Flat circle | |
-| `sphere` | Ball with volume, lit from the upper left | |
+| `sphere` | Ball with volume, lit from the upper left | `light_colors`, `softness`, `degradation_direction`, `keep_graphic_defaults` |
+| `beveled_block` | Square with four slanted sides, as wide as `size` | `beveled_proportion`, `bevel_composition`, `transparency`, `keep_graphic_defaults` |
 | `star` | Flat star | `points` (default 5) |
 | `volume_star` | Star with volume | `points` |
 | `polygon` | Filled polygon | `coordinates`: at least 3 points from 0 to 100 over a square as wide as `size`; (50, 50) is its centre |
@@ -80,6 +81,42 @@ A **group** has `frames` instead of a shape. Its `position`, `size` (a percentag
   ]
 }
 ```
+
+### Light of a sphere
+
+A sphere goes from its `color` at the edge to a lighter highlight. These keys change it, and none of them takes functions:
+
+- `light_colors`: the lights it fades through, from the edge to the highlight. Each one is a color with an `intensity` from 0 to 100 (100 if left out), the percentage of it that is mixed into the result of the one before. With `[]` it fades to white, as usual.
+- `softness`: from 1 to 100, how fine the fade is. 40 is usual; a large sphere may need more.
+- `degradation_direction`: where the highlight is, in degrees. 225, the upper left, is usual. It does not turn with the drawing.
+
+A red ball under a violet light, with a cold highlight:
+
+```json graphic item
+{
+  "animation": [
+    {
+      "sphere": {
+        "size": 95,
+        "color": { "red": 150, "green": 0, "blue": 0 },
+        "light_colors": [{ "red": 150, "green": 0, "blue": 200, "intensity": 10 }, { "red": 150, "green": 200, "blue": 200, "intensity": 50 }],
+        "softness": 60,
+        "degradation_direction": 270
+      }
+    }
+  ]
+}
+```
+
+### Beveled blocks
+
+- `beveled_proportion`: width of each slanted side, in percent of the block, from 0 to 50. 25 is usual; with 50 the sides meet in the centre.
+- `bevel_composition`: a list of tints of the sides. Each one has a `direction` (`up`, `down`, `left` or `right`) and either `lighten`, from -255 to 255, added to each channel, or a `color` with an `intensity` from 0 to 100. Those of one side apply in order, starting from the color of the block. A side without any has the color of the block. Without the list, the sides are lit from above.
+- `transparency`: from 0 to 100, for the whole block at once.
+
+They do not take functions; `color`, `size` and the keys of every shape do.
+
+A map can have a style for all its spheres and blocks, which gives them the keys that they leave out. With `"keep_graphic_defaults": true` a shape ignores it: use it only when the style would spoil the drawing.
 
 ### Conditions
 
@@ -159,11 +196,11 @@ Instead of `{"x": ..., "y": ...}` (each of which can be a function), a position 
 - `{"bring_closer": {"color1": c1, "color2": c2, "percentage": 50}}`: a mixture.
 - `{"options": [c1, c2, c3]}`: one of them at random, in each copy.
 - `{"random_similar_color": {"color": c, "maximum_variation": 10}}`: each channel varies at random up to 10%.
-- `"{{map_base_color}}"`: the color of the map.
+- `"{{map_base_color}}"`: the color of the map. `"{{map_background_base_color}}"`: that of its background.
 
 ## Variables
 
-A text such as `"{{map_current_level}}"` can go where a number goes. Useful ones: `{{map_current_level}}`, `{{map_x_dimension}}` and `{{map_y_dimension}}` (columns and rows of the board), `{{map_required_fruits}}`, `{{map_enemy_number}}`, `{{game_chosen_difficulty}}`. The color variable `{{map_base_color}}` only goes where a color goes. The `current_*` variables cannot be used in graphics.
+A text such as `"{{map_current_level}}"` can go where a number goes. Useful ones: `{{map_current_level}}`, `{{map_x_dimension}}` and `{{map_y_dimension}}` (columns and rows of the board), `{{map_required_fruits}}`, `{{map_enemy_number}}`, `{{game_chosen_difficulty}}`. The color variables `{{map_base_color}}` and `{{map_background_base_color}}` only go where a color goes. The `current_*` variables cannot be used in graphics.
 
 In a `wall`, `"{{x}}"` and `"{{y}}"` are the column and the row of the cell, from 0. In the other types they are 0. Each cell is then a graphic of its own, so keep those simple.
 
@@ -293,6 +330,29 @@ A block in the color of the map, a little lighter in the lower rows.
   "animation": [
     { "polygon": { "size": 111, "coordinates": [{ "x": 0, "y": 0 }, { "x": 100 }, { "y": 100 }, { "x": 0 }], "color": { "light": { "color": "{{map_base_color}}", "quantity": { "min": ["{{y}}", 40] } } } } },
     { "polygon": { "size": 84, "coordinates": [{ "x": 0, "y": 0 }, { "x": 100 }, { "y": 100 }, { "x": 0 }], "color": { "light": { "color": "{{map_base_color}}", "quantity": 45 } } } }
+  ]
+}
+```
+
+A metal block with a thin border, lit from the left, over a black square that fills the cell:
+
+```json graphic wall
+{
+  "animation": [
+    { "beveled_block": { "size": 111, "beveled_proportion": 0, "color": { "red": 0, "green": 0, "blue": 0 } } },
+    {
+      "beveled_block": {
+        "size": 100,
+        "color": "{{map_base_color}}",
+        "beveled_proportion": 12,
+        "bevel_composition": [
+          { "direction": "left", "color": { "red": 255, "green": 255, "blue": 255 }, "intensity": 40 },
+          { "direction": "up", "lighten": 25 },
+          { "direction": "right", "lighten": -50 },
+          { "direction": "down", "lighten": -35 }
+        ]
+      }
+    }
   ]
 }
 ```

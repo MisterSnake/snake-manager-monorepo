@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, e
 import { EngineLoaderService, GraphicsTools } from '../../engine/engine-loader.service';
 import { resolveGraphic } from '../../engine/graphic-resolution';
 import type { ManejadorPreview, OpcionesPreview, ProblemaGrafica, TipoGrafica, VariablesMotor } from '../../engine/snake-engine';
+import { injectGraphicStyles } from '../graphic-view/graphic-variables';
 import { GraphicSituations, graphicSituations, readsVariables } from '../../models/graphicTemplate';
 
 type Aspect = keyof GraphicSituations;
@@ -24,7 +25,7 @@ const COMPACT_EFFECT_BOARD = { cells: 11, cell: 6 };
 
 /**
  * A graphic template drawn and animated by the engine (1.8.0 or later), with its parameters' values, and selectors for
- * the situations it draws differently. A soft grid of the board's cells behind it shows its size. It says when it cannot be shown, without the technical detail (`problems`).
+ * the situations it draws differently. Inside an adventure it has the styles in effect there. A soft grid of the board's cells behind it shows its size. It says when it cannot be shown, without the technical detail (`problems`).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,6 +91,7 @@ export class GraphicPreviewComponent {
   private tools: GraphicsTools | null = null;
   private preview: ManejadorPreview | null = null;
   private destroyed = false;
+  private readonly styles = injectGraphicStyles();
 
   /** The graphic with its templates and parameters applied; undefined when it cannot be resolved. */
   private readonly definition = computed((): unknown => {
@@ -145,6 +147,10 @@ export class GraphicPreviewComponent {
       tipo, variables: this.variables() ?? {},
       celdas: this.board().cells, pxCelda: this.board().cell
     };
+    const estilos = this.styles();
+    if (estilos !== null) {
+      options.estilos = estilos;
+    }
     // only what can be chosen: the engine has its own situation for each type
     for (const { aspect } of this.selectors()) {
       const value = this.situation()[aspect];

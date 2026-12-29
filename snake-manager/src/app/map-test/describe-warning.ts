@@ -27,12 +27,15 @@ const REASONS: Readonly<Record<MotivoAviso, string | null>> = {
 /** The fields the section editor does not list among `NUMBER_FIELDS`. */
 const OTHER_LABELS: Readonly<Record<string, string>> = { fruit_required: 'Fruits required', simultaneous_fruits: 'Simultaneous fruit' };
 
+const COLOR_LABELS: Readonly<Record<string, string>> = { base_color: 'Base colour', background_base_color: 'Background colour' };
+
 /** The editor's label for the field at the end of a path (`custom_maps[1].general.game_speed`), else its last key. */
 function fieldLabel(path: string): string {
     const parts = path.replace(/\[\d+\]/g, '').split('.');
     const last = parts[parts.length - 1];
-    if (parts.length > 1 && parts[parts.length - 2] === 'base_color') {
-        return `Base colour, ${last}`;
+    const color = COLOR_LABELS[parts[parts.length - 2] ?? ''];
+    if (color !== undefined) {
+        return `${color}, ${last}`;
     }
     // a nested key, such as `snake.size`, is `snake_size` in the editor
     const field = NUMBER_FIELDS.find(candidate => candidate.key === parts.slice(-2).join('_')) ?? NUMBER_FIELDS.find(candidate => candidate.key === last);

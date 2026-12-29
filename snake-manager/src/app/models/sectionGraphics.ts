@@ -1,4 +1,5 @@
 import { JsonObject, asRecord, hasKeys, isRecord, isSet, isTemplateUse, unknownKeys } from '../utils';
+import { GraphicStyles } from './graphicStyles';
 import { GraphicKind } from './templateLibrary';
 import { TemplateUse, editableUse } from './templateUse';
 
@@ -247,8 +248,8 @@ export class WallZone {
 }
 
 /**
- * A section's `appearance`: the default graphic of each element and effect (`graphic_defaults`) and the wall zones
- * (`walls.regions`). What the editor does not write (`graphic_elements`, names, definitions) is kept, and an entry the
+ * A section's `appearance`: the default graphic of each element and effect (`graphic_defaults`), the wall zones
+ * (`walls.regions`) and the styles (`graphic_styles`). What the editor does not write (`graphic_elements`, names, definitions) is kept, and an entry the
  * author does not change is saved as loaded.
  */
 export class SectionGraphics {
@@ -258,6 +259,7 @@ export class SectionGraphics {
     keptZones: unknown = undefined;
     /** `graphic_defaults` when it cannot be read. */
     keptDefaults: unknown = undefined;
+    readonly styles: GraphicStyles;
     /** The other keys of `appearance` and of `graphic_defaults`. */
     private extra: JsonObject = {};
     private defaultsExtra: JsonObject = {};
@@ -267,7 +269,8 @@ export class SectionGraphics {
     private snapshot = '';
 
     constructor(appearance: JsonObject | null = null) {
-        this.extra = unknownKeys(appearance, ['graphic_defaults']);
+        this.extra = unknownKeys(appearance, ['graphic_defaults', 'graphic_styles']);
+        this.styles = new GraphicStyles(appearance?.['graphic_styles']);
         const value = appearance?.['graphic_defaults'];
         if (isSet(value) && (!isRecord(value) || isTemplateUse(value))) {
             this.keptDefaults = structuredClone(value);
@@ -304,7 +307,7 @@ export class SectionGraphics {
     /** How many of its settings are on; the wall zones are one. */
     get count(): number {
         return [...ELEMENT_PLACES, ...EFFECT_PLACES].filter(place => this.slot(place).isSet).length
-            + (this.zones.length > 0 || this.keptZones !== undefined ? 1 : 0) + (this.keptDefaults !== undefined ? 1 : 0);
+            + (this.zones.length > 0 || this.keptZones !== undefined ? 1 : 0) + (this.keptDefaults !== undefined ? 1 : 0) + this.styles.count;
     }
 
     /** True when a zone changes nothing: the section cannot be saved. */
@@ -332,7 +335,8 @@ export class SectionGraphics {
             ...structuredClone(this.defaultsExtra)
         };
         const value = this.keptDefaults !== undefined ? structuredClone(this.keptDefaults) : hasKeys(defaults) ? defaults : undefined;
-        return { ...structuredClone(this.extra), ...(value !== undefined && { graphic_defaults: value }) };
+        const styles = this.styles.getSnakeParams();
+        return { ...structuredClone(this.extra), ...(value !== undefined && { graphic_defaults: value }), ...(styles !== undefined && { graphic_styles: styles }) };
     }
 
     /** The saved `appearance`; null when it holds nothing. */

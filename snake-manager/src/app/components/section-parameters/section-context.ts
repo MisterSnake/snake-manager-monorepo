@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import type { EstilosGraficos } from 'src/app/engine/snake-engine';
 import { BoardGraphics, GraphicRole, InheritedGraphic, WallZone } from 'src/app/models/sectionGraphics';
 import { InheritedStrategies } from 'src/app/models/failStrategy';
 import { SectionParameters } from 'src/app/models/sectionParameters';
@@ -80,6 +81,8 @@ export class SectionContext {
   readonly board = signal<DrawnBoard | null>(null);
   /** The graphics of what its board shows, as being edited; null where they are not known. */
   readonly boardGraphics = signal<BoardGraphics | null>(null);
+  /** The styles in effect, as being edited, for previews and the board; null: none to draw with. */
+  readonly graphicStyles = signal<EstilosGraficos | null>(null);
   /** The wall zones to outline on the board, while their editor is open. */
   readonly shownZones = signal<readonly WallZone[]>([]);
   /** The zone being marked, for the board and for the bar shown meanwhile; null: none. */

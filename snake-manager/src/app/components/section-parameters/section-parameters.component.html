@@ -125,11 +125,11 @@
   </div>
   <ng-template #numberField let-field>
     @if (keptValue(field); as kept) {
-      <div class="col-sm-3">{{field.label}}</div>
+      <div class="col-sm-3">{{labelOf(field)}}</div>
       <div class="col-sm-8"><app-templated-badge [value]="kept" [clearable]="true" (cleared)="clearKept(field.key)"></app-templated-badge></div>
     } @else if (field.key === 'snake_size' && drawnSnake() !== null) {
       @if (drawnSnake(); as drawn) {
-        <div class="col-sm-3">{{field.label}}</div>
+        <div class="col-sm-3">{{labelOf(field)}}</div>
         <div class="col-sm-8 drawn-snake-size">
           <span class="drawn-snake-length">{{drawn.length}}</span>
           <span class="form-text ms-2">as drawn {{drawn.where}}</span>
@@ -141,7 +141,7 @@
           <div class="form-check form-switch">
             <input type="checkbox" class="form-check-input" #defineInput id="define_{{field.key}}_{{key()}}" formControlName="define"
               (change)="setNumberDefined(field, defineInput.checked)">
-            <label class="form-check-label" for="define_{{field.key}}_{{key()}}">{{field.label}}</label>
+            <label class="form-check-label" for="define_{{field.key}}_{{key()}}">{{labelOf(field)}}</label>
           </div>
         </div>
         @if (!numberDefined()[field.key]) {
@@ -151,13 +151,13 @@
         } @else {
           <div class="col-sm-9" [attr.data-param-field]="field.key === 'snake_size' ? 'snake.size' : field.key">
             <app-numeric-value [value]="expressions()[field.key] ?? numberGroup(field).controls.value.value" [moment]="fieldMoment(field.key)"
-              [key]="field.key + '_' + key()" [label]="field.label" [numberOnly]="field.numberOnly === true" [revision]="formRevision()" (valueChange)="setExpression(field, $event)">
+              [key]="field.key + '_' + key()" [label]="labelOf(field)" [numberOnly]="field.numberOnly === true" [revision]="formRevision()" (valueChange)="setExpression(field, $event)">
               <div class="row">
                 @if (field.control === 'number') {
                   @let control = numberGroup(field).controls.value;
                   <div class="col-sm-5">
                     <input type="number" class="form-control" id="{{field.key}}_{{key()}}" formControlName="value" step="1" [attr.min]="field.min"
-                      [attr.max]="field.max" [attr.aria-label]="field.label" [class.is-invalid]="control.invalid">
+                      [attr.max]="field.max" [attr.aria-label]="labelOf(field)" [class.is-invalid]="control.invalid">
                     @if (control.errors?.['wholeNumber']; as error) {
                       <div class="text-danger small number-error">{{error}}</div>
                     }
@@ -167,7 +167,7 @@
                     <span class="d-inline-block number-value">{{numberGroup(field).controls.value.value}}{{field.unit ? ' ' + field.unit : ''}}</span>
                   </div>
                   <div class="col-sm-8">
-                    <input type="range" class="form-range" formControlName="value" [attr.aria-label]="field.label" [min]="field.min" [max]="maxOf(field)"
+                    <input type="range" class="form-range" formControlName="value" [attr.aria-label]="labelOf(field)" [min]="field.min" [max]="maxOf(field)"
                       [attr.step]="field.step ?? null">
                     @if (marksOf(field); as marks) {
                       <div class="slider-marks position-relative small text-body-secondary text-center lh-1" style="height: 1.6rem" aria-hidden="true">
@@ -304,15 +304,45 @@
       <span class="ms-auto fas toggle-arrow" [class]="graphicsOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
     </button>
     <div class="card-body" [hidden]="!graphicsOpen()">
+      <div class="graphics-field background-choice" role="radiogroup" [attr.aria-labelledby]="key() + '_backgroundLabel'">
+        <div class="col-sm-3" id="{{key()}}_backgroundLabel">Walls and background</div>
+        <div class="d-flex flex-wrap gap-3 mt-2">
+          <div class="form-check">
+            <input type="radio" class="form-check-input" name="background_{{key()}}" id="{{key()}}_backgroundSame" [checked]="!separateBackground()" (change)="chooseBackground(false)">
+            <label class="form-check-label" for="{{key()}}_backgroundSame">{{inheritedBackground() === null ? 'Same colours' : 'Not set here'}}</label>
+          </div>
+          <div class="form-check">
+            <input type="radio" class="form-check-input" name="background_{{key()}}" id="{{key()}}_backgroundSeparate" [checked]="separateBackground()" (change)="chooseBackground(true)">
+            <label class="form-check-label" for="{{key()}}_backgroundSeparate">Separate colours</label>
+          </div>
+        </div>
+        @if (inheritedBackground(); as source) {
+          @if (!separateBackground()) {
+            <p class="small text-body-secondary mb-0 background-inherited">The background has its own colours, from {{source}}.</p>
+          }
+        }
+      </div>
       @if (templated()['base_color']; as template) {
-        <div class="mb-3 row graphics-field base-color"><div class="col-sm-3">Base colour</div>
+        <div class="mb-3 row graphics-field base-color"><div class="col-sm-3">{{baseColorLabel()}}</div>
           <div class="col-sm-8"><app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('base_color')"></app-templated-badge></div></div>
       } @else {
-        <app-base-color [value]="baseColor()" [key]="key()" [revision]="formRevision()" (valueChange)="setBaseColor($event)"></app-base-color>
+        <app-base-color [value]="baseColor()" [key]="key()" [label]="baseColorLabel()" [revision]="formRevision()" (valueChange)="setBaseColor($event)"></app-base-color>
       }
       @for (field of graphicsFields(); track field.key) {
         <div class="mb-3 row graphics-field" [attr.data-key]="field.key">
           <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: field }"></ng-container>
+        </div>
+      }
+      @if (separateBackground()) {
+        @if (templated()['background_base_color']; as template) {
+          <div class="mb-3 row graphics-field background-color"><div class="col-sm-3">Background colour</div>
+            <div class="col-sm-8"><app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('background_base_color')"></app-templated-badge></div></div>
+        } @else {
+          <app-base-color class="background-color" data-param-field="background_base_color" field="background_base_color" label="Background colour" [value]="backgroundColor()" [key]="key()"
+            [start]="backgroundNow().color" [revision]="formRevision()" (valueChange)="setBackgroundColor($event)"></app-base-color>
+        }
+        <div class="mb-3 row graphics-field" [attr.data-key]="backgroundVariation.key">
+          <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: backgroundVariation }"></ng-container>
         </div>
       }
       @if (templated()['appearance']; as template) {

@@ -107,7 +107,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     await click('#k_graphics_effectsToggle');
     expect(stub.defaults.map(({ place }) => place)).toEqual(['snake.head', 'snake.body', 'item.entity', 'normal_enemy.entity', 'erratic_enemy.entity', 'walls.entity',
       'item.on_eat', 'walls.on_player_crash', 'normal_enemy.on_player_crash', 'erratic_enemy.on_player_crash']);
-    expect(stub.defaults[5].options.variables).toEqual({ map_base_color: { red: 0, green: 200, blue: 0 } });
+    expect(stub.defaults[5].options.variables).toMatchObject({ map_base_color: { red: 0, green: 200, blue: 0 } });
     await click('#k_graphics_elementsToggle');
     expect(stub.defaults.filter(({ destroyed }) => destroyed)).toHaveLength(6);
   });

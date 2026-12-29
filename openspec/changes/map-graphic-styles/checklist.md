@@ -23,9 +23,9 @@ Branch in both repos: `features/map-graphic-styles`.
 - [x] 3. [user] Guide read, existing adventures compared (G group 7)
 
 ## Stage 2: styles in the editor (M1)
-- [ ] 4. Copies of the contract and API (M1 group 1)
-- [ ] 5. Model, card, previews and board (M1 groups 2 to 4)
-- [ ] 6. [user] Walk-through (M1 tasks 5.3 and 5.4)
+- [x] 4. Copies of the contract and API (M1 group 1)
+- [x] 5. Model, card, previews and board (M1 groups 2 to 4)
+- [x] 6. [user] Walk-through (M1 tasks 5.3 and 5.4)
 
 ## Stage 3: default graphics in the editor (M2)
 - [ ] 7. Model, slots, items and zones (M2 groups 1 to 3)

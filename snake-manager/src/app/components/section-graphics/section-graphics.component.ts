@@ -3,26 +3,28 @@ import type { LugarGrafica } from '../../engine/snake-engine';
 import {
   EFFECT_PLACES, ELEMENT_PLACES, GraphicPlace, GraphicSlot, InheritedGraphic, InheritedGraphics, SectionGraphics, inheritedGraphic
 } from '../../models/sectionGraphics';
+import { STYLE_GROUPS } from '../../models/graphicStyles';
 import { TemplateUse } from '../../models/templateUse';
+import { GraphicStylesComponent } from '../graphic-styles/graphic-styles.component';
 import { GraphicSlotComponent } from '../graphic-slot/graphic-slot.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { WallZonesComponent } from '../wall-zones/wall-zones.component';
 
-type Group = 'elements' | 'effects' | 'zones';
+type Group = 'elements' | 'effects' | 'zones' | 'styles';
 
 /**
- * The graphics of a section, in three groups that open apart: its elements, its effects and its wall zones. Edits the
+ * The graphics of a section, in groups that open apart: its elements, its effects, its wall zones and its styles. Edits the
  * graphics in place; a group is rendered while it is open, so closed ones draw nothing.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GraphicSlotComponent, TemplatedBadgeComponent, WallZonesComponent],
+  imports: [GraphicSlotComponent, GraphicStylesComponent, TemplatedBadgeComponent, WallZonesComponent],
   selector: 'app-section-graphics',
   template: `
     @if (keptDefaults() !== undefined) {
       <div class="mb-2">Graphics: <app-templated-badge [value]="keptDefaults()" [graphic]="true" [clearable]="true" (cleared)="clearKept()"></app-templated-badge></div>
-    } @else {
-      @for (group of groups; track group.key) {
+    }
+      @for (group of shownGroups(); track group.key) {
         <div class="graphics-group mb-2" [attr.data-group]="group.key">
           <button type="button" class="btn btn-light w-100 text-start d-flex gap-2 align-items-center" id="{{key()}}_{{group.key}}Toggle"
             [attr.aria-expanded]="open()[group.key]" (click)="toggle(group.key)">
@@ -36,14 +38,17 @@ type Group = 'elements' | 'effects' | 'zones';
                 <app-graphic-slot class="d-block" [attr.data-param-field]="paramField(place)" [slot]="graphics().slot(place)" [kind]="place.kind" [place]="defaultPlace(place)" [label]="place.label"
                   [key]="key() + '_' + place.entity + '_' + place.role" [inherited]="inheritedAt(place)" [emptyText]="emptyText()"
                   [pairKind]="pairOf(place)?.kind ?? null" (pairChosen)="choosePair(place, $event)" (changed)="edited()"></app-graphic-slot>
-              } @empty {
+              }
+              @if (group.key === 'styles') {
+                <app-graphic-styles [styles]="graphics().styles" [key]="key() + '_styles'" [inherited]="inheritedStyles()"
+                  [emptyText]="emptyText() === 'Game default' ? 'The game decides' : emptyText()" (changed)="edited()"></app-graphic-styles>
+              } @else if (group.key === 'zones') {
                 <app-wall-zones [graphics]="graphics()" [key]="key() + '_zone'" [inherited]="inherited()" [copied]="copied()" (changed)="edited()"></app-wall-zones>
               }
             </div>
           }
         </div>
-      }
-    }`
+      }`
 })
 export class SectionGraphicsComponent {
   readonly graphics = input.required<SectionGraphics>();
@@ -59,11 +64,15 @@ export class SectionGraphicsComponent {
   readonly groups: readonly { key: Group; label: string; places: readonly GraphicPlace[] }[] = [
     { key: 'elements', label: 'Elements', places: ELEMENT_PLACES },
     { key: 'effects', label: 'Effects', places: EFFECT_PLACES },
-    { key: 'zones', label: 'Wall zones', places: [] }
+    { key: 'zones', label: 'Wall zones', places: [] },
+    { key: 'styles', label: 'Styles', places: [] }
   ];
-  readonly open = signal<Readonly<Record<Group, boolean>>>({ elements: false, effects: false, zones: false });
+  readonly open = signal<Readonly<Record<Group, boolean>>>({ elements: false, effects: false, zones: false, styles: false });
   private readonly revision = signal(0);
   readonly keptDefaults = computed(() => { this.revision(); return this.graphics().keptDefaults; });
+  /** Without readable default graphics only the styles, which are apart from them, can be edited. */
+  readonly shownGroups = computed(() => this.keptDefaults() === undefined ? this.groups : this.groups.filter(({ key }) => key === 'styles'));
+  readonly inheritedStyles = computed(() => this.inherited().map(({ source, graphics }) => ({ source, styles: graphics.styles })));
 
   toggle(group: Group): void {
     this.open.update(open => ({ ...open, [group]: !open[group] }));
@@ -75,6 +84,10 @@ export class SectionGraphicsComponent {
     if (group.key === 'zones') {
       const count = graphics.zones.length;
       return graphics.keptZones !== undefined ? 'Saved unchanged' : count === 0 ? 'None set' : `${count} ${count === 1 ? 'zone' : 'zones'}`;
+    }
+    if (group.key === 'styles') {
+      const parts = STYLE_GROUPS.filter(({ key }) => graphics.styles.countOf(key) > 0).map(({ label }) => label);
+      return graphics.styles.whole !== undefined ? 'Saved unchanged' : parts.length === 0 ? 'None set' : parts.join(', ');
     }
     const names = group.places.filter(place => graphics.slot(place).isSet).map(place => place.label);
     return names.length === 0 ? 'None set' : names.join(', ');

@@ -35,13 +35,16 @@ import { PublicTemplateService } from 'src/app/services/public-template.service'
 import { publicTemplateLabel } from 'src/app/models/publicTemplate';
 import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
 import { PublicTemplateAlertsComponent } from '../public-template-alerts/public-template-alerts.component';
-import { BaseColorComponent } from '../base-color/base-color.component';
+import { BaseColorComponent, DEFAULT_BASE_COLOR } from '../base-color/base-color.component';
+import { fromHex } from '../base-color/hex';
+import type { EstilosGraficos } from 'src/app/engine/snake-engine';
+import { stylesInEffect } from 'src/app/models/graphicStyles';
 import { InheritedGraphics, SectionGraphics, boardGraphics, inheritedGraphic, namedGraphic } from 'src/app/models/sectionGraphics';
 import { AnimatedWallsNoticeComponent } from '../section-graphics/animated-walls-notice.component';
 import { SectionGraphicsComponent } from '../section-graphics/section-graphics.component';
 import { ALL_ZERO, APPEARANCE_KEYS, blockedAppearance } from 'src/app/models/appearance';
 import { GenerationKey } from 'src/app/models/generationSettings';
-import { JsonObject, asRecord, containsTemplateUse, isEditableExpression, num } from 'src/app/utils';
+import { JsonObject, asRecord, containsKeptValue, containsTemplateUse, isEditableExpression, num } from 'src/app/utils';
 import { fieldMoment } from 'src/app/models/engineVariables';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 import { UserTemplateService } from 'src/app/services/user-template.service';
@@ -143,6 +146,9 @@ function globalIndex(key: GenerationKey, label: string, sliderMax: number, step:
   };
 }
 
+/** The variation of a background with its own colour where the engine does not tell the one it has. */
+const DEFAULT_BACKGROUND_VARIATION = 12;
+
 /** The map generation and graphics settings, in the order they are shown. */
 const GENERATION_FIELDS: readonly NumberField[] = [
   globalIndex('base_difficulty_index', 'Base difficulty index', 2500, 50, difficulty => (difficulty - 1) * 1000),
@@ -162,7 +168,8 @@ const GENERATION_FIELDS: readonly NumberField[] = [
   appearance('normal_enemy_appearance_probability', 'Normal enemies'),
   appearance('random_enemy_appearance_probability', 'Random enemies'),
   appearance('necessary_fruit_appearance_probability', 'Required fruits'),
-  generationField('Graphics', 'color_variation', 'Colour variation', { min: 0, max: 255, defaultValue: 55 })
+  generationField('Graphics', 'color_variation', 'Colour variation', { min: 0, max: 255, defaultValue: 55 }),
+  generationField('Graphics', 'background_color_variation', 'Background variation', { min: 0, max: 255, defaultValue: DEFAULT_BACKGROUND_VARIATION })
 ];
 
 export const NUMBER_FIELDS: readonly NumberField[] = [
@@ -499,25 +506,94 @@ export class SectionParametersComponent {
     return `calc(${share * 100}% + ${0.5 - share}rem)`;
   }
 
-  readonly graphicsFields = computed(() => this.numberFields().filter(field => field.part === 'Graphics'));
+  readonly backgroundVariation = NUMBER_FIELDS.find(field => field.key === 'background_color_variation')!;
+  /** Those shown whatever the background has. */
+  readonly graphicsFields = computed(() => this.numberFields().filter(field => field.part === 'Graphics' && field !== this.backgroundVariation));
 
   /** The kept values the author cleared, forgotten when the section is saved. */
   private readonly cleared = signal<ReadonlySet<string>>(new Set());
   /** A working copy of `base_color`. */
   readonly baseColor = signal<JsonObject | null>(null);
+  /** A working copy of `background_base_color`. */
+  readonly backgroundColor = signal<JsonObject | null>(null);
+  /** Whether the section sets the background apart from the walls. */
+  readonly separateBackground = computed(() => this.backgroundColor() !== null || this.templated()['background_base_color'] !== undefined
+    || this.countSet([this.backgroundVariation]) > 0);
+  /** Where the background's own colours come from while the section sets none; null: it has those of the walls. */
+  readonly inheritedBackground = computed((): string | null => {
+    // the sections change in place when they are saved
+    this.adventure?.configuration();
+    const profile = asRecord(this.profileBody());
+    return ['background_base_color', 'background_color_variation'].some(key => profile[key] !== undefined) ? "this section's profile"
+      : this.fallbacks().find(({ section }) => section.separateBackground)?.source ?? null;
+  });
+  readonly baseColorLabel = computed(() => this.wallsApart() ? 'Colour of the walls' : 'Base colour');
+  private readonly wallsApart = computed(() => this.separateBackground() || this.inheritedBackground() !== null);
+  /** The colour and the variation the background has in the saved map: what its own ones start with. */
+  readonly backgroundNow = signal<{ color: JsonObject; variation: number }>({ color: fromHex(DEFAULT_BASE_COLOR), variation: DEFAULT_BACKGROUND_VARIATION });
+  private backgroundRuns = 0;
+
+  /** The field's name; the walls' variation says so while the background has its own. */
+  labelOf(field: NumberField): string {
+    return field.key === 'color_variation' && this.wallsApart() ? 'Variation of the walls' : field.label;
+  }
+
+  /** Asks for `backgroundNow` again. Without an engine that knows it, the background starts at the base colour. */
+  private async askBackground(): Promise<void> {
+    const { mapIndex, device } = this.place();
+    const variables = await this.adventure?.graphicVariables(mapIndex, device) ?? null;
+    const base = [this.baseColor(), ...this.fallbacks().map(({ section }) => section.baseColor)].find(color => color !== null && !containsKeptValue(color));
+    const color = asRecord(variables?.map_background_base_color ?? variables?.map_base_color ?? base ?? fromHex(DEFAULT_BASE_COLOR));
+    const channel = (key: string) => Math.round(Math.min(255, Math.max(0, num(color[key]) ?? 0)));
+    this.backgroundNow.set({
+      color: { red: channel('red'), green: channel('green'), blue: channel('blue') },
+      variation: Math.round(variables?.map_background_color_variation ?? DEFAULT_BACKGROUND_VARIATION)
+    });
+  }
+
+  /** Gives the background its own colour and variation, those it has now, or leaves it without them. */
+  async chooseBackground(separate: boolean): Promise<void> {
+    const run = ++this.backgroundRuns;
+    if (separate) {
+      await this.askBackground();
+      if (run !== this.backgroundRuns) {
+        return;
+      }
+    }
+    this.backgroundColor.set(separate ? this.backgroundNow().color : null);
+    this.numberGroup(this.backgroundVariation).controls.define.setValue(separate);
+    this.setNumberDefined(this.backgroundVariation, separate);
+    if (!separate) {
+      this.clearKept('background_base_color');
+      this.clearKept('background_color_variation');
+    }
+    this.markEdited();
+  }
+
+  setBackgroundColor(color: JsonObject | null): void {
+    this.backgroundColor.set(color);
+    this.markEdited();
+  }
+
   /** A working copy of `appearance` (edited in place). */
   readonly graphics = signal(new SectionGraphics());
   /** Bumped on every edit of the working copy. */
   readonly graphicsEdits = signal(0);
   /** The graphics of the sections that count after this one, as the engine resolves them; null when it cannot. */
   private readonly resolvedGraphics = signal<readonly InheritedGraphics[] | null>(null);
+  /** The styles in effect as last saved, with templates applied, where a template sets some of the section's; null: not asked for. */
+  private readonly savedStyles = signal<JsonObject | null>(null);
+  /** The body of the section's profile, as written; undefined without one. */
+  private readonly profileBody = computed(() => {
+    const profile = this.profile();
+    return profile === null ? undefined : this.profileOptions()
+      .find(option => option.name === profile.name && (option.source ?? null) === profile.source)?.content?.body;
+  });
   /** The same as saved: this section's profile, then the sections read after it. */
   private readonly savedGraphics = computed((): readonly InheritedGraphics[] => {
     // the sections change in place when they are saved
     this.adventure?.configuration();
-    const profile = this.profile();
-    const body = profile === null ? undefined : this.profileOptions()
-      .find(option => option.name === profile.name && (option.source ?? null) === profile.source)?.content?.body;
+    const body = this.profileBody();
     return [
       ...(body === undefined ? [] : [{ source: "this section's profile", profile: true, graphics: new SectionGraphics(asRecord(asRecord(body)['appearance'])) }]),
       ...this.fallbacks().map(({ source, section }) => ({ source, graphics: section.graphics }))
@@ -636,7 +712,8 @@ export class SectionParametersComponent {
   graphicsSummary(): string {
     const baseColor = this.baseColor() !== null || this.templated()['base_color'] !== undefined;
     const graphics = this.graphics().count + (this.templated()['appearance'] !== undefined ? 1 : 0);
-    return this.setSummary(this.countSet(this.graphicsFields()) + (baseColor ? 1 : 0) + graphics);
+    const background = this.countSet([this.backgroundVariation]) + (this.backgroundColor() !== null || this.templated()['background_base_color'] !== undefined ? 1 : 0);
+    return this.setSummary(this.countSet(this.graphicsFields()) + (baseColor ? 1 : 0) + background + graphics);
   }
 
   /** True while the section sets a difficulty level that its own generation settings may no longer match. */
@@ -875,6 +952,22 @@ export class SectionParametersComponent {
       untracked(() => void this.askDifficulty(mapIndex, device));
     });
     effect(() => {
+      // again after each load and save
+      this.adventure?.expanded();
+      this.place();
+      if (this.graphicsOpen()) {
+        untracked(() => void this.askBackground());
+      }
+    });
+    effect(() => {
+      this.graphicsEdits();
+      const inherited = this.inheritedGraphics().map(({ graphics }) => graphics.styles);
+      const saved = this.savedStyles();
+      // those of an `appearance` set by a template are only known as saved
+      const styles = this.templated()['appearance'] !== undefined ? saved ?? {} : stylesInEffect([this.graphics().styles, ...inherited], saved);
+      untracked(() => this.context.graphicStyles.set(styles as EstilosGraficos));
+    });
+    effect(() => {
       this.graphicsEdits();
       const own = this.graphics();
       const inherited = this.inheritedGraphics();
@@ -924,8 +1017,13 @@ export class SectionParametersComponent {
 
   private async resolveGraphics(mapIndex: number | null, device: SectionDevice): Promise<void> {
     const run = ++this.graphicsRuns;
-    const found = this.templateBody() ? null : await this.adventure?.inheritedAppearances(mapIndex, device) ?? null;
+    const { templated, graphics } = this.section();
+    const templates = templated['appearance'] !== undefined || containsTemplateUse(graphics.styles.getSnakeParams());
+    const [found, styles] = this.templateBody() ? [null, null] : await Promise.all([
+      this.adventure?.inheritedAppearances(mapIndex, device) ?? null, templates ? this.adventure?.graphicStyles(mapIndex, device) ?? null : null
+    ]);
     if (run === this.graphicsRuns) {
+      this.savedStyles.set(styles);
       this.resolvedGraphics.set(found?.map(({ appearance, ...rest }) => ({ ...rest, graphics: new SectionGraphics(asRecord(appearance)) })) ?? null);
     }
   }
@@ -939,7 +1037,7 @@ export class SectionParametersComponent {
   }
 
   setNumberDefined(field: NumberField, defined: boolean): void {
-    const start = this.contextualDefault(field) ?? field.fromDifficulty?.(this.difficultyInEffect());
+    const start = field === this.backgroundVariation ? this.backgroundNow().variation : this.contextualDefault(field) ?? field.fromDifficulty?.(this.difficultyInEffect());
     if (defined && start !== undefined) {
       // a map's default beyond its slider starts at the slider's end
       this.numberGroup(field).controls.value.setValue(field.key === 'difficulty_index' ? Math.min(start, field.sliderMax ?? start) : start);
@@ -1028,6 +1126,8 @@ export class SectionParametersComponent {
     }
     this.cleared.set(new Set());
     this.baseColor.set(section.baseColor);
+    this.backgroundRuns++;
+    this.backgroundColor.set(section.backgroundColor);
     this.graphics.set(section.graphics.clone());
     this.numberDefined.set(defined);
     const dimensions = section.dimensions;
@@ -1090,6 +1190,7 @@ export class SectionParametersComponent {
     this.cleared().forEach(field => section.clearKept(field));
     this.cleared.set(new Set());
     section.baseColor = this.baseColor();
+    section.backgroundColor = this.backgroundColor();
     section.graphics = this.graphics().clone();
     // the children write first: their objects are set to null below when their switch is off
     this.eventSave.next(true);

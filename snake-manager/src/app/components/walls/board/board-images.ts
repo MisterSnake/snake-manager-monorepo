@@ -3,11 +3,11 @@ import { eDirection } from '../../../enums/eDirection';
 import { eEnemyType } from '../../../enums/eEnemyType';
 import { EngineLoaderService, GraphicsTools } from '../../../engine/engine-loader.service';
 import { resolveGraphic } from '../../../engine/graphic-resolution';
-import type { LugarGrafica, TipoGrafica, VariablesMotor } from '../../../engine/snake-engine';
+import type { EstilosGraficos, LugarGrafica, TipoGrafica, VariablesMotor } from '../../../engine/snake-engine';
 import { EnemyData } from '../../../models/EnemyData';
 import { BoardPiece } from '../../../models/sectionGraphics';
 import { DrawableGraphic, injectGraphicContents } from '../../graphic-slot/graphic-content';
-import { injectGraphicVariables } from '../../graphic-view/graphic-variables';
+import { injectGraphicStyles, injectGraphicVariables } from '../../graphic-view/graphic-variables';
 import { SectionContext } from '../../section-parameters/section-context';
 import { BoardState, Cell, eCell } from './board-state';
 
@@ -45,6 +45,7 @@ export function injectBoardImages(): Signal<Readonly<Record<string, string>>> {
   const section = inject(SectionContext, { optional: true });
   const loader = inject(EngineLoaderService);
   const variables = injectGraphicVariables();
+  const styles = injectGraphicStyles();
   const wanted = (): Wanted[] => {
     const graphics = section?.boardGraphics() ?? null;
     return graphics === null ? [] : [
@@ -76,6 +77,7 @@ export function injectBoardImages(): Signal<Readonly<Record<string, string>>> {
   effect(() => {
     const all = wanted().map(item => ({ item, content: item.graphic === undefined ? 'default' as const : contentOf(item) }));
     const known = variables();
+    const estilos = styles();
     const run = ++runs;
     if (all.length === 0 || known === null) {
       images.set({});
@@ -90,10 +92,10 @@ export function injectBoardImages(): Signal<Readonly<Record<string, string>>> {
         if (tools === null || content === null || content === undefined) {
           continue;
         }
-        const key = JSON.stringify([item.place, item.direction, content, known.values]);
+        const key = JSON.stringify([item.place, item.direction, content, known.values, estilos]);
         let image = drawn.get(key);
         if (image === undefined) {
-          image = draw(tools, item, content, known.values ?? {});
+          image = draw(tools, item, content, known.values ?? {}, estilos);
           if (drawn.size >= MANY) {
             drawn.clear();
           }
@@ -109,9 +111,10 @@ export function injectBoardImages(): Signal<Readonly<Record<string, string>>> {
   return images.asReadonly();
 }
 
-function draw(tools: GraphicsTools, { place, type, direction }: Wanted, content: DrawableGraphic | 'default', variables: Partial<VariablesMotor>): string | null {
+function draw(tools: GraphicsTools, { place, type, direction }: Wanted, content: DrawableGraphic | 'default', variables: Partial<VariablesMotor>,
+  estilos: EstilosGraficos | null): string | null {
   const canvas = document.createElement('canvas');
-  const options = { pxCelda: CELL, celdas: 1, autoReproducir: false, variables, ...(direction !== undefined && { direccion: direction }) };
+  const options = { pxCelda: CELL, celdas: 1, autoReproducir: false, variables, ...(estilos !== null && { estilos }), ...(direction !== undefined && { direccion: direction }) };
   try {
     if (content !== 'default') {
       const definition = resolveGraphic(content.body, content.inner, content.values, tools.resolverConfiguracion);

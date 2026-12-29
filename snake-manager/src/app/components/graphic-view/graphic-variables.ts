@@ -1,7 +1,15 @@
 import { Signal, effect, inject, signal, untracked } from '@angular/core';
-import type { VariablesMotor } from '../../engine/snake-engine';
+import type { EstilosGraficos, VariablesMotor } from '../../engine/snake-engine';
 import { AdventureContext } from '../../variables/adventure-context';
 import { SectionContext } from '../section-parameters/section-context';
+
+/**
+ * The styles a graphic is drawn with: those in effect in the section being edited; null outside an adventure. Call it
+ * while a component is created.
+ */
+export function injectGraphicStyles(): Signal<EstilosGraficos | null> {
+  return inject(SectionContext, { optional: true })?.graphicStyles ?? signal(null);
+}
 
 /**
  * The variables a graphic is drawn with: those of the map and device being edited (`values` null: the engine's

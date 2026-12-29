@@ -3,7 +3,7 @@
   "$id": "snake-engine.schema.json",
   "title": "HiperSnake adventure configuration (resolved)",
   "description": "A configuration after template resolution (resolverConfiguracion): template keys are gone. Objects allow keys the engine does not read, except in graphics (graphic_* definitions). README_CONFIGURACION.md is the human reference; keep both in sync.",
-  "x-engine-api": "1.8.0",
+  "x-engine-api": "1.9.0",
   "$ref": "#/$defs/adventure",
   "$defs": {
     "adventure": {
@@ -31,7 +31,7 @@
     "engine_variable": {
       "description": "A game_* or map_* numeric variable, written \"{{name}}\".",
       "type": "string",
-      "pattern": "^\\s*\\{\\{\\s*(game_is_mobile|game_chosen_difficulty|game_base_difficulty_index|game_difficulty_increase_per_level_index|game_map_required|map_current_level|map_difficulty_index|map_color_variation|map_x_dimension|map_y_dimension|map_speed|map_minimum_wall_percentage|map_minimum_fruit_required|map_minimum_normal_enemy_required|map_minimum_random_enemy_required|map_initial_snake_length|map_required_fruits|map_simultaneous_fruit|map_enemy_number)\\s*\\}\\}\\s*$"
+      "pattern": "^\\s*\\{\\{\\s*(game_is_mobile|game_chosen_difficulty|game_base_difficulty_index|game_difficulty_increase_per_level_index|game_map_required|map_current_level|map_difficulty_index|map_color_variation|map_background_color_variation|map_x_dimension|map_y_dimension|map_speed|map_minimum_wall_percentage|map_minimum_fruit_required|map_minimum_normal_enemy_required|map_minimum_random_enemy_required|map_initial_snake_length|map_required_fruits|map_simultaneous_fruit|map_enemy_number)\\s*\\}\\}\\s*$"
     },
     "play_variable": {
       "description": "A value that changes during the game; only conditions read it.",
@@ -200,6 +200,11 @@
         "necessary_fruit_appearance_probability": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
         "base_color": { "$ref": "#/$defs/base_color" },
         "color_variation": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] },
+        "background_base_color": { "description": "The exact colour of the background; left out, a light shade of the map's colour.", "$ref": "#/$defs/base_color" },
+        "background_color_variation": {
+          "description": "How far the patches of the background can be from its colour, per channel; left out, it comes from color_variation.",
+          "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }]
+        },
         "appearance": { "$ref": "#/$defs/appearance" }
       }
     },
@@ -631,23 +636,24 @@
       "type": "object",
       "properties": {
         "graphic_elements": { "type": "array", "minItems": 0, "items": { "$ref": "#/$defs/graphic_element" } },
-        "graphic_defaults": { "$ref": "#/$defs/graphic_defaults" }
+        "graphic_defaults": { "$ref": "#/$defs/graphic_defaults" },
+        "graphic_styles": { "$ref": "#/$defs/graphic_styles" }
       },
       "additionalProperties": false
     },
     "graphic_element": { "description": "A graphic with the name others use for it.", "type": "object", "allOf": [{ "$ref": "#/$defs/graphic_definition" }], "required": ["name"] },
     "graphic_defaults": {
-      "description": "The graphic of each entity: a name of graphic_elements or a definition written in place.",
+      "description": "The graphic of each entity: a name of graphic_elements, a definition written in place or, except in effects, the game's own graphic with settings (default_graphic).",
       "type": "object",
       "properties": {
         "item": {
           "anyOf": [
             { "type": "string" },
-            { "$ref": "#/$defs/graphic_item" },
+            { "$ref": "#/$defs/graphic_item" }, { "$ref": "#/$defs/graphic_default_item" },
             {
               "type": "object",
               "properties": {
-                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_item" }] },
+                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_item" }, { "$ref": "#/$defs/graphic_default_item" }] },
                 "on_eat": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
               },
               "additionalProperties": false
@@ -658,11 +664,11 @@
           "description": "Alias of item.",
           "anyOf": [
             { "type": "string" },
-            { "$ref": "#/$defs/graphic_item" },
+            { "$ref": "#/$defs/graphic_item" }, { "$ref": "#/$defs/graphic_default_item" },
             {
               "type": "object",
               "properties": {
-                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_item" }] },
+                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_item" }, { "$ref": "#/$defs/graphic_default_item" }] },
                 "on_eat": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
               },
               "additionalProperties": false
@@ -672,11 +678,11 @@
         "normal_enemy": {
           "anyOf": [
             { "type": "string" },
-            { "$ref": "#/$defs/graphic_enemy" },
+            { "$ref": "#/$defs/graphic_enemy" }, { "$ref": "#/$defs/graphic_default_normal_enemy" },
             {
               "type": "object",
               "properties": {
-                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_enemy" }] },
+                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_enemy" }, { "$ref": "#/$defs/graphic_default_normal_enemy" }] },
                 "on_player_crash": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
               },
               "additionalProperties": false
@@ -686,11 +692,11 @@
         "erratic_enemy": {
           "anyOf": [
             { "type": "string" },
-            { "$ref": "#/$defs/graphic_enemy" },
+            { "$ref": "#/$defs/graphic_enemy" }, { "$ref": "#/$defs/graphic_default_erratic_enemy" },
             {
               "type": "object",
               "properties": {
-                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_enemy" }] },
+                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_enemy" }, { "$ref": "#/$defs/graphic_default_erratic_enemy" }] },
                 "on_player_crash": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
               },
               "additionalProperties": false
@@ -700,11 +706,11 @@
         "walls": {
           "anyOf": [
             { "type": "string" },
-            { "$ref": "#/$defs/graphic_wall" },
+            { "$ref": "#/$defs/graphic_wall" }, { "$ref": "#/$defs/graphic_default_walls" },
             {
               "type": "object",
               "properties": {
-                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_wall" }] },
+                "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_wall" }, { "$ref": "#/$defs/graphic_default_walls" }] },
                 "on_player_crash": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] },
                 "regions": { "type": "array", "minItems": 0, "items": { "$ref": "#/$defs/graphic_wall_region" } }
               },
@@ -715,8 +721,8 @@
         "snake": {
           "type": "object",
           "properties": {
-            "head": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_snake_head" }] },
-            "body": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_snake_body" }] }
+            "head": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_snake_head" }, { "$ref": "#/$defs/graphic_default_snake_head" }] },
+            "body": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_snake_body" }, { "$ref": "#/$defs/graphic_default_snake_body" }] }
           },
           "additionalProperties": false
         }
@@ -729,7 +735,7 @@
       "properties": {
         "x": { "$ref": "#/$defs/graphic_cell_range" },
         "y": { "$ref": "#/$defs/graphic_cell_range" },
-        "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_wall" }] },
+        "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_wall" }, { "$ref": "#/$defs/graphic_default_wall_zone" }] },
         "on_player_crash": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
       },
       "additionalProperties": false,
@@ -747,17 +753,242 @@
       ]
     },
     "graphic": {
-      "description": "An item's own graphic: a name of graphic_elements, a definition, or {entity, on_eat} with either of them.",
+      "description": "An item's own graphic: a name of graphic_elements, a definition, the game's fruit with settings (default_graphic), or {entity, on_eat} with any of them; on_eat takes no default_graphic.",
       "anyOf": [
         { "type": "string" },
-        { "$ref": "#/$defs/graphic_item" },
+        { "$ref": "#/$defs/graphic_item" }, { "$ref": "#/$defs/graphic_default_item" },
         {
           "type": "object",
           "properties": {
-            "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_item" }] },
+            "entity": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_item" }, { "$ref": "#/$defs/graphic_default_item" }] },
             "on_eat": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_effect" }] }
           },
           "additionalProperties": false
+        }
+      ]
+    },
+    "graphic_default_snake_head": {
+      "description": "The game's own head of the snake; what is left out keeps its usual look.",
+      "type": "object",
+      "required": ["default_graphic"],
+      "properties": {
+        "default_graphic": {
+          "type": "object",
+          "properties": {
+            "color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 0, "green": 100, "blue": 60 } },
+            "eyes_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 200, "green": 200, "blue": 200 } },
+            "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
+            "softness": { "$ref": "#/$defs/graphic_softness" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphic_default_snake_body": {
+      "description": "The game's own body of the snake; what is left out keeps its usual look.",
+      "type": "object",
+      "required": ["default_graphic"],
+      "properties": {
+        "default_graphic": {
+          "type": "object",
+          "properties": {
+            "color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 0, "green": 100, "blue": 60 } },
+            "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
+            "softness": { "$ref": "#/$defs/graphic_softness" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphic_default_item": {
+      "description": "The game's own fruit; what is left out keeps its usual look.",
+      "type": "object",
+      "required": ["default_graphic"],
+      "properties": {
+        "default_graphic": {
+          "type": "object",
+          "properties": {
+            "color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 150, "green": 0, "blue": 0 } },
+            "leaves_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 25, "green": 100, "blue": 50 } },
+            "stem_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 100, "green": 100, "blue": 50 } },
+            "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
+            "softness": { "$ref": "#/$defs/graphic_softness" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphic_default_normal_enemy": {
+      "description": "The game's own normal enemy; what is left out keeps its usual look.",
+      "type": "object",
+      "required": ["default_graphic"],
+      "properties": {
+        "default_graphic": {
+          "type": "object",
+          "properties": {
+            "color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 150, "green": 0, "blue": 150 } },
+            "eyes_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 190, "green": 190, "blue": 190 } },
+            "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
+            "softness": { "$ref": "#/$defs/graphic_softness" },
+            "turns_per_lap": { "description": "Turns that its spheres take to go around once.", "anyOf": [{ "type": "number", "minimum": 1, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 7 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphic_default_erratic_enemy": {
+      "description": "The game's own erratic enemy; what is left out keeps its usual look.",
+      "type": "object",
+      "required": ["default_graphic"],
+      "properties": {
+        "default_graphic": {
+          "type": "object",
+          "properties": {
+            "color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 200, "green": 0, "blue": 50 } },
+            "eyes_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 190, "green": 190, "blue": 190 } },
+            "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
+            "softness": { "$ref": "#/$defs/graphic_softness" },
+            "turns_per_lap": { "description": "Turns that its spheres take to go around once.", "anyOf": [{ "type": "number", "minimum": 1, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 7 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphic_default_walls": {
+      "description": "The game's own walls. Their look is that of graphic_styles.walls.",
+      "type": "object",
+      "required": ["default_graphic"],
+      "properties": {
+        "default_graphic": { "type": "object", "properties": {}, "additionalProperties": false }
+      },
+      "additionalProperties": false
+    },
+    "graphic_default_wall_zone": {
+      "description": "The game's own walls in a zone; what is left out comes from graphic_styles, and the colour from the map.",
+      "type": "object",
+      "required": ["default_graphic"],
+      "properties": {
+        "default_graphic": {
+          "type": "object",
+          "properties": {
+            "color": { "$ref": "#/$defs/graphic_fixed_color", "default": "{{map_base_color}}" },
+            "beveled_proportion": { "$ref": "#/$defs/graphic_beveled_proportion" },
+            "size": { "$ref": "#/$defs/graphic_wall_size" },
+            "transparency": { "$ref": "#/$defs/graphic_transparency" },
+            "bevel_composition": { "$ref": "#/$defs/graphic_bevel_composition" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphic_styles": {
+      "description": "Settings for everything of a kind. Each one comes from the most specific section that has it, a list as a whole.",
+      "type": "object",
+      "properties": {
+        "spheres": {
+          "description": "Every sphere, those of the game's own graphics too.",
+          "type": "object",
+          "properties": {
+            "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
+            "softness": { "$ref": "#/$defs/graphic_softness" },
+            "degradation_direction": { "$ref": "#/$defs/graphic_light_direction" }
+          },
+          "additionalProperties": false
+        },
+        "beveled_blocks": {
+          "description": "Every beveled_block, and the game's own walls.",
+          "type": "object",
+          "properties": {
+            "beveled_proportion": { "$ref": "#/$defs/graphic_beveled_proportion" },
+            "bevel_composition": { "$ref": "#/$defs/graphic_bevel_composition" }
+          },
+          "additionalProperties": false
+        },
+        "walls": {
+          "description": "The game's own walls, over beveled_blocks.",
+          "type": "object",
+          "properties": {
+            "beveled_proportion": { "$ref": "#/$defs/graphic_beveled_proportion" },
+            "size": { "$ref": "#/$defs/graphic_wall_size" },
+            "transparency": { "$ref": "#/$defs/graphic_transparency" },
+            "bevel_composition": { "$ref": "#/$defs/graphic_bevel_composition" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphic_softness": { "description": "Circles that draw a sphere of size 100. The usual value is 40, and 20 on a phone.", "anyOf": [{ "type": "number", "minimum": 1, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 40 },
+    "graphic_light_direction": { "description": "Where the highlight of a sphere is: degrees, clockwise, 0 to the right.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 360 }, { "$ref": "#/$defs/engine_variable" }], "default": 225 },
+    "graphic_beveled_proportion": { "description": "Width of each side, in percent of the block.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 50 }, { "$ref": "#/$defs/engine_variable" }], "default": 25 },
+    "graphic_wall_size": { "description": "Percent of the usual size, black border included.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 100 },
+    "graphic_transparency": { "description": "From 0, opaque, to 100, invisible.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 0 },
+    "graphic_light_colors": {
+      "description": "The lights a sphere fades through, from its edge to its highlight, each mixed into the previous result. Empty: it fades to white.",
+      "type": "array",
+      "minItems": 0,
+      "items": { "anyOf": [{ "$ref": "#/$defs/graphic_color_variable" }, { "$ref": "#/$defs/graphic_light" }] },
+      "default": []
+    },
+    "graphic_light": {
+      "type": "object",
+      "properties": {
+        "red": { "$ref": "#/$defs/graphic_channel" },
+        "green": { "$ref": "#/$defs/graphic_channel" },
+        "blue": { "$ref": "#/$defs/graphic_channel" },
+        "intensity": { "$ref": "#/$defs/graphic_intensity" }
+      },
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
+    },
+    "graphic_bevel_composition": {
+      "description": "The tints of the sides of a block, applied in order from its colour. A side without any has the colour of the block; empty: the usual sides.",
+      "type": "array",
+      "minItems": 0,
+      "items": { "$ref": "#/$defs/graphic_bevel_tint" },
+      "default": [{ "direction": "left", "lighten": 10 }, { "direction": "up", "lighten": 20 }, { "direction": "right", "lighten": -20 }, { "direction": "down", "lighten": -30 }]
+    },
+    "graphic_bevel_tint": {
+      "description": "Either an amount added to each channel, or a colour mixed by its intensity.",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["direction", "lighten"],
+          "properties": {
+            "direction": { "$ref": "#/$defs/direction" },
+            "lighten": { "anyOf": [{ "type": "number", "minimum": -255, "maximum": 255 }, { "$ref": "#/$defs/engine_variable" }] }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["direction", "color"],
+          "properties": {
+            "direction": { "$ref": "#/$defs/direction" },
+            "color": { "$ref": "#/$defs/graphic_fixed_color" },
+            "intensity": { "$ref": "#/$defs/graphic_intensity" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "graphic_intensity": { "description": "Percent of the mixture.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 100 },
+    "graphic_channel": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/engine_variable" }] },
+    "graphic_fixed_color": {
+      "description": "A colour that does not change over time; channels left out are 0.",
+      "anyOf": [
+        { "$ref": "#/$defs/graphic_color_variable" },
+        {
+          "type": "object",
+          "properties": { "red": { "$ref": "#/$defs/graphic_channel" }, "green": { "$ref": "#/$defs/graphic_channel" }, "blue": { "$ref": "#/$defs/graphic_channel" } },
+          "additionalProperties": false,
+          "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
         }
       ]
     },
@@ -799,13 +1030,14 @@
       "description": "Exactly one shape. The other keys can go beside the shape or inside it.",
       "type": "object",
       "properties": {
-        "sphere": { "$ref": "#/$defs/graphic_shape_round" },
+        "sphere": { "$ref": "#/$defs/graphic_shape_sphere" },
         "circle": { "$ref": "#/$defs/graphic_shape_round" },
         "star": { "$ref": "#/$defs/graphic_shape_star" },
         "volume_star": { "$ref": "#/$defs/graphic_shape_star" },
         "polygon": { "$ref": "#/$defs/graphic_shape_polygon" },
         "beam": { "$ref": "#/$defs/graphic_shape_beam" },
         "line": { "$ref": "#/$defs/graphic_shape_beam" },
+        "beveled_block": { "$ref": "#/$defs/graphic_shape_block" },
         "conditions": { "$ref": "#/$defs/graphic_conditions" },
         "position": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
         "displacement": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
@@ -829,7 +1061,8 @@
         { "required": ["volume_star"] },
         { "required": ["polygon"] },
         { "required": ["beam"] },
-        { "required": ["line"] }
+        { "required": ["line"] },
+        { "required": ["beveled_block"] }
       ]
     },
     "graphic_group": {
@@ -849,6 +1082,58 @@
         "rotation": { "$ref": "#/$defs/graphic_value" },
         "blend": { "enum": ["additive", "lighter", "screen", "multiply", "normal"] },
         "glow": { "$ref": "#/$defs/graphic_glow" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_shape_sphere": {
+      "description": "A ball with volume. Its light, softness and direction come from the style of the map unless they are written here.",
+      "type": "object",
+      "properties": {
+        "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
+        "softness": { "$ref": "#/$defs/graphic_softness" },
+        "degradation_direction": { "$ref": "#/$defs/graphic_light_direction" },
+        "keep_graphic_defaults": { "description": "true: the styles of the map (graphic_styles) do not change it.", "type": "boolean", "default": false },
+        "color": { "$ref": "#/$defs/graphic_color" },
+        "conditions": { "$ref": "#/$defs/graphic_conditions" },
+        "position": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "displacement": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "size": { "$ref": "#/$defs/graphic_value" },
+        "z_index": { "$ref": "#/$defs/graphic_number" },
+        "layer_id": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_number" }] },
+        "repeat": { "$ref": "#/$defs/graphic_repeat" },
+        "trail": { "$ref": "#/$defs/graphic_trail" },
+        "rotation": { "$ref": "#/$defs/graphic_value" },
+        "blend": { "enum": ["additive", "lighter", "screen", "multiply", "normal"] },
+        "glow": { "$ref": "#/$defs/graphic_glow" },
+        "scale_x": { "$ref": "#/$defs/graphic_value" },
+        "scale_y": { "$ref": "#/$defs/graphic_value" },
+        "fill": { "$ref": "#/$defs/graphic_fill" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_shape_block": {
+      "description": "A square with four slanted sides, as wide as its size. Its proportion and composition come from the style of the map unless they are written here.",
+      "type": "object",
+      "properties": {
+        "beveled_proportion": { "$ref": "#/$defs/graphic_beveled_proportion" },
+        "bevel_composition": { "$ref": "#/$defs/graphic_bevel_composition" },
+        "transparency": { "$ref": "#/$defs/graphic_transparency" },
+        "keep_graphic_defaults": { "description": "true: the styles of the map (graphic_styles) do not change it.", "type": "boolean", "default": false },
+        "color": { "$ref": "#/$defs/graphic_color" },
+        "conditions": { "$ref": "#/$defs/graphic_conditions" },
+        "position": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "displacement": { "anyOf": [{ "$ref": "#/$defs/graphic_position" }, { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graphic_position" } }] },
+        "size": { "$ref": "#/$defs/graphic_value" },
+        "z_index": { "$ref": "#/$defs/graphic_number" },
+        "layer_id": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/graphic_number" }] },
+        "repeat": { "$ref": "#/$defs/graphic_repeat" },
+        "trail": { "$ref": "#/$defs/graphic_trail" },
+        "rotation": { "$ref": "#/$defs/graphic_value" },
+        "blend": { "enum": ["additive", "lighter", "screen", "multiply", "normal"] },
+        "glow": { "$ref": "#/$defs/graphic_glow" },
+        "scale_x": { "$ref": "#/$defs/graphic_value" },
+        "scale_y": { "$ref": "#/$defs/graphic_value" },
+        "fill": { "$ref": "#/$defs/graphic_fill" }
       },
       "additionalProperties": false
     },
@@ -1357,7 +1642,7 @@
         }
       ]
     },
-    "graphic_color_variable": { "description": "The colour of the map.", "type": "string", "pattern": "^\\s*\\{\\{\\s*map_base_color\\s*\\}\\}\\s*$" },
+    "graphic_color_variable": { "description": "The colour of the map, or that of its background.", "type": "string", "pattern": "^\\s*\\{\\{\\s*(map_base_color|map_background_base_color)\\s*\\}\\}\\s*$" },
     "graphic_number": { "description": "A constant: a number or an engine variable.", "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/engine_variable" }] },
     "graphic_value": {
       "description": "A number, an engine variable, the cell of a wall, or a function of the time.",

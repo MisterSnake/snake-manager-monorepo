@@ -27,11 +27,15 @@ export const OPERATIONS_MINOR = 6;
 /** Minor version of the contract that draws graphics outside a game, checks them and lets them be written where they are used. */
 export const GRAPHICS_MINOR = 8;
 
+/** Minor version of the contract that adds the background's own colour, the graphic styles and the beveled block. */
+export const STYLES_MINOR = 9;
+
 /** The features that need a minor version of the engine; the editor warns once per session for each one in use. */
 export const ENGINE_FEATURES = {
   variables: { minor: VARIABLES_MINOR, uses: 'game values or calculations' },
   operations: { minor: OPERATIONS_MINOR, uses: 'calculations such as "Kept between", "Rescaled", "Rounded" or "If"' },
-  graphics: { minor: GRAPHICS_MINOR, uses: 'graphics written where they are used' }
+  graphics: { minor: GRAPHICS_MINOR, uses: 'graphics written where they are used' },
+  styles: { minor: STYLES_MINOR, uses: 'a background with its own colour, graphic styles or beveled blocks' }
 } as const;
 export type EngineFeature = keyof typeof ENGINE_FEATURES;
 
@@ -120,6 +124,15 @@ export class EngineLoaderService {
       return Number(engine.VERSION_API.split('.')[1]) >= GRAPHICS_MINOR ? engine : null;
     } catch {
       return null;
+    }
+  }
+
+  /** Whether the engine has a feature; false without one. It does not warn. */
+  async supports(feature: EngineFeature): Promise<boolean> {
+    try {
+      return Number((await this.loadEngine()).VERSION_API.split('.')[1]) >= ENGINE_FEATURES[feature].minor;
+    } catch {
+      return false;
     }
   }
 

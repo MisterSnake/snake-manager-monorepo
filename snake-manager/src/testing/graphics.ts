@@ -98,7 +98,7 @@ export function stubGraphics(problems: (definition: unknown) => ProblemaGrafica[
     revisarGrafica: definition => ({ valida: true, animada: 'duration' in asRecord(definition), problemas: problems(definition) }),
     variablesIniciales: variables
   };
-  return { tools, previews, defaults, variables, loader: { loadGraphicsTools: () => Promise.resolve(tools), loadConfigurationTools: () => Promise.resolve(null) } };
+  return { tools, previews, defaults, variables, loader: { supports: () => Promise.resolve(true), loadGraphicsTools: () => Promise.resolve(tools), loadConfigurationTools: () => Promise.resolve(null) } };
 }
 
 /** The same engine, resolving configurations too (it finds nothing wrong in them). */
@@ -109,4 +109,4 @@ export function stubEngine() {
 }
 
 /** An engine without graphics (older than 1.8.0, or none). */
-export const noGraphics = { loadGraphicsTools: () => Promise.resolve(null), loadConfigurationTools: () => Promise.resolve(null) };
+export const noGraphics = { supports: () => Promise.resolve(false), loadGraphicsTools: () => Promise.resolve(null), loadConfigurationTools: () => Promise.resolve(null) };

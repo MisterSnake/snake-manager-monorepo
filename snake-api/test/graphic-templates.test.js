@@ -102,6 +102,35 @@ test('public graphics', async t => {
         assert.strictEqual(stored.description, enemy.description)
     })
 
+    await t.test('a wall of beveled blocks is created, published and expanded with its colour (spec: Wall of blocks)', async () => {
+        const tone = { template_parameter: 'tone', default_value: { red: 90, green: 90, blue: 110 } }
+        const block = {
+            name: 'Blocks', template_type: 'graphic_wall', description: '', inner_templates: [],
+            template: { animation: [
+                { beveled_block: { size: 100, color: tone, bevel_composition: [{ direction: 'up', color: tone, intensity: 30 }] } },
+                { sphere: { size: 20, light_colors: [{ red: 255, intensity: 40 }], softness: 30, degradation_direction: 90 } }
+            ] },
+            parameter_info: [{ name: 'tone', label: 'Tone', type: 'color' }]
+        }
+        const { status, body: created } = await create('ana', block)
+        assert.strictEqual(status, 201, created.message)
+        const published = await publish('ana', created._id)
+        assert.strictEqual(published.status, 201, published.body.message)
+        const id = published.body.public_template._id
+        const { body: graphic } = await ben.get(`/public-templates/${id}/graphic`)
+        assert.deepStrictEqual(graphic, { template: block.template, inner_templates: [], parameter_info: block.parameter_info })
+        const red = { red: 200, green: 0, blue: 0 }
+        const adventure = await createAdventure('ana', { custom_maps: [{ general: { appearance: { graphic_defaults: { walls: {
+            entity: { user_template: { template_name: created._id, tone: red } }, regions: [{ x: 0, entity: { public_template: id } }]
+        } } } } }] })
+        const { configuration } = (await ana.get(`/adventures/${adventure}`)).body
+        assert.deepStrictEqual(configuration.custom_maps[0].general.appearance.graphic_defaults.walls, {
+            entity: { template: { template_name: `__ut_${created._id}`, tone: red } }, regions: [{ x: 0, entity: { template: `__pt_${id}` } }]
+        })
+        const definitions = configuration.general_configurations.general.define_templates
+        assert.deepStrictEqual(definitions.map(definition => definition.template_value), [block.template, block.template])
+    })
+
     await t.test('a stored graphic the game cannot draw is not published', async () => {
         const { body: created } = await create('ana', sample('graphic_enemy'))
         await UserTemplate.updateOne({ _id: created._id }, { template: { animation: [{ triangle: {} }] } })
