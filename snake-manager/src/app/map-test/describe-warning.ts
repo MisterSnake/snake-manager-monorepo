@@ -27,7 +27,7 @@ const REASONS: Readonly<Record<MotivoAviso, string | null>> = {
 /** The fields the section editor does not list among `NUMBER_FIELDS`. */
 const OTHER_LABELS: Readonly<Record<string, string>> = { fruit_required: 'Fruits required', simultaneous_fruits: 'Simultaneous fruit' };
 
-const COLOR_LABELS: Readonly<Record<string, string>> = { base_color: 'Base colour', background_base_color: 'Background colour' };
+const COLOR_LABELS: Readonly<Record<string, string>> = { base_color: "Map's colour", background_base_color: 'Background colour' };
 
 /** The editor's label for the field at the end of a path (`custom_maps[1].general.game_speed`), else its last key. */
 function fieldLabel(path: string): string {

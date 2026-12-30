@@ -117,6 +117,29 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
     expect(JSON.stringify(stub.previews[2].definition)).not.toBe(plain);
   });
 
+  it('takes a formula for a colour, saved with this use, and keeps one it cannot edit (Custom walls that vary, Colour that changes over time)', async () => {
+    setUp(library());
+    await render({ user_template: 'w' }, { kind: 'graphic_wall', place: 'walls.entity' });
+    await click('#k_adjust');
+    await click('#k_parameter_0_step_add');
+    await click('[data-step="rotate_hue"]');
+    const degrees = element.querySelector<HTMLInputElement>('#k_parameter_0_step_0_number')!;
+    degrees.value = '40';
+    degrees.dispatchEvent(new Event('change'));
+    await settle();
+    expect(slot.getSnakeParams()).toEqual({ user_template: { template_name: 'w', main: { rotate_hue: { color: '{{cell_generated_color}}', degrees: 40 } } } });
+
+    const moving = { user_template: { template_name: 'w', main: { gradient: ['{{map_base_color}}', { red: 1 }] } } };
+    await render(moving, { kind: 'graphic_wall', place: 'walls.entity' });
+    await click('#k_adjust');
+    expect(changes).toBe(0);
+    expect(slot.getSnakeParams()).toEqual(moving);
+    expect(element.querySelector('[data-name="main"] input')).toBeNull();
+    await click('[data-name="main"] .clear-kept');
+    expect(slot.getSnakeParams()).toEqual({ user_template: 'w' });
+    expect(element.querySelector<HTMLSelectElement>('[data-name="main"] select')!.value).toBe('cell');
+  });
+
   it('keeps the values when the same graphic is chosen again, and drops them with another', async () => {
     setUp(library());
     const value = { user_template: { template_name: 'a', [number.name]: 5 } };
@@ -316,7 +339,9 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
       expect(live()[0].options).toMatchObject({ parametros: { softness: settings.softness, stem_color: settings.stem_color, leaves_color: { red: 1 } } });
       expect(JSON.stringify(live()[0].options)).not.toContain('Red');
       await click('#k_adjust');
-      expect(element.querySelectorAll('app-setting-row .templated-badge')).toHaveLength(3);
+      expect(element.querySelectorAll('app-setting-row .templated-badge')).toHaveLength(2);
+      // the map's colour is edited
+      expect(element.querySelector<HTMLSelectElement>('#k_default_stem_color_source')!.value).toBe('map');
       await click('[data-setting="color"] .clear-kept');
       const { color, ...rest } = settings;
       void color;

@@ -96,7 +96,25 @@ function structureProblem(type, value) {
 
 const isNumber = value => typeof value === 'number' && Number.isFinite(value)
 
-const isColor = value => isRecord(value)
+// the colour generated for each wall
+const CELL_COLOR = /^\s*\{\{\s*cell_generated_color\s*\}\}\s*$/
+
+let colorChecks = null
+
+// Whether a value is a colour a parameter of the type can start with: a plain one, a colour variable or a formula of
+// fixed operations, which does not depend on time or chance.
+function isColor(value, type) {
+    if (isPlainColor(value)) return true
+    if (colorChecks === null) {
+        const ajv = new Ajv({ strict: false })
+        ajv.addSchema({ $id: 'colors', $defs: schema.$defs })
+        const compile = name => ajv.compile({ $ref: `colors#/$defs/${name}` })
+        colorChecks = { wall: compile('graphic_wall_fixed_color'), other: compile('graphic_fixed_color') }
+    }
+    return colorChecks[type === 'graphic_wall' ? 'wall' : 'other'](value)
+}
+
+const isPlainColor = value => isRecord(value)
     && Object.entries(value).every(([key, channel]) => COLOR_CHANNELS.includes(key) && isNumber(channel) && channel >= 0 && channel <= 255)
     && ['red', 'green', 'blue'].some(key => key in value)
 
@@ -115,7 +133,7 @@ function defaultsOf(body, name) {
 
 // The parameter information to store: `[{ name, label, type, min?, max?, step? }]`. Refuses what does not match the
 // parameters the body declares.
-function readParameterInfo(info, body) {
+function readParameterInfo(info, body, graphicType) {
     if (!Array.isArray(info) || info.length > MAX_PARAMETERS) throw refuse(`parameter_info must be a list of up to ${MAX_PARAMETERS} parameters`)
     const declared = new Set(extractParameters(body).map(parameter => parameter.name))
     const names = new Set()
@@ -135,7 +153,7 @@ function readParameterInfo(info, body) {
         if (min > max) throw wrong('min is greater than max')
         if (step !== undefined && step <= 0) throw wrong('step must be greater than 0')
         for (const value of defaultsOf(body, name)) {
-            if (type === 'color' ? !isColor(value) : !isNumber(value)) throw wrong(`its default value is not a ${type}`)
+            if (type === 'color' ? !isColor(value, graphicType) : !isNumber(value)) throw wrong(`its default value is not a ${type}`)
             if (type === 'number' && (value < min || value > max)) throw wrong('its default value is out of range')
         }
         return { name, label: label.trim(), type, ...range }
@@ -143,6 +161,9 @@ function readParameterInfo(info, body) {
 }
 
 // ---------- the whole check ----------
+
+const usesCellColor = value => typeof value === 'string' ? CELL_COLOR.test(value)
+    : value !== null && typeof value === 'object' && Object.values(value).some(usesCellColor)
 
 function checkSelfContained(value, label) {
     if (Array.isArray(value)) return value.forEach(item => checkSelfContained(item, label))
@@ -161,6 +182,10 @@ function checkGraphic({ template_type, template, inner_templates, parameter_info
         throw refuse(`A graphic can have at most ${MAX_BYTES / 1024} KB`)
     }
     checkSelfContained([template, inner_templates.map(inner => inner.template_value)], 'A graphic')
+    // every type shares its definitions in the schema, so the structure does not tell this
+    if (template_type !== 'graphic_wall' && usesCellColor([template, inner_templates])) {
+        throw refuse('Only the graphic of a wall can use {{cell_generated_color}}')
+    }
     const problem = structureProblem(template_type, template)
     if (problem !== null) throw refuse(`This is not a graphic the game can draw: ${problem}`)
     for (const inner of inner_templates) {
@@ -171,7 +196,7 @@ function checkGraphic({ template_type, template, inner_templates, parameter_info
         const innerProblem = structureProblem(kind, inner.template_value)
         if (innerProblem !== null) throw refuse(`The inner template "${inner.template_name}" is not valid: ${innerProblem}`)
     }
-    return readParameterInfo(parameter_info, template)
+    return readParameterInfo(parameter_info, template, template_type)
 }
 
 module.exports = { GRAPHIC_TYPES, PART_KINDS, MAX_BYTES, isGraphicType, checkGraphic }

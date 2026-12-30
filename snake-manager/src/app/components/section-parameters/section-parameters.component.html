@@ -321,28 +321,18 @@
         <div class="pt-3" [hidden]="!stylesOpen()">
           <h6>Colours</h6>
           <div class="colour-fields">
-            <div class="graphics-field background-choice" role="radiogroup" [attr.aria-labelledby]="key() + '_backgroundLabel'">
-              <div class="col-sm-3" id="{{key()}}_backgroundLabel">Background colours</div>
-              <div class="d-flex flex-wrap gap-3 mt-2">
-                <div class="form-check">
-                  <input type="radio" class="form-check-input" name="background_{{key()}}" id="{{key()}}_backgroundSame" [checked]="!separateBackground()" (change)="chooseBackground(false)">
-                  <label class="form-check-label" for="{{key()}}_backgroundSame">{{sameBackgroundLabel()}}</label>
-                </div>
-                <div class="form-check">
-                  <input type="radio" class="form-check-input" name="background_{{key()}}" id="{{key()}}_backgroundSeparate" [checked]="separateBackground()" (change)="chooseBackground(true)">
-                  <label class="form-check-label" for="{{key()}}_backgroundSeparate">Its own</label>
-                </div>
-              </div>
-            </div>
-            <div class="graphics-field colour-card walls-colours" role="group" [attr.aria-labelledby]="key() + '_wallsColours'">
+            <div class="graphics-field colour-card map-colours" role="group" [attr.aria-labelledby]="key() + '_mapColours'">
               <div class="colour-card-header">
-                @if (graphicsOpen() && stylesOpen()) { <app-default-graphic place="walls.entity" [settings]="mapWall" [size]="56" label="Sample of a wall in this colour"></app-default-graphic> }
+                @if (mapSample(); as patches) {
+                  <div class="colour-patches map-sample" role="img" aria-label="Sample of the map's colour">
+                    @for (patch of patches; track $index) { <span [style.background]="patch"></span> }
+                  </div>
+                }
                 <div>
-                  <div class="colour-card-title" id="{{key()}}_wallsColours">{{wallsApart() ? 'Walls' : 'Walls and background'}}</div>
-                  @if (wallsLook() === null) { <p class="small text-body-secondary mb-0">All the walls can have their own colour instead, in "Walls".</p> }
+                  <div class="colour-card-title" id="{{key()}}_mapColours">Map's colour</div>
+                  <p class="small text-body-secondary mb-0 colour-uses">{{mapColorUses()}}</p>
                 </div>
               </div>
-              @if (wallsLook(); as note) { <p class="small mb-0 walls-look">{{note}}</p> }
               @if (templated()['base_color']; as template) {
                 <div class="base-color"><div class="col-sm-3">Colour</div>
                   <app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('base_color')"></app-templated-badge></div>
@@ -352,20 +342,30 @@
               @for (field of graphicsFields(); track field.key) {
                 <div class="colour-variation" [attr.data-key]="field.key">
                   <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: field }"></ng-container>
-                  <p class="small text-body-secondary mb-0">How different one wall can be from another.</p>
+                  <p class="small text-body-secondary mb-0">How different one wall can be from another, also in graphics that use the colour of each wall.</p>
                 </div>
               }
             </div>
-            @if (separateBackground()) {
-              <div class="graphics-field colour-card background-color" role="group" [attr.aria-labelledby]="key() + '_backgroundColours'">
-                <div class="colour-card-header">
-                  @if (backgroundSample(); as patches) {
-                    <div class="background-sample" role="img" aria-label="Sample of the background">
-                      @for (patch of patches; track $index) { <span [style.background]="patch"></span> }
-                    </div>
-                  }
-                  <div class="colour-card-title" id="{{key()}}_backgroundColours">Background</div>
+            <div class="graphics-field colour-card background-color" role="group" [attr.aria-labelledby]="key() + '_backgroundColours'">
+              <div class="colour-card-header">
+                @if (backgroundSample(); as patches) {
+                  <div class="colour-patches background-sample" role="img" aria-label="Sample of the background">
+                    @for (patch of patches; track $index) { <span [style.background]="patch"></span> }
+                  </div>
+                }
+                <div class="colour-card-title" id="{{key()}}_backgroundColours">Background</div>
+              </div>
+              <div class="d-flex flex-wrap gap-3 background-choice" role="radiogroup" [attr.aria-labelledby]="key() + '_backgroundColours'">
+                <div class="form-check">
+                  <input type="radio" class="form-check-input" name="background_{{key()}}" id="{{key()}}_backgroundSame" [checked]="!separateBackground()" (change)="chooseBackground(false)">
+                  <label class="form-check-label" for="{{key()}}_backgroundSame">{{sameBackgroundLabel()}}</label>
                 </div>
+                <div class="form-check">
+                  <input type="radio" class="form-check-input" name="background_{{key()}}" id="{{key()}}_backgroundSeparate" [checked]="separateBackground()" (change)="chooseBackground(true)">
+                  <label class="form-check-label" for="{{key()}}_backgroundSeparate">Its own</label>
+                </div>
+              </div>
+              @if (separateBackground()) {
                 @if (templated()['background_base_color']; as template) {
                   <div class="base-color"><div class="col-sm-3">Colour</div>
                     <app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('background_base_color')"></app-templated-badge></div>
@@ -377,8 +377,8 @@
                   <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: backgroundVariation }"></ng-container>
                   <p class="small text-body-secondary mb-0">How different the patches of the background can be from its colour.</p>
                 </div>
-              </div>
-            }
+              }
+            </div>
           </div>
           @if (templated()['appearance'] === undefined && graphicsOpen() && stylesOpen()) {
             <app-graphic-styles class="d-block mt-3" [styles]="graphics().styles" [key]="key() + '_graphics_styles'" [inherited]="inheritedStyles()"

@@ -369,6 +369,14 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
       expect(drawn[0]).toMatchObject({ destroyed: true, options: { variables: { map_base_color: { red: 0, green: 200, blue: 0 }, map_color_variation: 0 } } });
     });
 
+    it("have the map's colour where their graphic uses the one of each wall (Board of a green map)", async () => {
+      const shade = { ...plain('Shade', 'graphic_wall', 14), template_value: { animation: [{ circle: { size: 14, color: '{{cell_generated_color}}' } }] } };
+      await open('map', { global: { define_templates: [...templates, shade] }, map: { walls: walled(150), appearance: { graphic_defaults: { walls: { entity: { template: 'Shade' } } } } } });
+      const [drawn, ...others] = stub.previews.filter(({ options }) => options.autoReproducir === false && options.tipo === 'wall');
+      expect(others).toEqual([]);
+      expect(drawn.options.variables).toEqual({ map_base_color: { red: 0, green: 200, blue: 0 }, map_color_variation: 0 });
+    });
+
     it('have the graphic of the last zone over them, else the default one, as it is edited (Walls with graphics)', async () => {
       const regions = [{ x: { from: 0, to: 2 }, entity: { template: 'Ice' } }, { x: 1, entity: { template: 'Lava' } }, { x: 2, on_player_crash: { template: 'Sparks' } }];
       await open('map', { global: { appearance: { graphic_defaults: { walls: { regions } } } }, map: { walls: walled(150) } });

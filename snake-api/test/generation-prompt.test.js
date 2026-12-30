@@ -61,12 +61,33 @@ test('an answer can use beveled blocks and spheres that do not follow the map', 
     assert.deepStrictEqual(graphics[0].inner_templates[0].template_value, rivet)
 })
 
+// written by hand too: the answer to a stone wall without a colour (spec graphic-generation: Stone wall)
+test('a wall can start at the generated colour, with its border made from it', () => {
+    const main = { template_parameter: 'main_color', default_value: '{{cell_generated_color}}' }
+    const stone = {
+        animation: [
+            { beveled_block: { size: 111, beveled_proportion: 0, color: { darken: { color: main, quantity: 60 } } } },
+            { beveled_block: { size: 96, color: { saturate: { color: main, quantity: -40 } } } }
+        ]
+    }
+    const reply = type => readOutput(answer([{
+        type, name: 'Stone wall', description: 'Blocks of stone.', body_json: JSON.stringify(stone), inner_templates: [],
+        parameters: [{ name: 'main_color', label: 'Main color', type: 'color', min: null, max: null, step: null }]
+    }]), [`graphic_${type}`])
+    const { outcome, graphics } = reply('wall')
+    assert.strictEqual(outcome, 'graphics')
+    assert.deepStrictEqual(graphics[0].template, stone)
+    assert.strictEqual(reply('item').outcome, 'wrong')
+})
+
 test('the instructions and the guide tell when to use the new shape and to leave the style of the map', () => {
     const { system } = buildRequest({ model: 'm', effort: 'low', types: ['graphic_wall'], animated: false, description: 'a' })
     const text = JSON.stringify(system)
     assert.match(text, /walls made of blocks[^\n]*`beveled_block`/)
     assert.match(text, /keep_graphic_defaults[^\n]*only when the description asks for a look that must not follow the map/)
     assert.match(text, /### Beveled blocks/)
+    assert.match(text, /If the author names no color, its main color is a parameter[^\n]*cell_generated_color/)
+    assert.match(text, /rotate_hue/)
 })
 
 test('a declined request gives its message', () => {

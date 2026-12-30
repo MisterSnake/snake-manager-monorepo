@@ -3,7 +3,7 @@
   "$id": "snake-engine.schema.json",
   "title": "HiperSnake adventure configuration (resolved)",
   "description": "A configuration after template resolution (resolverConfiguracion): template keys are gone. Objects allow keys the engine does not read, except in graphics (graphic_* definitions). README_CONFIGURACION.md is the human reference; keep both in sync.",
-  "x-engine-api": "1.9.0",
+  "x-engine-api": "1.10.0",
   "$ref": "#/$defs/adventure",
   "$defs": {
     "adventure": {
@@ -200,7 +200,10 @@
         "necessary_fruit_appearance_probability": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 200, "default": 100 }, { "$ref": "#/$defs/computed" }] },
         "base_color": { "$ref": "#/$defs/base_color" },
         "color_variation": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] },
-        "background_base_color": { "description": "The exact colour of the background; left out, a light shade of the map's colour.", "$ref": "#/$defs/base_color" },
+        "background_base_color": {
+          "description": "The exact colour of the background; left out, a light shade of the map's colour.",
+          "anyOf": [{ "type": "string", "pattern": "^\\s*\\{\\{\\s*map_base_color\\s*\\}\\}\\s*$" }, { "$ref": "#/$defs/base_color" }]
+        },
         "background_color_variation": {
           "description": "How far the patches of the background can be from its colour, per channel; left out, it comes from color_variation.",
           "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }]
@@ -235,12 +238,21 @@
       "properties": { "quantity_maps": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "$ref": "#/$defs/computed" }] } }
     },
     "base_color": {
-      "description": "Main colour of a map; channels left out are 0.",
+      "description": "A colour of a map: its channels, 0 when left out, or one colour operation (graphic_formula). That of the map cannot be made from itself, only that of the background can use {{map_base_color}}.",
       "type": "object",
       "properties": {
         "red": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] },
         "green": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] },
-        "blue": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] }
+        "blue": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] },
+        "light": { "$ref": "#/$defs/graphic_operation_light" },
+        "darken": { "$ref": "#/$defs/graphic_operation_darken" },
+        "bring_closer": { "$ref": "#/$defs/graphic_operation_bring_closer" },
+        "accentuate": { "$ref": "#/$defs/graphic_operation_accentuate" },
+        "offset_channels": { "$ref": "#/$defs/graphic_operation_offset_channels" },
+        "rotate_hue": { "$ref": "#/$defs/graphic_operation_rotate_hue" },
+        "saturate": { "$ref": "#/$defs/graphic_operation_saturate" },
+        "multiply_colors": { "$ref": "#/$defs/graphic_operation_multiply_colors" },
+        "screen_colors": { "$ref": "#/$defs/graphic_operation_screen_colors" }
       }
     },
     "dimensions": {
@@ -879,11 +891,12 @@
         "default_graphic": {
           "type": "object",
           "properties": {
-            "color": { "$ref": "#/$defs/graphic_fixed_color", "default": "{{map_base_color}}" },
+            "color": { "$ref": "#/$defs/graphic_wall_fixed_color", "default": "{{map_base_color}}" },
+            "border_color": { "$ref": "#/$defs/graphic_wall_fixed_color", "default": { "red": 0, "green": 0, "blue": 0 } },
             "beveled_proportion": { "$ref": "#/$defs/graphic_beveled_proportion" },
             "size": { "$ref": "#/$defs/graphic_wall_size" },
             "transparency": { "$ref": "#/$defs/graphic_transparency" },
-            "bevel_composition": { "$ref": "#/$defs/graphic_bevel_composition" }
+            "bevel_composition": { "$ref": "#/$defs/graphic_wall_bevel_composition" }
           },
           "additionalProperties": false
         }
@@ -917,11 +930,12 @@
           "description": "The game's own walls, over beveled_blocks.",
           "type": "object",
           "properties": {
-            "color": { "$ref": "#/$defs/graphic_fixed_color", "default": "{{map_base_color}}" },
+            "color": { "$ref": "#/$defs/graphic_wall_fixed_color", "default": "{{map_base_color}}" },
+            "border_color": { "$ref": "#/$defs/graphic_wall_fixed_color", "default": { "red": 0, "green": 0, "blue": 0 } },
             "beveled_proportion": { "$ref": "#/$defs/graphic_beveled_proportion" },
             "size": { "$ref": "#/$defs/graphic_wall_size" },
             "transparency": { "$ref": "#/$defs/graphic_transparency" },
-            "bevel_composition": { "$ref": "#/$defs/graphic_bevel_composition" }
+            "bevel_composition": { "$ref": "#/$defs/graphic_wall_bevel_composition" }
           },
           "additionalProperties": false
         }
@@ -931,26 +945,40 @@
     "graphic_softness": { "description": "Circles that draw a sphere of size 100. The usual value is 40, and 20 on a phone.", "anyOf": [{ "type": "number", "minimum": 1, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 40 },
     "graphic_light_direction": { "description": "Where the highlight of a sphere is: degrees, clockwise, 0 to the right.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 360 }, { "$ref": "#/$defs/engine_variable" }], "default": 225 },
     "graphic_beveled_proportion": { "description": "Width of each side, in percent of the block.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 50 }, { "$ref": "#/$defs/engine_variable" }], "default": 25 },
-    "graphic_wall_size": { "description": "Percent of the usual size, black border included.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 100 },
+    "graphic_wall_size": { "description": "Percent of the usual size, border included.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 100 },
     "graphic_transparency": { "description": "From 0, opaque, to 100, invisible.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 0 },
     "graphic_light_colors": {
       "description": "The lights a sphere fades through, from its edge to its highlight, each mixed into the previous result. Empty: it fades to white.",
       "type": "array",
       "minItems": 0,
-      "items": { "anyOf": [{ "$ref": "#/$defs/graphic_color_variable" }, { "$ref": "#/$defs/graphic_light" }] },
+      "items": { "anyOf": [{ "$ref": "#/$defs/graphic_color_variable" }, { "$ref": "#/$defs/graphic_light" }, { "$ref": "#/$defs/graphic_formula" }] },
       "default": []
     },
     "graphic_light": {
-      "type": "object",
-      "properties": {
-        "red": { "$ref": "#/$defs/graphic_channel" },
-        "green": { "$ref": "#/$defs/graphic_channel" },
-        "blue": { "$ref": "#/$defs/graphic_channel" },
-        "intensity": { "$ref": "#/$defs/graphic_intensity" }
-      },
-      "additionalProperties": false,
-      "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
+      "description": "A light and how much of it is mixed: its channels, or its colour in \"color\".",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "red": { "$ref": "#/$defs/graphic_channel" },
+            "green": { "$ref": "#/$defs/graphic_channel" },
+            "blue": { "$ref": "#/$defs/graphic_channel" },
+            "intensity": { "$ref": "#/$defs/graphic_intensity" },
+            "blend": { "$ref": "#/$defs/graphic_light_blend" }
+          },
+          "additionalProperties": false,
+          "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
+        },
+        {
+          "type": "object",
+          "required": ["color"],
+          "properties": { "color": { "$ref": "#/$defs/graphic_fixed_color" }, "intensity": { "$ref": "#/$defs/graphic_intensity" }, "blend": { "$ref": "#/$defs/graphic_light_blend" } },
+          "additionalProperties": false
+        }
+      ]
     },
+    "graphic_light_blend": { "description": "How a light is mixed: screen only lightens; normal moves the colour toward it, and can darken.", "enum": ["screen", "normal"], "default": "screen" },
+    "graphic_tint_blend": { "description": "How the colour of a tint is mixed: normal moves the side toward it, and can darken; screen only lightens.", "enum": ["normal", "screen"], "default": "normal" },
     "graphic_bevel_composition": {
       "description": "The tints of the sides of a block, applied in order from its colour. A side without any has the colour of the block; empty: the usual sides.",
       "type": "array",
@@ -959,7 +987,7 @@
       "default": [{ "direction": "left", "lighten": 10 }, { "direction": "up", "lighten": 20 }, { "direction": "right", "lighten": -20 }, { "direction": "down", "lighten": -30 }]
     },
     "graphic_bevel_tint": {
-      "description": "Either an amount added to each channel, or a colour mixed by its intensity.",
+      "description": "Either an amount added to each channel, or a colour with its intensity.",
       "anyOf": [
         {
           "type": "object",
@@ -976,7 +1004,8 @@
           "properties": {
             "direction": { "$ref": "#/$defs/direction" },
             "color": { "$ref": "#/$defs/graphic_fixed_color" },
-            "intensity": { "$ref": "#/$defs/graphic_intensity" }
+            "intensity": { "$ref": "#/$defs/graphic_intensity" },
+            "blend": { "$ref": "#/$defs/graphic_tint_blend" }
           },
           "additionalProperties": false
         }
@@ -993,6 +1022,323 @@
           "properties": { "red": { "$ref": "#/$defs/graphic_channel" }, "green": { "$ref": "#/$defs/graphic_channel" }, "blue": { "$ref": "#/$defs/graphic_channel" } },
           "additionalProperties": false,
           "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
+        },
+        { "$ref": "#/$defs/graphic_formula" }
+      ]
+    },
+    "graphic_operand_color": {
+      "description": "A colour of a formula, which can be another formula.",
+      "anyOf": [
+        { "$ref": "#/$defs/graphic_color_variable" },
+        {
+          "type": "object",
+          "properties": { "red": { "$ref": "#/$defs/graphic_formula_channel" }, "green": { "$ref": "#/$defs/graphic_formula_channel" }, "blue": { "$ref": "#/$defs/graphic_formula_channel" } },
+          "additionalProperties": false,
+          "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
+        },
+        { "$ref": "#/$defs/graphic_formula" }
+      ]
+    },
+    "graphic_formula": {
+      "description": "A colour made from others by one operation, with the variables known when it is read. It does not depend on time or chance.",
+      "anyOf": [
+        { "type": "object", "required": ["light"], "properties": { "light": { "$ref": "#/$defs/graphic_operation_light" } }, "additionalProperties": false },
+        { "type": "object", "required": ["darken"], "properties": { "darken": { "$ref": "#/$defs/graphic_operation_darken" } }, "additionalProperties": false },
+        { "type": "object", "required": ["bring_closer"], "properties": { "bring_closer": { "$ref": "#/$defs/graphic_operation_bring_closer" } }, "additionalProperties": false },
+        { "type": "object", "required": ["accentuate"], "properties": { "accentuate": { "$ref": "#/$defs/graphic_operation_accentuate" } }, "additionalProperties": false },
+        { "type": "object", "required": ["offset_channels"], "properties": { "offset_channels": { "$ref": "#/$defs/graphic_operation_offset_channels" } }, "additionalProperties": false },
+        { "type": "object", "required": ["rotate_hue"], "properties": { "rotate_hue": { "$ref": "#/$defs/graphic_operation_rotate_hue" } }, "additionalProperties": false },
+        { "type": "object", "required": ["saturate"], "properties": { "saturate": { "$ref": "#/$defs/graphic_operation_saturate" } }, "additionalProperties": false },
+        { "type": "object", "required": ["multiply_colors"], "properties": { "multiply_colors": { "$ref": "#/$defs/graphic_operation_multiply_colors" } }, "additionalProperties": false },
+        { "type": "object", "required": ["screen_colors"], "properties": { "screen_colors": { "$ref": "#/$defs/graphic_operation_screen_colors" } }, "additionalProperties": false }
+      ]
+    },
+    "graphic_operation_light": {
+      "description": "Mixed with white.",
+      "type": "object",
+      "required": ["color"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_operand_color" },
+        "quantity": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 10 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_operation_darken": {
+      "description": "Mixed with black.",
+      "type": "object",
+      "required": ["color"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_operand_color" },
+        "quantity": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 10 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_operation_bring_closer": {
+      "description": "The first colour mixed with the second one.",
+      "type": "object",
+      "required": ["color1", "color2"],
+      "properties": {
+        "color1": { "$ref": "#/$defs/graphic_operand_color" },
+        "color2": { "$ref": "#/$defs/graphic_operand_color" },
+        "percentage": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 50 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_operation_accentuate": {
+      "description": "Its channels moved away from their average, up to cut_percentage of 255.",
+      "type": "object",
+      "required": ["color"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_operand_color" },
+        "percentage": { "anyOf": [{ "type": "number", "default": 50 }, { "$ref": "#/$defs/computed" }] },
+        "cut_percentage": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 100 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_operation_offset_channels": {
+      "description": "The same amount added to each channel.",
+      "type": "object",
+      "required": ["color", "quantity"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_operand_color" },
+        "quantity": { "anyOf": [{ "type": "number", "minimum": -255, "maximum": 255 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_operation_rotate_hue": {
+      "description": "Its hue turned: 180 is the opposite colour. A grey does not change.",
+      "type": "object",
+      "required": ["color", "degrees"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_operand_color" },
+        "degrees": { "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_operation_saturate": {
+      "description": "More colour, or less: -100 leaves a grey.",
+      "type": "object",
+      "required": ["color", "quantity"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_operand_color" },
+        "quantity": { "anyOf": [{ "type": "number", "minimum": -100, "maximum": 100 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_operation_multiply_colors": {
+      "description": "Channel by channel, divided by 255: a coloured light over a surface.",
+      "type": "object",
+      "required": ["color1", "color2"],
+      "properties": {
+        "color1": { "$ref": "#/$defs/graphic_operand_color" },
+        "color2": { "$ref": "#/$defs/graphic_operand_color" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_operation_screen_colors": {
+      "description": "The first colour under a light of the second one: it only lightens.",
+      "type": "object",
+      "required": ["color1", "color2"],
+      "properties": {
+        "color1": { "$ref": "#/$defs/graphic_operand_color" },
+        "color2": { "$ref": "#/$defs/graphic_operand_color" },
+        "percentage": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 100 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_formula_channel": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] },
+    "graphic_wall_fixed_color": {
+      "description": "As graphic_fixed_color, in a wall: it can also use the colour generated for the wall.",
+      "anyOf": [
+        { "$ref": "#/$defs/graphic_wall_color_variable" },
+        {
+          "type": "object",
+          "properties": { "red": { "$ref": "#/$defs/graphic_channel" }, "green": { "$ref": "#/$defs/graphic_channel" }, "blue": { "$ref": "#/$defs/graphic_channel" } },
+          "additionalProperties": false,
+          "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
+        },
+        { "$ref": "#/$defs/graphic_wall_formula" }
+      ]
+    },
+    "graphic_wall_operand_color": {
+      "description": "As graphic_operand_color, in a wall.",
+      "anyOf": [
+        { "$ref": "#/$defs/graphic_wall_color_variable" },
+        {
+          "type": "object",
+          "properties": { "red": { "$ref": "#/$defs/graphic_formula_channel" }, "green": { "$ref": "#/$defs/graphic_formula_channel" }, "blue": { "$ref": "#/$defs/graphic_formula_channel" } },
+          "additionalProperties": false,
+          "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
+        },
+        { "$ref": "#/$defs/graphic_wall_formula" }
+      ]
+    },
+    "graphic_wall_formula": {
+      "description": "As graphic_formula, in a wall.",
+      "anyOf": [
+        { "type": "object", "required": ["light"], "properties": { "light": { "$ref": "#/$defs/graphic_wall_operation_light" } }, "additionalProperties": false },
+        { "type": "object", "required": ["darken"], "properties": { "darken": { "$ref": "#/$defs/graphic_wall_operation_darken" } }, "additionalProperties": false },
+        { "type": "object", "required": ["bring_closer"], "properties": { "bring_closer": { "$ref": "#/$defs/graphic_wall_operation_bring_closer" } }, "additionalProperties": false },
+        { "type": "object", "required": ["accentuate"], "properties": { "accentuate": { "$ref": "#/$defs/graphic_wall_operation_accentuate" } }, "additionalProperties": false },
+        { "type": "object", "required": ["offset_channels"], "properties": { "offset_channels": { "$ref": "#/$defs/graphic_wall_operation_offset_channels" } }, "additionalProperties": false },
+        { "type": "object", "required": ["rotate_hue"], "properties": { "rotate_hue": { "$ref": "#/$defs/graphic_wall_operation_rotate_hue" } }, "additionalProperties": false },
+        { "type": "object", "required": ["saturate"], "properties": { "saturate": { "$ref": "#/$defs/graphic_wall_operation_saturate" } }, "additionalProperties": false },
+        { "type": "object", "required": ["multiply_colors"], "properties": { "multiply_colors": { "$ref": "#/$defs/graphic_wall_operation_multiply_colors" } }, "additionalProperties": false },
+        { "type": "object", "required": ["screen_colors"], "properties": { "screen_colors": { "$ref": "#/$defs/graphic_wall_operation_screen_colors" } }, "additionalProperties": false }
+      ]
+    },
+    "graphic_wall_operation_light": {
+      "description": "Mixed with white.",
+      "type": "object",
+      "required": ["color"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "quantity": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 10 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_wall_operation_darken": {
+      "description": "Mixed with black.",
+      "type": "object",
+      "required": ["color"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "quantity": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 10 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_wall_operation_bring_closer": {
+      "description": "The first colour mixed with the second one.",
+      "type": "object",
+      "required": ["color1", "color2"],
+      "properties": {
+        "color1": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "color2": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "percentage": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 50 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_wall_operation_accentuate": {
+      "description": "Its channels moved away from their average, up to cut_percentage of 255.",
+      "type": "object",
+      "required": ["color"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "percentage": { "anyOf": [{ "type": "number", "default": 50 }, { "$ref": "#/$defs/computed" }] },
+        "cut_percentage": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 100 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_wall_operation_offset_channels": {
+      "description": "The same amount added to each channel.",
+      "type": "object",
+      "required": ["color", "quantity"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "quantity": { "anyOf": [{ "type": "number", "minimum": -255, "maximum": 255 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_wall_operation_rotate_hue": {
+      "description": "Its hue turned: 180 is the opposite colour. A grey does not change.",
+      "type": "object",
+      "required": ["color", "degrees"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "degrees": { "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_wall_operation_saturate": {
+      "description": "More colour, or less: -100 leaves a grey.",
+      "type": "object",
+      "required": ["color", "quantity"],
+      "properties": {
+        "color": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "quantity": { "anyOf": [{ "type": "number", "minimum": -100, "maximum": 100 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_wall_operation_multiply_colors": {
+      "description": "Channel by channel, divided by 255: a coloured light over a surface.",
+      "type": "object",
+      "required": ["color1", "color2"],
+      "properties": {
+        "color1": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "color2": { "$ref": "#/$defs/graphic_wall_operand_color" }
+      },
+      "additionalProperties": false
+    },
+    "graphic_wall_operation_screen_colors": {
+      "description": "The first colour under a light of the second one: it only lightens.",
+      "type": "object",
+      "required": ["color1", "color2"],
+      "properties": {
+        "color1": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "color2": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "percentage": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 100 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
+    "graphic_wall_light_colors": {
+      "description": "As graphic_light_colors, in a shape. The generated colour is only for the graphics of walls.",
+      "type": "array",
+      "minItems": 0,
+      "items": { "anyOf": [{ "$ref": "#/$defs/graphic_wall_color_variable" }, { "$ref": "#/$defs/graphic_wall_light" }, { "$ref": "#/$defs/graphic_wall_formula" }] },
+      "default": []
+    },
+    "graphic_wall_light": {
+      "description": "A light and how much of it is mixed: its channels, or its colour in \"color\".",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "red": { "$ref": "#/$defs/graphic_channel" },
+            "green": { "$ref": "#/$defs/graphic_channel" },
+            "blue": { "$ref": "#/$defs/graphic_channel" },
+            "intensity": { "$ref": "#/$defs/graphic_intensity" },
+            "blend": { "$ref": "#/$defs/graphic_light_blend" }
+          },
+          "additionalProperties": false,
+          "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
+        },
+        {
+          "type": "object",
+          "required": ["color"],
+          "properties": { "color": { "$ref": "#/$defs/graphic_wall_fixed_color" }, "intensity": { "$ref": "#/$defs/graphic_intensity" }, "blend": { "$ref": "#/$defs/graphic_light_blend" } },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "graphic_wall_bevel_composition": {
+      "description": "The tints of the sides of a block, applied in order from its colour. A side without any has the colour of the block; empty: the usual sides.",
+      "type": "array",
+      "minItems": 0,
+      "items": { "$ref": "#/$defs/graphic_wall_bevel_tint" },
+      "default": [{ "direction": "left", "lighten": 10 }, { "direction": "up", "lighten": 20 }, { "direction": "right", "lighten": -20 }, { "direction": "down", "lighten": -30 }]
+    },
+    "graphic_wall_bevel_tint": {
+      "description": "Either an amount added to each channel, or a colour with its intensity.",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["direction", "lighten"],
+          "properties": {
+            "direction": { "$ref": "#/$defs/direction" },
+            "lighten": { "anyOf": [{ "type": "number", "minimum": -255, "maximum": 255 }, { "$ref": "#/$defs/engine_variable" }] }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["direction", "color"],
+          "properties": {
+            "direction": { "$ref": "#/$defs/direction" },
+            "color": { "$ref": "#/$defs/graphic_wall_fixed_color" },
+            "intensity": { "$ref": "#/$defs/graphic_intensity" },
+            "blend": { "$ref": "#/$defs/graphic_tint_blend" }
+          },
+          "additionalProperties": false
         }
       ]
     },
@@ -1093,7 +1439,7 @@
       "description": "A ball with volume. Its light, softness and direction come from the style of the map unless they are written here.",
       "type": "object",
       "properties": {
-        "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
+        "light_colors": { "$ref": "#/$defs/graphic_wall_light_colors" },
         "softness": { "$ref": "#/$defs/graphic_softness" },
         "degradation_direction": { "$ref": "#/$defs/graphic_light_direction" },
         "keep_graphic_defaults": { "description": "true: the styles of the map (graphic_styles) do not change it.", "type": "boolean", "default": false },
@@ -1120,7 +1466,7 @@
       "type": "object",
       "properties": {
         "beveled_proportion": { "$ref": "#/$defs/graphic_beveled_proportion" },
-        "bevel_composition": { "$ref": "#/$defs/graphic_bevel_composition" },
+        "bevel_composition": { "$ref": "#/$defs/graphic_wall_bevel_composition" },
         "transparency": { "$ref": "#/$defs/graphic_transparency" },
         "keep_graphic_defaults": { "description": "true: the styles of the map (graphic_styles) do not change it.", "type": "boolean", "default": false },
         "color": { "$ref": "#/$defs/graphic_color" },
@@ -1491,9 +1837,9 @@
       ]
     },
     "graphic_color": {
-      "description": "Channels from 0 to 255 (at least one of red, green and blue), a colour function, or the colour of the map.",
+      "description": "Channels from 0 to 255 (at least one of red, green and blue), a colour function, the colour of the map or that generated for the wall.",
       "anyOf": [
-        { "$ref": "#/$defs/graphic_color_variable" },
+        { "$ref": "#/$defs/graphic_wall_color_variable" },
         {
           "type": "object",
           "properties": {
@@ -1560,7 +1906,7 @@
             "light": {
               "type": "object",
               "required": ["color"],
-              "properties": { "color": { "$ref": "#/$defs/graphic_color" }, "quantity": { "$ref": "#/$defs/graphic_value" } },
+              "properties": { "color": { "$ref": "#/$defs/graphic_color" }, "quantity": { "$ref": "#/$defs/graphic_color_amount" } },
               "additionalProperties": false
             }
           },
@@ -1594,7 +1940,7 @@
             "bring_closer": {
               "type": "object",
               "required": ["color1", "color2"],
-              "properties": { "color1": { "$ref": "#/$defs/graphic_color" }, "color2": { "$ref": "#/$defs/graphic_color" }, "percentage": { "$ref": "#/$defs/graphic_value" } },
+              "properties": { "color1": { "$ref": "#/$defs/graphic_color" }, "color2": { "$ref": "#/$defs/graphic_color" }, "percentage": { "$ref": "#/$defs/graphic_color_amount" } },
               "additionalProperties": false
             }
           },
@@ -1607,7 +1953,7 @@
             "accentuate": {
               "type": "object",
               "required": ["color"],
-              "properties": { "color": { "$ref": "#/$defs/graphic_color" }, "percentage": { "$ref": "#/$defs/graphic_value" }, "cut_percentage": { "$ref": "#/$defs/graphic_value" } },
+              "properties": { "color": { "$ref": "#/$defs/graphic_color" }, "percentage": { "$ref": "#/$defs/graphic_color_amount" }, "cut_percentage": { "$ref": "#/$defs/graphic_color_amount" } },
               "additionalProperties": false
             }
           },
@@ -1643,10 +1989,94 @@
             }
           },
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["darken"],
+          "properties": {
+            "darken": {
+              "type": "object",
+              "required": ["color"],
+              "properties": { "color": { "$ref": "#/$defs/graphic_color" }, "quantity": { "$ref": "#/$defs/graphic_color_amount" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["offset_channels"],
+          "properties": {
+            "offset_channels": {
+              "type": "object",
+              "required": ["color", "quantity"],
+              "properties": { "color": { "$ref": "#/$defs/graphic_color" }, "quantity": { "$ref": "#/$defs/graphic_color_amount" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["rotate_hue"],
+          "properties": {
+            "rotate_hue": {
+              "type": "object",
+              "required": ["color", "degrees"],
+              "properties": { "color": { "$ref": "#/$defs/graphic_color" }, "degrees": { "$ref": "#/$defs/graphic_color_amount" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["saturate"],
+          "properties": {
+            "saturate": {
+              "type": "object",
+              "required": ["color", "quantity"],
+              "properties": { "color": { "$ref": "#/$defs/graphic_color" }, "quantity": { "$ref": "#/$defs/graphic_color_amount" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["multiply_colors"],
+          "properties": {
+            "multiply_colors": {
+              "type": "object",
+              "required": ["color1", "color2"],
+              "properties": { "color1": { "$ref": "#/$defs/graphic_color" }, "color2": { "$ref": "#/$defs/graphic_color" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["screen_colors"],
+          "properties": {
+            "screen_colors": {
+              "type": "object",
+              "required": ["color1", "color2"],
+              "properties": { "color1": { "$ref": "#/$defs/graphic_color" }, "color2": { "$ref": "#/$defs/graphic_color" }, "percentage": { "$ref": "#/$defs/graphic_color_amount" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
         }
       ]
     },
     "graphic_color_variable": { "description": "The colour of the map, or that of its background.", "type": "string", "pattern": "^\\s*\\{\\{\\s*(map_base_color|map_background_base_color)\\s*\\}\\}\\s*$" },
+    "graphic_wall_color_variable": {
+      "description": "The colour of the map, that of its background, or that generated for each wall: the colour of the map changed at random, the same in the whole wall. The last one only has a value in a wall.",
+      "type": "string",
+      "pattern": "^\\s*\\{\\{\\s*(map_base_color|map_background_base_color|cell_generated_color)\\s*\\}\\}\\s*$"
+    },
+    "graphic_color_amount": { "description": "An amount of a colour operation: a value, or a calculation of the configuration without functions of the time.", "anyOf": [{ "$ref": "#/$defs/graphic_value" }, { "$ref": "#/$defs/calculation" }] },
     "graphic_number": { "description": "A constant: a number or an engine variable.", "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/engine_variable" }] },
     "graphic_value": {
       "description": "A number, an engine variable, the cell of a wall, or a function of the time.",

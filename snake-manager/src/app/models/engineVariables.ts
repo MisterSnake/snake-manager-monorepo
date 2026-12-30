@@ -3,10 +3,10 @@
 // and the moments are checked by hand on each engine release.
 
 /**
- * The points at which the game reads keys, in order: three for the whole game, five for each map, and play. A field
+ * The points at which the game reads keys, in order: three for the whole game, six for each map (`map1b`, the background, from engine 1.10.0), and play. A field
  * reads at one of them; a variable can be used from the first one at which its value is known.
  */
-export const MOMENTS = ['game1', 'game2', 'game3', 'map1', 'map2', 'map3', 'map4', 'map5', 'play'] as const;
+export const MOMENTS = ['game1', 'game2', 'game3', 'map1', 'map1b', 'map2', 'map3', 'map4', 'map5', 'play'] as const;
 export type Moment = typeof MOMENTS[number];
 
 export interface EngineVariable {
@@ -29,8 +29,8 @@ export const ENGINE_VARIABLES: readonly EngineVariable[] = [
     number('game_difficulty_increase_per_level_index', 'game3', 'Difficulty increase per level', 'The budget added on each level.'),
     number('game_map_required', 'map1', 'Maps of the game', 'How many maps are cleared to finish the game.'),
     number('map_current_level', 'map1', 'Map level', 'The number of the map being played: 1 for the first one.'),
-    number('map_difficulty_index', 'map2', 'Difficulty index', 'The difficulty budget of this map.'),
-    number('map_color_variation', 'map2', 'Colour variation', 'The colour variation of this map.'),
+    number('map_difficulty_index', 'map1b', 'Difficulty index', 'The difficulty budget of this map.'),
+    number('map_color_variation', 'map1b', 'Colour variation', 'The colour variation of this map.'),
     number('map_background_color_variation', 'map2', 'Background variation', 'How far the patches of the background are from its colour.'),
     number('map_x_dimension', 'map3', 'Board width', 'The columns of the board.', 'cells'),
     number('map_y_dimension', 'map3', 'Board height', 'The rows of the board.', 'cells'),
@@ -82,7 +82,7 @@ export const FIELD_MOMENTS: Readonly<Record<string, Moment>> = {
     base_difficulty_index: 'game2', difficulty_increase_per_level_index: 'game2',
     finish_game_when: 'game3',
     difficulty_index: 'map1', color_variation: 'map1', base_color: 'map1',
-    background_color_variation: 'map1', background_base_color: 'map1',
+    background_color_variation: 'map1b', background_base_color: 'map1b',
     dimensions: 'map2', game_speed: 'map2',
     minimum_wall_percentage: 'map3', minimum_fruit_required: 'map3', minimum_normal_enemy_required: 'map3',
     minimum_random_enemy_required: 'map3', wall_estimated_difficulty: 'map3', normal_enemy_estimated_difficulty: 'map3',

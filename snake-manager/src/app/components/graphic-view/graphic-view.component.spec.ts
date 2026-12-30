@@ -60,6 +60,25 @@ describe('GraphicViewComponent (spec: graphic-templates)', () => {
     expect(control('skin').value).toBe('#c85a14');
   });
 
+  it('takes a formula for a colour, which the preview follows (Lighter wall, Wall in the map\'s colour)', async () => {
+    await render('graphic_wall');
+    const main = () => frames()[0]['polygon']['color'];
+    const source = element.querySelector<HTMLSelectElement>('[data-name="main"] select')!;
+    expect(source.value).toBe('cell');
+    expect(element.querySelector('.graphic-sampled')).not.toBeNull();
+    element.querySelector<HTMLButtonElement>('[data-name="main"] [id$="_step_add"]')!.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('[data-step="light"]')!.click();
+    fixture.detectChanges();
+    const amount = element.querySelector<HTMLInputElement>('[data-name="main"] .step input[type=number]')!;
+    amount.value = '30';
+    amount.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(main()).toEqual({ light: { color: '{{cell_generated_color}}', quantity: 30 } });
+    // the template is as it was
+    expect(fixture.componentInstance.body()).toEqual(sampleGraphic('graphic_wall').template);
+  });
+
   it('starts from the defaults when another graphic is shown', async () => {
     await render('graphic_item');
     type('size', '50');

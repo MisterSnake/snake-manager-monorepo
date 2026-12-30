@@ -178,6 +178,15 @@ describe('Where a graphic can be generated (spec: graphic-generation)', () => {
       expect(library.definitions.map(definition => definition.name)).toEqual(['Dragon head', 'Rule', 'Horned head']);
     });
 
+    it('keeps the generated colour of a wall as the default of its colour', async () => {
+      setUp();
+      const wall = generated('graphic_wall', 'Stone');
+      const { fixture } = await renderLibrary([{ template_name: 'Stone', _editor: { kind: 'graphic_wall', description: wall.description, parameters: wall.parameter_info }, template_value: wall.template }]);
+      await click(fixture, '#t_0_variant');
+      expect(service.target()!.base).toEqual(wall);
+      expect(JSON.stringify(service.target()!.base)).toContain('{{cell_generated_color}}');
+    });
+
     it('starts from a user template (Variant of a user template)', async () => {
       const head = generated('graphic_snake_head', 'Dragon head');
       setUp([{ provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'd' })), queryParamMap: of(convertToParamMap({})) } }]);

@@ -263,4 +263,17 @@ describe('PublishTemplateComponent (spec: public-templates, creator-profile)', (
     expect(element.querySelector('.publish-inner')).toBeNull();
     expect(find('#confirmPublish')).not.toBeNull();
   });
+
+  it('shows the version of a wall with the colour generated for each', async () => {
+    const wall = sampleGraphic('graphic_wall');
+    const stub = stubGraphics();
+    await render(userTemplate({ ...wall, public_name: '' } as Partial<UserTemplate>), [], false, false, stub.loader);
+    await click('#publishTemplate');
+    await answer('/creator-profile/me', { creator_name: 'Ana' });
+    await click('#choosePublicName');
+    await answer('/user-templates/t1/publish-preview', preview({ template: wall.template, inner_templates: [], parameter_info: wall.parameter_info }));
+    await settle();
+    expect(find<HTMLSelectElement>('.publish-dialog [data-name="main"] select').value).toBe('cell');
+    expect(JSON.stringify(stub.previews[0].definition)).toContain('{{cell_generated_color}}');
+  });
 });

@@ -1,12 +1,12 @@
 import schema from '../engine/snake-engine.schema.json';
 import { JsonObject, asRecord } from '../utils';
-import { GraphicStyles, PROPORTION, STYLE_GROUPS, TINTS, isEditableLight, isEditableTint, isNumberSetting, startingStyle, stylesInEffect, usesStyles } from './graphicStyles';
+import { GraphicStyles, LIGHT_BLENDS, PROPORTION, STYLE_GROUPS, TINTS, USUAL_OUTLINE, isEditableLight, isEditableTint, lightColor, withLightColor, isNumberSetting, startingStyle, stylesInEffect, usesStyles } from './graphicStyles';
 import { MapParameters } from './mapParameters';
 
 const full = {
   spheres: { light_colors: [{ red: 150, green: 0, blue: 200, intensity: 10 }], softness: 40, degradation_direction: 225 },
   beveled_blocks: { beveled_proportion: 25, bevel_composition: [{ direction: 'left', lighten: 10 }] },
-  walls: { color: { red: 9, green: 8, blue: 7 }, beveled_proportion: 25, size: 100, transparency: 0, bevel_composition: [] }
+  walls: { color: { red: 9, green: 8, blue: 7 }, border_color: { red: 0, green: 0, blue: 0 }, beveled_proportion: 25, size: 100, transparency: 0, bevel_composition: [] }
 };
 const load = (section: JsonObject): MapParameters => {
   const map = new MapParameters();
@@ -14,7 +14,25 @@ const load = (section: JsonObject): MapParameters => {
   return map;
 };
 
+const MAP = '{{map_base_color}}';
+
 describe('GraphicStyles', () => {
+  it('knows the usual outline of the walls', () => {
+    expect(schema.$defs.graphic_styles.properties.walls.properties.border_color.default).toEqual(USUAL_OUTLINE);
+  });
+
+  it('offers the ways of mixing a tint the engine has', () => {
+    expect([...schema.$defs.graphic_tint_blend.enum].sort()).toEqual(['normal', 'screen']);
+    expect(schema.$defs.graphic_tint_blend.default).toBe('normal');
+    const tint = { direction: 'up', color: { red: 9 }, intensity: 5 };
+    expect([{ ...tint, blend: 'normal' }, { ...tint, blend: 'screen' }].every(isEditableTint)).toBe(true);
+    expect(isEditableTint({ ...tint, blend: 'additive' })).toBe(false);
+  });
+
+  it('offers the ways of mixing a light the engine has', () => {
+    expect(LIGHT_BLENDS.map(({ key }) => key).sort()).toEqual([...schema.$defs.graphic_light_blend.enum].sort());
+  });
+
   it('has the limits and the starting values of the engine schema', () => {
     const defs = schema.$defs as unknown as Record<string, JsonObject>;
     const groups = asRecord(defs['graphic_styles']['properties']);
@@ -42,7 +60,7 @@ describe('GraphicStyles', () => {
 
   it('reads and writes every setting, and counts them', () => {
     const map = load({ appearance: { graphic_styles: full } });
-    expect(map.graphics.count).toBe(10);
+    expect(map.graphics.count).toBe(11);
     map.graphics.styles.set('spheres', 'softness', 70);
     map.graphics.styles.set('walls', 'size', null);
     const { size, ...walls } = full.walls;
@@ -66,7 +84,7 @@ describe('GraphicStyles', () => {
     const setting = (group: number, index: number) => STYLE_GROUPS[group].settings[index];
     expect(read.kept('spheres', setting(0, 1))).toBe('{{map_current_level}}');
     expect(read.keptGroup('beveled_blocks')).toEqual({ template: 'Look' });
-    expect(read.kept('walls', setting(2, 4))).toEqual({ template: 'Sides' });
+    expect(read.kept('walls', setting(2, 5))).toEqual({ template: 'Sides' });
     read.set('walls', 'size', 90);
     expect(map.getSnakeParams()).toEqual({ appearance: { graphic_styles: { ...styles, walls: { ...styles.walls, size: 90 } } } });
     read.clearGroup('beveled_blocks');
@@ -84,9 +102,22 @@ describe('GraphicStyles', () => {
 
   it('tells which entries of the lists can be edited', () => {
     expect([{ red: 1 }, { red: 1, green: 2, blue: 3, intensity: 4 }].every(isEditableLight)).toBe(true);
-    expect(['{{map_base_color}}', { red: '{{map_current_level}}' }, { template: 'a' }, 4].some(isEditableLight)).toBe(false);
-    expect([{ direction: 'up', lighten: -5 }, { direction: 'left', color: { red: 1 } }].every(isEditableTint)).toBe(true);
-    expect([{ direction: 'up' }, { direction: 'top', lighten: 1 }, { direction: 'up', color: '{{map_base_color}}' }, { lighten: 4 }].some(isEditableTint)).toBe(false);
+    expect([{ color: MAP, intensity: 4 }, { color: { light: { color: MAP, quantity: 50 } } }, { color: { red: 1 } }].every(isEditableLight)).toBe(true);
+    expect([MAP, { red: '{{map_current_level}}' }, { template: 'a' }, 4, { color: { template: 'a' } }, { color: MAP, red: 1 }, { color: MAP, intensity: { add: [1, 2] } }].some(isEditableLight)).toBe(false);
+    expect([{ direction: 'up', lighten: -5 }, { direction: 'left', color: { red: 1 } }, { direction: 'up', color: MAP, intensity: 5 }].every(isEditableTint)).toBe(true);
+    expect([{ direction: 'up' }, { direction: 'top', lighten: 1 }, { direction: 'up', color: { red: 1, alpha: 1 } }, { lighten: 4 }].some(isEditableTint)).toBe(false);
+  });
+
+  it('writes a light as before while its colour is fixed, and apart when it is not (spec: Fixed light, Light in the map\'s colour)', () => {
+    const purple = { red: 120, green: 0, blue: 200, intensity: 40 };
+    expect(lightColor(purple)).toEqual({ red: 120, green: 0, blue: 200 });
+    expect(withLightColor(purple, { red: 1, green: 2, blue: 3 })).toEqual({ red: 1, green: 2, blue: 3, intensity: 40 });
+    const apart = withLightColor(purple, MAP);
+    expect(apart).toEqual({ color: MAP, intensity: 40 });
+    // that form is kept, also with a fixed colour
+    expect(withLightColor(apart, { red: 1, green: 2, blue: 3 })).toEqual({ color: { red: 1, green: 2, blue: 3 }, intensity: 40 });
+    const loaded = { appearance: { graphic_styles: { spheres: { light_colors: [purple, { color: { red: 9 }, intensity: 1 }] } } } };
+    expect(load(loaded).getSnakeParams()).toEqual(loaded);
   });
 
   it('merges the sections by setting, a list as a whole, and takes from the saved ones what a template sets', () => {

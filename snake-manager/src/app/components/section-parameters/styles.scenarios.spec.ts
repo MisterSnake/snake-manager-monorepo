@@ -68,6 +68,11 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
     input.dispatchEvent(new Event(event));
     await settle();
   }
+  /** Adds a step to a colour, by the id of the colour. */
+  async function addStep(id: string, operation: string) {
+    await click(`${id}_step_add`);
+    await click(`[id="${id.slice(1)}_step_add"] + .offered [data-step="${operation}"]`);
+  }
   const saved = () => { events.next(true); return asRecord(section.getSnakeParams()); };
   const styles = () => asRecord(saved()['appearance'])['graphic_styles'];
   const summary = () => element.querySelector('.map-graphics .card-summary')!.textContent;
@@ -80,12 +85,13 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
     it('starts with the look it has in the saved map (Separating does not change the look)', async () => {
       const base_color = { red: 0, green: 200, blue: 0 };
       await open('map', { map: { base_color }, variables: now });
-      expect(element.querySelector('.background-color')).toBeNull();
-      expect(text('.walls-colours .colour-card-title')).toBe('Walls and background');
+      expect(element.querySelector('.background-color app-base-color')).toBeNull();
+      expect(element.querySelector<HTMLInputElement>('#k_backgroundSame')!.checked).toBe(true);
+      expect(element.querySelector<HTMLElement>('.background-sample span')!.style.background).toBe('rgb(120, 230, 120)');
       await click('#k_backgroundSeparate');
       expect(host.dirty).toBe(true);
-      expect(Array.from(element.querySelectorAll('.colour-card-title'), title => title.textContent)).toEqual(['Walls', 'Background']);
-      expect(Array.from(element.querySelectorAll('.colour-card .form-check-label'), label => label.textContent)).toEqual(['Colour', 'Variation', 'Colour', 'Variation']);
+      expect(Array.from(element.querySelectorAll('.colour-card-title'), title => title.textContent)).toEqual(["Map's colour", 'Background']);
+      expect(Array.from(element.querySelectorAll('.colour-card .form-switch .form-check-label'), label => label.textContent)).toEqual(['Colour', 'Variation', 'Colour', 'Variation']);
       expect(saved()).toEqual({ base_color, background_base_color: { red: 120, green: 230, blue: 120 }, background_color_variation: 17 });
     });
 
@@ -96,15 +102,15 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       expect(group.previousElementSibling!.querySelector('[data-group="effects"]')).not.toBeNull();
       expect(group.nextElementSibling).toBeNull();
       expect(fields.hidden).toBe(true);
-      expect(text('[data-group="styles"] .group-summary')).toBe('Base colour');
+      expect(text('[data-group="styles"] .group-summary')).toBe("Map's colour");
       await click('#k_graphics_stylesToggle');
       expect(fields.hidden).toBe(false);
       await click('#k_backgroundSeparate');
-      expect(text('[data-group="styles"] .group-summary')).toBe('Colour of the walls, Background colour, Background variation');
+      expect(text('[data-group="styles"] .group-summary')).toBe("Map's colour, Background colour, Background variation");
       // the styles are below the colours, in the same group
       expect(Array.from(group.querySelectorAll('h6'), title => title.textContent)).toEqual(['Colours', 'Spheres', 'Beveled blocks']);
       await click(S + 'spheres_softness_define');
-      expect(text('[data-group="styles"] .group-summary')).toBe('Colour of the walls, Background colour, Background variation, Spheres');
+      expect(text('[data-group="styles"] .group-summary')).toBe("Map's colour, Background colour, Background variation, Spheres");
       // closing it keeps what is not saved
       await click('#k_graphics_stylesToggle');
       expect(saved()).toMatchObject({ background_color_variation: 17 });
@@ -112,7 +118,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
 
     it('keeps the colours while the graphics come from a template', async () => {
       await open('map', { map: { appearance: { template: 'Look' }, color_variation: 5 } });
-      expect(text('[data-group="styles"] .group-summary')).toBe('Colour variation');
+      expect(text('[data-group="styles"] .group-summary')).toBe("Variation of the map's colour");
       await click('#k_graphics_stylesToggle');
       expect(element.querySelector('.colour-fields')).not.toBeNull();
       expect(element.querySelector('app-graphic-styles')).toBeNull();
@@ -130,7 +136,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       expect(patches().size).toBeGreaterThan(1);
       expect(saved()).toEqual({ base_color, background_base_color: { red: 0, green: 0, blue: 0 }, background_color_variation: 3 });
       await click('#k_backgroundSame');
-      expect(element.querySelector('.background-color')).toBeNull();
+      expect(element.querySelector('.background-color app-base-color')).toBeNull();
       expect(saved()).toEqual({ base_color });
     });
 
@@ -158,6 +164,84 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       expect(saved()).toEqual(map);
       await click('#k_backgroundSame');
       expect(saved()).toEqual({});
+    });
+  });
+
+  describe('formulas in the colours of the map', () => {
+    const level = '{{map_current_level}}';
+    const options = (id: string) => Array.from(element.querySelectorAll(`${id}_source option`), option => option.getAttribute('value'));
+    const mapSample = () => element.querySelector<HTMLElement>('.map-sample span')!.style.background;
+
+    it('turns the hue of the base colour by the level (spec: A hue per level)', async () => {
+      const base_color = { red: 200, green: 0, blue: 0 };
+      await open('global', { global: { base_color }, variables: { map_current_level: 1 } });
+      await click('#k_graphics_stylesToggle');
+      // it starts from nothing of the map (spec: Base colour)
+      expect(element.querySelector('#base_color_k_source')).toBeNull();
+      expect(element.querySelector('.sampled-level')).toBeNull();
+      await addStep('#base_color_k', 'rotate_hue');
+      await type('#base_color_k_step_0_amount_kind', 'multiply', 'change');
+      await type('#base_color_k_step_0_amount_t0_type', 'engine', 'change');
+      const offered = Array.from(element.querySelectorAll('#base_color_k_step_0_amount_t0_engine option'), option => option.getAttribute('value'));
+      expect(offered).toContain('map_current_level');
+      expect(offered).not.toContain('map_color_variation');
+      await type('#base_color_k_step_0_amount_t0_engine', 'map_current_level', 'change');
+      await type('#base_color_k_step_0_amount_t1_number', '30', 'change');
+      expect(saved()).toEqual({ base_color: { rotate_hue: { color: base_color, degrees: { multiply: [level, 30] } } } });
+      // no map, no level: the sample says which it shows
+      expect(text('.sampled-level')).toBe('On level 1');
+    });
+
+    it('makes the background from the colour of the map (spec: Dark version)', async () => {
+      await open('map', { map: { base_color: { red: 0, green: 200, blue: 0 }, background_base_color: { red: 1, green: 2, blue: 3 } } });
+      await click('#k_graphics_stylesToggle');
+      const id = '#background_base_color_k';
+      expect(options(id)).toEqual(['fixed', 'map']);
+      await type(`${id}_source`, 'map', 'change');
+      expect(saved()['background_base_color']).toBe('{{map_base_color}}');
+      // its channels are only of a fixed colour
+      expect(element.querySelector('#background_base_color_channels_k')).toBeNull();
+      expect(element.querySelector<HTMLElement>('.background-sample span')!.style.background).toBe('rgb(0, 200, 0)');
+      await addStep(id, 'darken');
+      await type(`${id}_step_0_slider`, '80');
+      expect(saved()['background_base_color']).toEqual({ darken: { color: '{{map_base_color}}', quantity: 80 } });
+      expect(element.querySelector<HTMLElement>('.background-sample span')!.style.background).toBe('rgb(0, 40, 0)');
+      // it follows the colour of the map before it is saved
+      await type('#base_color_k', '#640000');
+      expect(element.querySelector<HTMLElement>('.background-sample span')!.style.background).toBe('rgb(20, 0, 0)');
+      events.next(false);
+      await settle();
+      expect(element.querySelector<HTMLSelectElement>(`${id}_source`)!.value).toBe('map');
+    });
+
+    it('keeps the calculated channels under the steps, and what was not edited as loaded', async () => {
+      const map = { base_color: { light: { color: { red: { multiply: [level, 20] }, green: 100 }, quantity: 50 } }, background_base_color: '{{map_base_color}}' };
+      await open('map', { map, variables: { map_current_level: 2 } });
+      expect(saved()).toEqual(map);
+      await click('#k_graphics_stylesToggle');
+      expect(text('#base_color_k_steps')).toBe('1 step: Lighten 50 %');
+      expect(element.querySelector('#base_color_k_step_0_slider')).toBeNull();
+      expect(element.querySelector('#base_color_k')).toBeNull();
+      expect(mapSample()).toBe('rgb(148, 178, 128)');
+      await click('#base_color_k_steps');
+      await type('#base_color_green_k_number', '0', 'change');
+      expect(saved()['base_color']).toEqual({ light: { color: { red: { multiply: [level, 20] }, green: 0 }, quantity: 50 } });
+    });
+
+    it('follows a formula in the samples and the board before it is saved, the last edit winning (spec: Previews of a formula)', async () => {
+      await open('map', { map: { walls, base_color: { red: 0, green: 200, blue: 0 } } });
+      await click('#k_graphics_stylesToggle');
+      await addStep('#base_color_k', 'darken');
+      const board = () => stub.defaults.filter(({ place, options: { autoReproducir } }) => place === 'walls.entity' && autoReproducir === false).at(-1)!.options.variables!;
+      expect([mapSample(), board().map_base_color!.green]).toEqual(['rgb(0, 160, 0)', 160]);
+      const slider = element.querySelector<HTMLInputElement>('#base_color_k_step_0_slider')!;
+      for (const value of ['50', '75']) {
+        slider.value = value;
+        slider.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+      }
+      await settle();
+      expect([mapSample(), board().map_base_color!.green]).toEqual(['rgb(0, 50, 0)', 50]);
     });
   });
 
@@ -193,6 +277,25 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       expect(styles()).toEqual({ spheres: { light_colors } });
       const sample = stub.previews.find(({ definition, destroyed }) => !destroyed && JSON.stringify(definition).includes('sphere'))!;
       expect(sample.options.estilos).toEqual({ spheres: { light_colors } });
+    });
+
+    it('only lightens unless the light says that it blends (spec: New light, Light saved before)', async () => {
+      const saved = { red: 0, green: 160, blue: 60, intensity: 60 };
+      await openStyles('map', { map: { appearance: { graphic_styles: { spheres: { light_colors: [saved, { ...saved, blend: 'additive' }] } } } } });
+      const lights = S + 'spheres_light_colors';
+      const blend = (row: number) => element.querySelector<HTMLSelectElement>(`${lights}_${row}_blend`);
+      expect(blend(0)!.selectedOptions[0].textContent!.trim()).toBe('Only lightens');
+      expect(blend(1)).toBeNull();
+      const list = () => asRecord(asRecord(styles())['spheres'])['light_colors'];
+      await type(lights + '_0_intensity', '50');
+      expect(list()).toEqual([{ ...saved, intensity: 50 }, { ...saved, blend: 'additive' }]);
+      await click(lights + '_1_remove');
+      await type(lights + '_0_blend', 'normal', 'change');
+      await click(lights + '_add');
+      expect(blend(1)!.selectedOptions[0].textContent!.trim()).toBe('Only lightens');
+      expect(list()).toEqual([{ ...saved, intensity: 50, blend: 'normal' }, { red: 255, green: 255, blue: 255, intensity: 60 }]);
+      await type(lights + '_0_blend', 'screen', 'change');
+      expect((list() as unknown[])[0]).toEqual({ ...saved, intensity: 50 });
     });
 
     it('starts the tints at the usual ones, and the walls at the blocks (Usual bevel, From the blocks)', async () => {
@@ -247,6 +350,23 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       expect(saved()).toEqual({});
     });
 
+    it('lightens a side with a colour, keeping it when the way of mixing changes (Tint that only lightens)', async () => {
+      const saved = [{ direction: 'up', color: { red: 0, green: 160, blue: 60 }, intensity: 60 }];
+      await openStyles('map', { map: { appearance: { graphic_styles: { beveled_blocks: { bevel_composition: saved } } } } });
+      const tints = S + 'beveled_blocks_bevel_composition';
+      const kind = () => element.querySelector<HTMLSelectElement>(tints + '_0_kind')!;
+      const now = () => asRecord(asRecord(styles())['beveled_blocks'])['bevel_composition'];
+      expect(Array.from(kind().options, option => option.textContent)).toEqual(['Lighten or darken', 'Mix with a colour', 'Lighten with a colour']);
+      expect(kind().value).toBe('mix');
+      await type(tints + '_0_kind', 'screen', 'change');
+      expect(now()).toEqual([{ ...saved[0], blend: 'screen' }]);
+      expect(kind().value).toBe('screen');
+      await type(tints + '_0_kind', 'mix', 'change');
+      expect(now()).toEqual(saved);
+      await type(tints + '_0_kind', 'lighten', 'change');
+      expect(now()).toEqual([{ direction: 'up', lighten: 20 }]);
+    });
+
     it('edits, moves and removes tints, keeping the focus (keyboard)', async () => {
       await openStyles('map');
       const tints = S + 'beveled_blocks_bevel_composition';
@@ -284,6 +404,34 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       const walls = stub.defaults.filter(({ place }) => place === 'walls.entity');
       expect(walls.length).toBeGreaterThan(1);
       expect(walls.every(({ options }) => options.variables?.map_color_variation === 0)).toBe(true);
+    });
+
+    it("takes the map's colour in a light, with steps, and shows it (spec: Light in the map's colour)", async () => {
+      await openStyles('map');
+      const lights = S + 'spheres_light_colors';
+      await click(lights + '_define');
+      await type(lights + '_0_intensity', '30');
+      await type(lights + '_0_color_source', 'map', 'change');
+      await addStep(lights + '_0_color', 'light');
+      await type(lights + '_0_color_step_0_slider', '50');
+      const light = { color: { light: { color: '{{map_base_color}}', quantity: 50 } }, intensity: 30 };
+      expect(styles()).toEqual({ spheres: { light_colors: [light] } });
+      expect(element.querySelector('.entry-row .result-swatch')!.getAttribute('data-color')).toBe('#80e480');
+      expect(stub.previews.filter(({ destroyed }) => !destroyed).some(({ options }) => JSON.stringify(options.estilos ?? {}).includes('"quantity":50'))).toBe(true);
+      // the row added is the one focused, not a step of the first
+      await click(lights + '_add');
+      expect(document.activeElement!.id).toBe(lights.slice(1) + '_1_color');
+      // the balls are not of the walls
+      expect(Array.from(element.querySelectorAll(lights + '_0_color_source option'), option => option.getAttribute('value'))).toEqual(['fixed', 'map', 'background']);
+    });
+
+    it('takes a formula in a tint', async () => {
+      await openStyles('map');
+      const tints = S + 'beveled_blocks_bevel_composition';
+      await click(tints + '_define');
+      await type(tints + '_0_kind', 'mix', 'change');
+      await type(tints + '_0_color_source', 'background', 'change');
+      expect(asRecord(asRecord(styles())['beveled_blocks'])['bevel_composition']).toMatchObject([{ direction: 'left', color: '{{map_background_base_color}}', intensity: 30 }, {}, {}, {}]);
     });
 
     it('says that samples cannot be shown with an older engine, and goes on editing (Older engine)', async () => {

@@ -67,6 +67,18 @@ describe('AdventureContext with graphics in use (spec: graphic-assignment)', () 
     expect(warn).toHaveBeenCalledExactlyOnceWith('styles');
   });
 
+  it('asks for an engine with colour formulas for one in the use of a graphic or in a template (spec: Older engine)', async () => {
+    const { context, warn } = create();
+    const formula = { darken: { color: '{{map_base_color}}', quantity: 20 } };
+    await context.refresh({ custom_maps: [{ general: {
+      define_templates: [{ template_name: 'gem', template_value: { animation: [] } }], appearance: { graphic_defaults: { item: { entity: { template: { template_name: 'gem', main: formula } } } } }
+    } }] });
+    expect(warn).toHaveBeenCalledWith('colorFormulas');
+    warn.mockClear();
+    await context.refresh({ custom_maps: [{ general: { define_templates: [{ template_name: 'gem', template_value: { animation: [{ circle: { color: '{{cell_generated_color}}' } }] } }] } }] });
+    expect(warn).toHaveBeenCalledWith('colorFormulas');
+  });
+
   it('gives the styles in effect by map and device, setting by setting', async () => {
     const { context } = create();
     const style = (spheres: object) => ({ appearance: { graphic_styles: { spheres } } });

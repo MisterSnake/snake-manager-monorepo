@@ -205,18 +205,18 @@ A section SHALL offer the graphic of all its walls and its wall zones in one gro
 - **THEN** the graphic of all the walls is first and the zones are below it, and "Elements" has the snake, the item and the enemies only
 
 ### Requirement: One group for the colours and the styles
-The choice between the same colours and separate ones for the walls and the background, and those colours with their variations, and the styles of the spheres and the beveled blocks SHALL be in one group, "Colours and styles", after the effects. The group MUST say which of them are set while it is closed.
+The map's colour, the background's, their variations and the styles of the spheres and the beveled blocks SHALL be in one group, "Colours and styles", after the effects. The group MUST say which of them are set while it is closed.
 
 #### Scenario: Group of the colours
 - **WHEN** a map sets its base colour and the author opens "Map graphics"
-- **THEN** "Colours and styles" is below "Effects", says "Base colour", and has the colours first and the styles below
+- **THEN** "Colours and styles" is below "Effects", says "Map's colour", and has the colours first and the styles below
 
 ### Requirement: Colours of the walls and of the background
-The colour and the variation of the walls SHALL be together, and so SHALL those of the background when it has its own, each with a sample. The choice for the background MUST say "Same as the walls", "The map's colour" while all the walls have a graphic or a colour of their own, or, when its colours are inherited, where from. The channels of a colour SHALL be shown only when asked for or when one is a calculation.
+The base colour of a section SHALL be called "Map's colour" everywhere, as in the colours made from it. It and its variation SHALL be in one card and the background in another, each with a sample in its colour and variation. The card of the map's colour MUST say what uses it. That of the background MUST always offer "The map's colour", or where its colours are inherited from, and "Its own", and show its own settings only with the second. The channels of a colour SHALL be shown only when asked for or when one is a calculation.
 
 #### Scenario: Background with its own colours
 - **WHEN** the author chooses "Its own" for the background
-- **THEN** "Walls" and "Background" each have their colour, their variation and a sample
+- **THEN** "Map's colour" and "Background" each have their colour, their variation and a sample
 
 #### Scenario: Inherited background
 - **WHEN** a map sets no background colours and the adventure's general section does
@@ -235,7 +235,7 @@ For the walls of a section, adjusting the game's graphic SHALL show there the co
 
 #### Scenario: Walls with a graphic
 - **WHEN** the walls have a graphic that is not the game's, chosen in the section or inherited
-- **THEN** the colours of the walls say once that all the walls have their own graphic, where it comes from when it is inherited, and what the colours still apply to
+- **THEN** "Map's colour" says that all the walls have their own graphic, where it comes from when it is inherited, and does not name the walls among what uses it, only the zones with the game's walls
 
 #### Scenario: Colour of the walls
 - **WHEN** a map has a blue base colour and the author gives all the walls a red one
@@ -243,4 +243,59 @@ For the walls of a section, adjusting the game's graphic SHALL show there the co
 
 #### Scenario: Colour of the walls beside the map's
 - **WHEN** all the walls have a colour of their own, chosen in the section or inherited
-- **THEN** "Colours and styles" says so, and what the map's colour still applies to
+- **THEN** "Map's colour" says so, and names the walls among what uses it only if their colour is made from it
+
+#### Scenario: Background made from it
+- **WHEN** the background has a colour of its own that starts from the map's
+- **THEN** "Map's colour" names the background among what uses it
+
+### Requirement: Formulas in the parameters of a chosen graphic
+Each colour parameter of a chosen graphic SHALL take a formula, saved with that use only.
+
+#### Scenario: Custom walls that vary
+- **WHEN** the author chooses a wall graphic for all the walls and sets its colour to the one generated for the cell, with the hue turned 40 degrees
+- **THEN** in a map test each wall has its own shade of the turned colour
+
+#### Scenario: One graphic in two maps
+- **WHEN** the general section uses a graphic with the map's colour darkened, and two maps have different base colours
+- **THEN** each map draws it in its own dark colour
+
+### Requirement: Generated colour on the board
+The board SHALL draw a wall graphic that uses the generated colour with the map's colour, without its variation, as it draws the game's walls.
+
+#### Scenario: Board of a green map
+- **WHEN** the walls use the generated colour in a green map
+- **THEN** every wall of the board shows the same green
+
+### Requirement: Formulas in the settings of the game's graphic
+Every colour in the settings of the game's own graphic SHALL take a formula, and its preview and the board MUST follow it.
+
+#### Scenario: Snake that contrasts
+- **WHEN** the author sets the snake's head and body to the map's colour with the hue turned 180 degrees
+- **THEN** in each map the snake has the colour opposite to that map's
+
+### Requirement: Generated colour in the game's walls
+The colour and the tints of the game's walls, all of them or in a zone, SHALL offer the colour generated for each cell, and choosing it as the colour MUST say that the variation is already part of it.
+
+#### Scenario: Greyer walls
+- **WHEN** the author sets all the walls to the generated colour with its saturation lowered by 40 %
+- **THEN** in a map test each wall has its own shade, less vivid than the map's colour
+
+#### Scenario: On the board
+- **WHEN** the same section is seen on the board
+- **THEN** every wall shows the formula applied to the map's colour, without variation
+
+### Requirement: Outline of the game's walls
+The settings of the game's walls, of all of them and of a zone, SHALL offer the colour of the outline, saved as `border_color`, with the starting colours and steps of the colour of the walls. While it is not set the editor MUST say that it is black, or where it is inherited from, and turning it on MUST start with that colour. The preview and the board MUST show it.
+
+#### Scenario: Green outline
+- **WHEN** the author turns on the outline colour of all the walls and chooses a green
+- **THEN** it is saved in `graphic_styles.walls.border_color`, and the walls of the preview and the board have a green outline
+
+#### Scenario: Shade of its own wall
+- **WHEN** the author makes the outline from the colour of each wall, darkened
+- **THEN** in a map test the outline of each wall is a darker shade of it
+
+#### Scenario: Outline of a zone
+- **WHEN** a zone leaves its outline off and all the walls have a green one
+- **THEN** the zone says that it comes from the settings of the walls

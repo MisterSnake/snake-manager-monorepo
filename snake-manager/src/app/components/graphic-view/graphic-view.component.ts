@@ -22,7 +22,7 @@ import { injectGraphicVariables } from './graphic-variables';
         }
       </div>
       @if (controls().length > 0) {
-        <div class="graphic-view-parameters">
+        <div class="graphic-view-parameters" style="min-width: 0">
           <h6 class="small mb-1">Parameters</h6>
           <app-graphic-parameters [controls]="controls()" [values]="values()" [key]="key() + '_parameter'"
             (valuesChange)="values.set($event)"></app-graphic-parameters>
@@ -39,7 +39,7 @@ export class GraphicViewComponent {
   readonly info = input<readonly GraphicParameter[]>([]);
   readonly key = input('graphic');
 
-  readonly controls = computed(() => graphicControls(this.body(), this.info()));
+  readonly controls = computed(() => graphicControls(this.body(), this.info(), this.kind()));
   /** The values being tried; another graphic starts from its defaults. */
   readonly values = linkedSignal<unknown, Record<string, unknown>>({ source: () => this.body(), computation: () => ({}) });
 

@@ -13,7 +13,7 @@ describe('Disabled user templates in use (spec: template-references)', () => {
     TestBed.configureTestingModule({
       imports: [SectionParametersComponent, ...testImports],
       providers: [...testProviders, AdventureContext,
-        { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } }],
+        { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null), loadGraphicsTools: () => Promise.resolve(null) } }],
       schemas: testSchemas
     });
     TestBed.inject(UserTemplateService).templates.set([{

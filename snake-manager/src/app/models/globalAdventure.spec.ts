@@ -119,6 +119,19 @@ describe('GlobalAdventure keys the editor does not model', () => {
     expect(save(adventure).general_configurations).toEqual({ general: { ...general, difficulty: 3 }, unknown_device: { a: 1 } });
   });
 
+  it('keeps the colour formulas of every place (spec: color-formulas)', () => {
+    const steps = { darken: { color: '{{map_base_color}}', quantity: 80 } };
+    const general = {
+      base_color: { rotate_hue: { color: { red: { multiply: ['{{map_current_level}}', 9] }, green: 1, blue: 2 }, degrees: 30 } }, background_base_color: steps,
+      appearance: {
+        graphic_defaults: { snake: { head: { default_graphic: { color: steps, eyes_color: '{{map_base_color}}' } } } },
+        graphic_styles: { spheres: { light_colors: [{ color: steps, intensity: 5 }, { red: 1, intensity: 6 }] }, walls: { color: { saturate: { color: '{{cell_generated_color}}', quantity: -40 } } } }
+      }
+    };
+    const configuration = { general_configurations: { general }, custom_maps: [{ name: 'a', general: { background_base_color: '{{map_base_color}}' } }] };
+    expect(save(load(configuration))).toEqual(configuration);
+  });
+
   it('keeps unknown top-level and map-level keys', () => {
     const configuration = { version: 2, custom_maps: [{ name: 'a', on_finish: { a: 1 }, general: { game_speed: 9 } }] };
 

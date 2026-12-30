@@ -8,14 +8,14 @@ import { PublicTemplate } from '../../models/publicTemplate';
 import { userTemplateTypeLabel } from '../../models/userTemplate';
 import { isGraphicKind, kindLabel } from '../../models/templateLibrary';
 import { PublicTemplateService, apiMessage } from '../../services/public-template.service';
-import { PublicGraphicComponent } from '../public-graphic/public-graphic.component';
+import { PublicGraphicViewComponent } from '../public-graphic/public-graphic-view.component';
 import { PublicTemplateParametersComponent } from '../public-template-parameters/public-template-parameters.component';
 import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 /** One public template: what it is and what it asks for, never its body (a graphic is drawn). Its creator can disable and enable it. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuArtComponent, DatePipe, PublicGraphicComponent, PublicTemplateParametersComponent, RouterLink],
+  imports: [MenuArtComponent, DatePipe, PublicGraphicViewComponent, PublicTemplateParametersComponent, RouterLink],
   selector: 'app-public-template-detail',
   templateUrl: './public-template-detail.component.html'
 })

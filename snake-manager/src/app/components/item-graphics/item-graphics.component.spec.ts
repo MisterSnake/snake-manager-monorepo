@@ -140,6 +140,20 @@ describe('Graphic of an item (spec: graphic-assignment)', () => {
       expect(definition.value).toEqual({ graphic: { entity: { template_parameter: 'look', default_value: { template: 'Coin' } } } });
     });
 
+    it('makes the whole colour a parameter by clicking one of its steps', async () => {
+      const color = { darken: { color: '{{map_base_color}}', quantity: 20 } };
+      const definition = await body({ graphic: { entity: { default_graphic: { color } } } });
+      await click('[id$="_graphic_entity_adjust"]');
+      await click('[id$="_default_color_steps"]');
+      await click('#d_pickParam');
+      element.querySelector('[data-setting="color"] .step input[type="range"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle();
+      expect(element.textContent).toContain("Look › Graphic › Game's default › Fruit");
+      (fixture.componentInstance as TemplateDefinitionEditorComponent).addPicked('colour');
+      await settle();
+      expect(definition.value).toEqual({ graphic: { entity: { default_graphic: { color: { template_parameter: 'colour', default_value: color } } } } });
+    });
+
     it("can make a setting of the game's fruit a parameter, by its own name (Colour as a parameter)", async () => {
       const definition = await body({ graphic: { entity: { default_graphic: { color: { red: 200, green: 200, blue: 0 } } } } });
       await click('[id$="_graphic_entity_adjust"]');

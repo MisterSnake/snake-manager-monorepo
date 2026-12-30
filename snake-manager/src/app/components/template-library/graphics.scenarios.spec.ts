@@ -126,6 +126,22 @@ describe('Graphics in the template library (spec: graphic-templates)', () => {
     });
   });
 
+  it('keeps the formulas of its colours when it is converted', async () => {
+    const wall = JSON.parse(JSON.stringify(sampleGraphic('graphic_wall')).replaceAll('"{{cell_generated_color}}"', '{"darken":{"color":"{{cell_generated_color}}","quantity":20}}')) as ReturnType<typeof sampleGraphic>;
+    const stone = { template_name: 'Stone', _editor: { kind: 'graphic_wall', description: wall.description, parameters: wall.parameter_info }, template_value: wall.template };
+    await render([stone]);
+    TestBed.inject(AdventureContext).update({ custom_maps: [{ general: { define_templates: [stone] } }] });
+    TestBed.inject(SectionContext).place.set({ mapIndex: 0, device: 'general' });
+    const http = TestBed.inject(HttpTestingController);
+    click('t_0_convert');
+    http.expectOne(url).flush([]);
+    await settle();
+    click('t_0_convertConfirm');
+    await settle();
+    expect(JSON.stringify(wall.template)).toContain('darken');
+    expect(http.expectOne({ method: 'POST', url }).request.body).toMatchObject({ template: wall.template, parameter_info: wall.parameter_info });
+  });
+
   it('keeps its description and parameters when another template brings it along', () => {
     const configuration = { custom_maps: [{ general: { define_templates: [
       { template_name: 'gold', _editor: { kind: 'fruit_item' }, template_value: { graphic: { template: 'gem' } } }, graphic('gem', gem)

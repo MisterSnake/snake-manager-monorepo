@@ -117,21 +117,22 @@
   },
   {
     "name": "Sample wall",
-    "description": "A block in the color of the map with a light that moves across it.",
+    "description": "A block with a light that moves across it. Each wall has its own shade of the color of the map.",
     "template_type": "graphic_wall",
     "parameter_info": [
+      { "name": "main", "label": "Main color", "type": "color" },
       { "name": "light", "label": "Lightness of the inside", "type": "number", "min": 0, "max": 80, "step": 5 }
     ],
     "inner_templates": [],
     "template": {
       "duration": 6,
       "animation": [
-        { "polygon": { "size": 111, "coordinates": [{ "x": 0, "y": 0 }, { "x": 100 }, { "y": 100 }, { "x": 0 }], "color": "{{map_base_color}}" } },
+        { "polygon": { "size": 111, "coordinates": [{ "x": 0, "y": 0 }, { "x": 100 }, { "y": 100 }, { "x": 0 }], "color": { "template_parameter": "main", "default_value": "{{cell_generated_color}}" } } },
         {
           "polygon": {
             "size": 80,
             "coordinates": [{ "x": 0, "y": 0 }, { "x": 100 }, { "y": 100 }, { "x": 0 }],
-            "color": { "light": { "color": "{{map_base_color}}", "quantity": { "template_parameter": "light", "default_value": 35 } } }
+            "color": { "light": { "color": { "template_parameter": "main", "default_value": "{{cell_generated_color}}" }, "quantity": { "template_parameter": "light", "default_value": 35 } } }
           }
         },
         {

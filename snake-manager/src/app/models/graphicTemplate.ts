@@ -1,24 +1,20 @@
 import type { AccionGrafica, DireccionGrafica, EstadoGrafica } from '../engine/snake-engine';
 import { JsonObject, asRecord, isRecord, str } from '../utils';
+import { ColorFormula } from './colorFormula';
 import { GraphicKind, GraphicParameter, isGraphicKind, isGraphicPartKind } from './templateLibrary';
 
 /** A parameter as the editor shows it, with its default value. */
 export interface GraphicControl extends GraphicParameter {
     value: unknown;
-}
-
-const CHANNELS = ['red', 'green', 'blue'];
-
-function isColor(value: unknown): boolean {
-    return isRecord(value) && CHANNELS.some(channel => channel in value)
-        && Object.values(value).every(channel => typeof channel === 'number');
+    /** A colour of a wall: it can be the one generated for each. */
+    wall?: true;
 }
 
 /**
  * The controls for a graphic's parameters, in the order of its information; then those it says nothing about, as a plain
- * number or colour by their default (one with another default has no control).
+ * number or colour by their default (one with another default has no control). `kind` is the type of the graphic.
  */
-export function graphicControls(body: unknown, info: readonly GraphicParameter[]): GraphicControl[] {
+export function graphicControls(body: unknown, info: readonly GraphicParameter[], kind: string): GraphicControl[] {
     const defaults = new Map<string, unknown>();
     const walk = (value: unknown): void => {
         if (Array.isArray(value)) {
@@ -37,16 +33,16 @@ export function graphicControls(body: unknown, info: readonly GraphicParameter[]
         .map(parameter => ({ ...parameter, value: defaults.get(parameter.name) }));
     const others = [...defaults].filter(([name]) => !info.some(parameter => parameter.name === name))
         .flatMap(([name, value]): GraphicControl[] => {
-            const type = typeof value === 'number' ? 'number' : isColor(value) ? 'color' : null;
+            const type = typeof value === 'number' ? 'number' : ColorFormula.load(value) !== null ? 'color' : null;
             return type === null ? [] : [{ name, label: name, type, value }];
         });
-    return [...described, ...others];
+    return [...described, ...others].map(control => kind === 'graphic_wall' && control.type === 'color' ? { ...control, wall: true } : control);
 }
 
 /** True when the graphic reads a value of the game or the map, such as the map's colour. */
 export function readsVariables(value: unknown): boolean {
     if (typeof value === 'string') {
-        return /^\s*\{\{\s*(game|map)_\w+\s*\}\}\s*$/.test(value);
+        return /^\s*\{\{\s*(game_\w+|map_\w+|cell_generated_color)\s*\}\}\s*$/.test(value);
     }
     const children = Array.isArray(value) ? value : isRecord(value) ? Object.values(value) : [];
     return children.some(readsVariables);

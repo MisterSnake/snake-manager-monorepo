@@ -7,6 +7,8 @@ export abstract class EntryList {
   readonly entries = input.required<readonly unknown[]>();
   /** Prefix of the element ids. */
   readonly key = input.required<string>();
+  /** A new one reloads the calculations (the host cancelled). */
+  readonly revision = input<unknown>(null);
   readonly entriesChange = output<readonly unknown[]>();
   /** The most entries that can be added. */
   abstract readonly limit: number;
@@ -21,7 +23,7 @@ export abstract class EntryList {
   protected append(entry: unknown): void {
     const index = this.entries().length;
     this.entriesChange.emit([...this.entries(), entry]);
-    this.focus(`[data-row="${index}"] :is(input, select)`);
+    this.focus(`:is(input, select)[id^="${this.key()}_${index}_"]`);
   }
 
   move(index: number, step: -1 | 1): void {

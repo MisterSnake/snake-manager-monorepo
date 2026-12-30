@@ -425,10 +425,6 @@
   margin-bottom: 0;
 }
 
-.app-content .section-blocks .background-choice {
-  grid-column: 1 / -1;
-}
-
 .app-content .section-blocks :is(.number-field, .generation-field, .graphics-field) {
   display: block;
   margin: 0 !important;
@@ -843,6 +839,66 @@ body:has(app-home) .critters {
   font-weight: 600;
 }
 
+/* the steps of a colour need the whole line; without them, its setting and its row stay narrow */
+:is(.app-content, .modal-content) .style-setting:has(app-color-steps.expanded, .each-wall) {
+  grid-column: 1 / -1;
+}
+
+:is(.app-content, .modal-content) .entry-row app-color-value:has(app-color-steps.expanded) {
+  flex-basis: 100%;
+  max-width: none;
+}
+
+/* the lights and the tints: a clear line between one and the next, as that of the cards */
+:is(.app-content, .modal-content) .entry-row {
+  margin-bottom: 0.75rem !important;
+  padding-bottom: 0.75rem !important;
+  border-bottom: 2px solid var(--ed-line) !important;
+}
+
+/* the drawing stays in view, below the nav bar, while its settings or parameters scroll */
+:is(.app-content, .modal-content) :is(.graphic-slot-adjust, .graphic-view) > :first-child {
+  position: sticky;
+  top: 4.5rem;
+  z-index: 2;
+  align-self: flex-start;
+  background: #fff;
+}
+
+/* a dialog scrolls without the nav bar */
+.modal-content :is(.graphic-slot-adjust, .graphic-view) > :first-child {
+  top: 0.5rem;
+}
+
+/* on a phone it is above them: only a small one leaves room to edit */
+@media (max-width: 575.98px) {
+  :is(.app-content, .modal-content) :is(.graphic-slot-adjust, .graphic-view) > :first-child:not(app-default-graphic, :has(app-default-graphic)) {
+    position: static;
+  }
+
+  :is(.app-content, .modal-content) .graphic-slot-adjust > :is(app-default-graphic, :has(app-default-graphic)):first-child {
+    top: 3.5rem;
+    width: 100%;
+    padding: 0.25rem 0;
+    border-bottom: 2px solid var(--ed-line);
+    text-align: center;
+  }
+
+  .modal-content .graphic-slot-adjust > :is(app-default-graphic, :has(app-default-graphic)):first-child {
+    top: 0;
+  }
+
+  :is(.app-content, .modal-content) .graphic-slot-adjust > :first-child canvas.default-graphic {
+    /* over the size the engine writes in it */
+    width: 72px !important;
+    height: 72px !important;
+  }
+
+  :is(.app-content, .modal-content) .graphic-slot-adjust > * {
+    min-width: 0;
+  }
+}
+
 /* its fields are parts of the card, not cards */
 .app-content .section-blocks .colour-card .graphics-field {
   padding: 0;
@@ -860,13 +916,7 @@ body:has(app-home) .critters {
   font-size: 1rem;
 }
 
-.app-content .colour-card .walls-look {
-  padding: 0.6rem 0.8rem;
-  border-radius: 0.7rem;
-  background: var(--ed-soft);
-}
-
-.app-content .background-sample {
+.app-content .colour-patches {
   display: grid;
   flex: none;
   grid-template-columns: repeat(4, 1fr);
@@ -887,7 +937,6 @@ body:has(app-home) .critters {
 .app-content .base-color .form-control-color {
   width: 5rem;
   height: 2.6rem;
-  margin: 0.5rem 0 0.75rem;
   border: 2px solid var(--ed-line);
 }
 
@@ -974,7 +1023,7 @@ body:has(app-home) .critters {
 }
 
 /* what adds something says so */
-.app-content .btn:is([id$='_add'], [id$='_addTemplate'], [id$='_addSearch'], [id$='_addGiveUp'], [id$='_addCondition'])::before {
+.app-content .btn:is([id$='_add'], [id$='_addTemplate'], [id$='_addSearch'], [id$='_addGiveUp'], [id$='_addCondition']):not([aria-expanded='true'])::before {
   content: '+ ' / '';
   font-weight: 700;
 }

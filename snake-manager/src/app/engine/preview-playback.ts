@@ -58,6 +58,7 @@ export class PreviewPlayback {
       resolverConfiguracion: engine.resolverConfiguracion,
       revisarGrafica: engine.revisarGrafica,
       variablesIniciales: engine.variablesIniciales,
+      resolverColor: engine.resolverColor,
       crearPreview: (canvas, definition, options) => {
         const handle = engine.crearPreview(canvas, definition, this.initial(options));
         const preview = this.register(handle, options);

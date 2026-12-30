@@ -1,6 +1,7 @@
 import { ISnakeParams } from '../interfaces/snakeParams';
 import { JsonObject, TEMPLATE_USE_KEYS, asRecord, hasKeys, isEditableExpression, isKeptValue, isRecord, isSet, num, templatedKeys, unknownKeys, withTemplated, withUnknownKeys } from '../utils';
 import { MapEvent } from './action';
+import { colorSource } from './colorFormula';
 import { Dimensions } from './dimensions';
 import { EnemyDefinitions } from './enemyDefinitions';
 import { FailStrategyList, isFailStrategyValue } from './failStrategy';
@@ -52,8 +53,8 @@ export abstract class SectionParameters implements ISnakeParams {
     generation: Partial<Record<GenerationKey, number>> = {};
     /** `base_color` as loaded or picked (other keys kept; a channel may be a calculation); null when unset. */
     baseColor: JsonObject | null = null;
-    /** `background_base_color`, held as `baseColor`; null: the background takes its colour from the map's. */
-    backgroundColor: JsonObject | null = null;
+    /** `background_base_color`, held as `baseColor`, or the variable of the map's colour; null: the background takes its colour from the map's. */
+    backgroundColor: JsonObject | string | null = null;
     /** `appearance`: the default graphics, the wall zones and the styles. */
     graphics = new SectionGraphics();
     extra: JsonObject = {};
@@ -191,7 +192,14 @@ export abstract class SectionParameters implements ISnakeParams {
             }
         }
         this.baseColor = this.loadColor(c, 'base_color') ?? this.baseColor;
-        this.backgroundColor = this.loadColor(c, 'background_base_color') ?? this.backgroundColor;
+        const background = c['background_base_color'];
+        if(typeof background === 'string' && colorSource(background) === 'map'){
+            // the map's colour as it is: a colour the author edits, not a kept value
+            delete this.templated.background_base_color;
+            this.backgroundColor = background;
+        }else{
+            this.backgroundColor = this.loadColor(c, 'background_base_color') ?? this.backgroundColor;
+        }
     }
 
     /** A colour object; any other value is kept raw. */

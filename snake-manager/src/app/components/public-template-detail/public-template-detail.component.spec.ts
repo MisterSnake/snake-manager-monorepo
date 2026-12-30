@@ -77,7 +77,7 @@ describe('PublicTemplateDetailComponent (spec: public-templates)', () => {
     respond({ ...template, template_type: 'graphic_wall', parameters: [{ name: 'light', optional: false, default_value: { red: 1 } }],
       inner_templates: [{ template_name: 'eye', kind: 'graphic_frame' }] });
     respond({ template: wall.template, inner_templates: [], parameter_info: wall.parameter_info }, undefined, `${url}/graphic`);
-    expect(element.querySelector('.graphic-parameter label')!.textContent).toBe('Lightness of the inside');
+    expect(Array.from(element.querySelectorAll('.graphic-parameter > label'), label => label.textContent)).toEqual(['Main color', 'Lightness of the inside']);
     expect(element.querySelector('app-public-template-parameters, .inner-templates')).toBeNull();
     expect(element.innerHTML).not.toMatch(/animation|default_value|"red"/);
   });
