@@ -1,0 +1,27 @@
+# Tasks
+
+> `[user]` tasks are done by the user; Claude gives the steps and waits for confirmation.
+> Needs `color-formulas` and engine 1.10.0. The order of everything is in the `checklist.md` of `color-formulas`.
+
+## 1. Colours of the map (specs `color-formulas`, `generation-settings`, `map-graphic-styles`, design D1 to D3)
+
+- [ ] 1.1 Starting colours of each place in the model, and the moments of the background's fields; verify with specs for "Starting colours of each place" and a comparison with the schema
+- [ ] 1.2 Base colour and background with `color-value`, keeping the calculated channels; verify with specs for "A hue per level", "Background made from the map" and the existing ones of `base-color`
+- [ ] 1.3 Colours being edited, evaluated by the engine, in the samples, the previews and the board; verify with specs for "Previews of a formula" and for two quick edits in a row
+- [ ] 1.4 Round trip of sections with formulas, and without them; verify with the round trip snapshot
+
+## 2. Styles (spec `map-graphic-styles`, design D4)
+
+- [ ] 2.1 Lights and tints with formulas, saved as before without them; verify with specs for "Light in the map's colour" and "Fixed light"
+- [ ] 2.2 Colour of all the walls, with the generated colour and its message; verify with specs for "Greyer walls" and "On the board"
+
+## 3. The game's graphics (spec `graphic-assignment`, design D1, D5)
+
+- [ ] 3.1 Colours of the snake, the enemies and the fruit, also in the item dialog and a Fruit template, with their parameter marks; verify with specs for "Snake that contrasts" and a parameter picked in a colour with steps
+- [ ] 3.2 Colour and tints of a wall zone; verify with specs for a zone with the generated colour
+- [ ] 3.3 Update `CLAUDE.md`; verify the text matches the code
+
+## 4. Integration
+
+- [ ] 4.1 Lint, tests and build, and screenshots of "Map graphics" at about 1915 px and on a phone; verify all pass
+- [ ] 4.2 [user] With both dev servers: a hue per level, a background made from the map, a snake that contrasts and greyer walls, on two maps, and test them as desktop and mobile
