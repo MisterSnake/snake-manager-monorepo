@@ -29,3 +29,7 @@
 
 - [x] 4.1 Lint, tests and build of both projects; verify all pass
 - [x] 4.2 [user] With both dev servers: a wall graphic in the generated colour with two steps, on two maps of different colours, and test them
+
+## 5. Lighten with a colour (spec `color-formulas`, design D1; engine group 7)
+
+- [x] 5.1 The step and the copies of the contract; verify with a spec for "Lighten with green", the comparison with the schema, and the tests, lint and build of both projects

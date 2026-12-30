@@ -177,7 +177,7 @@ describe('MapTestDialogComponent', () => {
     it('names a channel of the base colour', () => {
       testAndClose([{ campo: 'custom_maps[0].general.base_color.red', mapa: 1, motivo: 'fuera_de_rango', valorOriginal: 400, valorUsado: 255 }]);
 
-      expect(warnings()).toEqual(['Base colour, red on b was 400; the game used 255.']);
+      expect(warnings()).toEqual(["Map's colour, red on b was 400; the game used 255."]);
 
       testAndClose([{ campo: 'custom_maps[0].general.background_base_color.blue', mapa: 1, motivo: 'fuera_de_rango', valorOriginal: -1, valorUsado: 0 }]);
 

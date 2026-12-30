@@ -40,7 +40,7 @@ export const ENGINE_FEATURES = {
   operations: { minor: OPERATIONS_MINOR, uses: 'calculations such as "Kept between", "Rescaled", "Rounded" or "If"' },
   graphics: { minor: GRAPHICS_MINOR, uses: 'graphics written where they are used' },
   styles: { minor: STYLES_MINOR, uses: "a background with its own colour, graphic styles, beveled blocks or the game's graphics with settings" },
-  colorFormulas: { minor: COLOR_FORMULAS_MINOR, uses: 'colours made from others or the colour of each wall' }
+  colorFormulas: { minor: COLOR_FORMULAS_MINOR, uses: 'colours made from others, the colour or the outline of each wall, or lights that only lighten' }
 } as const;
 export type EngineFeature = keyof typeof ENGINE_FEATURES;
 

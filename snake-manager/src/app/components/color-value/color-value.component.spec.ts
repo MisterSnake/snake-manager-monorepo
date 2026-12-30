@@ -95,13 +95,17 @@ describe('ColorValueComponent (spec: color-formulas)', () => {
     await render(MAP);
     await click('#c_step_add');
     const offered = Array.from(element.querySelectorAll('.offered-step'), step => Array.from(step.children, part => part.textContent));
-    expect(offered.map(([label]) => label)).toEqual(['Lighten', 'Darken', 'Mix with another colour', 'Turn the hue', 'Change the saturation', 'Make more vivid',
+    expect(offered.map(([label]) => label)).toEqual(['Lighten', 'Darken', 'Lighten with a colour', 'Mix with another colour', 'Turn the hue', 'Change the saturation', 'Make more vivid',
       'Add to red, green and blue', 'Multiply by a colour']);
     expect(offered.every(([, about]) => (about ?? '').length > 10)).toBe(true);
     await click('[data-step="bring_closer"]');
     await change('#c_step_0_color_source', 'background');
     await change('#c_step_0_number', '30');
     expect(host.value()).toEqual({ bring_closer: { color1: MAP, color2: '{{map_background_base_color}}', percentage: 30 } });
+    await add('screen_colors');
+    await change('#c_step_1_color', '#00a03c', 'input');
+    expect(host.value()).toMatchObject({ screen_colors: { color1: { bring_closer: {} }, color2: { red: 0, green: 160, blue: 60 }, percentage: 50 } });
+    await click('#c_step_1_remove');
     await add('multiply_colors');
     expect(element.querySelector('#c_step_1_number')).toBeNull();
     await change('#c_step_1_color', '#ff0000', 'input');

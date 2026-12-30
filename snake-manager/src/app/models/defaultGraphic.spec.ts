@@ -41,7 +41,7 @@ describe('settings of the default graphics', () => {
 
   it('take the style in effect: of the spheres, or of the walls and then the blocks', () => {
     const styles = { spheres: { softness: 80, light_colors: [] }, beveled_blocks: { beveled_proportion: 40, bevel_composition: [{ direction: 'up', lighten: 1 }] }, walls: { beveled_proportion: 10 } };
-    const [color, proportion, size, , tints] = DEFAULT_GRAPHIC_FIELDS['walls.zone'];
+    const [color, , proportion, size, , tints] = DEFAULT_GRAPHIC_FIELDS['walls.zone'];
     expect(settingStyle(styles, 'walls.zone', proportion)).toEqual({ source: 'the settings of the walls', value: 10 });
     expect(settingStyle(styles, 'walls.zone', tints)?.source).toBe('the beveled blocks');
     expect(settingStyle(styles, 'walls.zone', size)).toBeNull();

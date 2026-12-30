@@ -31,6 +31,7 @@ See proposal.md for the motivation. What shapes the approach:
 |---|---|---|
 | Lighten | `light` | 0 to 100 % |
 | Darken | `darken` | 0 to 100 % |
+| Lighten with a colour | `screen_colors` (`color2`) | 0 to 100 % |
 | Mix with another colour | `bring_closer` (`color2`) | 0 to 100 % |
 | Turn the hue | `rotate_hue` | -360 to 360 degrees |
 | Change the saturation | `saturate` | -100 to 100 % |

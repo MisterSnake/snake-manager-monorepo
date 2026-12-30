@@ -60,6 +60,14 @@ export interface InnerOptions {
   offered(options: readonly TemplateOption[]): TemplateOption[];
 }
 
+interface PlainColor {
+  red: number;
+  green: number;
+  blue: number;
+}
+// an equal colour draws nothing again
+const sameColor = (a: PlainColor | null, b: PlainColor | null) => JSON.stringify(a) === JSON.stringify(b);
+
 /**
  * What the editors nested in a section (the board's fruit list) need to know about it. Provided by each
  * SectionParametersComponent, so nested components inject the one of their own section.
@@ -83,8 +91,10 @@ export class SectionContext {
   readonly boardGraphics = signal<BoardGraphics | null>(null);
   /** The styles in effect, as being edited, for previews and the board; null: none to draw with. */
   readonly graphicStyles = signal<EstilosGraficos | null>(null);
-  /** The section's own `base_color` as being edited, for previews and the board; null: none, or not plain numbers. */
-  readonly baseColor = signal<{ red: number; green: number; blue: number } | null>(null);
+  /** The section's own `base_color` as being edited, with its formula calculated, for previews and the board; null: none, or not known. */
+  readonly baseColor = signal<PlainColor | null>(null, { equal: sameColor });
+  /** The colour of the background with that one, as `baseColor`; null: the one of the saved map. */
+  readonly backgroundColor = signal<PlainColor | null>(null, { equal: sameColor });
   /** The wall zones to outline on the board, while their editor is open. */
   readonly shownZones = signal<readonly WallZone[]>([]);
   /** The zone being marked, for the board and for the bar shown meanwhile; null: none. */

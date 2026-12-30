@@ -21,7 +21,7 @@ describe('Generation settings in the section editor', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SectionParametersComponent, TemplateBodyComponent, ...testImports],
-      providers: [...testProviders, AdventureContext, { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } }],
+      providers: [...testProviders, AdventureContext, { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null), loadGraphicsTools: () => Promise.resolve(null) } }],
       schemas: testSchemas
     }).compileComponents();
   });

@@ -12,7 +12,7 @@ export function injectGraphicStyles(): Signal<EstilosGraficos | null> {
 }
 
 /**
- * The variables a graphic is drawn with: those of the map and device being edited, with its base colour as being edited
+ * The variables a graphic is drawn with: those of the map and device being edited, with its base colour and that of its background as being edited
  * (`values` null: the engine's samples); null until they are known. Call it while a component is created.
  */
 export function injectGraphicVariables(): Signal<{ values: Partial<VariablesMotor> | null } | null> {
@@ -37,6 +37,8 @@ export function injectGraphicVariables(): Signal<{ values: Partial<VariablesMoto
   return computed(() => {
     const known = variables();
     const color = section?.baseColor() ?? null;
-    return known === null || color === null ? known : { values: { ...known.values, map_base_color: color } };
+    const background = section?.backgroundColor() ?? null;
+    return known === null || color === null && background === null ? known
+      : { values: { ...known.values, ...(color !== null && { map_base_color: color }), ...(background !== null && { map_background_base_color: background }) } };
   });
 }

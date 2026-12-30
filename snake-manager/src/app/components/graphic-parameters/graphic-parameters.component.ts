@@ -1,12 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { GraphicControl } from '../../models/graphicTemplate';
-import { ColorFormula, ColorSource, isFixedColor } from '../../models/colorFormula';
+import { ColorFormula, PLACE_SOURCES, isFixedColor } from '../../models/colorFormula';
 import { num } from '../../utils';
 import { ColorValueComponent } from '../color-value/color-value.component';
 import { injectGraphicVariables } from '../graphic-view/graphic-variables';
-
-const SOURCES: readonly ColorSource[] = ['map', 'background'];
-const WALL_SOURCES: readonly ColorSource[] = [...SOURCES, 'cell'];
 
 /**
  * A control per parameter of a graphic: a slider for a number between two limits, a number input for any other, and a
@@ -22,7 +19,7 @@ const WALL_SOURCES: readonly ColorSource[] = [...SOURCES, 'cell'];
       <div class="mb-2 graphic-parameter" [attr.data-name]="row.control.name">
         @if (row.control.type === 'color') {
           <label class="form-label small mb-0" for="{{key()}}_{{i}}{{row.picker ? '' : '_source'}}">{{row.control.label}}</label>
-          <app-color-value [value]="row.value" [sources]="row.control.wall ? wallSources : sources" [variables]="variables()?.values ?? null" [key]="key() + '_' + i"
+          <app-color-value [value]="row.value" [sources]="row.control.wall ? sources.walls : sources.graphics" [variables]="variables()?.values ?? null" [key]="key() + '_' + i"
             [label]="row.control.label" [clearable]="row.own" (valueChange)="setColor(row.control, $event)"></app-color-value>
         } @else if (row.slider) {
           <label class="form-label small mb-0" for="{{key()}}_{{i}}">{{row.control.label}}</label>
@@ -46,8 +43,7 @@ export class GraphicParametersComponent {
   readonly key = input('graphicParameter');
   readonly valuesChange = output<Record<string, unknown>>();
 
-  readonly sources = SOURCES;
-  readonly wallSources = WALL_SOURCES;
+  readonly sources = PLACE_SOURCES;
   readonly variables = injectGraphicVariables();
 
   readonly rows = computed(() => this.controls().map(control => {

@@ -1,6 +1,6 @@
 import schema from '../engine/snake-engine.schema.json';
 import { JsonObject } from '../utils';
-import { COLOR_SOURCES, COLOR_STEPS, ColorFormula, newColorStep, usesColorFormulas } from './colorFormula';
+import { COLOR_SOURCES, COLOR_STEPS, ColorFormula, PLACE_SOURCES, describeSteps, newColorStep, plainColor, usesColorFormulas } from './colorFormula';
 
 const MAP = '{{map_base_color}}';
 const BACKGROUND = '{{map_background_base_color}}';
@@ -83,6 +83,49 @@ describe('ColorFormula', () => {
   });
 });
 
+describe('the colours of a section', () => {
+  it('start from what the engine schema takes in each place (spec: Starting colours of each place)', () => {
+    const definitions = schema.$defs as unknown as Record<string, { pattern?: string; type?: string }>;
+    const names = (pattern: string | undefined) => (/\((.*)\)/.exec(pattern ?? '')?.[1] ?? '').split('|');
+    const taken = (place: keyof typeof PLACE_SOURCES) => PLACE_SOURCES[place].map(source => COLOR_SOURCES[source].name);
+    expect(taken('graphics')).toEqual(names(definitions['graphic_color_variable'].pattern));
+    expect(taken('walls')).toEqual(names(definitions['graphic_wall_color_variable'].pattern));
+    // the base colour is only an object, the background also the variable of the map's colour
+    expect([definitions['base_color'].type, taken('base_color')]).toEqual(['object', []]);
+    const [variable] = schema.$defs.shared_section.properties.background_base_color.anyOf as { pattern?: string }[];
+    expect(taken('background_base_color')).toHaveLength(1);
+    expect(new RegExp(variable.pattern!).test(`{{${taken('background_base_color')[0]}}}`)).toBe(true);
+    expect(new RegExp(variable.pattern!).test(BACKGROUND)).toBe(false);
+  });
+
+  it('can start from calculated channels, with steps', () => {
+    const calculated = { red: { multiply: ['{{map_current_level}}', 30] }, green: 5 };
+    const value = { darken: { color: calculated, quantity: 20 } };
+    expect(ColorFormula.load(value)).toBeNull();
+    const formula = ColorFormula.load(value, true)!;
+    expect(formula.start).toEqual(calculated);
+    expect(formula.getSnakeParams()).toEqual(value);
+    // unknown keys stay while it has no steps, and none is lost by loading it
+    expect(ColorFormula.load({ red: 1, note: 'a' }, true)!.getSnakeParams()).toEqual({ red: 1, note: 'a' });
+    expect(new ColorFormula({}, [newColorStep('light')]).getSnakeParams()).toEqual({ light: { color: { red: 0, green: 0, blue: 0 }, quantity: 20 } });
+    expect(ColorFormula.load({ red: { template: 'a' } }, true)).toBeNull();
+  });
+
+  it('are plain only with numbers in their channels', () => {
+    expect(plainColor({ red: 200 })).toEqual({ red: 200, green: 0, blue: 0 });
+    for (const value of [null, MAP, { darken: { color: { red: 200 } } }, { red: '{{map_current_level}}' }, { template: 'a' }]) {
+      expect(plainColor(value)).toBeNull();
+    }
+  });
+
+  it('say their steps in a line', () => {
+    const steps = load({ rotate_hue: { color: { darken: { color: MAP } }, degrees: { add: [1, 2] } } }).steps;
+    expect(describeSteps(steps)).toBe('2 steps: Darken 10 %, Turn the hue (calculated)');
+    expect(describeSteps(steps.slice(0, 1))).toBe('1 step: Darken 10 %');
+    expect(describeSteps([newColorStep('multiply_colors'), newColorStep('rotate_hue')])).toBe('2 steps: Multiply by a colour, Turn the hue 30°');
+  });
+});
+
 describe('usesColorFormulas', () => {
   const use = (color: unknown) => ({ custom_maps: [{ general: { appearance: { graphic_defaults: { item: { entity: { template: { template_name: 'gem', color } } } } } } }] });
   const body = (color: unknown) => ({ define_templates: [{ template_name: 'gem', template_value: { animation: [{ circle: { size: 5, color } }] } }] });
@@ -91,7 +134,24 @@ describe('usesColorFormulas', () => {
     expect(usesColorFormulas(use({ darken: { color: MAP } }))).toBe(true);
     expect(usesColorFormulas(body({ template_parameter: 'main', default_value: { darken: { color: MAP } } }))).toBe(true);
     expect(usesColorFormulas(body('{{cell_generated_color}}'))).toBe(true);
+    expect(usesColorFormulas(body({ screen_colors: { color1: MAP, color2: MAP } }))).toBe(true);
     expect(usesColorFormulas(body({ rotate_hue: { color: MAP, degrees: 5 } }))).toBe(true);
+    expect(usesColorFormulas(body({ darken: { color: MAP, quantity: 5 } }))).toBe(true);
+  });
+
+  it('finds any formula in the colours of a section, its styles and the settings of its graphics', () => {
+    const lighter = { light: { color: { red: 1 }, quantity: 5 } };
+    const section = (value: object) => ({ general_configurations: { general: value } });
+    const styled = (light: unknown) => section({ appearance: { graphic_styles: { spheres: { light_colors: [light] } } } });
+    for (const value of [{ base_color: lighter }, { background_base_color: lighter }, { background_base_color: MAP },
+      { appearance: { graphic_defaults: { snake: { head: { default_graphic: { color: lighter } } } } } }]) {
+      expect(usesColorFormulas(section(value)), JSON.stringify(value)).toBe(true);
+    }
+    expect(usesColorFormulas(styled({ color: MAP, intensity: 5 }))).toBe(true);
+    expect(usesColorFormulas(styled({ red: 5, intensity: 5 }))).toBe(true);
+    expect(usesColorFormulas(styled({ red: 5, intensity: 5, blend: 'normal' }))).toBe(false);
+    expect(usesColorFormulas(section({ appearance: { graphic_styles: { walls: { border_color: { red: 5 } } } } }))).toBe(true);
+    expect(usesColorFormulas(section({ base_color: { red: 1 }, background_base_color: { red: { add: [1, 2] } }, appearance: { graphic_styles: { walls: { color: MAP } } } }))).toBe(false);
   });
 
   it('says nothing of what older engines draw', () => {

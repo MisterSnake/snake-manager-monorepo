@@ -1,7 +1,7 @@
 import type { LugarGrafica, ParametrosGraficaPorDefecto } from '../engine/snake-engine';
 import { JsonObject, asRecord, containsTemplateUse, hasKeys, isRecord, isTemplateUse, num, unknownKeys } from '../utils';
 import {
-    ColorSetting, LIGHTS, NumberSetting, PROPORTION, SOFTNESS, StyleGroupKey, StyleListSetting, TINTS, TRANSPARENCY, WALL_SIZE, isColorSetting, isNumberSetting
+    ColorSetting, LIGHTS, NumberSetting, OUTLINE, PROPORTION, SOFTNESS, StyleGroupKey, StyleListSetting, TINTS, TRANSPARENCY, WALL_SIZE, isColorSetting, isNumberSetting
 } from './graphicStyles';
 
 /** The places that can have the game's own graphic with settings: as the engine names them, and a wall zone. */
@@ -25,7 +25,7 @@ export const DEFAULT_GRAPHIC_FIELDS: Readonly<Record<DefaultGraphicPlace, readon
     'normal_enemy.entity': ENEMY,
     'erratic_enemy.entity': ENEMY,
     'walls.entity': [],
-    'walls.zone': [color('color', 'Colour'), PROPORTION, WALL_SIZE, TRANSPARENCY, TINTS]
+    'walls.zone': [color('color', 'Colour'), OUTLINE, PROPORTION, WALL_SIZE, TRANSPARENCY, TINTS]
 };
 
 /** The node of the engine's schema that describes each of them. */

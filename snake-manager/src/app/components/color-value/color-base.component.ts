@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { COLOR_SOURCES, ColorSource, colorSource, isFixedColor, sourceReference } from '../../models/colorFormula';
+import { COLOR_SOURCES, ColorSource, colorSource, plainColor, sourceReference } from '../../models/colorFormula';
+import { asRecord } from '../../utils';
 import { fromHex, toHex } from '../base-color/hex';
 
 const FIXED = 'fixed';
@@ -9,9 +10,10 @@ const FIXED = 'fixed';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-color-base',
   styles: `
-    :host { display: inline-flex; align-items: center; gap: 0.5rem; }
+    :host { display: inline-flex; max-width: 100%; align-items: center; gap: 0.5rem; }
     .swatch { width: 2.75rem; height: 2.25rem; border: 1px solid rgba(0, 0, 0, 0.25); border-radius: 0.5rem; flex-shrink: 0; }
-    .form-control-color { flex-shrink: 0; }`,
+    .form-control-color { flex-shrink: 0; }
+    select { min-width: 0; text-overflow: ellipsis; }`,
   template: `
     @if (fixed(); as hex) {
       <input type="color" class="form-control form-control-color" id="{{key()}}" #color [attr.aria-label]="label()" [value]="hex" (input)="pick(color.value)">
@@ -41,7 +43,7 @@ export class ColorBaseComponent {
   readonly current = computed(() => colorSource(this.value()));
   readonly fixed = computed(() => {
     const value = this.value();
-    return isFixedColor(value) ? toHex(value) : null;
+    return plainColor(value) === null ? null : toHex(asRecord(value));
   });
   /** A saved one that does not belong here stays until it is changed. */
   readonly options = computed(() => {
@@ -52,7 +54,7 @@ export class ColorBaseComponent {
 
   pick(hex: string): void {
     const value = this.value();
-    this.valueChange.emit(fromHex(hex, isFixedColor(value) ? value : {}));
+    this.valueChange.emit(fromHex(hex, asRecord(value)));
   }
 
   choose(choice: string): void {

@@ -14,7 +14,7 @@ import { withoutSectionIds } from '../../../testing/section-ids';
 import { GamePlayerService } from 'src/app/services/game-player.service';
 
 /** No engine in these specs: the configuration check finds nothing (degraded mode). */
-const noEngine = { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null) } };
+const noEngine = { provide: EngineLoaderService, useValue: { loadConfigurationTools: () => Promise.resolve(null), loadGraphicsTools: () => Promise.resolve(null) } };
 
 describe('EditAdventureComponent', () => {
   let component: EditAdventureComponent;

@@ -59,7 +59,7 @@ describe('checkConfiguration', () => {
     it('tells where the colour of each wall is used in the graphic of something else', () => {
       const wall = { animation: [{ circle: { size: 30, color: { darken: { color: '{{cell_generated_color}}', quantity: 20 } } } }] };
       const problems = checkConfiguration(using(wall), tools);
-      expect(new Set(problems.map(problem => problem.message))).toEqual(new Set(['only the graphics of walls can use the colour of each wall']));
+      expect(new Set(problems.map(problem => problem.message))).toEqual(new Set(['only the graphics of walls can use the map\'s colour varied per wall']));
       expect(problems.map(problem => problem.path)).toEqual([
         '/appearance/graphic_defaults/snake/head', '/appearance/graphic_defaults/walls/on_player_crash', '/fruit_list/0/graphic/entity', '/fruit_list/0/graphic/on_eat'
       ]);

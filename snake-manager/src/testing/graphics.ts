@@ -73,19 +73,31 @@ function resolveSections(configuration: unknown, options: OpcionesResolucion = {
   };
 }
 
-/** What a stand-in engine makes of a colour: darken and light are calculated, the other operations leave their colour. */
+/** A number, a variable of the map or a product of them. */
+function stubNumber(value: unknown, variables: OpcionesColor['variables']): number {
+  if (isRecord(value)) {
+    return ((value['multiply'] ?? value['add']) as unknown[]).map(term => stubNumber(term, variables)).reduce((a, b) => 'add' in value ? a + b : a * b);
+  }
+  return typeof value === 'string' ? Number(asRecord(variables)[value.replace(/[{}]/g, '')] ?? 1) : Number(value ?? 0);
+}
+
+/** What a stand-in engine makes of a colour: darken, light and offset_channels are calculated, the other operations leave their colour. */
 function stubColor(color: unknown, { variables = {}, muro = false }: OpcionesColor = {}): ColorMapa | null {
   if (typeof color === 'string') {
     const map = { red: 0, green: 200, blue: 0, ...asRecord(variables.map_base_color) };
-    return color === '{{cell_generated_color}}' && !muro ? null : color === '{{map_background_base_color}}' ? { red: 0, green: 0, blue: 100 } : map;
+    return color === '{{cell_generated_color}}' && !muro ? null : color === '{{map_background_base_color}}' ? { red: 0, green: 0, blue: 100, ...asRecord(variables.map_background_base_color) } : map;
   }
   const [name, operand] = Object.entries(asRecord(color))[0];
+  if (['red', 'green', 'blue'].includes(name)) {
+    const channel = (key: string) => stubNumber(asRecord(color)[key], variables);
+    return { red: channel('red'), green: channel('green'), blue: channel('blue') };
+  }
   if (!isRecord(operand)) {
-    return { red: 0, green: 0, blue: 0, ...asRecord(color) };
+    return null;
   }
   const base = stubColor(operand['color'] ?? operand['color1'], { variables, muro });
-  const share = Number(operand['quantity'] ?? 10) / 100;
-  const mix = (channel: number) => name === 'darken' ? channel * (1 - share) : name === 'light' ? channel + (255 - channel) * share : channel;
+  const share = stubNumber(operand['quantity'] ?? 10, variables) / 100;
+  const mix = (channel: number) => name === 'darken' ? channel * (1 - share) : name === 'light' ? channel + (255 - channel) * share : name === 'offset_channels' ? channel + share * 100 : channel;
   return base === null ? null : { red: mix(base.red), green: mix(base.green), blue: mix(base.blue) };
 }
 

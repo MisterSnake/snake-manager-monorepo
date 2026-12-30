@@ -14,6 +14,8 @@ export const MAX_STEPS = 10;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ColorBaseComponent, NumericValueComponent, RowButtonsComponent],
   selector: 'app-color-steps',
+  // `expanded`: it holds more than its button
+  host: { '[class.expanded]': 'offering() || rows().length > 0' },
   styles: `
     :host { display: block; }
     ol { list-style: none; margin: 0; padding: 0; }
@@ -28,14 +30,14 @@ export const MAX_STEPS = 10;
     .offered { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.4rem; margin-top: 0.5rem; padding: 0.6rem; background: var(--ed-soft); border: 1px solid var(--ed-line); border-radius: 0.6rem; }
     .offered-step { display: flex; flex-direction: column; text-align: left; padding: 0.45rem 0.6rem; background: #fff; border: 1px solid var(--ed-line); border-radius: 0.5rem; }
     .offered-step:is(:hover, :focus-visible) { border-color: var(--ed-link); background: var(--ed-tint); }
-    @media (max-width: 575.98px) { .step-about, .step-body { grid-column: 1 / -1; } }`,
+    @media (max-width: 575.98px) { .step-about, .step-body { grid-column: 1 / -1; } .step-tools { grid-column: 1 / -1; justify-self: end; } }`,
   template: `
     <ol [attr.aria-label]="label() + ': steps'">
       @for (row of rows(); track $index; let i = $index; let last = $last) {
         <li class="step" [attr.data-row]="i" [attr.data-operation]="row.step.operation">
           <span class="step-number" aria-hidden="true">{{i + 1}}</span>
           <span class="fw-semibold step-label">{{row.definition.label}}</span>
-          <span class="d-flex align-items-start">
+          <span class="d-flex align-items-start step-tools">
             @if (shades()[i]; as shade) {
               <span class="step-result" [style.background-color]="shade" title="The colour after this step" aria-hidden="true"></span>
             }
@@ -50,7 +52,7 @@ export const MAX_STEPS = 10;
             }
             @if (row.definition.amount; as amount) {
               <app-numeric-value class="step-amount" [value]="row.value" [moment]="moment()" [key]="key() + '_' + i + '_amount'" [label]="row.definition.label + ': ' + amount.label"
-                [allowNegative]="amount.min < 0" (valueChange)="setAmount(i, $event ?? amount.start)">
+                [allowNegative]="amount.min < 0" [revision]="revision()" (valueChange)="setAmount(i, $event ?? amount.start)">
                 <span class="d-flex align-items-center gap-2">
                   <input type="range" class="form-range flex-grow-1" id="{{key()}}_{{i}}_slider" #slider [min]="amount.min" [max]="amount.max" step="1"
                     [attr.aria-label]="row.definition.label + ': ' + amount.label" [value]="row.value" (input)="setAmount(i, +slider.value)">
@@ -64,7 +66,7 @@ export const MAX_STEPS = 10;
         </li>
       }
     </ol>
-    <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="{{key()}}_add" [disabled]="full() && !offering()" [attr.aria-expanded]="offering()"
+    <button type="button" class="btn btn-outline-primary btn-sm" [class.mt-2]="!compact() || rows().length > 0" id="{{key()}}_add" [attr.aria-label]="compact() && !offering() ? 'Add a step: ' + label() : null" [disabled]="full() && !offering()" [attr.aria-expanded]="offering()"
       (click)="offer(!offering())">{{offering() ? 'Cancel' : 'Add a step'}}</button>
     @if (offering()) {
       <div class="offered" role="group" [attr.aria-label]="label() + ': step to add'" (keydown.escape)="offer(false); $event.stopPropagation()">
@@ -86,6 +88,9 @@ export class ColorStepsComponent extends EntryList {
   readonly shades = input<readonly (string | null)[]>([]);
   /** The other colour of each step. */
   readonly seconds = input<readonly (string | null)[]>([]);
+
+  /** Its button stands beside other controls while there are no steps. */
+  readonly compact = input(false);
 
   readonly offered = COLOR_STEPS;
   readonly offering = signal(false);

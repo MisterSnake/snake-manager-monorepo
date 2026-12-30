@@ -35,11 +35,11 @@ It is the order in which the game reads them, so no colour can depend on itself.
 
 ### D2. Base colour and background
 
-`base-color` hosts `color-value`. The channels stay under the starting colour when it is fixed, with their calculations, as now: a calculated channel and steps can be used together. Their amounts offer the values known at that moment (`fieldMoment('base_color')`); those of the background also offer the map's difficulty index and colour variation, which the game reads before it from 1.10.0. "Its own" for the background keeps starting at the colour it has in the saved map, fixed.
+`base-color` hosts `color-value`. The channels stay under the starting colour when it is fixed, with their calculations, as now: a calculated channel and steps can be used together. Their amounts offer the values known at that moment (`fieldMoment('base_color')`); those of the background also offer the map's difficulty index and colour variation, which the game reads before it from 1.10.0: the background has a moment of its own (`map1b`) between that of the base colour and that of the board. "Its own" for the background keeps starting at the colour it has in the saved map, fixed.
 
 ### D3. Colour being edited
 
-`SectionContext.baseColor` stays a plain colour: the section editor evaluates the formula with the engine's `resolverColor` and the variables of the map, and publishes the result; until it answers, the last one. In the global section, where there is no level, the engine's sample is used and the sample says "On level 1". The background being edited is published the same way, so what is made from it follows.
+`SectionContext.baseColor` stays a plain colour: the section editor evaluates the formula with the engine's `resolverColor` and the variables of the map, and publishes the result; until it answers, the last one. In the global section, where there is no level, the engine's sample is used and the sample says "On level 1". The background is published the same way, so what is made from it follows: the one being edited, the one inherited, or, without any, the one the engine gives to the colour being edited. Without formulas nothing is asked.
 
 ### D4. Lights and tints
 
@@ -47,13 +47,29 @@ A light with a plain colour is saved as now, with its channels beside `intensity
 
 ### D5. The game's walls
 
-The variation does not apply twice when the formula uses the generated colour, so choosing it shows: "Each wall already varies: the colour variation is part of this colour." Clearing and inheriting do not change.
+It is offered as "Map's colour, varied per wall": the name says where it comes from. The variation does not apply twice when the formula uses the generated colour, so choosing it shows: "Each wall gets its own shade of the map's colour: its colour variation is already part of it." Clearing and inheriting do not change.
+
+### D6. Lights that only lighten
+
+A light's `blend` (engine 1.10.0) is a selector in its row: "Only lightens" (`screen`), saved without the key, and "Blends" (`normal`). It is one for each light because the engine reads it so, and a list can have both.
+
+- Lights saved before have no `blend`, so they only lighten from now on and their maps change (decision of the user). Their JSON does not.
+- A light with a `blend` the editor does not know is shown read-only.
+- An adventure with a light that only lightens asks for engine 1.10.0: an older one blends it.
+
+### D7. Outline of the walls
+
+`border_color` (engine 1.10.0) is one more colour of `STYLE_GROUPS` and of the settings of a zone, "Outline colour", after "Colour" and with the same starting colours. While it is off it says "Black", and it starts black, so turning it on changes nothing until a colour is chosen. An adventure with it asks for engine 1.10.0.
+
+### D8. One name for the map's colour
+
+The selector of a colour offers "Map's colour", but the card where it is chosen was called "Walls". The card takes the same name and says what uses the colour, worked out from the section as it is being edited. Its sample is a patch of the colour with its variation, not a wall, because the walls may not use it. The background has a card of its own at all times, with the choice inside. Only names and layout change, nothing saved.
 
 ## Risks / Trade-offs
 
 - [Existing specs expect a picker in each place] → without steps and with a fixed colour the control shows the same picker with the same id.
 - [The evaluation is asynchronous, so a preview is one step behind] → the last run wins, as in `injectGraphicVariables`.
-- [A narrow card with a list of steps] → steps are folded to one line with a summary, and checked on a phone.
+- [A narrow card with a list of steps] → steps are folded to one line with a summary, a setting takes the whole line while they are open, and checked on a phone.
 
 ## Migration Plan
 

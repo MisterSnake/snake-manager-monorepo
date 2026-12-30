@@ -1,10 +1,11 @@
+import { ColorFormula, isFixedColor } from './colorFormula';
 import { JsonObject, asRecord, containsTemplateUse, hasKeys, isRecord, isSet, isTemplateUse, num, unknownKeys } from '../utils';
 
 /** What a style is for, by its JSON key in `appearance.graphic_styles`. */
 export type StyleGroupKey = 'spheres' | 'beveled_blocks' | 'walls';
 export type StyleNumberKey = 'softness' | 'degradation_direction' | 'beveled_proportion' | 'size' | 'transparency';
 export type StyleListKey = 'light_colors' | 'bevel_composition';
-export type StyleKey = StyleNumberKey | StyleListKey | 'color';
+export type StyleKey = StyleNumberKey | StyleListKey | 'color' | 'border_color';
 
 interface StyleSettingBase {
     label: string;
@@ -23,7 +24,7 @@ export interface NumberSetting<Key extends string = string> extends StyleSetting
     mark?: boolean;
 }
 /** A colour. The value the game uses is in the engine's schema, or is the map's. */
-export interface ColorSetting<Key extends string = 'color' | 'eyes_color' | 'pupils_color' | 'leaves_color' | 'stem_color'> extends StyleSettingBase {
+export interface ColorSetting<Key extends string = 'color' | 'border_color' | 'eyes_color' | 'pupils_color' | 'leaves_color' | 'stem_color'> extends StyleSettingBase {
     key: Key;
     color: true;
 }
@@ -32,7 +33,7 @@ export interface StyleListSetting extends StyleSettingBase {
     key: StyleListKey;
     start: readonly unknown[];
 }
-export type StyleSetting = StyleNumberSetting | StyleListSetting | ColorSetting<'color'>;
+export type StyleSetting = StyleNumberSetting | StyleListSetting | ColorSetting<'color' | 'border_color'>;
 
 export function isColorSetting<Setting extends { key: string }>(setting: Setting): setting is Extract<Setting, ColorSetting> {
     return 'color' in setting;
@@ -42,11 +43,15 @@ export function isNumberSetting<Setting extends { key: string }>(setting: Settin
     return 'min' in setting;
 }
 
-/** True for a value the editor can edit: a plain number, a list, or a colour of plain numbers. Any other is kept, and saved unchanged. */
+/** True for a colour of the styles the editor edits: a fixed one, one of the map or a formula. They take no transparency. */
+function isEditableColor(value: unknown): boolean {
+    return ColorFormula.load(value) !== null && !(isRecord(value) && 'alpha' in value);
+}
+
+/** True for a value the editor can edit: a plain number, a list, or a colour or a formula of colours. Any other is kept, and saved unchanged. */
 export function isReadableStyle(setting: NumberSetting | StyleListSetting | ColorSetting, value: unknown): boolean {
     if (isColorSetting(setting)) {
-        return isRecord(value) && !isTemplateUse(value) && !hasKeys(unknownKeys(value, ['red', 'green', 'blue']))
-            && Object.values(value).every(channel => num(channel) !== null);
+        return isEditableColor(value);
     }
     return isNumberSetting(setting) ? num(value) !== null : Array.isArray(value);
 }
@@ -67,9 +72,16 @@ export const TINTS: StyleListSetting = {
     key: 'bevel_composition', label: 'Tint of the sides', about: 'Lightens, darkens or colours each slanted side.', start: USUAL_TINTS
 };
 
+/** How a light is mixed (`blend`), in the order offered; without the key it is `screen`. */
+export const LIGHT_BLENDS = [{ key: 'screen', label: 'Only lightens' }, { key: 'normal', label: 'Blends' }] as const;
+export type LightBlend = typeof LIGHT_BLENDS[number]['key'];
+
+/** The light a list gets when one is added. */
+export const NEW_LIGHT: Readonly<JsonObject> = { red: 255, green: 255, blue: 255, intensity: 60 };
+
 export const LIGHTS: StyleListSetting = {
     key: 'light_colors', label: 'Light colours', about: 'The lights a ball fades through, from its edge to its brightest point.',
-    start: [{ red: 255, green: 255, blue: 255, intensity: 60 }]
+    start: [NEW_LIGHT]
 };
 export const SOFTNESS: StyleNumberSetting = {
     key: 'softness', label: 'Softness', about: 'How fine the fade is. Without it, the game uses 40 on a computer and 20 on mobile.', min: 1, max: 100, unit: '', start: 40, mark: true
@@ -80,6 +92,10 @@ export const WALL_SIZE: StyleNumberSetting = {
 export const TRANSPARENCY: StyleNumberSetting = {
     key: 'transparency', label: 'Transparency', about: 'From 0, solid, to 100, invisible.', min: 0, max: 100, unit: '%', start: 0
 };
+
+export const OUTLINE: ColorSetting<'border_color'> = { key: 'border_color', label: 'Outline colour', about: 'The line around each wall.', color: true };
+/** The outline the game draws without a colour for it (a spec compares it with the schema). */
+export const USUAL_OUTLINE = { red: 0, green: 0, blue: 0 };
 
 /** The settings of each style, in the order shown. */
 export const STYLE_GROUPS: readonly { key: StyleGroupKey; label: string; about: string; settings: readonly StyleSetting[] }[] = [
@@ -94,6 +110,7 @@ export const STYLE_GROUPS: readonly { key: StyleGroupKey; label: string; about: 
     {
         key: 'walls', label: 'Walls', about: "Every wall the game draws itself; a wall zone can have its own settings.", settings: [
             { key: 'color', label: 'Colour', about: 'Only of the walls: the colour of the map stays as it is.', color: true },
+            OUTLINE,
             PROPORTION,
             WALL_SIZE,
             TRANSPARENCY,
@@ -107,16 +124,39 @@ const GROUP_KEYS = STYLE_GROUPS.map(({ key }) => key);
 
 const isChannel = (value: unknown) => value === undefined || num(value) !== null;
 
-/** True for a light the editor edits: a colour of plain numbers, with an intensity or without it. */
+const CHANNELS = ['red', 'green', 'blue'];
+
+/** True for a light the editor edits: the channels of a colour, or a colour or formula in `color`, with or without an intensity and a way of mixing. */
 export function isEditableLight(value: unknown): value is JsonObject {
-    return isRecord(value) && !isTemplateUse(value) && ['red', 'green', 'blue', 'intensity'].every(key => isChannel(value[key]));
+    return isRecord(value) && !isTemplateUse(value) && isChannel(value['intensity']) && (value['blend'] === undefined || LIGHT_BLENDS.some(({ key }) => key === value['blend']))
+        && ('color' in value ? isEditableColor(value['color']) && !CHANNELS.some(key => key in value) : CHANNELS.every(key => isChannel(value[key])));
 }
 
-/** True for a tint the editor edits: a side, and an amount or a colour of plain numbers. */
+/** The colour of a light, wherever it has it. */
+export function lightColor(light: JsonObject): unknown {
+    return 'color' in light ? light['color'] : { red: 0, green: 0, blue: 0, ...Object.fromEntries(CHANNELS.filter(key => key in light).map(key => [key, light[key]])) };
+}
+
+/** The light with another colour: a fixed one goes in its channels, unless the light already had it apart, and any other in `color`. */
+export function withLightColor(light: JsonObject, color: unknown): JsonObject {
+    return 'color' in light ? { ...light, color } : isFixedColor(color) ? { ...light, ...color } : { color, ...unknownKeys(light, CHANNELS) };
+}
+
+export function lightBlend(light: JsonObject): LightBlend {
+    return light['blend'] === 'normal' ? 'normal' : 'screen';
+}
+
+/** The light mixed in another way: the usual one is saved without the key. */
+export function withLightBlend(light: JsonObject, blend: string): JsonObject {
+    const rest = unknownKeys(light, ['blend']);
+    return blend === 'normal' ? { ...rest, blend } : rest;
+}
+
+/** True for a tint the editor edits: a side, and an amount or a colour (fixed, of the map or a formula) with its intensity. */
 export function isEditableTint(value: unknown): value is JsonObject {
     return isRecord(value) && !isTemplateUse(value) && ['left', 'up', 'right', 'down'].includes(value['direction'] as string)
         && (num(value['lighten']) !== null && value['color'] === undefined
-            || value['lighten'] === undefined && isRecord(value['color']) && isEditableLight({ ...asRecord(value['color']), intensity: value['intensity'] }));
+            || value['lighten'] === undefined && isEditableColor(value['color']) && isChannel(value['intensity']));
 }
 
 /** The settings of one kind of thing. A value the editor cannot read is kept, and saved unchanged. */

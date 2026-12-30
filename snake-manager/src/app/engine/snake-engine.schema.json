@@ -251,7 +251,8 @@
         "offset_channels": { "$ref": "#/$defs/graphic_operation_offset_channels" },
         "rotate_hue": { "$ref": "#/$defs/graphic_operation_rotate_hue" },
         "saturate": { "$ref": "#/$defs/graphic_operation_saturate" },
-        "multiply_colors": { "$ref": "#/$defs/graphic_operation_multiply_colors" }
+        "multiply_colors": { "$ref": "#/$defs/graphic_operation_multiply_colors" },
+        "screen_colors": { "$ref": "#/$defs/graphic_operation_screen_colors" }
       }
     },
     "dimensions": {
@@ -891,6 +892,7 @@
           "type": "object",
           "properties": {
             "color": { "$ref": "#/$defs/graphic_wall_fixed_color", "default": "{{map_base_color}}" },
+            "border_color": { "$ref": "#/$defs/graphic_wall_fixed_color", "default": { "red": 0, "green": 0, "blue": 0 } },
             "beveled_proportion": { "$ref": "#/$defs/graphic_beveled_proportion" },
             "size": { "$ref": "#/$defs/graphic_wall_size" },
             "transparency": { "$ref": "#/$defs/graphic_transparency" },
@@ -929,6 +931,7 @@
           "type": "object",
           "properties": {
             "color": { "$ref": "#/$defs/graphic_wall_fixed_color", "default": "{{map_base_color}}" },
+            "border_color": { "$ref": "#/$defs/graphic_wall_fixed_color", "default": { "red": 0, "green": 0, "blue": 0 } },
             "beveled_proportion": { "$ref": "#/$defs/graphic_beveled_proportion" },
             "size": { "$ref": "#/$defs/graphic_wall_size" },
             "transparency": { "$ref": "#/$defs/graphic_transparency" },
@@ -942,7 +945,7 @@
     "graphic_softness": { "description": "Circles that draw a sphere of size 100. The usual value is 40, and 20 on a phone.", "anyOf": [{ "type": "number", "minimum": 1, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 40 },
     "graphic_light_direction": { "description": "Where the highlight of a sphere is: degrees, clockwise, 0 to the right.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 360 }, { "$ref": "#/$defs/engine_variable" }], "default": 225 },
     "graphic_beveled_proportion": { "description": "Width of each side, in percent of the block.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 50 }, { "$ref": "#/$defs/engine_variable" }], "default": 25 },
-    "graphic_wall_size": { "description": "Percent of the usual size, black border included.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 100 },
+    "graphic_wall_size": { "description": "Percent of the usual size, border included.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 100 },
     "graphic_transparency": { "description": "From 0, opaque, to 100, invisible.", "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 0 },
     "graphic_light_colors": {
       "description": "The lights a sphere fades through, from its edge to its highlight, each mixed into the previous result. Empty: it fades to white.",
@@ -960,7 +963,8 @@
             "red": { "$ref": "#/$defs/graphic_channel" },
             "green": { "$ref": "#/$defs/graphic_channel" },
             "blue": { "$ref": "#/$defs/graphic_channel" },
-            "intensity": { "$ref": "#/$defs/graphic_intensity" }
+            "intensity": { "$ref": "#/$defs/graphic_intensity" },
+            "blend": { "$ref": "#/$defs/graphic_light_blend" }
           },
           "additionalProperties": false,
           "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
@@ -968,11 +972,12 @@
         {
           "type": "object",
           "required": ["color"],
-          "properties": { "color": { "$ref": "#/$defs/graphic_fixed_color" }, "intensity": { "$ref": "#/$defs/graphic_intensity" } },
+          "properties": { "color": { "$ref": "#/$defs/graphic_fixed_color" }, "intensity": { "$ref": "#/$defs/graphic_intensity" }, "blend": { "$ref": "#/$defs/graphic_light_blend" } },
           "additionalProperties": false
         }
       ]
     },
+    "graphic_light_blend": { "description": "How a light is mixed: screen only lightens; normal moves the colour toward it, and can darken.", "enum": ["screen", "normal"], "default": "screen" },
     "graphic_bevel_composition": {
       "description": "The tints of the sides of a block, applied in order from its colour. A side without any has the colour of the block; empty: the usual sides.",
       "type": "array",
@@ -1042,7 +1047,8 @@
         { "type": "object", "required": ["offset_channels"], "properties": { "offset_channels": { "$ref": "#/$defs/graphic_operation_offset_channels" } }, "additionalProperties": false },
         { "type": "object", "required": ["rotate_hue"], "properties": { "rotate_hue": { "$ref": "#/$defs/graphic_operation_rotate_hue" } }, "additionalProperties": false },
         { "type": "object", "required": ["saturate"], "properties": { "saturate": { "$ref": "#/$defs/graphic_operation_saturate" } }, "additionalProperties": false },
-        { "type": "object", "required": ["multiply_colors"], "properties": { "multiply_colors": { "$ref": "#/$defs/graphic_operation_multiply_colors" } }, "additionalProperties": false }
+        { "type": "object", "required": ["multiply_colors"], "properties": { "multiply_colors": { "$ref": "#/$defs/graphic_operation_multiply_colors" } }, "additionalProperties": false },
+        { "type": "object", "required": ["screen_colors"], "properties": { "screen_colors": { "$ref": "#/$defs/graphic_operation_screen_colors" } }, "additionalProperties": false }
       ]
     },
     "graphic_operation_light": {
@@ -1127,6 +1133,17 @@
       },
       "additionalProperties": false
     },
+    "graphic_operation_screen_colors": {
+      "description": "The first colour under a light of the second one: it only lightens.",
+      "type": "object",
+      "required": ["color1", "color2"],
+      "properties": {
+        "color1": { "$ref": "#/$defs/graphic_operand_color" },
+        "color2": { "$ref": "#/$defs/graphic_operand_color" },
+        "percentage": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 100 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
     "graphic_formula_channel": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 255 }, { "$ref": "#/$defs/computed" }] },
     "graphic_wall_fixed_color": {
       "description": "As graphic_fixed_color, in a wall: it can also use the colour generated for the wall.",
@@ -1164,7 +1181,8 @@
         { "type": "object", "required": ["offset_channels"], "properties": { "offset_channels": { "$ref": "#/$defs/graphic_wall_operation_offset_channels" } }, "additionalProperties": false },
         { "type": "object", "required": ["rotate_hue"], "properties": { "rotate_hue": { "$ref": "#/$defs/graphic_wall_operation_rotate_hue" } }, "additionalProperties": false },
         { "type": "object", "required": ["saturate"], "properties": { "saturate": { "$ref": "#/$defs/graphic_wall_operation_saturate" } }, "additionalProperties": false },
-        { "type": "object", "required": ["multiply_colors"], "properties": { "multiply_colors": { "$ref": "#/$defs/graphic_wall_operation_multiply_colors" } }, "additionalProperties": false }
+        { "type": "object", "required": ["multiply_colors"], "properties": { "multiply_colors": { "$ref": "#/$defs/graphic_wall_operation_multiply_colors" } }, "additionalProperties": false },
+        { "type": "object", "required": ["screen_colors"], "properties": { "screen_colors": { "$ref": "#/$defs/graphic_wall_operation_screen_colors" } }, "additionalProperties": false }
       ]
     },
     "graphic_wall_operation_light": {
@@ -1249,6 +1267,17 @@
       },
       "additionalProperties": false
     },
+    "graphic_wall_operation_screen_colors": {
+      "description": "The first colour under a light of the second one: it only lightens.",
+      "type": "object",
+      "required": ["color1", "color2"],
+      "properties": {
+        "color1": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "color2": { "$ref": "#/$defs/graphic_wall_operand_color" },
+        "percentage": { "anyOf": [{ "type": "number", "minimum": 0, "maximum": 100, "default": 100 }, { "$ref": "#/$defs/computed" }] }
+      },
+      "additionalProperties": false
+    },
     "graphic_wall_light_colors": {
       "description": "As graphic_light_colors, in a shape. The generated colour is only for the graphics of walls.",
       "type": "array",
@@ -1265,7 +1294,8 @@
             "red": { "$ref": "#/$defs/graphic_channel" },
             "green": { "$ref": "#/$defs/graphic_channel" },
             "blue": { "$ref": "#/$defs/graphic_channel" },
-            "intensity": { "$ref": "#/$defs/graphic_intensity" }
+            "intensity": { "$ref": "#/$defs/graphic_intensity" },
+            "blend": { "$ref": "#/$defs/graphic_light_blend" }
           },
           "additionalProperties": false,
           "anyOf": [{ "required": ["red"] }, { "required": ["green"] }, { "required": ["blue"] }]
@@ -1273,7 +1303,7 @@
         {
           "type": "object",
           "required": ["color"],
-          "properties": { "color": { "$ref": "#/$defs/graphic_wall_fixed_color" }, "intensity": { "$ref": "#/$defs/graphic_intensity" } },
+          "properties": { "color": { "$ref": "#/$defs/graphic_wall_fixed_color" }, "intensity": { "$ref": "#/$defs/graphic_intensity" }, "blend": { "$ref": "#/$defs/graphic_light_blend" } },
           "additionalProperties": false
         }
       ]
@@ -2017,6 +2047,19 @@
               "type": "object",
               "required": ["color1", "color2"],
               "properties": { "color1": { "$ref": "#/$defs/graphic_color" }, "color2": { "$ref": "#/$defs/graphic_color" } },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["screen_colors"],
+          "properties": {
+            "screen_colors": {
+              "type": "object",
+              "required": ["color1", "color2"],
+              "properties": { "color1": { "$ref": "#/$defs/graphic_color" }, "color2": { "$ref": "#/$defs/graphic_color" }, "percentage": { "$ref": "#/$defs/graphic_color_amount" } },
               "additionalProperties": false
             }
           },

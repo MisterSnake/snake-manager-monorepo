@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { PLACE_SOURCES } from '../../models/colorFormula';
 import {
-  GraphicStyles, InheritedStyles, STYLE_GROUPS, StyleGroupKey, StyleKey, StyleSetting, inheritedStyle, isColorSetting, isReadableStyle, startingStyle
+  GraphicStyles, InheritedStyles, STYLE_GROUPS, USUAL_OUTLINE, StyleGroupKey, StyleKey, StyleSetting, inheritedStyle, isColorSetting, isReadableStyle, startingStyle
 } from '../../models/graphicStyles';
 import { JsonObject, asRecord, isRecord, num } from '../../utils';
 import { DEFAULT_BASE_COLOR } from '../base-color/base-color.component';
-import { fromHex, toHex } from '../base-color/hex';
+import { fromHex } from '../base-color/hex';
 import { injectGraphicVariables } from '../graphic-view/graphic-variables';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { SettingInEffect, SettingRowComponent, describeInherited } from './setting-row.component';
@@ -22,7 +23,7 @@ import { SettingInEffect, SettingRowComponent, describeInherited } from './setti
       <app-templated-badge [value]="kept()" clearable="always" (cleared)="clear()"></app-templated-badge>
     } @else {
       @for (row of rows(); track row.setting.key) {
-        <app-setting-row [setting]="row.setting" [value]="row.value" [inherited]="row.inherited" [group]="part().label" [key]="row.id" [attr.data-param-field]="row.path"
+        <app-setting-row [setting]="row.setting" [value]="row.value" [inherited]="row.inherited" [group]="part().label" [key]="row.id" [attr.data-param-field]="row.path" [sources]="sources()" [variables]="variables()?.values ?? null" [revision]="styles()"
           (turned)="define(row.setting, $event)" (valueChange)="set(row.setting.key, $event)"></app-setting-row>
       }
     }`
@@ -39,7 +40,8 @@ export class StyleSettingsComponent {
   readonly changed = output<void>();
 
   private readonly revision = signal(0);
-  private readonly variables = injectGraphicVariables();
+  readonly variables = injectGraphicVariables();
+  readonly sources = computed(() => this.group() === 'walls' ? PLACE_SOURCES.walls : PLACE_SOURCES.graphics);
   /** The map's colour, which the walls have without one of their own; null while it is not known (no engine). */
   private readonly mapColor = computed((): JsonObject | null => {
     const color: unknown = this.variables()?.values?.map_base_color;
@@ -72,8 +74,7 @@ export class StyleSettingsComponent {
     const { styles, inherited } = this.current();
     const found = inheritedStyle(styles, inherited, this.group(), setting.key);
     if (found === null && isColorSetting(setting) && this.emptyText() === 'The game decides') {
-      const color = this.mapColor();
-      return { text: "The map's colour", hex: color && toHex(color) };
+      return setting.key === 'border_color' ? { text: 'Black', color: USUAL_OUTLINE } : { text: "The map's colour", color: this.mapColor() };
     }
     return found === null ? { text: this.emptyText() } : describeInherited(setting, found.value, found.source);
   }
@@ -87,7 +88,7 @@ export class StyleSettingsComponent {
       return startingStyle(this.styles(), this.inherited(), this.group(), setting);
     }
     const inherited = inheritedStyle(this.styles(), this.inherited(), this.group(), setting.key)?.value;
-    return isReadableStyle(setting, inherited) ? inherited : this.mapColor() ?? fromHex(DEFAULT_BASE_COLOR);
+    return isReadableStyle(setting, inherited) ? inherited : setting.key === 'border_color' ? { ...USUAL_OUTLINE } : this.mapColor() ?? fromHex(DEFAULT_BASE_COLOR);
   }
 
   set(key: StyleKey, value: unknown): void {

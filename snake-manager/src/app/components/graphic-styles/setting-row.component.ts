@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import type { VariablesMotor } from '../../engine/snake-engine';
+import { ColorSource, PLACE_SOURCES } from '../../models/colorFormula';
 import { DefaultGraphicSetting } from '../../models/defaultGraphic';
 import { NumberSetting, isColorSetting, isNumberSetting, isReadableStyle } from '../../models/graphicStyles';
-import { asRecord, num } from '../../utils';
-import { fromHex, toHex } from '../base-color/hex';
+import { num } from '../../utils';
+import { injectColorSampler } from '../color-value/color-sample';
+import { ColorValueComponent } from '../color-value/color-value.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { BevelCompositionComponent } from './bevel-composition.component';
 import { LightColorsComponent } from './light-colors.component';
@@ -12,8 +15,8 @@ export interface SettingInEffect {
   text: string;
   /** A list that can be put back to the game's own shading. */
   list?: boolean;
-  /** The colour, `#rrggbb`. */
-  hex?: string | null;
+  /** The colour, or its formula; null: not known. */
+  color?: unknown;
 }
 
 export function settingUnit({ unit }: Pick<NumberSetting, 'unit'>): string {
@@ -27,7 +30,7 @@ export function describeInherited(setting: DefaultGraphicSetting, value: unknown
     return { text: value.length === 0 ? `The game's usual shading, from ${source}` : `${value.length} ${name}${value.length === 1 ? '' : 's'}, from ${source}`, list: value.length > 0 };
   }
   if (isColorSetting(setting)) {
-    return { text: `From ${source}`, hex: isReadableStyle(setting, value) ? toHex(asRecord(value)) : null };
+    return { text: `From ${source}`, color: isReadableStyle(setting, value) ? value : null };
   }
   const known = isNumberSetting(setting) && typeof value === 'number';
   return { text: known ? `${value}${settingUnit(setting)}, from ${source}` : `From ${source}`, list: !isNumberSetting(setting) };
@@ -39,7 +42,7 @@ export function describeInherited(setting: DefaultGraphicSetting, value: unknown
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BevelCompositionComponent, LightColorsComponent, TemplatedBadgeComponent],
+  imports: [BevelCompositionComponent, ColorValueComponent, LightColorsComponent, TemplatedBadgeComponent],
   selector: 'app-setting-row',
   host: { class: 'graphics-field style-setting', '[class.wide]': 'list() !== null', '[attr.data-setting]': 'setting().key' },
   styles: `
@@ -62,7 +65,7 @@ export function describeInherited(setting: DefaultGraphicSetting, value: unknown
       }
       @if (!defined()) {
         <div>
-          @if (inherited().hex; as hex) {
+          @if (inheritedHex(); as hex) {
             <span class="color-in-effect me-2" [style.background-color]="hex" aria-hidden="true"></span>
           }
           <span class="d-inline-block style-inherited">{{inherited().text}}</span>
@@ -86,14 +89,15 @@ export function describeInherited(setting: DefaultGraphicSetting, value: unknown
             }
           </div>
         </div>
-      } @else if (hex(); as hex) {
-        <input type="color" class="form-control form-control-color" id="{{key()}}" #color [attr.aria-label]="group() + ': ' + setting().label"
-          [value]="hex" (input)="pick(color.value)">
+      } @else if (isColor()) {
+        <app-color-value [value]="value()" [sources]="sources()" [variables]="variables()" [key]="key()" [label]="group() + ': ' + setting().label" [compact]="true"
+          [cellNote]="setting().key === 'color' ? cellNote : ''" [revision]="revision()"
+          (valueChange)="valueChange.emit($event)"></app-color-value>
       } @else if (list(); as list) {
         @if (setting().key === 'light_colors') {
-          <app-light-colors [entries]="list" [key]="key()" (entriesChange)="valueChange.emit($event)"></app-light-colors>
+          <app-light-colors [entries]="list" [key]="key()" [sources]="sources()" [variables]="variables()" [revision]="revision()" (entriesChange)="valueChange.emit($event)"></app-light-colors>
         } @else {
-          <app-bevel-composition [entries]="list" [key]="key()" (entriesChange)="valueChange.emit($event)"></app-bevel-composition>
+          <app-bevel-composition [entries]="list" [key]="key()" [sources]="sources()" [variables]="variables()" [revision]="revision()" (entriesChange)="valueChange.emit($event)"></app-bevel-composition>
         }
       }
     }`
@@ -107,12 +111,20 @@ export class SettingRowComponent {
   readonly group = input.required<string>();
   /** Id of its control, and prefix of the others. */
   readonly key = input.required<string>();
+  /** The colours of the map its colours can start from. */
+  readonly sources = input<readonly ColorSource[]>(PLACE_SOURCES.graphics);
+  /** The variables of the samples of its colours; null: the engine's own examples. */
+  readonly variables = input<Partial<VariablesMotor> | null>(null);
+  /** A new one reloads the calculations (the host cancelled). */
+  readonly revision = input<unknown>(null);
   /** Switched on or off: the host knows the value it starts with. */
   readonly turned = output<boolean>();
   /** A new value; null: not set. */
   readonly valueChange = output<unknown>();
 
+  private readonly sampler = injectColorSampler();
   readonly unit = settingUnit;
+  readonly cellNote = "Each wall gets its own shade of the map's colour: its colour variation is already part of it.";
   readonly defined = computed(() => this.value() !== undefined);
   readonly kept = computed(() => this.defined() && !isReadableStyle(this.setting(), this.value()));
   readonly list = computed(() => {
@@ -124,15 +136,12 @@ export class SettingRowComponent {
     const value = num(this.value());
     return isNumberSetting(setting) && value !== null ? { ...setting, value } : null;
   });
-  readonly hex = computed(() => isColorSetting(this.setting()) && this.defined() && !this.kept() ? toHex(asRecord(this.value())) : null);
+  readonly isColor = computed(() => isColorSetting(this.setting()) && this.defined() && !this.kept());
+  readonly inheritedHex = computed(() => { const { color } = this.inherited(); return color ? this.sampler(color, this.variables(), this.sources()) : null; });
 
   /** Where the mark sits under a slider, allowing for the width of its 1rem thumb. */
   markPosition({ min, max, start }: NumberSetting): string {
     const share = (start - min) / (max - min);
     return `calc(${share * 100}% + ${0.5 - share}rem)`;
-  }
-
-  pick(hex: string): void {
-    this.valueChange.emit(fromHex(hex, asRecord(this.value())));
   }
 }

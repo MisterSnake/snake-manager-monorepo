@@ -339,7 +339,9 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
       expect(live()[0].options).toMatchObject({ parametros: { softness: settings.softness, stem_color: settings.stem_color, leaves_color: { red: 1 } } });
       expect(JSON.stringify(live()[0].options)).not.toContain('Red');
       await click('#k_adjust');
-      expect(element.querySelectorAll('app-setting-row .templated-badge')).toHaveLength(3);
+      expect(element.querySelectorAll('app-setting-row .templated-badge')).toHaveLength(2);
+      // the map's colour is edited
+      expect(element.querySelector<HTMLSelectElement>('#k_default_stem_color_source')!.value).toBe('map');
       await click('[data-setting="color"] .clear-kept');
       const { color, ...rest } = settings;
       void color;

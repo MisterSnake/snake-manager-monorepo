@@ -86,7 +86,7 @@ A **group** has `frames` instead of a shape. Its `position`, `size` (a percentag
 
 A sphere goes from its `color` at the edge to a lighter highlight. These keys change it, and none of them takes functions:
 
-- `light_colors`: the lights it fades through, from the edge to the highlight. Each one is a color with an `intensity` from 0 to 100 (100 if left out), the percentage of it that is mixed into the result of the one before. With `[]` it fades to white, as usual.
+- `light_colors`: the lights it fades through, from the edge to the highlight. Each one is a color with an `intensity` from 0 to 100 (100 if left out), the percentage of it that is mixed into the result of the one before. A light only lightens; with `"blend": "normal"` the color moves toward the light instead, so one darker than the sphere darkens it. With `[]` it fades to white, as usual.
 - `softness`: from 1 to 100, how fine the fade is. 40 is usual; a large sphere may need more.
 - `degradation_direction`: where the highlight is, in degrees. 225, the upper left, is usual. It does not turn with the drawing.
 
@@ -205,7 +205,8 @@ These operations make a color from others. They can be nested, and are the best 
 - `{"saturate": {"color": c, "quantity": 40}}`: more color, up to 100, or less, down to -100, which is a grey.
 - `{"accentuate": {"color": c, "percentage": 50, "cut_percentage": 100}}`: moves each channel away from the average of the three, up to `cut_percentage` percent of 255.
 - `{"bring_closer": {"color1": c1, "color2": c2, "percentage": 50}}`: a mixture; 0 is the first color and 100 the second.
-- `{"multiply_colors": {"color1": c1, "color2": c2}}`: channel by channel, as a colored light over a surface.
+- `{"multiply_colors": {"color1": c1, "color2": c2}}`: channel by channel, as a color seen through a filter of the other: it only darkens.
+- `{"screen_colors": {"color1": c1, "color2": c2, "percentage": 60}}`: the first color under a light of the second, with that strength (100 if left out): it only lightens, with a touch of the second color. The lights of a sphere work like this.
 
 The amounts can change over time, as any value: `{"darken": {"color": c, "quantity": {"path_function": {"values": [0, 60], "closed": true}}}}`.
 

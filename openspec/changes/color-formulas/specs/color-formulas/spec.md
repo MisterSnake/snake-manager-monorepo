@@ -22,11 +22,15 @@ A colour that takes formulas SHALL be edited as a starting colour and an ordered
 - **THEN** it is saved as `{red, green, blue}`, as before
 
 ### Requirement: Steps offered
-The steps SHALL be: lighten, darken, mix with another colour, turn the hue, change the saturation, make more vivid, add to the three channels, and multiply by a colour, each with a short explanation. The second colour of a step can be fixed or a colour variable.
+The steps SHALL be: lighten, darken, lighten with a colour, mix with another colour, turn the hue, change the saturation, make more vivid, add to the three channels, and multiply by a colour, each with a short explanation. The second colour of a step can be fixed or a colour variable.
 
 #### Scenario: Mixture with the background
 - **WHEN** the author mixes the map's colour with 30 % of its background's
 - **THEN** it is saved as `{bring_closer: {color1: "{{map_base_color}}", color2: "{{map_background_base_color}}", percentage: 30}}`
+
+#### Scenario: Lighten with green
+- **WHEN** the author lightens the map's colour with the green (0, 160, 60) at 50 %
+- **THEN** it is saved as `{screen_colors: {color1: "{{map_base_color}}", color2: {red: 0, green: 160, blue: 60}, percentage: 50}}`
 
 ### Requirement: Amount of a step
 The amount of a step SHALL take a number within the limits of the game or a calculation. An incomplete amount MUST NOT be saved.

@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { EngineLoaderService } from '../../engine/engine-loader.service';
+import { PLACE_SOURCES } from '../../models/colorFormula';
 import {
   DEFAULT_GRAPHIC_FIELDS, DefaultGraphicPlace, DefaultGraphicSetting, DefaultGraphicSettings, gameDefaults, settingStyle, startingSetting
 } from '../../models/defaultGraphic';
-import { isColorSetting, isReadableStyle } from '../../models/graphicStyles';
+import { USUAL_OUTLINE, isColorSetting, isReadableStyle } from '../../models/graphicStyles';
 import { JsonObject, asRecord, isRecord, num } from '../../utils';
 import { DEFAULT_BASE_COLOR } from '../base-color/base-color.component';
-import { fromHex, toHex } from '../base-color/hex';
+import { fromHex } from '../base-color/hex';
 import { injectGraphicStyles, injectGraphicVariables } from '../graphic-view/graphic-variables';
 import { SettingInEffect, SettingRowComponent, describeInherited } from '../graphic-styles/setting-row.component';
 
@@ -25,7 +26,7 @@ const MAP_COLOR = '{{map_base_color}}';
     .wide { grid-column: 1 / -1; }`,
   template: `
     @for (row of rows(); track row.setting.key) {
-      <app-setting-row [setting]="row.setting" [value]="row.value" [inherited]="row.inherited" [group]="label()" [key]="key() + '_' + row.setting.key"
+      <app-setting-row [setting]="row.setting" [value]="row.value" [inherited]="row.inherited" [group]="label()" [key]="key() + '_' + row.setting.key" [sources]="sources()" [variables]="variables()?.values ?? null" [revision]="settings()"
         [attr.data-param-field]="paramField() === null ? null : paramField() + '.default_graphic.' + row.setting.key"
         (turned)="set(row.setting.key, $event ? start(row.setting) : null)" (valueChange)="set(row.setting.key, $event)"></app-setting-row>
     }`
@@ -43,7 +44,8 @@ export class DefaultGraphicSettingsComponent {
 
   private readonly revision = signal(0);
   private readonly styles = injectGraphicStyles();
-  private readonly variables = injectGraphicVariables();
+  readonly variables = injectGraphicVariables();
+  readonly sources = computed(() => this.place() === 'walls.zone' ? PLACE_SOURCES.walls : PLACE_SOURCES.graphics);
   private readonly schema = signal<unknown>(null);
   private readonly defaults = computed(() => gameDefaults(this.schema(), this.place()));
 
@@ -58,7 +60,7 @@ export class DefaultGraphicSettingsComponent {
 
   /** The colour the game uses; null while it is not known (no engine). */
   private gameColor(setting: DefaultGraphicSetting): JsonObject | null {
-    const value = this.defaults()[setting.key];
+    const value = setting.key === 'border_color' ? USUAL_OUTLINE : this.defaults()[setting.key];
     const color: unknown = value === MAP_COLOR ? this.variables()?.values?.map_base_color : value;
     return isRecord(color) ? Object.fromEntries(['red', 'green', 'blue'].map(channel => [channel, Math.round(num(color[channel]) ?? 0)])) : null;
   }
@@ -66,8 +68,8 @@ export class DefaultGraphicSettingsComponent {
   private inEffect(setting: DefaultGraphicSetting): SettingInEffect {
     const found = settingStyle(this.stylesNow(), this.place(), setting);
     if (isColorSetting(setting) && found === null) {
-      const color = this.gameColor(setting);
-      return { text: this.place() === 'walls.zone' ? "The map's colour" : 'The game decides', hex: color && toHex(color) };
+      const text = setting.key === 'border_color' ? 'Black' : this.place() === 'walls.zone' ? "The map's colour" : 'The game decides';
+      return { text, color: this.gameColor(setting) };
     }
     return found === null ? { text: 'The game decides' } : describeInherited(setting, found.value, found.source);
   }

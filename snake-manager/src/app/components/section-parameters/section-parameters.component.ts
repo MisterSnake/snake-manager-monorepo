@@ -35,11 +35,13 @@ import { PublicTemplateService } from 'src/app/services/public-template.service'
 import { publicTemplateLabel } from 'src/app/models/publicTemplate';
 import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
 import { PublicTemplateAlertsComponent } from '../public-template-alerts/public-template-alerts.component';
-import { BaseColorComponent, DEFAULT_BASE_COLOR } from '../base-color/base-color.component';
+import { BaseColorComponent, DEFAULT_BASE_COLOR, SectionColor } from '../base-color/base-color.component';
 import { fromHex } from '../base-color/hex';
 import type { EstilosGraficos } from 'src/app/engine/snake-engine';
+import { EngineLoaderService } from 'src/app/engine/engine-loader.service';
+import { plainColor, usesColorSource } from 'src/app/models/colorFormula';
 import { defaultGraphicSettings } from 'src/app/models/defaultGraphic';
-import { DefaultGraphicComponent } from '../graphic-slot/default-graphic.component';
+import { injectGraphicVariables } from '../graphic-view/graphic-variables';
 import { GraphicStylesComponent } from '../graphic-styles/graphic-styles.component';
 import { SHARED_STYLE_GROUPS, inheritedStyle, stylesInEffect } from 'src/app/models/graphicStyles';
 import { InheritedGraphics, SectionGraphics, boardGraphics, inheritedGraphic, namedGraphic } from 'src/app/models/sectionGraphics';
@@ -47,7 +49,7 @@ import { AnimatedWallsNoticeComponent } from '../section-graphics/animated-walls
 import { SectionGraphicsComponent } from '../section-graphics/section-graphics.component';
 import { ALL_ZERO, APPEARANCE_KEYS, blockedAppearance } from 'src/app/models/appearance';
 import { GenerationKey } from 'src/app/models/generationSettings';
-import { JsonObject, asRecord, containsKeptValue, containsTemplateUse, isEditableExpression, num } from 'src/app/utils';
+import { JsonObject, asRecord, containsTemplateUse, isEditableExpression, num } from 'src/app/utils';
 import { fieldMoment } from 'src/app/models/engineVariables';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 import { UserTemplateService } from 'src/app/services/user-template.service';
@@ -267,7 +269,7 @@ export interface SectionHostControls {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuArtComponent, ReactiveFormsModule, ActionListComponent, AnimatedWallsNoticeComponent, DefaultGraphicComponent, GraphicStylesComponent, SectionGraphicsComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
+  imports: [MenuArtComponent, ReactiveFormsModule, ActionListComponent, AnimatedWallsNoticeComponent, GraphicStylesComponent, SectionGraphicsComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
     OnDieParametersComponent, RangeDetailsComponent, TemplatedBadgeComponent, NumericValueComponent, BaseColorComponent, NgTemplateOutlet, forwardRef(() => TemplateLibraryComponent), TemplateUseEditorComponent, PublicTemplateSearchComponent, PublicTemplateAlertsComponent],
   selector: 'app-section-parameters',
   templateUrl: './section-parameters.component.html',
@@ -298,6 +300,7 @@ export class SectionParametersComponent {
   readonly templateBody = input(false);
   private readonly context = inject(SectionContext);
   private readonly adventure = inject(AdventureContext, { optional: true });
+  private readonly engine = inject(EngineLoaderService);
   private readonly library = inject(UserTemplateService);
   private readonly publicTemplates = inject(PublicTemplateService);
 
@@ -523,11 +526,11 @@ export class SectionParametersComponent {
   /** A working copy of `base_color`. */
   readonly baseColor = signal<JsonObject | null>(null);
   /** A working copy of `background_base_color`. */
-  readonly backgroundColor = signal<JsonObject | null>(null);
+  readonly backgroundColor = signal<SectionColor | null>(null);
   /** Whether the section sets the background apart from the walls. */
   readonly separateBackground = computed(() => this.backgroundColor() !== null || this.templated()['background_base_color'] !== undefined
     || this.countSet([this.backgroundVariation]) > 0);
-  /** Where the background's own colours come from while the section sets none; null: it has those of the walls. */
+  /** Where the background's own colours come from while the section sets none; null: it has that of the map. */
   readonly inheritedBackground = computed((): string | null => {
     // the sections change in place when they are saved
     this.adventure?.configuration();
@@ -535,8 +538,6 @@ export class SectionParametersComponent {
     return ['background_base_color', 'background_color_variation'].some(key => profile[key] !== undefined) ? "this section's profile"
       : this.fallbacks().find(({ section }) => section.separateBackground)?.source ?? null;
   });
-  readonly baseColorLabel = computed(() => this.wallsApart() ? 'Colour of the walls' : 'Base colour');
-  readonly wallsApart = computed(() => this.separateBackground() || this.inheritedBackground() !== null);
   /** The colour and the variation the background has in the saved map: what its own ones start with. */
   readonly backgroundNow = signal<{ color: JsonObject; variation: number }>({ color: fromHex(DEFAULT_BASE_COLOR), variation: DEFAULT_BACKGROUND_VARIATION });
   private backgroundRuns = 0;
@@ -551,7 +552,7 @@ export class SectionParametersComponent {
   private async askBackground(): Promise<void> {
     const { mapIndex, device } = this.place();
     const variables = await this.adventure?.graphicVariables(mapIndex, device) ?? null;
-    const base = [this.baseColor(), ...this.fallbacks().map(({ section }) => section.baseColor)].find(color => color !== null && !containsKeptValue(color));
+    const base = [this.baseColor(), ...this.fallbacks().map(({ section }) => section.baseColor)].map(plainColor).find(color => color !== null);
     const color = asRecord(variables?.map_background_base_color ?? variables?.map_base_color ?? base ?? fromHex(DEFAULT_BASE_COLOR));
     const channel = (key: string) => Math.round(Math.min(255, Math.max(0, num(color[key]) ?? 0)));
     this.backgroundNow.set({
@@ -579,18 +580,39 @@ export class SectionParametersComponent {
     this.markEdited();
   }
 
-  /** Patches of the background with its colour and variation, as the game picks them; null while one is not a plain number. */
-  backgroundSample(): readonly string[] | null {
-    const color = this.backgroundColor();
-    if (color === null || containsKeptValue(color) || this.keptValue(this.backgroundVariation) !== undefined || this.expressions()[this.backgroundVariation.key] !== undefined) {
+  private readonly sampleVariables = injectGraphicVariables();
+
+  /** The variation being edited, or the one of the saved map while it is not a plain number of this section. */
+  private sampleVariation(field: NumberField | undefined, saved: number | undefined): number {
+    const plain = field !== undefined && this.numberDefined()[field.key] && this.keptValue(field) === undefined && this.expressions()[field.key] === undefined;
+    return (plain ? this.numberGroup(field).controls.value.value : saved) ?? 0;
+  }
+
+  /** Patches of a colour with its variation, as the game picks them; null while the colour is not known. */
+  private patches(color: { red: number; green: number; blue: number } | null, variation: number): readonly string[] | null {
+    if (color === null) {
       return null;
     }
-    const variation = this.numberDefined()[this.backgroundVariation.key] ? this.numberGroup(this.backgroundVariation).controls.value.value ?? 0 : 0;
-    const channel = (key: string, share: number) => Math.min(255, Math.max(0, Math.round((num(color[key]) ?? 0) + share * variation)));
+    const channel = (key: 'red' | 'green' | 'blue', share: number) => Math.min(255, Math.max(0, Math.round(color[key] + share * variation)));
     return SAMPLE_PATCHES.map(([red, green, blue]) => `rgb(${channel('red', red)}, ${channel('green', green)}, ${channel('blue', blue)})`);
   }
 
-  setBackgroundColor(color: JsonObject | null): void {
+  mapSample(): readonly string[] | null {
+    const values = this.sampleVariables()?.values;
+    return this.patches(plainColor(values?.map_base_color) ?? this.context.baseColor(), this.sampleVariation(this.graphicsFields()[0], values?.map_color_variation));
+  }
+
+  /** The background as the game draws it, also while it only has the map's colour; null once the saved one of its own is given up, until the game says it again. */
+  backgroundSample(): readonly string[] | null {
+    if (!this.separateBackground() && this.section().separateBackground) {
+      return null;
+    }
+    const values = this.sampleVariables()?.values;
+    return this.patches(plainColor(this.backgroundColor()) ?? this.context.backgroundColor() ?? plainColor(values?.map_background_base_color),
+      this.sampleVariation(this.backgroundVariation, values?.map_background_color_variation));
+  }
+
+  setBackgroundColor(color: SectionColor | null): void {
     this.backgroundColor.set(color);
     this.markEdited();
   }
@@ -714,41 +736,91 @@ export class SectionParametersComponent {
     });
   }
 
-  /** A wall in the map's colour, whatever all the walls have. */
-  readonly mapWall = { color: '{{map_base_color}}' };
-
-  /** Says that all the walls have a graphic or a colour of their own, chosen here or inherited, and what the map's colours still apply to; null: they do not. */
-  readonly wallsLook = computed(() => {
+  /** What is made from the map's colour, and whether all the walls have a graphic or a colour of their own, chosen here or inherited. */
+  readonly mapColorUses = computed(() => {
     this.graphicsEdits();
-    const own = this.graphics();
-    if (this.templated()['appearance'] !== undefined) {
-      return null;
-    }
+    // the sections change in place when they are saved
+    this.adventure?.configuration();
     const from = (source: string | undefined) => source === undefined ? '' : `, from ${source}`;
+    const own = this.graphics();
     const styles = own.styles;
-    const inheritedColor = styles.value('walls', 'color') === undefined ? inheritedStyle(styles, this.inheritedStyles(), 'walls', 'color') : null;
-    const ownColor = inheritedColor !== null || styles.value('walls', 'color') !== undefined;
-    const background = this.wallsApart() ? '' : 'the background and to ';
-    const place = { entity: 'walls', role: 'entity' } as const;
-    const slot = own.slot(place);
-    const inherited = slot.isSet || own.keptDefaults !== undefined ? null : inheritedGraphic(own, this.inheritedGraphics(), place);
-    const value = slot.isSet ? slot.getSnakeParams() : inherited?.value;
-    if (value !== undefined && value !== null && defaultGraphicSettings(value) === null) {
-      const zones = ownColor ? '' : "wall zones with the game's walls and to ";
-      return `All the walls have their own graphic${from(inherited?.source)}. These colours still apply to ${background}${zones}graphics that use the map's colour.`;
+    let walls = 'the walls';
+    let note = 'All the walls can have their own colour instead, in "Walls".';
+    if (this.templated()['appearance'] !== undefined) {
+      note = '';
+    } else {
+      const inheritedColor = styles.value('walls', 'color') === undefined ? inheritedStyle(styles, this.inheritedStyles(), 'walls', 'color') : null;
+      const color = styles.value('walls', 'color') ?? inheritedColor?.value;
+      const place = { entity: 'walls', role: 'entity' } as const;
+      const slot = own.slot(place);
+      const inherited = slot.isSet || own.keptDefaults !== undefined ? null : inheritedGraphic(own, this.inheritedGraphics(), place);
+      const value = slot.isSet ? slot.getSnakeParams() : inherited?.value;
+      const madeFromMap = usesColorSource(color, 'cell') || usesColorSource(color, 'map');
+      if (value !== undefined && value !== null && defaultGraphicSettings(value) === null) {
+        walls = color === undefined || madeFromMap ? "wall zones with the game's walls" : '';
+        note = `All the walls have their own graphic${from(inherited?.source)}.`;
+      } else if (color !== undefined) {
+        walls = madeFromMap ? walls : '';
+        note = madeFromMap ? `The walls make their own colour from it${from(inheritedColor?.source)}, with the settings in "Walls".`
+          : `All the walls have their own colour${from(inheritedColor?.source)}.`;
+      }
     }
-    return ownColor ? `All the walls have their own colour${from(inheritedColor?.source)}. This one still applies to ${background}graphics that use the map's colour.` : null;
+    const background = this.backgroundInEffect();
+    const uses = [walls, background === undefined || usesColorSource(background, 'map') ? 'the background' : ''].filter(use => use !== '');
+    const graphics = "graphics that start from the map's colour";
+    return `Used by ${uses.length === 0 ? graphics : `${uses.join(', ')} and ${graphics}`}. ${note}`.trim();
   });
 
-  /** The choice of a background without colours of its own: walls that have theirs no longer share the map's with it. */
+  /** The choice of a background without colours of its own. */
   sameBackgroundLabel(): string {
     const source = this.inheritedBackground();
-    return source !== null ? `Inherited from ${source}` : this.wallsLook() === null ? 'Same as the walls' : "The map's colour";
+    return source !== null ? `Inherited from ${source}` : "The map's colour";
   }
 
-  setBaseColor(color: JsonObject | null): void {
-    this.baseColor.set(color);
-    this.markEdited();
+  setBaseColor(color: SectionColor | null): void {
+    if (typeof color !== 'string') {
+      this.baseColor.set(color);
+      this.markEdited();
+    }
+  }
+
+  private colorRuns = 0;
+
+  /** The background that counts with the colour being edited: its colour or formula, undefined for none (the game makes it from the map's), null for one only known as saved. */
+  private backgroundInEffect(): SectionColor | null | undefined {
+    if (this.backgroundColor() !== null) {
+      return this.backgroundColor();
+    }
+    if (this.templated()['background_base_color'] !== undefined || asRecord(this.profileBody())['background_base_color'] !== undefined) {
+      return null;
+    }
+    const inherited = this.fallbacks().find(({ section }) => section.backgroundColor !== null || section.isTemplated('background_base_color'));
+    return inherited?.section.backgroundColor ?? (inherited === undefined ? undefined : null);
+  }
+
+  /** Gives the previews and the board the colours being edited, with their formulas calculated by the engine. Until it answers they keep the last ones. */
+  private async publishColors(base: SectionColor | null, background: SectionColor | null | undefined, mapIndex: number | null, device: SectionDevice): Promise<void> {
+    const run = ++this.colorRuns;
+    const known = (color: SectionColor | null | undefined) => color === null || color === undefined || plainColor(color) !== null;
+    if (known(base)) {
+      this.context.baseColor.set(plainColor(base));
+      if (known(background) && (background !== undefined || base === null)) {
+        // nothing to calculate
+        this.context.backgroundColor.set(plainColor(background));
+        return;
+      }
+    }
+    const [variables, tools] = await Promise.all([this.adventure?.graphicVariables(mapIndex, device) ?? null, this.engine.loadGraphicsTools()]);
+    if (run !== this.colorRuns) {
+      return;
+    }
+    const calculate = (color: SectionColor | null | undefined, values: object) => color === null || color === undefined ? null
+      : plainColor(color) ?? tools?.resolverColor?.(color, { variables: values }) ?? null;
+    const map = calculate(base, variables ?? {});
+    const behind = background !== undefined ? calculate(background, { ...variables, ...(map !== null && { map_base_color: map }) })
+      : map === null ? null : plainColor(tools?.variablesIniciales({ general_configurations: { general: { base_color: map } }, custom_maps: [{}] }, { mapa: 1, dispositivo: 'desktop' }).map_background_base_color);
+    this.context.baseColor.set(map);
+    this.context.backgroundColor.set(behind);
   }
 
   readonly generationOpen = signal(false);
@@ -764,8 +836,8 @@ export class SectionParametersComponent {
     const styles = this.graphics().styles;
     const templated = this.templated();
     const names = [
-      this.baseColor() !== null || templated['base_color'] !== undefined ? this.baseColorLabel() : null,
-      ...this.graphicsFields().filter(field => this.countSet([field]) > 0).map(() => this.wallsApart() ? 'Variation of the walls' : 'Colour variation'),
+      this.baseColor() !== null || templated['base_color'] !== undefined ? "Map's colour" : null,
+      ...this.graphicsFields().filter(field => this.countSet([field]) > 0).map(() => "Variation of the map's colour"),
       this.backgroundColor() !== null || templated['background_base_color'] !== undefined ? 'Background colour' : null,
       this.countSet([this.backgroundVariation]) > 0 ? this.backgroundVariation.label : null,
       ...(templated['appearance'] !== undefined ? [] : SHARED_STYLE_GROUPS.filter(({ key }) => styles.countOf(key) > 0).map(({ label }) => label)),
@@ -1040,9 +1112,11 @@ export class SectionParametersComponent {
     });
     effect(() => {
       const color = this.templated()['base_color'] === undefined ? this.baseColor() : null;
-      const channel = (key: string) => num(color?.[key]) ?? 0;
-      const plain = color === null || containsKeptValue(color) ? null : { red: channel('red'), green: channel('green'), blue: channel('blue') };
-      untracked(() => this.context.baseColor.set(plain));
+      const background = this.backgroundInEffect();
+      const { mapIndex, device } = this.place();
+      // again after each load and save
+      this.adventure?.expanded();
+      untracked(() => void this.publishColors(color, background, mapIndex, device));
     });
     effect(() => {
       this.graphicsEdits();

@@ -140,7 +140,9 @@ export type FormulaColor =
   /** More colour or less: -100, a grey, to 100. */
   | { saturate: { color: OperandoColor; quantity: CantidadColor } }
   /** Channel by channel, divided by 255. */
-  | { multiply_colors: { color1: OperandoColor; color2: OperandoColor } };
+  | { multiply_colors: { color1: OperandoColor; color2: OperandoColor } }
+  /** The first colour under a light of the second one, which only lightens it: 0 to 100, 100 when left out. */
+  | { screen_colors: { color1: OperandoColor; color2: OperandoColor; percentage?: CantidadColor } };
 
 /**
  * A colour of a setting: channels left out are 0. Or a colour variable, such as `"{{map_base_color}}"`, or a formula (API 1.10.0). In the
@@ -148,8 +150,17 @@ export type FormulaColor =
  */
 export type ColorAjuste = Partial<ColorMapa> | FormulaColor | string;
 
-/** A light, mixed into the colour of a sphere by `intensity` (0 to 100; 100 when left out). Its colour in `color` needs API 1.10.0. */
-export type LuzEsfera = (Partial<ColorMapa> & { intensity?: number }) | { color: ColorAjuste; intensity?: number } | FormulaColor | string;
+/**
+ * A light, mixed into the colour of a sphere by `intensity` (0 to 100; 100 when left out). `blend`: 'screen', the default,
+ * only lightens; 'normal' moves the colour toward the light and can darken: what every light does before API 1.10.0, which has no `blend`
+ * nor a colour in `color`.
+ */
+export type LuzEsfera = (Partial<ColorMapa> & MezclaLuz) | ({ color: ColorAjuste } & MezclaLuz) | FormulaColor | string;
+
+export interface MezclaLuz {
+  intensity?: number;
+  blend?: 'screen' | 'normal';
+}
 
 /** A tint of one side of a beveled block: an amount added to each channel (-255 to 255), or a colour mixed by `intensity`. */
 export type TinteBisel = { direction: DireccionGrafica; lighten: number } | { direction: DireccionGrafica; color: ColorAjuste; intensity?: number };
@@ -163,7 +174,9 @@ export interface EstiloBloques {
 export interface EstiloMuros extends EstiloBloques {
   /** That of the map (`base_color`) when left out. It changes only the walls. */
   color?: ColorAjuste;
-  /** 0 to 100, black border included. */
+  /** The line around each wall: black when left out (API 1.10.0). */
+  border_color?: ColorAjuste;
+  /** 0 to 100, border included. */
   size?: number;
   /** 0 to 100. */
   transparency?: number;
