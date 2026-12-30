@@ -46,6 +46,7 @@ import { GraphicStylesComponent } from '../graphic-styles/graphic-styles.compone
 import { SHARED_STYLE_GROUPS, inheritedStyle, stylesInEffect } from 'src/app/models/graphicStyles';
 import { InheritedGraphics, SectionGraphics, boardGraphics, inheritedGraphic, namedGraphic } from 'src/app/models/sectionGraphics';
 import { AnimatedWallsNoticeComponent } from '../section-graphics/animated-walls-notice.component';
+import { GraphicEditing } from '../graphic-slot/graphic-editing';
 import { SectionGraphicsComponent } from '../section-graphics/section-graphics.component';
 import { ALL_ZERO, APPEARANCE_KEYS, blockedAppearance } from 'src/app/models/appearance';
 import { GenerationKey } from 'src/app/models/generationSettings';
@@ -178,7 +179,7 @@ const GENERATION_FIELDS: readonly NumberField[] = [
   appearance('normal_enemy_appearance_probability', 'Normal enemies'),
   appearance('random_enemy_appearance_probability', 'Random enemies'),
   appearance('necessary_fruit_appearance_probability', 'Required fruits'),
-  generationField('Graphics', 'color_variation', 'Colour variation', { min: 0, max: 255, defaultValue: 55 }),
+  generationField('Graphics', 'color_variation', 'Color variation', { min: 0, max: 255, defaultValue: 55 }),
   generationField('Graphics', 'background_color_variation', 'Background variation', { min: 0, max: 255, defaultValue: DEFAULT_BACKGROUND_VARIATION })
 ];
 
@@ -256,6 +257,10 @@ export interface SectionControls {
   enemyQuantities: FormGroup<EnemyQuantitiesControls>;
   onDie: FormGroup<OnDieControls>;
   board: FormGroup<BoardControls>;
+  /** These two hold no value, and are never saved: they only say that something was edited. The first, outside the form controls. */
+  edited: FormControl<null>;
+  /** The second, by the open adjustment of a graphic (GraphicEditing). */
+  graphicAdjustment: FormControl<null>;
 }
 
 /** The group a parent passes: this component adds its own controls to it. */
@@ -279,7 +284,7 @@ export interface SectionHostControls {
     .section-blocks > app-item-limit, .section-blocks > app-enemy-quantities, .section-blocks > app-board, .section-blocks > app-on-die-parameters
       { display: block; margin-bottom: .5rem; }
   `],
-  providers: [SectionContext]
+  providers: [SectionContext, GraphicEditing]
 })
 export class SectionParametersComponent {
   private readonly builder = inject(NonNullableFormBuilder);
@@ -298,6 +303,7 @@ export class SectionParametersComponent {
   /** Edits a map-section template's body: no board, no templates and no profile of its own. */
   readonly templateBody = input(false);
   private readonly context = inject(SectionContext);
+  private readonly graphicEditing = inject(GraphicEditing);
   private readonly adventure = inject(AdventureContext, { optional: true });
   private readonly engine = inject(EngineLoaderService);
   private readonly library = inject(UserTemplateService);
@@ -655,7 +661,13 @@ export class SectionParametersComponent {
 
   graphicsChanged(): void {
     this.graphicsEdits.update(n => n + 1);
-    this.markEdited();
+    if (this.graphicEditing.adjusting) {
+      // Cancel can still undo it, and with it the mark
+      this.graphicEditing.adjustment.markAsDirty();
+      this.form.updateValueAndValidity();
+    } else {
+      this.markEdited();
+    }
   }
 
   /** The wall zone being marked on the board: a bar says so wherever the section is scrolled. */
@@ -744,7 +756,7 @@ export class SectionParametersComponent {
     const own = this.graphics();
     const styles = own.styles;
     let walls = 'the walls';
-    let note = 'All the walls can have their own colour instead, in "Walls".';
+    let note = 'All the walls can have their own color instead, in "Walls".';
     if (this.templated()['appearance'] !== undefined) {
       note = '';
     } else {
@@ -760,20 +772,20 @@ export class SectionParametersComponent {
         note = `All the walls have their own graphic${from(inherited?.source)}.`;
       } else if (color !== undefined) {
         walls = madeFromMap ? walls : '';
-        note = madeFromMap ? `The walls make their own colour from it${from(inheritedColor?.source)}, with the settings in "Walls".`
-          : `All the walls have their own colour${from(inheritedColor?.source)}.`;
+        note = madeFromMap ? `The walls make their own color from it${from(inheritedColor?.source)}, with the settings in "Walls".`
+          : `All the walls have their own color${from(inheritedColor?.source)}.`;
       }
     }
     const background = this.backgroundInEffect();
     const uses = [walls, background === undefined || usesColorSource(background, 'map') ? 'the background' : ''].filter(use => use !== '');
-    const graphics = "graphics that start from the map's colour";
+    const graphics = "graphics that start from the map's color";
     return `Used by ${uses.length === 0 ? graphics : `${uses.join(', ')} and ${graphics}`}. ${note}`.trim();
   });
 
   /** The choice of a background without colours of its own. */
   sameBackgroundLabel(): string {
     const source = this.inheritedBackground();
-    return source !== null ? `Inherited from ${source}` : "The map's colour";
+    return source !== null ? `Inherited from ${source}` : "The map's color";
   }
 
   setBaseColor(color: SectionColor | null): void {
@@ -835,9 +847,9 @@ export class SectionParametersComponent {
     const styles = this.graphics().styles;
     const templated = this.templated();
     const names = [
-      this.baseColor() !== null || templated['base_color'] !== undefined ? "Map's colour" : null,
-      ...this.graphicsFields().filter(field => this.countSet([field]) > 0).map(() => "Variation of the map's colour"),
-      this.backgroundColor() !== null || templated['background_base_color'] !== undefined ? 'Background colour' : null,
+      this.baseColor() !== null || templated['base_color'] !== undefined ? "Map's color" : null,
+      ...this.graphicsFields().filter(field => this.countSet([field]) > 0).map(() => "Variation of the map's color"),
+      this.backgroundColor() !== null || templated['background_base_color'] !== undefined ? 'Background color' : null,
       this.countSet([this.backgroundVariation]) > 0 ? this.backgroundVariation.label : null,
       ...(templated['appearance'] !== undefined ? [] : SHARED_STYLE_GROUPS.filter(({ key }) => styles.countOf(key) > 0).map(({ label }) => label)),
       templated['appearance'] === undefined && styles.whole !== undefined ? 'styles saved unchanged' : null
@@ -950,7 +962,9 @@ export class SectionParametersComponent {
     itemLimit: this.builder.group<ItemLimitHostControls>({}),
     enemyQuantities: this.builder.group<EnemyQuantitiesControls>({}),
     onDie: this.builder.group<OnDieControls>({}),
-    board: this.builder.group<BoardControls>({})
+    board: this.builder.group<BoardControls>({}),
+    edited: this.builder.control(null),
+    graphicAdjustment: this.graphicEditing.adjustment
   });
 
   // Mirrors of the switches, so the template reacts to them also when they change from code.
@@ -1078,6 +1092,7 @@ export class SectionParametersComponent {
     this.context.outer = inject(SectionContext, { skipSelf: true, optional: true });
     this.context.hasUnsavedChanges = () => this.form.dirty;
     this.context.markEdited = () => this.markEdited();
+    this.graphicEditing.accepted = () => this.form.controls.edited.markAsDirty();
     effect(() => {
       const ids = this.storedPublic();
       untracked(() => void this.publicTemplates.ensure(ids));
@@ -1278,6 +1293,7 @@ export class SectionParametersComponent {
     this.baseColor.set(section.baseColor);
     this.backgroundRuns++;
     this.backgroundColor.set(section.backgroundColor);
+    this.graphicEditing.drop();
     this.graphics.set(section.graphics.clone());
     this.numberDefined.set(defined);
     const dimensions = section.dimensions;
@@ -1325,7 +1341,10 @@ export class SectionParametersComponent {
 
   /** An edit outside the form controls: shows the Save and Cancel buttons. */
   markEdited(): void {
-    this.form.markAsDirty();
+    // writing a draft applies the bodies of the templates, which is no edit of the author
+    if (this.context.draft === null) {
+      this.form.controls.edited.markAsDirty();
+    }
     this.form.updateValueAndValidity();
   }
 
@@ -1336,6 +1355,10 @@ export class SectionParametersComponent {
 
   private run(command: SectionCommand): void {
     if (command === 'save') {
+      // the body of a template is also saved for a draft, which leaves the edit open
+      if ((this.context.outer?.draft ?? null) === null) {
+        this.graphicEditing.current()?.finish();
+      }
       this.save();
     } else if (command === 'cancel') {
       this.cancel();

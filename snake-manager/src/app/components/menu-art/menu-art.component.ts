@@ -9,6 +9,10 @@ export const MENU_PICTURES = {
   'desktop': [256, 237],
   'enemy-quantities': [256, 206],
   'events': [256, 244],
+  'graphic-effects': [256, 245],
+  'graphic-elements': [256, 236],
+  'graphic-styles': [256, 218],
+  'graphic-walls': [212, 256],
   'graphics': [256, 242],
   'item-limit': [251, 256],
   'item-not-placed': [256, 243],
@@ -66,7 +70,7 @@ export class MenuArtComponent {
   readonly name = input<MenuPicture | null>(null);
   /** A Font Awesome icon, for a menu without a picture of its own. */
   readonly icon = input<string | null>(null);
-  /** `board` and `board-low` are only for Board definition. */
+  /** `board` is only for Board definition and Map graphics, and `board-low` for the first while it is not defined. */
   readonly size = input<'menu' | 'page' | 'board' | 'board-low'>('menu');
 
   /** The file that could not be loaded: its place stays empty, without the browser's mark. */

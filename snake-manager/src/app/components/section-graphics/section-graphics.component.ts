@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import type { LugarGrafica } from '../../engine/snake-engine';
 import {
   EFFECT_PLACES, ELEMENT_PLACES, GraphicPlace, GraphicSlot, InheritedGraphic, InheritedGraphics, SectionGraphics, inheritedGraphic
@@ -6,7 +6,9 @@ import {
 import { STYLE_GROUPS } from '../../models/graphicStyles';
 import { TemplateUse } from '../../models/templateUse';
 import { StyleSettingsComponent } from '../graphic-styles/style-settings.component';
+import { GraphicEditing } from '../graphic-slot/graphic-editing';
 import { GraphicSlotComponent } from '../graphic-slot/graphic-slot.component';
+import { MenuArtComponent, MenuPicture } from '../menu-art/menu-art.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { WallZonesComponent } from '../wall-zones/wall-zones.component';
 
@@ -18,7 +20,7 @@ type Group = 'elements' | 'effects' | 'walls';
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GraphicSlotComponent, StyleSettingsComponent, TemplatedBadgeComponent, WallZonesComponent],
+  imports: [MenuArtComponent, GraphicSlotComponent, StyleSettingsComponent, TemplatedBadgeComponent, WallZonesComponent],
   selector: 'app-section-graphics',
   styles: `.wall-settings { display: grid; flex: 1 1 18rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.75rem; align-items: start; }`,
   template: `
@@ -27,19 +29,20 @@ type Group = 'elements' | 'effects' | 'walls';
     }
       @for (group of shownGroups(); track group.key) {
         <div class="graphics-group mb-2" [attr.data-group]="group.key">
-          <button type="button" class="btn btn-light w-100 text-start d-flex gap-2 align-items-center" id="{{key()}}_{{group.key}}Toggle"
+          <button type="button" class="graphics-group-header" id="{{key()}}_{{group.key}}Toggle"
             [attr.aria-expanded]="open()[group.key]" (click)="toggle(group.key)">
-            <span>{{group.label}}</span>
-            <span class="small text-body-secondary group-summary">{{summary(group)}}</span>
-            <span class="ms-auto fas toggle-arrow" [class]="open()[group.key] ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
+            <app-menu-art [name]="group.art"></app-menu-art>
+            <span class="group-name">{{group.label}}</span>
+            <span class="group-summary">{{summary(group)}}</span>
+            <span class="fas toggle-arrow" [class]="open()[group.key] ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
           </button>
           @if (open()[group.key]) {
-            <div class="pt-2">
+            <div class="graphics-group-body">
               @for (place of group.places; track place.label) {
                 <app-graphic-slot class="d-block" [attr.data-param-field]="paramField(place)" [slot]="graphics().slot(place)" [kind]="place.kind" [place]="defaultPlace(place)" [label]="place.label"
                   [key]="key() + '_' + place.entity + '_' + place.role" [inherited]="inheritedAt(place)" [emptyText]="emptyText()"
                   [paramField]="paramField(place)" [pairKind]="pairOf(place)?.kind ?? null" (pairChosen)="choosePair(place, $event)" 
-                  [settingsPanel]="isWalls(place) ? wallSettings : null" [panelSet]="isWalls(place) && wallsSet()" (panelCleared)="graphics().styles.unsetGroup('walls')" (changed)="edited()"></app-graphic-slot>
+                  [settingsPanel]="isWalls(place) ? wallSettings : null" [panelSet]="isWalls(place) && wallsSet()" [panelCopy]="isWalls(place) ? copyWalls : null" (panelCleared)="graphics().styles.unsetGroup('walls')" (changed)="edited()"></app-graphic-slot>
               }
               @if (group.key === 'walls') {
                 <h6 class="mt-3">Zones</h6>
@@ -53,7 +56,7 @@ type Group = 'elements' | 'effects' | 'walls';
       <div class="wall-settings">
         <p class="small text-body-secondary mb-0" style="grid-column: 1 / -1">{{wallsAbout}}</p>
         <app-style-settings group="walls" [styles]="graphics().styles" [key]="key() + '_styles'" [inherited]="inheritedStyles()" [emptyText]="emptySetting()"
-          (changed)="edited()"></app-style-settings>
+          (changed)="wallsAdjusted()"></app-style-settings>
       </div>
     </ng-template>`
 })
@@ -70,10 +73,10 @@ export class SectionGraphicsComponent {
   readonly emptyText = input('Game default');
   readonly changed = output<void>();
 
-  readonly groups: readonly { key: Group; label: string; places: readonly GraphicPlace[] }[] = [
-    { key: 'elements', label: 'Elements', places: ELEMENT_PLACES.filter(({ entity }) => entity !== 'walls') },
-    { key: 'walls', label: 'Walls', places: ELEMENT_PLACES.filter(({ entity }) => entity === 'walls') },
-    { key: 'effects', label: 'Effects', places: EFFECT_PLACES }
+  readonly groups: readonly { key: Group; label: string; art: MenuPicture; places: readonly GraphicPlace[] }[] = [
+    { key: 'elements', label: 'Elements', art: 'graphic-elements', places: ELEMENT_PLACES.filter(({ entity }) => entity !== 'walls') },
+    { key: 'walls', label: 'Walls', art: 'graphic-walls', places: ELEMENT_PLACES.filter(({ entity }) => entity === 'walls') },
+    { key: 'effects', label: 'Effects', art: 'graphic-effects', places: EFFECT_PLACES }
   ];
   readonly open = signal<Readonly<Record<Group, boolean>>>({ elements: false, effects: false, walls: false });
   private readonly revision = signal(0);
@@ -87,6 +90,10 @@ export class SectionGraphicsComponent {
 
   readonly wallsAbout = STYLE_GROUPS.find(({ key }) => key === 'walls')!.about;
   readonly wallsSet = computed(() => { this.revision(); return this.graphics().styles.countOf('walls') > 0; });
+  /** What Cancel puts back in the settings of all the walls. */
+  readonly copyWalls = () => this.graphics().styles.copyGroup('walls');
+  private readonly editing = inject(GraphicEditing, { optional: true });
+
   toggle(group: Group): void {
     this.open.update(open => ({ ...open, [group]: !open[group] }));
   }
@@ -142,6 +149,15 @@ export class SectionGraphicsComponent {
   clearKept(): void {
     this.graphics().keptDefaults = undefined;
     this.edited();
+  }
+
+  /** A setting of all the walls changed: part of their adjustment, though it is not in their slot. */
+  wallsAdjusted(): void {
+    if (this.editing === null) {
+      this.edited();
+    } else {
+      this.editing.change(() => this.edited());
+    }
   }
 
   edited(): void {

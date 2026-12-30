@@ -295,10 +295,10 @@
   @if (!graphicsOpen() && graphics().incomplete) {
     <div class="alert alert-danger zones-warning" role="alert">Cannot save: a wall zone in "Map graphics" has neither a graphic nor an effect.</div>
   }
-  <div class="card map-graphics sb-menu">
+  <div class="card map-graphics sb-menu--hero">
     <button type="button" class="card-header d-flex w-100 text-start border-0 card-toggle sb-menu-header" [class.border-bottom]="graphicsOpen()"
       id="{{key()}}_graphicsToggle" [attr.aria-expanded]="graphicsOpen()" (click)="graphicsOpen.set(!graphicsOpen())">
-      <app-menu-art name="graphics"></app-menu-art>
+      <app-menu-art name="graphics" size="board"></app-menu-art>
       <span class="sb-menu-title">Map graphics</span>
       <span class="small text-body-secondary card-summary">{{graphicsSummary()}}</span>
       <span class="ms-auto fas toggle-arrow" [class]="graphicsOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
@@ -312,37 +312,38 @@
           [emptyText]="templateBody() ? 'Not chosen: the section that uses the template decides' : 'Game default'" (changed)="graphicsChanged()"></app-section-graphics>
       }
       <div class="graphics-group mb-2" data-group="styles">
-        <button type="button" class="btn btn-light w-100 text-start d-flex gap-2 align-items-center" id="{{key()}}_graphics_stylesToggle"
+        <button type="button" class="graphics-group-header" id="{{key()}}_graphics_stylesToggle"
           [attr.aria-expanded]="stylesOpen()" (click)="stylesOpen.set(!stylesOpen())">
-          <span>Colours and styles</span>
-          <span class="small text-body-secondary group-summary">{{stylesSummary()}}</span>
-          <span class="ms-auto fas toggle-arrow" [class]="stylesOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
+          <app-menu-art name="graphic-styles"></app-menu-art>
+          <span class="group-name">Colors and styles</span>
+          <span class="group-summary">{{stylesSummary()}}</span>
+          <span class="fas toggle-arrow" [class]="stylesOpen() ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></span>
         </button>
-        <div class="pt-3" [hidden]="!stylesOpen()">
-          <h6>Colours</h6>
+        <div class="graphics-group-body" [hidden]="!stylesOpen()">
+          <h6>Colors</h6>
           <div class="colour-fields">
             <div class="graphics-field colour-card map-colours" role="group" [attr.aria-labelledby]="key() + '_mapColours'">
               <div class="colour-card-header">
                 @if (mapSample(); as patches) {
-                  <div class="colour-patches map-sample" role="img" aria-label="Sample of the map's colour">
+                  <div class="colour-patches map-sample" role="img" aria-label="Sample of the map's color">
                     @for (patch of patches; track $index) { <span [style.background]="patch"></span> }
                   </div>
                 }
                 <div>
-                  <div class="colour-card-title" id="{{key()}}_mapColours">Map's colour</div>
+                  <div class="colour-card-title" id="{{key()}}_mapColours">Map's color</div>
                   <p class="small text-body-secondary mb-0 colour-uses">{{mapColorUses()}}</p>
                 </div>
               </div>
               @if (templated()['base_color']; as template) {
-                <div class="base-color"><div class="col-sm-3">Colour</div>
+                <div class="base-color"><div class="col-sm-3">Color</div>
                   <app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('base_color')"></app-templated-badge></div>
               } @else {
-                <app-base-color label="Colour" [value]="baseColor()" [key]="key()" [revision]="formRevision()" (valueChange)="setBaseColor($event)"></app-base-color>
+                <app-base-color label="Color" [value]="baseColor()" [key]="key()" [revision]="formRevision()" (valueChange)="setBaseColor($event)"></app-base-color>
               }
               @for (field of graphicsFields(); track field.key) {
                 <div class="colour-variation" [attr.data-key]="field.key">
                   <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: field }"></ng-container>
-                  <p class="small text-body-secondary mb-0">How different one wall can be from another, also in graphics that use the colour of each wall.</p>
+                  <p class="small text-body-secondary mb-0">How different one wall can be from another, also in graphics that use the color of each wall.</p>
                 </div>
               }
             </div>
@@ -367,15 +368,15 @@
               </div>
               @if (separateBackground()) {
                 @if (templated()['background_base_color']; as template) {
-                  <div class="base-color"><div class="col-sm-3">Colour</div>
+                  <div class="base-color"><div class="col-sm-3">Color</div>
                     <app-templated-badge [value]="template" [clearable]="true" (cleared)="clearKept('background_base_color')"></app-templated-badge></div>
                 } @else {
-                  <app-base-color data-param-field="background_base_color" field="background_base_color" label="Colour" [value]="backgroundColor()" [key]="key()"
+                  <app-base-color data-param-field="background_base_color" field="background_base_color" label="Color" [value]="backgroundColor()" [key]="key()"
                     [start]="backgroundNow().color" [revision]="formRevision()" (valueChange)="setBackgroundColor($event)"></app-base-color>
                 }
                 <div class="colour-variation" [attr.data-key]="backgroundVariation.key">
                   <ng-container [ngTemplateOutlet]="numberField" [ngTemplateOutletContext]="{ $implicit: backgroundVariation }"></ng-container>
-                  <p class="small text-body-secondary mb-0">How different the patches of the background can be from its colour.</p>
+                  <p class="small text-body-secondary mb-0">How different the patches of the background can be from its color.</p>
                 </div>
               }
             </div>

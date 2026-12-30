@@ -19,7 +19,7 @@
               (click)="startPromotion(definition, target)">{{target === 'map' ? 'Make a map template' : 'Make a user template'}}</button>
           }
           @if (generates() && isGraphic(definition.kind)) {
-            <button type="button" class="btn btn-outline-primary btn-sm" [class.ms-auto]="!convertible(definition)" id="{{key()}}_{{i}}_variant" (click)="createVariant(definition)">Create variant</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" [class.ms-auto]="!convertible(definition)" id="{{key()}}_{{i}}_variant" (click)="createVariant(definition)"><span class="fas fa-robot" aria-hidden="true"></span> Create variant</button>
           }
           @if (convertible(definition)) {
             <button type="button" class="btn btn-outline-primary btn-sm ms-auto" id="{{key()}}_{{i}}_convert" (click)="startConversion(definition)">Convert to user template</button>
@@ -145,7 +145,7 @@
         <div class="new-template-way">
           <p class="new-template-title">Generate a graphic with AI</p>
           <p class="small text-body-secondary mb-2">Describe it in words. You choose its name and type there.</p>
-          <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_generate" (click)="generate()">Generate a graphic</button>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_generate" (click)="generate()"><span class="fas fa-robot" aria-hidden="true"></span> Generate a graphic</button>
         </div>
       }
     </div>

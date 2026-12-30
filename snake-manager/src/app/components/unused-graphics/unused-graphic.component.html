@@ -35,7 +35,7 @@
           <button type="button" class="btn btn-link btn-sm unused-cancel" [disabled]="working()" (click)="names.set(null)">Cancel</button>
         } @else {
           @if (refused()) {
-            <button type="button" class="sb-btn sb-btn--sm sb-btn--navy unused-retry" [disabled]="busy() || working()" [attr.aria-label]="'Retry ' + title()" (click)="retry()">Retry</button>
+            <button type="button" class="sb-btn sb-btn--sm sb-btn--navy unused-retry" [disabled]="busy() || working()" [attr.aria-label]="'Retry ' + title()" (click)="retry()"><span class="fas fa-robot" aria-hidden="true"></span> Retry</button>
           } @else {
             <button type="button" class="sb-btn sb-btn--sm sb-btn--green unused-save" [disabled]="problems() === null || working()" [attr.aria-label]="'Save ' + title()" (click)="startSaving()">Save</button>
           }

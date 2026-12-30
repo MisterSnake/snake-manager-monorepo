@@ -41,6 +41,8 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
     slot = GraphicSlot.from(value);
     fixture = TestBed.createComponent(GraphicSlotComponent);
     element = fixture.nativeElement;
+    // for the focus
+    document.body.append(element);
     changes = 0;
     fixture.componentInstance.changed.subscribe(() => changes++);
     for (const [name, input] of Object.entries({ slot, kind: 'graphic_item', label: 'Item', place: 'item.entity', key: 'k', ...inputs })) {
@@ -59,9 +61,19 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
     element.querySelector<HTMLButtonElement>(selector)!.click();
     await settle();
   }
+  /** The buttons of the row, by their text. */
+  const buttons = () => Array.from(element.querySelectorAll('.graphic-slot-actions button'), button => button.textContent!.trim());
+  const focused = () => document.activeElement?.id;
+  const setNumber = async (value: number) => {
+    const input = element.querySelector<HTMLInputElement>(`[data-name="${number.name}"] input`)!;
+    input.value = String(value);
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    await settle();
+  };
   const library = () => userTemplateOptions([user('a', 'Coin'), user('b', 'Gem'), user('w', 'Ice', sampleGraphic('graphic_wall'))], new Set());
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { element.remove(); vi.unstubAllGlobals(); });
 
   it('offers only the graphics of its type, each one drawn, and uses the chosen one (Matching type)', async () => {
     setUp(library());
@@ -153,17 +165,17 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
     expect(slot.getSnakeParams()).toEqual({ user_template: 'b' });
   });
 
-  it('leaves the graphic as it was when choosing is cancelled, above or below the list (Cancel choosing)', async () => {
+  it('leaves the graphic as it was when choosing is cancelled (Changing a graphic, Cancelling)', async () => {
     setUp(library());
     await render({ user_template: 'a' });
-    const button = () => element.querySelector('#k_choose')!.textContent;
-    for (const cancel of ['#k_choose', '#k_cancelChoosing']) {
-      expect(button()).toBe('Change');
-      await click('#k_choose');
-      expect(button()).toBe('Cancel');
-      await click(cancel);
-      expect(element.querySelector('.graphic-option, #k_cancelChoosing')).toBeNull();
-    }
+    expect(buttons()).toEqual(['Change', 'Generate', 'Adjust', 'Clear']);
+    await click('#k_choose');
+    expect(buttons()).toEqual(['Cancel']);
+    expect(element.querySelectorAll('.sb-btn')).toHaveLength(1);
+    expect(focused()).toBe('k_cancel');
+    await click('#k_cancel');
+    expect(element.querySelector('.graphic-option, #k_cancel')).toBeNull();
+    expect(focused()).toBe('k_choose');
     expect(slot.getSnakeParams()).toEqual({ user_template: 'a' });
     expect(changes).toBe(0);
   });
@@ -207,7 +219,7 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
       .flush({ template: gem.template, inner_templates: gem.inner_templates, parameter_info: gem.parameter_info });
     await settle();
     expect(stub.previews).toHaveLength(1);
-    expect(element.querySelector('#k_adjust')!.textContent).toBe('Adjust');
+    expect(element.querySelector('#k_adjust')!.textContent!.trim()).toBe('Adjust');
   });
 
   it('shows the public graphics found by the search', async () => {
@@ -287,7 +299,7 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
       await render(undefined, { kind: 'graphic_enemy', place: 'normal_enemy.entity' });
       await click('#k_adjust');
       expect(element.querySelectorAll('app-setting-row')).toHaveLength(6);
-      await click('#k_adjust');
+      await click('#k_ok');
       expect(element.querySelector('.graphic-slot-adjust')).toBeNull();
       expect([slot.isSet, changes]).toEqual([false, 0]);
       await click('#k_adjust');
@@ -303,6 +315,7 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
       setUp(library());
       await render(undefined);
       await click('#k_adjust');
+      await click('#k_ok');
       await click('#k_choose');
       await click('[data-option="user:a"]');
       expect(element.querySelector('app-default-graphic-settings')).toBeNull();
@@ -354,6 +367,71 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
       await click('#k_adjust');
       await click('#k_default_color_define');
       expect(slot.getSnakeParams()).toEqual({ default_graphic: { color: { red: 150, green: 150, blue: 150 } } });
+    });
+  });
+
+  describe('while it is adjusted', () => {
+    const value = { user_template: { template_name: 'a', [number.name]: 5 } };
+
+    it('has one Ok and one Cancel, and Ok keeps the changes (Ok)', async () => {
+      setUp(library());
+      await render(value);
+      await click('#k_adjust');
+      expect(buttons()).toEqual(['Ok', 'Cancel']);
+      expect(element.querySelectorAll('.sb-btn')).toHaveLength(2);
+      expect(focused()).toBe('k_ok');
+      await setNumber(number.max!);
+      await click('#k_ok');
+      expect(element.querySelector('.graphic-slot-adjust')).toBeNull();
+      expect(focused()).toBe('k_adjust');
+      expect(slot.getSnakeParams()).toEqual({ user_template: { template_name: 'a', [number.name]: number.max } });
+    });
+
+    it('puts back what there was on Cancel, and draws it (Cancel)', async () => {
+      setUp(library());
+      await render(value);
+      await click('#k_adjust');
+      await setNumber(number.max!);
+      await setNumber(number.min!);
+      const before = changes;
+      await click('#k_cancel');
+      expect(slot.getSnakeParams()).toEqual(value);
+      expect(changes).toBe(before + 1);
+      expect(focused()).toBe('k_adjust');
+      const live = stub.previews.filter(({ destroyed }) => !destroyed);
+      expect(live).toHaveLength(1);
+      expect(JSON.stringify(live[0].definition)).toBe(JSON.stringify(stub.previews[0].definition));
+    });
+
+    it('tells nothing on Cancel when nothing changed', async () => {
+      setUp(library());
+      await render(value);
+      await click('#k_adjust');
+      await click('#k_cancel');
+      expect(changes).toBe(0);
+    });
+
+    it('chooses nothing after Cancel in an empty place (Cancel in an empty place)', async () => {
+      setUp([]);
+      await render(undefined);
+      await click('#k_adjust');
+      await click('#k_default_color_define');
+      expect(slot.isSet).toBe(true);
+      await click('#k_cancel');
+      expect(slot.isSet).toBe(false);
+      expect(element.querySelector('.graphic-slot-empty')).not.toBeNull();
+    });
+
+    it('has only Close for a graphic with nothing to adjust', async () => {
+      setUp([{ name: 'Plain', kind: 'graphic_item', parameters: [], perDevice: false, content: { body: { animation: [{ sphere: { size: 33 } }] }, inner: [], info: [] } }]);
+      await render({ template: 'Plain' });
+      expect(buttons()).toEqual(['Change', 'Generate', 'Preview', 'Clear']);
+      await click('#k_adjust');
+      expect(buttons()).toEqual(['Close']);
+      expect(focused()).toBe('k_close');
+      await click('#k_close');
+      expect(buttons()).toContain('Preview');
+      expect(changes).toBe(0);
     });
   });
 

@@ -39,7 +39,7 @@ export const MAX_STEPS = 10;
           <span class="fw-semibold step-label">{{row.definition.label}}</span>
           <span class="d-flex align-items-start step-tools">
             @if (shades()[i]; as shade) {
-              <span class="step-result" [style.background-color]="shade" title="The colour after this step" aria-hidden="true"></span>
+              <span class="step-result" [style.background-color]="shade" title="The color after this step" aria-hidden="true"></span>
             }
             <app-row-buttons [key]="key() + '_' + i" [name]="'step ' + (i + 1) + ', ' + row.definition.label" [first]="i === 0" [last]="last"
               (moved)="move(i, $event)" (removed)="remove(i)"></app-row-buttons>
@@ -47,7 +47,7 @@ export const MAX_STEPS = 10;
           <p class="small text-body-secondary mb-0 step-about">{{row.definition.about}}</p>
           <div class="step-body">
             @if (row.definition.second) {
-              <app-color-base [value]="row.step.second" [sources]="sources()" [key]="key() + '_' + i + '_color'" [label]="row.definition.label + ': the other colour'"
+              <app-color-base [value]="row.step.second" [sources]="sources()" [key]="key() + '_' + i + '_color'" [label]="row.definition.label + ': the other color'"
                 [sample]="seconds()[i] ?? null" (valueChange)="setSecond(i, $event)"></app-color-base>
             }
             @if (row.definition.amount; as amount) {

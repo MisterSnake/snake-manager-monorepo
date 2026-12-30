@@ -91,8 +91,8 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       expect(element.querySelector<HTMLElement>('.background-sample span')!.style.background).toBe('rgb(120, 230, 120)');
       await click('#k_backgroundSeparate');
       expect(host.dirty).toBe(true);
-      expect(Array.from(element.querySelectorAll('.colour-card-title'), title => title.textContent)).toEqual(["Map's colour", 'Background']);
-      expect(Array.from(element.querySelectorAll('.colour-card .form-switch .form-check-label'), label => label.textContent)).toEqual(['Colour', 'Variation', 'Colour', 'Variation']);
+      expect(Array.from(element.querySelectorAll('.colour-card-title'), title => title.textContent)).toEqual(["Map's color", 'Background']);
+      expect(Array.from(element.querySelectorAll('.colour-card .form-switch .form-check-label'), label => label.textContent)).toEqual(['Color', 'Variation', 'Color', 'Variation']);
       expect(saved()).toEqual({ base_color, background_base_color: { red: 120, green: 230, blue: 120 }, background_color_variation: 17 });
     });
 
@@ -103,15 +103,15 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       expect(group.previousElementSibling!.querySelector('[data-group="effects"]')).not.toBeNull();
       expect(group.nextElementSibling).toBeNull();
       expect(fields.hidden).toBe(true);
-      expect(text('[data-group="styles"] .group-summary')).toBe("Map's colour");
+      expect(text('[data-group="styles"] .group-summary')).toBe("Map's color");
       await click('#k_graphics_stylesToggle');
       expect(fields.hidden).toBe(false);
       await click('#k_backgroundSeparate');
-      expect(text('[data-group="styles"] .group-summary')).toBe("Map's colour, Background colour, Background variation");
+      expect(text('[data-group="styles"] .group-summary')).toBe("Map's color, Background color, Background variation");
       // the styles are below the colours, in the same group
-      expect(Array.from(group.querySelectorAll('h6'), title => title.textContent)).toEqual(['Colours', 'Spheres', 'Beveled blocks']);
+      expect(Array.from(group.querySelectorAll('h6'), title => title.textContent)).toEqual(['Colors', 'Spheres', 'Beveled blocks']);
       await click(S + 'spheres_softness_define');
-      expect(text('[data-group="styles"] .group-summary')).toBe("Map's colour, Background colour, Background variation, Spheres");
+      expect(text('[data-group="styles"] .group-summary')).toBe("Map's color, Background color, Background variation, Spheres");
       // closing it keeps what is not saved
       await click('#k_graphics_stylesToggle');
       expect(saved()).toMatchObject({ background_color_variation: 17 });
@@ -119,7 +119,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
 
     it('keeps the colours while the graphics come from a template', async () => {
       await open('map', { map: { appearance: { template: 'Look' }, color_variation: 5 } });
-      expect(text('[data-group="styles"] .group-summary')).toBe("Variation of the map's colour");
+      expect(text('[data-group="styles"] .group-summary')).toBe("Variation of the map's color");
       await click('#k_graphics_stylesToggle');
       expect(element.querySelector('.colour-fields')).not.toBeNull();
       expect(element.querySelector('app-graphic-styles')).toBeNull();
@@ -261,7 +261,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
     it('counts the background and a style (Background and a style)', async () => {
       await openStyles('map', { map: { background_base_color: { red: 0, green: 0, blue: 0 }, appearance: { graphic_styles: { spheres: { softness: 60 } } } } });
       expect(summary()).toBe('2 set');
-      expect(text('[data-group="styles"] .group-summary')).toBe('Background colour, Spheres');
+      expect(text('[data-group="styles"] .group-summary')).toBe('Background color, Spheres');
     });
 
     it('saves two lights in their order, and the sample shows them (Strange light)', async () => {
@@ -357,7 +357,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       const tints = S + 'beveled_blocks_bevel_composition';
       const kind = () => element.querySelector<HTMLSelectElement>(tints + '_0_kind')!;
       const now = () => asRecord(asRecord(styles())['beveled_blocks'])['bevel_composition'];
-      expect(Array.from(kind().options, option => option.textContent)).toEqual(['Lighten or darken', 'Mix with a colour', 'Lighten with a colour']);
+      expect(Array.from(kind().options, option => option.textContent)).toEqual(['Lighten or darken', 'Mix with a color', 'Lighten with a color']);
       expect(kind().value).toBe('mix');
       await type(tints + '_0_kind', 'screen', 'change');
       expect(now()).toEqual([{ ...saved[0], blend: 'screen' }]);

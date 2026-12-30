@@ -41,7 +41,7 @@
               <textarea class="form-control" id="generatorText" #text rows="3" [maxLength]="maxText" [value]="request().text" (input)="edit({ text: text.value })"
                 [placeholder]="request().base ? 'with horns' : 'a ghost that floats'" aria-describedby="generatorPrivacy"></textarea>
               <p class="form-text generator-privacy" id="generatorPrivacy">What you write is sent to Anthropic, whose model makes the graphic. Do not include personal data.</p>
-              <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="generatorGenerate" [disabled]="!canAsk() || request().text.trim() === ''" (click)="generate()">Generate</button>
+              <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="generatorGenerate" [disabled]="!canAsk() || request().text.trim() === ''" (click)="generate()"><span class="fas fa-robot" aria-hidden="true"></span> Generate</button>
             }
             @case ('running') {
               <div class="d-flex align-items-center gap-3 generator-running" role="status">
@@ -110,7 +110,7 @@
               <div class="d-flex gap-2 align-items-start">
                 <textarea class="form-control" id="generatorChange" #change rows="2" [maxLength]="maxText" [value]="changeText()" placeholder="make it darker"
                   (input)="changeText.set(change.value)"></textarea>
-                <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generatorAskChange" [disabled]="!canAsk() || accepting() || changeText().trim() === ''" (click)="askChange()">Change</button>
+                <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generatorAskChange" [disabled]="!canAsk() || accepting() || changeText().trim() === ''" (click)="askChange()"><span class="fas fa-robot" aria-hidden="true"></span> Change</button>
               </div>
             }
             @default {
@@ -123,7 +123,7 @@
               }
               <div class="d-flex gap-2 flex-wrap">
                 @if (step() !== 'declined') {
-                  <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="generatorRetry" [disabled]="!canRetry()" (click)="generation.retry()">Retry</button>
+                  <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="generatorRetry" [disabled]="!canRetry()" (click)="generation.retry()"><span class="fas fa-robot" aria-hidden="true"></span> Retry</button>
                 }
                 <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generatorLeave" [disabled]="generation.sending()" (click)="leave()">
                   {{generation.previous().length > 0 ? 'Back to the previous result' : request().base ? 'Write another change' : 'Change the description'}}</button>

@@ -3,7 +3,7 @@
     <div class="card-header page-header">
       <app-menu-art name="templates" size="page"></app-menu-art>
       <h2>My Templates</h2>
-      <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generateGraphic" [disabled]="canGenerate() !== true" (click)="generate()">Generate a graphic</button>
+      <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="generateGraphic" [disabled]="canGenerate() !== true" (click)="generate()"><span class="fas fa-robot" aria-hidden="true"></span> Generate a graphic</button>
       <button type="button" class="sb-btn sb-btn--green" id="createTemplate" [attr.aria-expanded]="choosingType()"
         (click)="choosingType.set(!choosingType())">Create Template</button>
     </div>

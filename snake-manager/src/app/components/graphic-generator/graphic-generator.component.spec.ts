@@ -20,7 +20,7 @@ const red = { red: 200, green: 0, blue: 0 };
 const graphic = (type: GraphicKind, name: string, more: Record<string, unknown> = {}): GeneratedGraphic => ({
   template_type: type, name, description: `About ${name}`, inner_templates: [],
   template: { ...more, animation: [{ sphere: { color: { template_parameter: 'main', default_value: red }, size: { template_parameter: `size_${type}`, default_value: 50 } } }] },
-  parameter_info: [{ name: 'main', label: 'Main colour', type: 'color' }, { name: `size_${type}`, label: 'Size', type: 'number', min: 10, max: 100 }]
+  parameter_info: [{ name: 'main', label: 'Main color', type: 'color' }, { name: `size_${type}`, label: 'Size', type: 'number', min: 10, max: 100 }]
 });
 const coin = graphic('graphic_item', 'Coin');
 const head = graphic('graphic_snake_head', 'Dragon head');

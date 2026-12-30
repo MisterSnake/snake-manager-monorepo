@@ -98,6 +98,20 @@ export class GraphicSlot {
         this.kept = undefined;
     }
 
+    /** What it holds now, apart from later edits. */
+    copy(): GraphicSlot {
+        const copy = new GraphicSlot();
+        copy.restore(this);
+        return copy;
+    }
+
+    /** Holds again what a copy has. */
+    restore({ use, settings, kept }: GraphicSlot): void {
+        this.use = use === null ? null : TemplateUse.fromConfiguration(use.getSnakeParams());
+        this.settings = settings?.copy() ?? null;
+        this.kept = structuredClone(kept);
+    }
+
     /** The saved value; undefined when nothing is chosen. */
     getSnakeParams(): unknown {
         return (this.use ?? this.settings)?.getSnakeParams() ?? structuredClone(this.kept);

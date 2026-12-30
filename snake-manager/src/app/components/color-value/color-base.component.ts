@@ -22,7 +22,7 @@ const FIXED = 'fixed';
     }
     @if (options().length > 0) {
       <select class="form-select form-select-sm w-auto" id="{{key()}}_source" #source [attr.aria-label]="label() + ': where it comes from'" (change)="choose(source.value)">
-        <option value="fixed" [selected]="current() === null">Fixed colour</option>
+        <option value="fixed" [selected]="current() === null">Fixed color</option>
         @for (option of options(); track option.source) {
           <option [value]="option.source" [selected]="option.source === current()">{{option.label}}</option>
         }

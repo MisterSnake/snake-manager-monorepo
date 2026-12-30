@@ -74,7 +74,7 @@ export class StyleSettingsComponent {
     const { styles, inherited } = this.current();
     const found = inheritedStyle(styles, inherited, this.group(), setting.key);
     if (found === null && isColorSetting(setting) && this.emptyText() === 'The game decides') {
-      return setting.key === 'border_color' ? { text: 'Black', color: USUAL_OUTLINE } : { text: "The map's colour", color: this.mapColor() };
+      return setting.key === 'border_color' ? { text: 'Black', color: USUAL_OUTLINE } : { text: "The map's color", color: this.mapColor() };
     }
     return found === null ? { text: this.emptyText() } : describeInherited(setting, found.value, found.source);
   }

@@ -6,9 +6,9 @@ import { NumericExpression } from './numericExpression';
 export type ColorSource = 'map' | 'background' | 'cell';
 
 export const COLOR_SOURCES: Readonly<Record<ColorSource, { label: string; name: string }>> = {
-    map: { label: "Map's colour", name: 'map_base_color' },
-    background: { label: "Background's colour", name: 'map_background_base_color' },
-    cell: { label: "Map's colour, varied per wall", name: 'cell_generated_color' }
+    map: { label: "Map's color", name: 'map_base_color' },
+    background: { label: "Background's color", name: 'map_background_base_color' },
+    cell: { label: "Map's color, varied per wall", name: 'cell_generated_color' }
 };
 const SOURCES = Object.keys(COLOR_SOURCES) as ColorSource[];
 
@@ -51,19 +51,19 @@ export const COLOR_STEPS: readonly StepDefinition[] = [
         amount: { key: 'quantity', label: 'Amount', unit: '%', min: 0, max: 100, start: 20, default: 10 } },
     { operation: 'darken', label: 'Darken', about: 'Closer to black. At 100 % it is black.', second: false,
         amount: { key: 'quantity', label: 'Amount', unit: '%', min: 0, max: 100, start: 20, default: 10 } },
-    { operation: 'screen_colors', label: 'Lighten with a colour', about: 'As a light of that colour on it. It never darkens; black does not change it.', second: true,
+    { operation: 'screen_colors', label: 'Lighten with a color', about: 'As a light of that color on it. It never darkens; black does not change it.', second: true,
         amount: { key: 'percentage', label: 'Strength of the light', unit: '%', min: 0, max: 100, start: 50, default: 100 } },
-    { operation: 'bring_closer', label: 'Mix with another colour', about: 'At 0 % it does not change; at 100 % it is the other colour.', second: true,
-        amount: { key: 'percentage', label: 'Share of the other colour', unit: '%', min: 0, max: 100, start: 50, default: 50 } },
-    { operation: 'rotate_hue', label: 'Turn the hue', about: 'From red to yellow, green, blue and back. 180° is the opposite colour; greys do not change.', second: false,
+    { operation: 'bring_closer', label: 'Mix with another color', about: 'At 0 % it does not change; at 100 % it is the other color.', second: true,
+        amount: { key: 'percentage', label: 'Share of the other color', unit: '%', min: 0, max: 100, start: 50, default: 50 } },
+    { operation: 'rotate_hue', label: 'Turn the hue', about: 'From red to yellow, green, blue and back. 180° is the opposite color; grays do not change.', second: false,
         amount: { key: 'degrees', label: 'Turn', unit: '°', min: -360, max: 360, start: 30 } },
-    { operation: 'saturate', label: 'Change the saturation', about: 'Above 0 the colour is purer; below 0 it is greyer.', second: false,
+    { operation: 'saturate', label: 'Change the saturation', about: 'Above 0 the color is purer; below 0 it is grayer.', second: false,
         amount: { key: 'quantity', label: 'Amount', unit: '%', min: -100, max: 100, start: 30 } },
     { operation: 'accentuate', label: 'Make more vivid', about: 'Its strong channels grow and its weak ones shrink, so it also gains contrast.', second: false,
         amount: { key: 'percentage', label: 'Amount', unit: '%', min: 0, max: 100, start: 50, default: 50 } },
     { operation: 'offset_channels', label: 'Add to red, green and blue', about: 'Adds the same to the three, or takes it away below 0.', second: false,
         amount: { key: 'quantity', label: 'Amount', unit: '', min: -255, max: 255, start: 30 } },
-    { operation: 'multiply_colors', label: 'Multiply by a colour', about: 'As seen through a glass of that colour. It never lightens; white does not change it.', second: true, amount: null }
+    { operation: 'multiply_colors', label: 'Multiply by a color', about: 'As seen through a glass of that color. It never lightens; white does not change it.', second: true, amount: null }
 ];
 
 export interface ColorStep {

@@ -116,7 +116,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
 
   it('has all the walls and then the zones in one group (Group of the walls)', async () => {
     await open('map', { map: { appearance: { graphic_defaults: { walls: { entity: { template: 'Ice' }, regions: [{ x: 0, entity: { template: 'Lava' } }] } } } } });
-    expect(Array.from(element.querySelectorAll('.graphics-group > button > span:first-child'), label => label.textContent)).toEqual(['Elements', 'Walls', 'Effects', 'Colours and styles']);
+    expect(Array.from(element.querySelectorAll('.graphics-group .group-name'), label => label.textContent)).toEqual(['Elements', 'Walls', 'Effects', 'Colors and styles']);
     expect(text('[data-group="elements"] .group-summary')).toBe('None set');
     expect(text('[data-group="walls"] .group-summary')).toBe('All the walls, 1 zone');
     await click('#k_graphics_wallsToggle');

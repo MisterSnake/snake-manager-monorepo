@@ -23,10 +23,10 @@ describe('engine variables', () => {
   });
 
   it('offers the difficulty and the variation of the map to the background, which is read after them, not to the base colour', () => {
-    expect(offered('background_base_color')).toEqual(expect.arrayContaining(['Map level', 'Difficulty index', 'Colour variation']));
+    expect(offered('background_base_color')).toEqual(expect.arrayContaining(['Map level', 'Difficulty index', 'Color variation']));
     expect(offered('background_base_color')).not.toContain('Background variation');
     expect(offered('base_color')).toContain('Map level');
-    expect(offered('base_color')).not.toContain('Colour variation');
+    expect(offered('base_color')).not.toContain('Color variation');
   });
 
   it('names the same variables as the engine schema', () => {

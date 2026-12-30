@@ -31,7 +31,7 @@ const BLACK = { red: 0, green: 0, blue: 0 };
     @if (formula(); as formula) {
       <div role="group" [attr.aria-label]="label()" [class.compact]="compact()">
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <app-color-base [value]="formula.start" [sources]="sources()" [key]="key()" [label]="formula.steps.length > 0 ? label() + ': starting colour' : label()"
+          <app-color-base [value]="formula.start" [sources]="sources()" [key]="key()" [label]="formula.steps.length > 0 ? label() + ': starting color' : label()"
             [sample]="samples().start" (valueChange)="setStart($event)"></app-color-base>
           @if (formula.steps.length > 0 && samples().result; as result) {
             <span class="result"><i class="fas fa-arrow-right" aria-hidden="true"></i> Result
@@ -42,9 +42,9 @@ const BLACK = { red: 0, green: 0, blue: 0 };
         <ng-content></ng-content>
         @if (formula.uses('cell')) {
           @if (sources().includes('cell')) {
-            <p class="small text-body-secondary mt-1 mb-0 each-wall">{{cellNote() || "Each wall gets its own shade of the map's colour" + (samples().start ? ': this is one example.' : '.')}}</p>
+            <p class="small text-body-secondary mt-1 mb-0 each-wall">{{cellNote() || "Each wall gets its own shade of the map's color" + (samples().start ? ': this is one example.' : '.')}}</p>
           } @else {
-            <p class="small text-danger mt-1 mb-0 only-walls">Only the graphics of walls have this colour: the game cannot draw this one.</p>
+            <p class="small text-danger mt-1 mb-0 only-walls">Only the graphics of walls have this color: the game cannot draw this one.</p>
           }
         }
         @if (compact() && formula.steps.length > 0) {
@@ -59,7 +59,7 @@ const BLACK = { red: 0, green: 0, blue: 0 };
       <app-templated-badge [value]="value()" clearable="always" (cleared)="valueChange.emit(null)"></app-templated-badge>
     } @else {
       <span class="small kept-default">Set inside the graphic.</span>
-      <button type="button" class="btn btn-outline-secondary btn-sm ms-2" id="{{key()}}_replace" [attr.aria-label]="'Choose another colour: ' + label()" (click)="valueChange.emit(grey)">Choose another colour</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm ms-2" id="{{key()}}_replace" [attr.aria-label]="'Choose another color: ' + label()" (click)="valueChange.emit(gray)">Choose another color</button>
     }`
 })
 export class ColorValueComponent {
@@ -87,7 +87,7 @@ export class ColorValueComponent {
   /** The value to save; null: cleared. */
   readonly valueChange = output<unknown>();
 
-  readonly grey = { red: 128, green: 128, blue: 128 };
+  readonly gray = { red: 128, green: 128, blue: 128 };
   readonly formula = computed(() => ColorFormula.load(this.value() ?? BLACK, this.calculated()));
   readonly describe = describeSteps;
   /** Whether folded steps are shown. */

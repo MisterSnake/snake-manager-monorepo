@@ -122,7 +122,7 @@ describe('the colours of a section', () => {
     const steps = load({ rotate_hue: { color: { darken: { color: MAP } }, degrees: { add: [1, 2] } } }).steps;
     expect(describeSteps(steps)).toBe('2 steps: Darken 10 %, Turn the hue (calculated)');
     expect(describeSteps(steps.slice(0, 1))).toBe('1 step: Darken 10 %');
-    expect(describeSteps([newColorStep('multiply_colors'), newColorStep('rotate_hue')])).toBe('2 steps: Multiply by a colour, Turn the hue 30°');
+    expect(describeSteps([newColorStep('multiply_colors'), newColorStep('rotate_hue')])).toBe('2 steps: Multiply by a color, Turn the hue 30°');
   });
 });
 

@@ -68,7 +68,7 @@ export class DefaultGraphicSettingsComponent {
   private inEffect(setting: DefaultGraphicSetting): SettingInEffect {
     const found = settingStyle(this.stylesNow(), this.place(), setting);
     if (isColorSetting(setting) && found === null) {
-      const text = setting.key === 'border_color' ? 'Black' : this.place() === 'walls.zone' ? "The map's colour" : 'The game decides';
+      const text = setting.key === 'border_color' ? 'Black' : this.place() === 'walls.zone' ? "The map's color" : 'The game decides';
       return { text, color: this.gameColor(setting) };
     }
     return found === null ? { text: 'The game decides' } : describeInherited(setting, found.value, found.source);

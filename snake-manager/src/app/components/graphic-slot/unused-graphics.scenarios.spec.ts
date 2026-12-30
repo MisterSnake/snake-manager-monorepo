@@ -110,7 +110,7 @@ describe('Choosing an unused graphic (spec: graphic-generation)', () => {
     await click((await chooser('walls_entity', 'graphic_wall', lava))[0]);
     await click(button('Cancel'));
     expect(await chooser('walls_entity', 'graphic_wall', lava)).toHaveLength(1);
-    await click('#general_graphics_walls_entity_choose');
+    await click('#general_graphics_walls_entity_cancel');
     await click('#general_graphics_wallsToggle');
     panel().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
     await settle();

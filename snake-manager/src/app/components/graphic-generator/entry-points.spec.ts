@@ -117,6 +117,38 @@ describe('Where a graphic can be generated (spec: graphic-generation)', () => {
     expect(slot.querySelector('.graphic-slot-name')!.textContent).toBe('Bricks');
   });
 
+  it('is used in its place while another one is being adjusted, which goes on (Generated graphic for another place)', async () => {
+    setUp();
+    const { fixture, graphics, element } = await renderSection();
+    await click(fixture, '#s_wallsToggle');
+    await click(fixture, '#s_elementsToggle');
+    await click(fixture, '#s_walls_entity_generate');
+    const target = service.target()!;
+    await click(fixture, '#s_snake_head_adjust');
+    await click(fixture, '#s_snake_head_default_color_define');
+    target.use!(new Map([['graphic_wall', use('Bricks')]]));
+    await settle(fixture);
+    expect(graphics.slot({ entity: 'walls', role: 'entity' }).use?.name).toBe('Bricks');
+    expect(element.querySelector('#s_snake_head_ok')).not.toBeNull();
+    await click(fixture, '#s_snake_head_cancel');
+    expect(graphics.getSnakeParams()).toEqual({ graphic_defaults: { walls: { entity: { template: 'Bricks' } } } });
+  });
+
+  it('replaces the graphic of the place being adjusted, and ends that', async () => {
+    setUp();
+    const { fixture, graphics, element } = await renderSection();
+    await click(fixture, '#s_elementsToggle');
+    await click(fixture, '#s_item_entity_generate');
+    const target = service.target()!;
+    await click(fixture, '#s_item_entity_adjust');
+    await click(fixture, '#s_item_entity_default_color_define');
+    target.use!(new Map([['graphic_item', use('Coin')]]));
+    await settle(fixture);
+    expect(graphics.getSnakeParams()).toEqual({ graphic_defaults: { item: { entity: { template: 'Coin' } } } });
+    expect(element.querySelector('#s_item_entity_ok')).toBeNull();
+    expect(element.querySelector<HTMLButtonElement>('#s_snake_head_choose')!.disabled).toBe(false);
+  });
+
   it('fills head and body from one of them', async () => {
     setUp();
     await renderLibrary();

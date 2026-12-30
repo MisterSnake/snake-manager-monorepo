@@ -1,7 +1,7 @@
 import { AdventureGlobalParameters } from './adventureGlobalParameters';
 import { FruitData } from './FruitData';
 import { MapParameters } from './mapParameters';
-import { EFFECT_PLACES, ELEMENT_PLACES, SectionGraphics, WallZone, ZoneRange, usesGraphics } from './sectionGraphics';
+import { EFFECT_PLACES, ELEMENT_PLACES, GraphicSlot, SectionGraphics, WallZone, ZoneRange, usesGraphics } from './sectionGraphics';
 import { TemplateUse } from './templateUse';
 import { JsonObject } from '../utils';
 
@@ -18,6 +18,42 @@ function use(name: string): TemplateUse {
 function roundTrip(appearance: JsonObject): JsonObject | null {
   return new SectionGraphics(appearance).getSnakeParams();
 }
+
+describe('A copy of a GraphicSlot', () => {
+  it.each([
+    ['a use with parameters', { template: { template_name: 'gem', size: 5 } }],
+    ['settings', { default_graphic: { color: { red: 1, green: 2, blue: 3 } } }],
+    ['a kept value', definition],
+    ['nothing', undefined]
+  ])('puts back %s in the same slot, however it was edited', (_kind, value) => {
+    const slot = GraphicSlot.from(value);
+    const edits: (() => void)[] = [
+      () => { if (slot.use !== null) { slot.use.parameters['size'] = 9; } slot.settings?.set('color', null); },
+      () => slot.choose(use('other')),
+      () => slot.chooseDefault(),
+      () => slot.clear()
+    ];
+    const copy = slot.copy();
+    for (const edit of edits) {
+      edit();
+      slot.restore(copy);
+      expect(slot.getSnakeParams()).toEqual(value);
+    }
+  });
+
+  it('leaves an item saved in the short form as it was loaded', () => {
+    const item = new FruitData();
+    const loaded = { graphic: { template: { template_name: 'gem', size: 5 } } };
+    item.loadConfiguration(loaded);
+    const slot = item.graphic.slot('entity');
+    const copy = slot.copy();
+    slot.use!.parameters = { size: 9 };
+    expect(item.graphic.short).toBe(false);
+    slot.restore(copy);
+    expect(item.graphic.short).toBe(true);
+    expect(item.getSnakeParams()).toEqual(loaded);
+  });
+});
 
 describe('SectionGraphics', () => {
   it('reads and writes a template in every place', () => {

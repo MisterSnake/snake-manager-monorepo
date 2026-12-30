@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { resolveAt } from '../../engine/template-preview';
 import { FruitData } from '../../models/FruitData';
 import { EntityGraphics, GraphicRole, InheritedGraphic } from '../../models/sectionGraphics';
 import { JsonObject, asRecord, hasKeys } from '../../utils';
 import { AdventureContext } from '../../variables/adventure-context';
+import { GraphicEditing } from '../graphic-slot/graphic-editing';
 import { GraphicSlotComponent } from '../graphic-slot/graphic-slot.component';
 import { SectionContext } from '../section-parameters/section-context';
 
@@ -19,6 +20,7 @@ const ROLES = [
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [GraphicSlotComponent],
+  providers: [GraphicEditing],
   selector: 'app-item-graphics',
   template: `
     <div class="item-graphics form-block">
@@ -63,6 +65,11 @@ export class ItemGraphicsComponent {
   });
 
   constructor() {
+    // saving the section keeps an open adjustment, as Ok; a draft for a test leaves it open
+    const editing = inject(GraphicEditing);
+    const finish = () => { if (this.section?.draft === null) { editing.current()?.finish(); } };
+    this.section?.beforeSave.add(finish);
+    inject(DestroyRef).onDestroy(() => this.section?.beforeSave.delete(finish));
     effect(() => {
       const bases = this.bases();
       const place = this.section?.place() ?? { mapIndex: null, device: 'general' as const };
