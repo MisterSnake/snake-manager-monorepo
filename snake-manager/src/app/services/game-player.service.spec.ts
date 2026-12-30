@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { EngineLoaderService } from '../engine/engine-loader.service';
+import { GAME_OPEN_CLASS, PreviewPlayback } from '../engine/preview-playback';
 import type { OpcionesJuego } from '../engine/snake-engine';
 import { GamePlayerService } from './game-player.service';
 
@@ -37,6 +38,7 @@ describe('GamePlayerService', () => {
   });
 
   afterEach(() => {
+    player.close();
     delete (document as unknown as Record<string, unknown>)['fullscreenElement'];
   });
 
@@ -182,6 +184,70 @@ describe('GamePlayerService', () => {
       await player.play(async () => ({}));
 
       expect(warn()).toBeUndefined();
+    });
+  });
+
+  describe("the editor's animations (spec: Animations stopped while a game is open)", () => {
+    const stopped = () => document.documentElement.classList.contains(GAME_OPEN_CLASS);
+
+    it('stops them from the click on, also outside full screen, until the exit', async () => {
+      const playing = player.play(async () => ({}));
+      expect(stopped()).toBe(true); // loading
+      await playing;
+      expect(player.state()).toBe('playing');
+      expect(stopped()).toBe(true);
+
+      fullscreenElement = null;
+      player.onFullscreenChange();
+      expect(player.state()).toBe('paused');
+      expect(stopped()).toBe(true);
+      player.resume();
+      player.onFullscreenChange();
+      expect(player.state()).toBe('playing');
+      expect(stopped()).toBe(true);
+
+      game.destruir.mockImplementationOnce(() => { expect(stopped()).toBe(true); });
+      player.close();
+      expect(game.destruir).toHaveBeenCalledOnce();
+      expect(stopped()).toBe(false);
+    });
+
+    it('lets them go on when a map test ends', async () => {
+      await player.play(async () => ({}), { mapa: 1, singleMap: true });
+      const [, , options] = engine.montarJuego.mock.lastCall as unknown as [unknown, unknown, OpcionesJuego];
+      expect(stopped()).toBe(true);
+      options.alTerminar!({ victoria: false, puntaje: 1, nivel: 1 });
+      expect(stopped()).toBe(false);
+    });
+
+    it('lets them go on when the game cannot start', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => { /* expected */ });
+      const pause = vi.spyOn(TestBed.inject(PreviewPlayback), 'pause');
+      await player.play(async () => { throw new Error('404'); });
+      expect(stopped()).toBe(false);
+
+      apiVersion = '1.1.0';
+      await player.play(async () => ({}), { mapa: 1, singleMap: true });
+      expect(stopped()).toBe(false);
+      expect(pause).toHaveBeenCalledTimes(2);
+    });
+
+    it('lets them go on after a navigation', async () => {
+      await player.play();
+      expect(stopped()).toBe(true);
+      await TestBed.inject(Router).navigateByUrl('/Adventures');
+      expect(stopped()).toBe(false);
+    });
+
+    it('changes nothing with a second play', async () => {
+      const playback = TestBed.inject(PreviewPlayback);
+      const pause = vi.spyOn(playback, 'pause');
+      const resume = vi.spyOn(playback, 'resume');
+      await player.play();
+      await player.play();
+      expect(pause).toHaveBeenCalledOnce();
+      expect(resume).not.toHaveBeenCalled();
+      expect(stopped()).toBe(true);
     });
   });
 

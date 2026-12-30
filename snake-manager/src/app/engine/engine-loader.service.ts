@@ -1,6 +1,7 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { environment } from '../../environments/environment';
+import { PreviewPlayback } from './preview-playback';
 import { SchemaValidator } from './schema-validator';
 
 export type SnakeEngine = typeof import('./snake-engine');
@@ -77,11 +78,13 @@ export class EngineLoaderService {
   private importEngine = inject(ENGINE_IMPORTER);
   private fetchSchema = inject(SCHEMA_FETCHER);
   private toastr = inject(ToastrService);
+  private playback = inject(PreviewPlayback);
   private engine: Promise<SnakeEngine> | null = null;
   /** `engine`, warning on failure: what `load()` returns. */
   private loaded: Promise<SnakeEngine> | null = null;
   private version: string | null = null;
   private tools: Promise<ConfigurationTools | null> | null = null;
+  private graphics: GraphicsTools | null = null;
   private featuresChecked = new Map<EngineFeature, Promise<void>>();
 
   /** `VERSION_API` of the loaded engine; null until it has loaded. */
@@ -116,12 +119,16 @@ export class EngineLoaderService {
 
   /**
    * What drawing graphics needs, from engine 1.8.0 or later; null with an older engine or none. It does not warn: each
-   * preview says that it cannot be shown.
+   * preview says that it cannot be shown. Always the same object; its previews stop while a game is open (`PreviewPlayback`).
    */
   async loadGraphicsTools(): Promise<GraphicsTools | null> {
     try {
       const engine = await this.loadEngine();
-      return Number(engine.VERSION_API.split('.')[1]) >= GRAPHICS_MINOR ? engine : null;
+      if (Number(engine.VERSION_API.split('.')[1]) < GRAPHICS_MINOR) {
+        return null;
+      }
+      this.graphics ??= this.playback.wrap(engine);
+      return this.graphics;
     } catch {
       return null;
     }

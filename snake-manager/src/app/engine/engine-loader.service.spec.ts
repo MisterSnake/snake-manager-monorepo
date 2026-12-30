@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ToastrService } from 'ngx-toastr';
 import { environment } from '../../environments/environment';
 import { ENGINE_IMPORTER, EngineLoaderService, SCHEMA_FETCHER, schemaUrl } from './engine-loader.service';
+import { PreviewPlayback } from './preview-playback';
 
 describe('EngineLoaderService', () => {
   const engine = { VERSION_API: '1.2.0' };
@@ -160,10 +161,25 @@ describe('EngineLoaderService', () => {
   });
 
   describe('graphics', () => {
-    it('gives the graphics functions of engine 1.8.0', async () => {
-      const current = { VERSION_API: '1.8.0' };
-      importer.mockResolvedValue(current);
-      await expect(service.loadGraphicsTools()).resolves.toBe(current);
+    it('gives the graphics functions of engine 1.8.0, always the same object', async () => {
+      const revisarGrafica = vi.fn();
+      importer.mockResolvedValue({ VERSION_API: '1.8.0', revisarGrafica });
+      const tools = await service.loadGraphicsTools();
+      expect(tools?.revisarGrafica).toBe(revisarGrafica);
+      expect(await service.loadGraphicsTools()).toBe(tools);
+    });
+
+    it('gives previews that stop while a game is open (spec: Testing a map with the graphics open)', async () => {
+      const preview = { problemas: [], reproducir: vi.fn(), pausar: vi.fn(), actualizar: vi.fn(), destruir: vi.fn() };
+      importer.mockResolvedValue({ VERSION_API: '1.8.0', crearPreview: () => preview });
+      const tools = await service.loadGraphicsTools();
+      tools!.crearPreview(document.createElement('canvas'), {});
+
+      const playback = TestBed.inject(PreviewPlayback);
+      playback.pause();
+      expect(preview.pausar).toHaveBeenCalledOnce();
+      playback.resume();
+      expect(preview.reproducir).toHaveBeenCalledOnce();
     });
 
     it('gives none, without a warning, with an older engine or no engine (spec: Older engine)', async () => {

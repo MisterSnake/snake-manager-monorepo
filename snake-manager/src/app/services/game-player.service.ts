@@ -4,6 +4,7 @@ import { ToastrService } from 'ngx-toastr';
 import { filter } from 'rxjs';
 import type { AvisoValor, ManejadorJuego, OpcionesJuego } from '../engine/snake-engine';
 import { EngineLoadError, EngineLoaderService } from '../engine/engine-loader.service';
+import { PreviewPlayback } from '../engine/preview-playback';
 import { apiMessage } from './public-template.service';
 
 export type PlayerState = 'closed' | 'loading' | 'playing' | 'paused';
@@ -28,6 +29,7 @@ const DEVICE_MINOR = 7;
 export class GamePlayerService {
   private loader = inject(EngineLoaderService);
   private toastr = inject(ToastrService);
+  private playback = inject(PreviewPlayback);
 
   private readonly current = signal<PlayerState>('closed');
   readonly state = this.current.asReadonly();
@@ -79,6 +81,7 @@ export class GamePlayerService {
     this.overlay.hidden = false;
     const fullscreen = this.requestFullscreen(); // before any await
     this.blurFocusedElement(); // Enter must reach the game, not press the button again
+    this.playback.pause(); // the page underneath must not compete with the game, nor with its loading
 
     try {
       const [engine, configuration] = await Promise.all([this.loader.load(), loadConfiguration?.(), fullscreen]);
@@ -164,6 +167,7 @@ export class GamePlayerService {
       this.overlay.hidden = true;
     }
     this.exitFullscreen();
+    this.playback.resume();
   }
 
   onFullscreenChange() {
