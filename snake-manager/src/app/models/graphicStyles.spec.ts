@@ -21,6 +21,14 @@ describe('GraphicStyles', () => {
     expect(schema.$defs.graphic_styles.properties.walls.properties.border_color.default).toEqual(USUAL_OUTLINE);
   });
 
+  it('offers the ways of mixing a tint the engine has', () => {
+    expect([...schema.$defs.graphic_tint_blend.enum].sort()).toEqual(['normal', 'screen']);
+    expect(schema.$defs.graphic_tint_blend.default).toBe('normal');
+    const tint = { direction: 'up', color: { red: 9 }, intensity: 5 };
+    expect([{ ...tint, blend: 'normal' }, { ...tint, blend: 'screen' }].every(isEditableTint)).toBe(true);
+    expect(isEditableTint({ ...tint, blend: 'additive' })).toBe(false);
+  });
+
   it('offers the ways of mixing a light the engine has', () => {
     expect(LIGHT_BLENDS.map(({ key }) => key).sort()).toEqual([...schema.$defs.graphic_light_blend.enum].sort());
   });

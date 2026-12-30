@@ -162,8 +162,8 @@ export interface MezclaLuz {
   blend?: 'screen' | 'normal';
 }
 
-/** A tint of one side of a beveled block: an amount added to each channel (-255 to 255), or a colour mixed by `intensity`. */
-export type TinteBisel = { direction: DireccionGrafica; lighten: number } | { direction: DireccionGrafica; color: ColorAjuste; intensity?: number };
+/** A tint of one side of a beveled block: an amount added to each channel (-255 to 255), or a colour mixed by `intensity`. `blend` (API 1.10.0): 'normal', the default, moves the side toward the colour; 'screen' only lightens. */
+export type TinteBisel = { direction: DireccionGrafica; lighten: number } | { direction: DireccionGrafica; color: ColorAjuste; intensity?: number; blend?: 'normal' | 'screen' };
 
 export interface EstiloBloques {
   /** Width of each side in percent of the block: 0 to 50. */

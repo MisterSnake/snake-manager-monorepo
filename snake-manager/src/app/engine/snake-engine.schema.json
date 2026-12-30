@@ -978,6 +978,7 @@
       ]
     },
     "graphic_light_blend": { "description": "How a light is mixed: screen only lightens; normal moves the colour toward it, and can darken.", "enum": ["screen", "normal"], "default": "screen" },
+    "graphic_tint_blend": { "description": "How the colour of a tint is mixed: normal moves the side toward it, and can darken; screen only lightens.", "enum": ["normal", "screen"], "default": "normal" },
     "graphic_bevel_composition": {
       "description": "The tints of the sides of a block, applied in order from its colour. A side without any has the colour of the block; empty: the usual sides.",
       "type": "array",
@@ -986,7 +987,7 @@
       "default": [{ "direction": "left", "lighten": 10 }, { "direction": "up", "lighten": 20 }, { "direction": "right", "lighten": -20 }, { "direction": "down", "lighten": -30 }]
     },
     "graphic_bevel_tint": {
-      "description": "Either an amount added to each channel, or a colour mixed by its intensity.",
+      "description": "Either an amount added to each channel, or a colour with its intensity.",
       "anyOf": [
         {
           "type": "object",
@@ -1003,7 +1004,8 @@
           "properties": {
             "direction": { "$ref": "#/$defs/direction" },
             "color": { "$ref": "#/$defs/graphic_fixed_color" },
-            "intensity": { "$ref": "#/$defs/graphic_intensity" }
+            "intensity": { "$ref": "#/$defs/graphic_intensity" },
+            "blend": { "$ref": "#/$defs/graphic_tint_blend" }
           },
           "additionalProperties": false
         }
@@ -1316,7 +1318,7 @@
       "default": [{ "direction": "left", "lighten": 10 }, { "direction": "up", "lighten": 20 }, { "direction": "right", "lighten": -20 }, { "direction": "down", "lighten": -30 }]
     },
     "graphic_wall_bevel_tint": {
-      "description": "Either an amount added to each channel, or a colour mixed by its intensity.",
+      "description": "Either an amount added to each channel, or a colour with its intensity.",
       "anyOf": [
         {
           "type": "object",
@@ -1333,7 +1335,8 @@
           "properties": {
             "direction": { "$ref": "#/$defs/direction" },
             "color": { "$ref": "#/$defs/graphic_wall_fixed_color" },
-            "intensity": { "$ref": "#/$defs/graphic_intensity" }
+            "intensity": { "$ref": "#/$defs/graphic_intensity" },
+            "blend": { "$ref": "#/$defs/graphic_tint_blend" }
           },
           "additionalProperties": false
         }

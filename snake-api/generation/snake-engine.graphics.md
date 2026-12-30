@@ -111,7 +111,7 @@ A red ball under a violet light, with a cold highlight:
 ### Beveled blocks
 
 - `beveled_proportion`: width of each slanted side, in percent of the block, from 0 to 50. 25 is usual; with 50 the sides meet in the centre.
-- `bevel_composition`: a list of tints of the sides. Each one has a `direction` (`up`, `down`, `left` or `right`) and either `lighten`, from -255 to 255, added to each channel, or a `color` with an `intensity` from 0 to 100. Those of one side apply in order, starting from the color of the block. A side without any has the color of the block. Without the list, the sides are lit from above.
+- `bevel_composition`: a list of tints of the sides. Each one has a `direction` (`up`, `down`, `left` or `right`) and either `lighten`, from -255 to 255, added to each channel, or a `color` with an `intensity` from 0 to 100. The side moves toward that color, and can darken; with `"blend": "screen"` it only lightens. Those of one side apply in order, starting from the color of the block. A side without any has the color of the block. Without the list, the sides are lit from above.
 - `transparency`: from 0 to 100, for the whole block at once.
 
 They do not take functions; `color`, `size` and the keys of every shape do.

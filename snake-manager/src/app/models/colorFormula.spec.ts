@@ -150,6 +150,8 @@ describe('usesColorFormulas', () => {
     expect(usesColorFormulas(styled({ color: MAP, intensity: 5 }))).toBe(true);
     expect(usesColorFormulas(styled({ red: 5, intensity: 5 }))).toBe(true);
     expect(usesColorFormulas(styled({ red: 5, intensity: 5, blend: 'normal' }))).toBe(false);
+    const tinted = (blend: object) => section({ appearance: { graphic_styles: { beveled_blocks: { bevel_composition: [{ direction: 'up', color: { red: 5 }, ...blend }] } } } });
+    expect([{}, { blend: 'normal' }, { blend: 'screen' }].map(blend => usesColorFormulas(tinted(blend)))).toEqual([false, false, true]);
     expect(usesColorFormulas(section({ appearance: { graphic_styles: { walls: { border_color: { red: 5 } } } } }))).toBe(true);
     expect(usesColorFormulas(section({ base_color: { red: 1 }, background_base_color: { red: { add: [1, 2] } }, appearance: { graphic_styles: { walls: { color: MAP } } } }))).toBe(false);
   });

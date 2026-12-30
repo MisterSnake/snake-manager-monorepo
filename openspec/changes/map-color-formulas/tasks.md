@@ -42,3 +42,8 @@
 
 - [x] 7.1 Cards "Map's colour" and "Background", what uses the colour, the samples and the name in the summary, the parameters and the warnings; verify with specs for "Background with its own colours", "Walls with a graphic", "Colour of the walls beside the map's" and "Background made from it"
 - [x] 7.2 Lint, tests, build and screenshots; verify all pass
+
+## 8. Tints that only lighten (spec `map-graphic-styles`, design D6; engine group 9)
+
+- [x] 8.1 Three things a tint can do; verify with specs for "Tint that only lightens" and "Usual bevel"
+- [x] 8.2 Lint, tests, build and screenshots; verify all pass

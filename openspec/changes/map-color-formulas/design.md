@@ -57,6 +57,8 @@ A light's `blend` (engine 1.10.0) is a selector in its row: "Only lightens" (`sc
 - A light with a `blend` the editor does not know is shown read-only.
 - An adventure with a light that only lightens asks for engine 1.10.0: an older one blends it.
 
+The tints of a bevel offer three things in one selector: "Lighten or darken" (an amount), "Mix with a colour" (saved without `blend`, as before) and "Lighten with a colour" (`blend: "screen"`). Between the last two the colour and the intensity stay. Only the last one asks for engine 1.10.0.
+
 ### D7. Outline of the walls
 
 `border_color` (engine 1.10.0) is one more colour of `STYLE_GROUPS` and of the settings of a zone, "Outline colour", after "Colour" and with the same starting colours. While it is off it says "Black", and it starts black, so turning it on changes nothing until a colour is chosen. An adventure with it asks for engine 1.10.0.

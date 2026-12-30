@@ -245,10 +245,12 @@ function hasFormulaSetting(value: unknown): boolean {
     if (!isRecord(value)) {
         return false;
     }
-    // an older engine reads no colour apart in a light, and always mixes it as `normal`
+    const tints = value['bevel_composition'];
+    // an older engine mixes the colour of every tint, reads no colour apart in a light, and always mixes it as `normal`
     const lights = value['light_colors'];
     return 'border_color' in value || SETTINGS.some(key => holdsOperation(value[key], OPERATION_NAMES)) || colorSource(value['background_base_color']) !== null
-        || Array.isArray(lights) && lights.some(light => !isRecord(light) || 'color' in light || light['blend'] !== 'normal') || Object.values(value).some(hasFormulaSetting);
+        || Array.isArray(lights) && lights.some(light => !isRecord(light) || 'color' in light || light['blend'] !== 'normal')
+        || Array.isArray(tints) && tints.some(tint => asRecord(tint)['blend'] === 'screen') || Object.values(value).some(hasFormulaSetting);
 }
 
 function hasFormulaParameter(value: unknown): boolean {

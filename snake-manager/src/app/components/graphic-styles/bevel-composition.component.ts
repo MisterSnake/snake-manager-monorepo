@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { VariablesMotor } from '../../engine/snake-engine';
 import { ColorSource, PLACE_SOURCES } from '../../models/colorFormula';
-import { MAX_TINTS, isEditableTint } from '../../models/graphicStyles';
+import { MAX_TINTS, TINT_KINDS, isEditableTint, tintKind, withTintKind } from '../../models/graphicStyles';
 import { JsonObject, asRecord, num } from '../../utils';
 import { ColorValueComponent } from '../color-value/color-value.component';
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
@@ -16,7 +16,8 @@ const SIDES = [{ value: 'left', label: 'Left' }, { value: 'up', label: 'Top' }, 
   imports: [ColorValueComponent, RowButtonsComponent, TemplatedBadgeComponent],
   selector: 'app-bevel-composition',
   template: `
-    <p class="small text-body-secondary mb-2">The tints of one side apply in order. A side without any has the colour of the block.</p>
+    <p class="small text-body-secondary mb-2">The tints of one side apply in order. A side without any has the colour of the block.
+      <strong>Mix with a colour</strong> takes the side toward that colour, darker or lighter; <strong>Lighten with a colour</strong> never darkens it.</p>
     @for (row of rows(); track $index; let i = $index; let last = $last) {
       <div class="d-flex flex-wrap align-items-center gap-2 mb-2 pb-2 border-bottom entry-row" [attr.data-row]="i">
         @if (row.editable) {
@@ -26,9 +27,10 @@ const SIDES = [{ value: 'left', label: 'Left' }, { value: 'up', label: 'Top' }, 
               <option [value]="option.value" [selected]="option.value === row.side">{{option.label}}</option>
             }
           </select>
-          <select class="form-select form-select-sm" id="{{key()}}_{{i}}_kind" #kind [attr.aria-label]="'What tint ' + (i + 1) + ' does'" (change)="setMixed(i, kind.value === 'mix')">
-            <option value="lighten" [selected]="!row.mixed">Lighten or darken</option>
-            <option value="mix" [selected]="row.mixed">Mix with a colour</option>
+          <select class="form-select form-select-sm" id="{{key()}}_{{i}}_kind" #kind [attr.aria-label]="'What tint ' + (i + 1) + ' does'" (change)="setKind(i, kind.value)">
+            @for (option of kinds; track option.key) {
+              <option [value]="option.key" [selected]="option.key === row.kind">{{option.label}}</option>
+            }
           </select>
           </span>
           @if (row.mixed) {
@@ -55,7 +57,7 @@ const SIDES = [{ value: 'left', label: 'Left' }, { value: 'up', label: 'Top' }, 
       <p class="small mb-2 entries-empty">None: the sides have the game's usual tints.</p>
     }
     <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_add" [disabled]="full()" (click)="add()">Add a tint</button>`,
-  styles: '.tint-choice { flex: 0 1 20rem; } .tint-choice > * { flex: 1 1 7rem; } .tint-choice > :last-child { flex-basis: 11.5rem; }'
+  styles: '.tint-choice { flex: 0 1 22rem; } .tint-choice > * { flex: 1 1 7rem; } .tint-choice > :last-child { flex-basis: 13.5rem; }'
 })
 export class BevelCompositionComponent extends EntryList {
   readonly limit = MAX_TINTS;
@@ -64,13 +66,15 @@ export class BevelCompositionComponent extends EntryList {
   /** The variables of the samples; null: the engine's own examples. */
   readonly variables = input<Partial<VariablesMotor> | null>(null);
   readonly sides = SIDES;
+  readonly kinds = TINT_KINDS;
   readonly rows = computed(() => this.entries().map(entry => {
     if (!isEditableTint(entry)) {
       return { editable: false as const, entry };
     }
-    const mixed = entry['color'] !== undefined;
+    const kind = tintKind(entry);
+    const mixed = kind !== 'lighten';
     return {
-      editable: true as const, side: entry['direction'], mixed, color: entry['color'],
+      editable: true as const, side: entry['direction'], kind, mixed, color: entry['color'],
       amount: mixed ? num(entry['intensity']) ?? 100 : num(entry['lighten']) ?? 0
     };
   }));
@@ -83,9 +87,8 @@ export class BevelCompositionComponent extends EntryList {
     this.change(index, { direction });
   }
 
-  setMixed(index: number, mixed: boolean): void {
-    const { direction } = asRecord(this.entries()[index]);
-    this.replace(index, mixed ? { direction, color: { red: 255, green: 255, blue: 255 }, intensity: 30 } : { direction, lighten: 20 });
+  setKind(index: number, kind: string): void {
+    this.replace(index, withTintKind(asRecord(this.entries()[index]), kind));
   }
 
   add(): void {

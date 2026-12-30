@@ -72,6 +72,12 @@ export const TINTS: StyleListSetting = {
     key: 'bevel_composition', label: 'Tint of the sides', about: 'Lightens, darkens or colours each slanted side.', start: USUAL_TINTS
 };
 
+/** What a tint does: an amount, a colour the side moves toward, or a colour that only lightens it (`blend: 'screen'`). */
+export const TINT_KINDS = [
+    { key: 'lighten', label: 'Lighten or darken' }, { key: 'mix', label: 'Mix with a colour' }, { key: 'screen', label: 'Lighten with a colour' }
+] as const;
+export type TintKind = typeof TINT_KINDS[number]['key'];
+
 /** How a light is mixed (`blend`), in the order offered; without the key it is `screen`. */
 export const LIGHT_BLENDS = [{ key: 'screen', label: 'Only lightens' }, { key: 'normal', label: 'Blends' }] as const;
 export type LightBlend = typeof LIGHT_BLENDS[number]['key'];
@@ -152,11 +158,26 @@ export function withLightBlend(light: JsonObject, blend: string): JsonObject {
     return blend === 'normal' ? { ...rest, blend } : rest;
 }
 
-/** True for a tint the editor edits: a side, and an amount or a colour (fixed, of the map or a formula) with its intensity. */
+/** True for a tint the editor edits: a side, and an amount or a colour (fixed, of the map or a formula) with its intensity and a way of mixing. */
 export function isEditableTint(value: unknown): value is JsonObject {
     return isRecord(value) && !isTemplateUse(value) && ['left', 'up', 'right', 'down'].includes(value['direction'] as string)
         && (num(value['lighten']) !== null && value['color'] === undefined
-            || value['lighten'] === undefined && isEditableColor(value['color']) && isChannel(value['intensity']));
+            || value['lighten'] === undefined && isEditableColor(value['color']) && isChannel(value['intensity'])
+                && (value['blend'] === undefined || value['blend'] === 'normal' || value['blend'] === 'screen'));
+}
+
+export function tintKind(tint: JsonObject): TintKind {
+    return tint['color'] === undefined ? 'lighten' : tint['blend'] === 'screen' ? 'screen' : 'mix';
+}
+
+/** The tint doing another thing on the same side; between the two with a colour, it keeps the colour and the intensity. */
+export function withTintKind(tint: JsonObject, kind: string): JsonObject {
+    const { direction } = tint;
+    if (kind === 'lighten') {
+        return { direction, lighten: 20 };
+    }
+    const colored = tint['color'] === undefined ? { direction, color: { red: 255, green: 255, blue: 255 }, intensity: 30 } : unknownKeys(tint, ['blend']);
+    return kind === 'screen' ? { ...colored, blend: 'screen' } : colored;
 }
 
 /** The settings of one kind of thing. A value the editor cannot read is kept, and saved unchanged. */

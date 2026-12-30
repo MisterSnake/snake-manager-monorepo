@@ -350,6 +350,23 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       expect(saved()).toEqual({});
     });
 
+    it('lightens a side with a colour, keeping it when the way of mixing changes (Tint that only lightens)', async () => {
+      const saved = [{ direction: 'up', color: { red: 0, green: 160, blue: 60 }, intensity: 60 }];
+      await openStyles('map', { map: { appearance: { graphic_styles: { beveled_blocks: { bevel_composition: saved } } } } });
+      const tints = S + 'beveled_blocks_bevel_composition';
+      const kind = () => element.querySelector<HTMLSelectElement>(tints + '_0_kind')!;
+      const now = () => asRecord(asRecord(styles())['beveled_blocks'])['bevel_composition'];
+      expect(Array.from(kind().options, option => option.textContent)).toEqual(['Lighten or darken', 'Mix with a colour', 'Lighten with a colour']);
+      expect(kind().value).toBe('mix');
+      await type(tints + '_0_kind', 'screen', 'change');
+      expect(now()).toEqual([{ ...saved[0], blend: 'screen' }]);
+      expect(kind().value).toBe('screen');
+      await type(tints + '_0_kind', 'mix', 'change');
+      expect(now()).toEqual(saved);
+      await type(tints + '_0_kind', 'lighten', 'change');
+      expect(now()).toEqual([{ direction: 'up', lighten: 20 }]);
+    });
+
     it('edits, moves and removes tints, keeping the focus (keyboard)', async () => {
       await openStyles('map');
       const tints = S + 'beveled_blocks_bevel_composition';
