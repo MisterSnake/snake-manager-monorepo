@@ -9,13 +9,15 @@ import { ConfigurationProblem, SectionDevice, checkConfiguration } from '../engi
 import type { VariablesMotor } from '../engine/snake-engine';
 import { EngineLoaderService } from '../engine/engine-loader.service';
 import { VariableRegistry, buildVariableRegistry } from './variable-registry';
-import { TemplateEntry, TemplateRename, collectTemplateEntries } from './template-registry';
+import { TemplateEntry, TemplateRename, applyTemplateRenames, collectTemplateEntries } from './template-registry';
 import { ConvertedTemplate } from './template-conversion';
 import { ConfigurationTools } from '../engine/engine-loader.service';
 import { GraphicStyles, stylesInEffect, usesStyles } from '../models/graphicStyles';
 import { usesColorFormulas } from '../models/colorFormula';
 import { SectionAppearance, usesGraphics } from '../models/sectionGraphics';
 import { LibrarySource, replacePublicReferences } from '../models/templateUse';
+import type { GlobalAdventure } from '../models/globalAdventure';
+import { ModelSnapshot } from '../map-test/model-snapshot';
 
 /**
  * What the editors of one adventure share: provided by EditAdventureComponent, so every editor nested in it injects
@@ -57,6 +59,14 @@ interface CopiedGraphic {
   origin: GraphicOrigin;
 }
 
+/** The sections being written into the model for a moment, to read the JSON that saving them would give. */
+export interface SectionDraft {
+  /** Has an object that is not in the model put back afterwards: called before writing into it. */
+  keep(object: object): void;
+  /** A template the section renamed: its uses follow in the JSON. */
+  rename(rename: TemplateRename): void;
+}
+
 /** A section of the editor with edits that are not saved. */
 export interface UnsavedSection {
   /** Its host's key, unique among the sections on screen. */
@@ -67,6 +77,10 @@ export interface UnsavedSection {
   map: boolean;
   /** Drops its edits. */
   revert(): void;
+  /** Whether its values could be saved. */
+  valid(): boolean;
+  /** Writes its edits into the model, without the other effects of a save (see `AdventureContext.draft`). */
+  write(draft: SectionDraft): void;
 }
 
 /** A question waiting for the author: whether the changes of these sections can be discarded. */
@@ -328,20 +342,28 @@ export class AdventureContext {
     this.saveFailed.set(false);
   }
 
-  /** Why a map cannot be tested now, or null when it can: a test plays the saved adventure. */
-  readonly testBlocked = computed((): string | null => {
-    if (this.saving()) {
-      return 'Saving: Test is available when it is done.';
+  /** The editor's model holds something the server does not: a failed save, or template versions changed. */
+  readonly modelUnsaved = computed(() => this.saveFailed() || this.replaced().length > 0);
+
+  /** Why a map cannot be tested now, or null when it can. What is not saved does not matter: a test includes it. */
+  readonly testBlocked = computed((): string | null => this.saving() ? 'Saving: Test is available when it is done.' : null);
+
+  /**
+   * The configuration that saving these sections would give, for a test. They write into the model, which is put back
+   * in the same step: nothing is saved, and no component sees the values meanwhile.
+   */
+  draft(adventure: GlobalAdventure, sections: readonly UnsavedSection[]): object {
+    const snapshot = new ModelSnapshot(adventure);
+    const renames: TemplateRename[] = [];
+    try {
+      const draft: SectionDraft = { keep: object => snapshot.keep(object), rename: rename => renames.push(rename) };
+      sections.forEach(section => section.write(draft));
+      // a copy: the JSON can share objects with the model
+      return applyTemplateRenames(adventure.getSnakeParams(), renames);
+    } finally {
+      snapshot.restore();
     }
-    const unsaved = this.unsavedSections();
-    if (unsaved.length > 0) {
-      return `Save or cancel to test. Unsaved changes in: ${unsaved.map(section => section.label).join(', ')}.`;
-    }
-    if (this.saveFailed()) {
-      return 'The last save failed: save again or cancel to test.';
-    }
-    return this.replaced().length > 0 ? 'Save or cancel the new template version to test.' : null;
-  });
+  }
 
   /** The question being asked, shown by `discard-changes-dialog`. */
   readonly discardRequest = signal<DiscardRequest | null>(null);

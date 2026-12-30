@@ -11,6 +11,7 @@ import { NumberValidationMessagesComponent } from '../number-validation-messages
 import { TemplatedBadgeComponent } from '../templated-badge/templated-badge.component';
 import { containsTemplateUse, isEditableExpression } from 'src/app/utils';
 import { fieldMoment } from 'src/app/models/engineVariables';
+import { SectionContext } from '../section-parameters/section-context';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 
 /** The inputs that can hold a variable or a calculation. */
@@ -33,6 +34,7 @@ export interface RangeControls {
 })
 export class RangeDetailsComponent {
   private _formBuilder = inject(NonNullableFormBuilder);
+  private readonly context = inject(SectionContext, { optional: true });
 
 
  
@@ -203,6 +205,8 @@ export class RangeDetailsComponent {
     if(this.templatedValue() !== null){
       return;
     }
+    // the quantity may not be in the model yet
+    this.context?.draft?.keep(rangeQuantity);
     const { fixed, min, max } = this.expressions();
     rangeQuantity.fixed = undefined;
     rangeQuantity.templated = {};

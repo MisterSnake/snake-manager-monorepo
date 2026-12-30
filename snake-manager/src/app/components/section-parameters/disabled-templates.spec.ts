@@ -6,6 +6,7 @@ import { EngineLoaderService } from '../../engine/engine-loader.service';
 import { MapParameters } from '../../models/mapParameters';
 import { UserTemplateService } from '../../services/user-template.service';
 import { AdventureContext } from '../../variables/adventure-context';
+import { SectionCommand } from './section-context';
 import { SectionHostControls, SectionParametersComponent } from './section-parameters.component';
 
 describe('Disabled user templates in use (spec: template-references)', () => {
@@ -31,7 +32,7 @@ describe('Disabled user templates in use (spec: template-references)', () => {
       fixture.componentRef.setInput('scope', 'map');
       fixture.componentRef.setInput('key', 'k' + mapIndex);
       fixture.componentRef.setInput('hostGroup', new FormGroup<SectionHostControls>({}));
-      fixture.componentRef.setInput('events', new Subject<boolean>());
+      fixture.componentRef.setInput('events', new Subject<SectionCommand>());
       fixture.componentRef.setInput('mapIndex', mapIndex);
       fixture.detectChanges();
       return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.disabled-template'),

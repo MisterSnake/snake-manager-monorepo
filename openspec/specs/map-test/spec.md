@@ -70,7 +70,7 @@ The values entered in the test-only section SHALL apply only to the test started
 - **THEN** the game starts with the global variable `keys` equal to 3
 
 ### Requirement: Inherited configuration
-The test SHALL use the adventure as last saved, so the map inherits the adventure's general, desktop and mobile configuration exactly as it would in a full game.
+The test SHALL use the adventure as it is in the editor, so the map inherits the adventure's general, desktop and mobile configuration exactly as it would in a full game once saved.
 
 #### Scenario: General parameter inherited
 - **WHEN** the adventure's general configuration sets the lives to 2 and the tested map does not set them
@@ -170,27 +170,90 @@ Desktop and Mobile tests SHALL require engine API 1.7.0 or later in the same maj
 - **WHEN** the loaded engine reports API version 1.6.0 and the author accepts a test from the General Device Config tab
 - **THEN** the test starts as before
 
-### Requirement: Test only without unsaved changes
-Every Test button SHALL be disabled while any section of the adventure, global or of a map, has unsaved changes, while a save is in progress, and after a failed save. The editor MUST then show the reason as text and, for unsaved changes, name the sections that have them. Test MUST be available again once everything is saved or cancelled.
+### Requirement: Unsaved changes in a test
+A map test SHALL play the tested map as it is in the editor, with the unsaved changes of every section of that map and of every global section, whatever tab it was started from. The map played MUST be the one that saving those changes would give.
 
-#### Scenario: Changes in another tab
-- **GIVEN** the author edited General Device Config without saving
-- **WHEN** the author opens Mobile Config
-- **THEN** Test is disabled and the text names General Device Config
+#### Scenario: Change in the same tab
+- **GIVEN** the saved game speed of a map is 10 and the author typed 20 without saving
+- **WHEN** the author tests the map from that tab
+- **THEN** the game plays at speed 20
 
-#### Scenario: Changes in a global section
-- **GIVEN** a global section has unsaved changes
-- **WHEN** the author looks at the map list
-- **THEN** each map's Test is disabled and one text names that section
+#### Scenario: Changes in other sections
+- **GIVEN** the author drew a wall in General Device Config and changed the lives in the global parameters, without saving
+- **WHEN** the author tests the map from its Mobile Config tab
+- **THEN** the game has the new wall and the new lives
 
-#### Scenario: After saving
-- **WHEN** the author saves the only section with changes and the server confirms it
-- **THEN** Test is available
+#### Scenario: Renamed template
+- **GIVEN** the author renamed a template that an item uses, without saving
+- **WHEN** the author tests the map
+- **THEN** the item plays with the renamed template
+
+#### Scenario: Another map
+- **GIVEN** the selected map has unsaved changes
+- **WHEN** the author tests another map from the map list
+- **THEN** the other map is played, without the selected map's changes
+
+#### Scenario: New variable
+- **GIVEN** the author added a condition on a new global variable `keys` without saving
+- **WHEN** the author opens the test dialog
+- **THEN** `keys` is among the test-only values
+
+### Requirement: A test saves nothing
+A test SHALL NOT store anything. After it, or after closing its dialog, the same sections MUST have the same unsaved changes, Save Changes MUST store what it would have stored without the test, and Cancel MUST return to the values from before the changes.
+
+#### Scenario: Cancelling after a test
+- **GIVEN** the author changed the game speed from 10 to 20 and tested the map without saving
+- **WHEN** the author clicks Cancel
+- **THEN** the game speed is 10
+
+#### Scenario: Saving after a test
+- **GIVEN** the author tested a map with unsaved changes in two sections
+- **WHEN** the author saves one of them
+- **THEN** only that section's changes are stored, and the other one is still unsaved
+
+#### Scenario: Stored adventure
+- **WHEN** the author tests a map with unsaved changes and then plays the adventure from the header
+- **THEN** the adventure is played as last saved
+
+#### Scenario: Graphic copied from the unused ones
+- **GIVEN** the author copied an unused graphic to the section without saving
+- **WHEN** the author tests the map and then cancels
+- **THEN** the graphic is still among the unused ones
+
+### Requirement: The dialog tells what is not saved
+The test dialog SHALL say when the test includes changes that are not saved, naming the sections that have them. Without such changes it MUST NOT say anything.
+
+#### Scenario: Two sections
+- **GIVEN** General Device Config and a global section have unsaved changes
+- **WHEN** the author opens the test dialog of the selected map
+- **THEN** it names both
+
+#### Scenario: Everything saved
+- **WHEN** the author opens the test dialog and nothing is unsaved
+- **THEN** the dialog says nothing about unsaved changes
+
+### Requirement: Availability of a test
+Test SHALL be disabled, with the reason as text, while a save is in progress. Unsaved changes and a failed save MUST NOT disable it. When a section the test includes has values that could not be saved, the dialog MUST name that section and not let the test start.
+
+#### Scenario: Unsaved changes
+- **WHEN** a section has unsaved changes with valid values
+- **THEN** every Test button is enabled
+
+#### Scenario: Saving
+- **WHEN** a save has not been answered yet
+- **THEN** Test is disabled and a text says the adventure is being saved
 
 #### Scenario: Save failed
-- **WHEN** the server refuses the save
-- **THEN** Test stays disabled
+- **GIVEN** the server refused a save
+- **WHEN** the author tests the map
+- **THEN** the test plays the changes that could not be stored
 
-#### Scenario: Field left unchanged
-- **WHEN** the author enters a field and leaves it without changing it
-- **THEN** Test stays available
+#### Scenario: Invalid value in another tab
+- **GIVEN** Desktop Config has a value the section does not accept
+- **WHEN** the author clicks Test in General Device Config
+- **THEN** the dialog names Desktop Config and Accept is disabled
+
+#### Scenario: Invalid value in a map that is not tested
+- **GIVEN** the selected map has a value its section does not accept
+- **WHEN** the author tests another map from the map list
+- **THEN** the test can start

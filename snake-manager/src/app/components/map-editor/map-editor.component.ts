@@ -153,7 +153,7 @@ export class MapEditorComponent {
 
   /** Opens the test dialog; its Accept is the click that starts the game. */
   testMap(map: GlobalMap, device: TestDevice){
-    this.testDialog().open(this.globalAdventure(), map, device);
+    this.testDialog().open(this.globalAdventure(), map, device, map === this.selectedMap());
   }
 
   testSelectedMap(tab: MapTabKey){

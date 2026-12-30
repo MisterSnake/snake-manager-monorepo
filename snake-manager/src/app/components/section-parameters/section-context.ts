@@ -8,6 +8,10 @@ import { SectionDevice } from 'src/app/engine/configuration-check';
 import { GraphicLibrary } from 'src/app/models/graphicGeneration';
 import { GraphicOrigin } from 'src/app/models/templateLibrary';
 import { TemplateOption } from 'src/app/variables/template-registry';
+import type { SectionDraft } from 'src/app/variables/adventure-context';
+
+/** What a host asks of its section editor: write its values into the model, load them again, or write them for a draft. */
+export type SectionCommand = 'save' | 'cancel' | SectionDraft;
 
 /** A section the game reads after another one, for a key the other leaves unset. */
 export interface SectionFallback {
@@ -119,6 +123,12 @@ export class SectionContext {
   pickPublic(id: string): void {
     this.pickedPublic.update(ids => ids.includes(id) ? ids : [...ids, id]);
   }
+
+  /**
+   * Set while the section is written for a draft. The nested editors save as usual, but one that writes into an object
+   * of its own, which may not be in the model, calls `keep` with it first.
+   */
+  draft: SectionDraft | null = null;
 
   /** What nested editors that keep their own unsaved copy (a map-section template's body) do first when the section is saved. */
   readonly beforeSave = new Set<() => void>();

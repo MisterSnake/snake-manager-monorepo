@@ -4,7 +4,7 @@ import { Subject } from 'rxjs';
 import { AdventureGlobalParameters } from '../../models/adventureGlobalParameters'
 import { SectionHostControls, SectionParametersComponent } from '../section-parameters/section-parameters.component';
 import { SectionDevice } from 'src/app/engine/configuration-check';
-import { SectionFallback } from '../section-parameters/section-context';
+import { SectionCommand, SectionFallback } from '../section-parameters/section-context';
 import { SectionActionsComponent } from '../section-actions/section-actions.component';
 import { injectSectionActions } from '../section-actions/section-actions';
 
@@ -32,7 +32,7 @@ export class EditAdventureParametersComponent {
   /** The section editor adds its controls here. */
   readonly parametersForm = this._formBuilder.group<SectionHostControls>({});
 
-  private readonly eventSave = new Subject<boolean>();
+  private readonly eventSave = new Subject<SectionCommand>();
   // Stable reference for the template: asObservable() would create a new one on every check.
   readonly eventSave$ = this.eventSave.asObservable();
 
@@ -41,7 +41,7 @@ export class EditAdventureParametersComponent {
     key: () => this.key(),
     label: () => `Global parameters: ${this.title()}`,
     map: false,
-    apply: save => this.eventSave.next(save)
+    apply: command => this.eventSave.next(command)
   });
 
   saveChanges(){

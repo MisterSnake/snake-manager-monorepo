@@ -14,6 +14,7 @@ import { NumberValidationMessagesComponent } from '../number-validation-messages
 import { WallsComponent } from '../walls/walls.component';
 import { fieldMoment } from 'src/app/models/engineVariables';
 import { JsonObject, isEditableExpression } from 'src/app/utils';
+import { SectionContext } from '../section-parameters/section-context';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
 import { MenuArtComponent } from '../menu-art/menu-art.component';
 
@@ -33,6 +34,7 @@ export interface BoardControls {
 })
 export class BoardComponent {
   private _builder = inject(NonNullableFormBuilder);
+  private readonly context = inject(SectionContext, { optional: true });
 
 
   readonly key = input.required<string>();
@@ -254,6 +256,9 @@ export class BoardComponent {
 
     if(save){
       const parameters = this.parameters();
+      // these may not be in the model yet
+      this.context?.draft?.keep(this.wallsParameters());
+      this.context?.draft?.keep(this.dimensions);
       this.eventSave.next(true);
       const dimensionsExtra = parameters.dimensions?.extra ?? {};
       const dimensionsTemplated = parameters.dimensions?.templated ?? {};

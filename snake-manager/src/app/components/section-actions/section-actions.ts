@@ -3,7 +3,8 @@ import { FormGroup, PristineChangeEvent } from '@angular/forms';
 import { eEmitEvent } from 'src/app/enums/eEmitEvent';
 import { EmitEvent } from 'src/app/models/EmitEvent';
 import { EventBusService } from 'src/app/services/event-bus.service';
-import { AdventureContext } from 'src/app/variables/adventure-context';
+import { AdventureContext, UnsavedSection } from 'src/app/variables/adventure-context';
+import { SectionCommand } from '../section-parameters/section-context';
 
 export interface SectionActionsOptions {
   /** The host's form: dirty while the section holds edits that are not saved. */
@@ -12,8 +13,8 @@ export interface SectionActionsOptions {
   label: () => string;
   /** True for a map's section. */
   map: boolean;
-  /** Has the section editor write its values (true) or load them again (false). */
-  apply: (save: boolean) => void;
+  /** Sends a command to the section editor. */
+  apply: (command: SectionCommand) => void;
 }
 
 /** What the two hosts of the section editor share: the state of their action bar, and Save and Cancel. */
@@ -30,11 +31,10 @@ export function injectSectionActions({ form, key, label, map, apply }: SectionAc
     }
   });
 
-  /** The model holds something the server does not: a failed save, or template versions changed. */
-  const pending = () => (adventure?.saveFailed() ?? false) || (adventure?.replaced().length ?? 0) > 0;
+  const pending = () => adventure?.modelUnsaved() ?? false;
 
   const revert = () => {
-    apply(false);
+    apply('cancel');
     form.reset(form.value);
   };
 
@@ -47,7 +47,7 @@ export function injectSectionActions({ form, key, label, map, apply }: SectionAc
     }
   };
   effect(() => {
-    const entry = dirty() ? { key: key(), label: label(), map, revert } : null;
+    const entry: UnsavedSection | null = dirty() ? { key: key(), label: label(), map, revert, valid: () => form.valid, write: apply } : null;
     untracked(() => {
       if (entry === null) {
         unregister();
@@ -72,7 +72,7 @@ export function injectSectionActions({ form, key, label, map, apply }: SectionAc
     saving: computed(() => adventure?.saving() ?? false),
     testBlocked: computed(() => adventure?.testBlocked() ?? null),
     save(): void {
-      apply(true);
+      apply('save');
       form.reset(form.value);
       events.emit(new EmitEvent(eEmitEvent.updateJson, null));
     },

@@ -18,9 +18,9 @@ import { FailStrategyList, inheritStrategies } from 'src/app/models/failStrategy
 import { ActionList, MapEvent } from 'src/app/models/action';
 import { OnDieParameters } from 'src/app/models/onDieParameters';
 import { ActionListComponent, DefaultRepeat, VariableSuggestion } from '../action-list/action-list.component';
-import { AdventureContext } from 'src/app/variables/adventure-context';
+import { AdventureContext, SectionDraft } from 'src/app/variables/adventure-context';
 import { ConfigurationProblem, SectionDevice, sectionPath } from 'src/app/engine/configuration-check';
-import { SectionContext, SectionFallback } from './section-context';
+import { SectionCommand, SectionContext, SectionFallback } from './section-context';
 import { InnerTemplateScope } from '../template-definition-editor/inner-template-scope';
 import { NumberValidationMessagesComponent } from '../number-validation-messages/number-validation-messages.component';
 import { OnDieControls, OnDieParametersComponent } from '../on-die-parameters/on-die-parameters.component';
@@ -30,7 +30,7 @@ import { TemplateLibraryComponent } from '../template-library/template-library.c
 import { TemplateUseEditorComponent } from '../template-use-editor/template-use-editor.component';
 import { TemplateDefinition, TemplateLibrary } from 'src/app/models/templateLibrary';
 import { TemplateUse, editableUse, referenceTo } from 'src/app/models/templateUse';
-import { TemplateOption, publicTemplateOptions, userTemplateOptions, visibleTemplates } from 'src/app/variables/template-registry';
+import { TemplateOption, TemplateRename, publicTemplateOptions, userTemplateOptions, visibleTemplates } from 'src/app/variables/template-registry';
 import { PublicTemplateService } from 'src/app/services/public-template.service';
 import { publicTemplateLabel } from 'src/app/models/publicTemplate';
 import { PublicTemplateSearchComponent } from '../public-template-search/public-template-search.component';
@@ -288,8 +288,7 @@ export class SectionParametersComponent {
   readonly scope = input.required<SectionScope>();
   readonly key = input.required<string>();
   readonly hostGroup = input.required<FormGroup<SectionHostControls>>();
-  /** True saves into the model, false reloads from it. */
-  readonly events = input.required<Observable<boolean>>();
+  readonly events = input.required<Observable<SectionCommand>>();
   /** The sections the game reads after this one, in order (for what applies while a value is unset here). */
   readonly fallbacks = input<readonly SectionFallback[]>([]);
   /** The map this section belongs to (its index in `custom_maps`); null for a global section. */
@@ -1159,7 +1158,7 @@ export class SectionParametersComponent {
       });
     });
     effect(onCleanup => {
-      const subscription = this.events().subscribe(save => untracked(() => save ? this.save() : this.cancel()));
+      const subscription = this.events().subscribe(command => untracked(() => this.run(command)));
       onCleanup(() => subscription.unsubscribe());
     });
   }
@@ -1335,11 +1334,41 @@ export class SectionParametersComponent {
     this.markEdited();
   }
 
+  private run(command: SectionCommand): void {
+    if (command === 'save') {
+      this.save();
+    } else if (command === 'cancel') {
+      this.cancel();
+    } else {
+      this.writeDraft(command);
+    }
+  }
+
   private save(): void {
     const section = this.section();
+    this.write(section).forEach(rename => this.adventure?.renameOnSave(rename));
+    const templates = this.templates();
+    if (!this.templateBody()) {
+      this.adventure?.useGraphicsOnSave(this.place(), templates);
+    }
+    this.cleared.set(new Set());
+    this.loadedNames = new Map(templates.definitions.map(definition => [definition, definition.name]));
+  }
+
+  /** Writes the form for a moment: the model is put back afterwards, so nothing here can be forgotten or queued. */
+  private writeDraft(draft: SectionDraft): void {
+    this.context.draft = draft;
+    try {
+      this.write(this.section()).forEach(rename => draft.rename(rename));
+    } finally {
+      this.context.draft = null;
+    }
+  }
+
+  /** Puts the form into the model, for a save or a draft. Returns the renamed templates, whose uses must follow. */
+  private write(section: SectionParameters): TemplateRename[] {
     this.context.beforeSave.forEach(apply => apply());
     this.cleared().forEach(field => section.clearKept(field));
-    this.cleared.set(new Set());
     section.baseColor = this.baseColor();
     section.backgroundColor = this.backgroundColor();
     section.graphics = this.graphics().clone();
@@ -1363,7 +1392,7 @@ export class SectionParametersComponent {
       const strategies = this.failStrategies().clone();
       section.failStrategies = strategies.getSnakeParams() === null ? null : strategies;
     }
-    this.saveTemplates(section);
+    return this.saveTemplates(section);
   }
 
   /** Writes a field's number, variable or calculation; one a template sets is left as it is. */
@@ -1388,22 +1417,20 @@ export class SectionParametersComponent {
     field.write(section, define ? value : null);
   }
 
-  /** Writes the templates (only the valid ones are saved) and the profile; asks to rename the uses of renamed ones. */
-  private saveTemplates(section: SectionParameters): void {
+  /** Writes the templates (only the valid ones are saved) and the profile. Returns the renamed ones. */
+  private saveTemplates(section: SectionParameters): TemplateRename[] {
     const templates = this.templates();
     const invalid = templates.invalid();
+    const renames: TemplateRename[] = [];
     for (const [definition, loadedName] of this.loadedNames) {
       if (templates.definitions.includes(definition) && !invalid.has(definition) && definition.name !== loadedName) {
-        this.adventure?.renameOnSave({ from: loadedName, to: definition.name, ...this.place() });
+        renames.push({ from: loadedName, to: definition.name, ...this.place() });
       }
     }
     section.templates = templates.getSnakeParams() === null ? null : templates.clone();
-    if (!this.templateBody()) {
-      this.adventure?.useGraphicsOnSave(this.place(), templates);
-    }
-    this.loadedNames = new Map(templates.definitions.map(definition => [definition, definition.name]));
     const profile = this.profile();
     section.profile = profile === null || profile.name === null ? null : TemplateUse.fromConfiguration(profile.getSnakeParams());
+    return renames;
   }
 
   /** Bases the section on a map-section template, or on none. */

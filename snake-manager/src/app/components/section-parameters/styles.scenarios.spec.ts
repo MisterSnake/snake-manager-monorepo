@@ -8,6 +8,7 @@ import { GlobalAdventure } from '../../models/globalAdventure';
 import { SectionParameters } from '../../models/sectionParameters';
 import { JsonObject, asRecord } from '../../utils';
 import { AdventureContext } from '../../variables/adventure-context';
+import { SectionCommand } from './section-context';
 import { SectionHostControls, SectionParametersComponent, SectionScope } from './section-parameters.component';
 
 const walls = Array.from({ length: 15 }, (_, i) => new Array<number>(20).fill(i === 0 ? 1 : 0));
@@ -16,7 +17,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
   let fixture: ComponentFixture<SectionParametersComponent>;
   let element: HTMLElement;
   let stub: ReturnType<typeof stubEngine>;
-  let events: Subject<boolean>;
+  let events: Subject<SectionCommand>;
   let host: FormGroup<SectionHostControls>;
   let section: SectionParameters;
 
@@ -38,7 +39,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
     fixture = TestBed.createComponent(SectionParametersComponent);
     element = fixture.nativeElement;
     document.body.append(element);
-    events = new Subject<boolean>();
+    events = new Subject<SectionCommand>();
     host = new FormGroup<SectionHostControls>({});
     for (const [name, value] of Object.entries({ section, scope, key: 'k', hostGroup: host, events, fallbacks, mapIndex: scope === 'map' ? 0 : null })) {
       fixture.componentRef.setInput(name, value);
@@ -73,7 +74,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
     await click(`${id}_step_add`);
     await click(`[id="${id.slice(1)}_step_add"] + .offered [data-step="${operation}"]`);
   }
-  const saved = () => { events.next(true); return asRecord(section.getSnakeParams()); };
+  const saved = () => { events.next('save'); return asRecord(section.getSnakeParams()); };
   const styles = () => asRecord(saved()['appearance'])['graphic_styles'];
   const summary = () => element.querySelector('.map-graphics .card-summary')!.textContent;
   const text = (selector: string) => element.querySelector(selector)?.textContent?.trim();
@@ -158,7 +159,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       expect(summary()).toBe('2 set');
       await click('#k_backgroundSame');
       expect(summary()).toBe('None set: the game decides');
-      events.next(false);
+      events.next('cancel');
       await settle();
       expect(element.querySelector<HTMLInputElement>('#k_backgroundSeparate')!.checked).toBe(true);
       expect(saved()).toEqual(map);
@@ -209,7 +210,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       // it follows the colour of the map before it is saved
       await type('#base_color_k', '#640000');
       expect(element.querySelector<HTMLElement>('.background-sample span')!.style.background).toBe('rgb(20, 0, 0)');
-      events.next(false);
+      events.next('cancel');
       await settle();
       expect(element.querySelector<HTMLSelectElement>(`${id}_source`)!.value).toBe('map');
     });
