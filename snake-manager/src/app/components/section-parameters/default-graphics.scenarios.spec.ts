@@ -84,7 +84,9 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     await click(`[id="${id.slice(1)}_step_add"] + .offered [data-step="${operation}"]`);
   }
   const sources = (id: string) => Array.from(element.querySelectorAll(`${id}_source option`), option => option.getAttribute('value'));
-  const defaults = () => { events.next('save'); return asRecord(asRecord(section.getSnakeParams())['appearance'])['graphic_defaults']; };
+  /** Writes the section as a draft does, which leaves what is open as it is. */
+  const write = () => events.next({ keep: () => undefined, rename: () => undefined });
+  const defaults = () => { write(); return asRecord(asRecord(section.getSnakeParams())['appearance'])['graphic_defaults']; };
   const text = (selector: string) => element.querySelector(selector)?.textContent?.trim();
   /** The settings each drawing of the board's walls was made with. */
   const board = (place = 'walls.entity') => stub.defaults.filter(drawn => drawn.place === place && drawn.options.autoReproducir === false)
@@ -94,7 +96,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     await open();
     await click('#k_graphics_elementsToggle');
     await click('#k_graphics_snake_head_adjust');
-    await click('#k_graphics_snake_head_adjust');
+    await click('#k_graphics_snake_head_ok');
     expect(host.dirty).toBe(false);
     expect(defaults()).toBeUndefined();
   });
@@ -126,6 +128,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
       await choose(`${id}_source`, 'map');
       await addStep(id, 'rotate_hue');
       await pick(`${id}_step_0_slider`, '180');
+      await click(`#k_graphics_snake_${part}_ok`);
     }
     expect(defaults()).toEqual({ snake: { head: own({ color }), body: own({ color }) } });
     expect(board('snake.head').at(-1)).toEqual({ color });
@@ -140,7 +143,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     await click(`${id}_define`);
     expect(sources(id)).toEqual(['fixed', 'map', 'background', 'cell']);
     await choose(`${id}_source`, 'cell');
-    expect(text('.wall-settings .each-wall')).toBe("Each wall gets its own shade of the map's colour: its colour variation is already part of it.");
+    expect(text('.wall-settings .each-wall')).toBe("Each wall gets its own shade of the map's color: its color variation is already part of it.");
     await addStep(id, 'saturate');
     await pick(`${id}_step_0_slider`, '-40');
     const color = { saturate: { color: '{{cell_generated_color}}', quantity: -40 } };
@@ -150,7 +153,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     expect(drawn.options.estilos).toMatchObject({ walls: { color } });
     expect(drawn.options.variables!.map_color_variation).toBe(0);
     // the colour of the map still counts for them
-    expect(text('.colour-uses')).toBe('Used by the walls, the background and graphics that start from the map\'s colour. The walls make their own colour from it, with the settings in "Walls".');
+    expect(text('.colour-uses')).toBe('Used by the walls, the background and graphics that start from the map\'s color. The walls make their own color from it, with the settings in "Walls".');
   });
 
   it('gives the walls an outline that starts black (Green outline, Shade of its own wall)', async () => {
@@ -159,7 +162,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     await click('#k_graphics_walls_entity_adjust');
     const id = '#k_graphics_styles_walls_border_color';
     expect(text('[data-setting="border_color"] .style-inherited')).toBe('Black');
-    const saved = () => { events.next('save'); return asRecord(section.getSnakeParams())['appearance']; };
+    const saved = () => { write(); return asRecord(section.getSnakeParams())['appearance']; };
     await click(`${id}_define`);
     expect(saved()).toEqual({ graphic_styles: { walls: { border_color: { red: 0, green: 0, blue: 0 } } } });
     expect(sources(id)).toEqual(['fixed', 'map', 'background', 'cell']);
@@ -178,10 +181,11 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
       .toEqual(['color', 'border_color', 'beveled_proportion', 'size', 'transparency', 'bevel_composition']);
     expect(host.dirty).toBe(false);
     await click('#k_graphics_styles_walls_size_define');
-    const appearance = () => { events.next('save'); return asRecord(section.getSnakeParams())['appearance']; };
+    const appearance = () => { write(); return asRecord(section.getSnakeParams())['appearance']; };
     expect(appearance()).toEqual({ graphic_styles: { walls: { size: 100 } } });
     expect(text('[data-group="walls"] .group-summary')).toBe('All the walls');
     expect(text('[data-group="styles"] .group-summary')).toBe('None set');
+    await click('#k_graphics_walls_entity_ok');
     await click('#k_graphics_walls_entity_choose');
     await click('[data-option="default"]');
     expect(appearance()).toEqual({ graphic_defaults: { walls: { entity: own() } }, graphic_styles: { walls: { size: 100 } } });
@@ -195,15 +199,15 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     await open({ map: { walls, base_color } });
     await click('#k_graphics_wallsToggle');
     await click('#k_graphics_walls_entity_adjust');
-    expect(text('.wall-settings [data-setting="color"] .style-inherited')).toBe("The map's colour");
+    expect(text('.wall-settings [data-setting="color"] .style-inherited')).toBe("The map's color");
     const id = '#k_graphics_styles_walls_color';
     await click(`${id}_define`);
     await pick(id, '#c80000');
     const notes = () => Array.from(element.querySelectorAll('.colour-uses'), note => note.textContent);
-    expect(notes()).toEqual(["Used by the background and graphics that start from the map's colour. All the walls have their own colour."]);
+    expect(notes()).toEqual(["Used by the background and graphics that start from the map's color. All the walls have their own color."]);
     const onBoard = () => stub.defaults.filter(({ place, options }) => place === 'walls.entity' && options.autoReproducir === false).at(-1)!;
     expect(onBoard().options.estilos).toMatchObject({ walls: { color: red } });
-    expect(text('label[for="k_backgroundSame"]')).toBe("The map's colour");
+    expect(text('label[for="k_backgroundSame"]')).toBe("The map's color");
     // the colour of the map does not change with it, nor it with that of the map
     expect(element.querySelector<HTMLInputElement>('#base_color_k')!.value).toBe('#010203');
     await pick('#base_color_k', '#00ff00');
@@ -213,15 +217,16 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     const params = asRecord(section.getSnakeParams());
     expect([params['base_color'], params['appearance']]).toEqual([{ red: 0, green: 255, blue: 0 }, { graphic_styles: { walls: { color: red } } }]);
     await click(`${id}_define`);
-    expect(notes()).toEqual(['Used by the walls, the background and graphics that start from the map\'s colour. All the walls can have their own colour instead, in "Walls".']);
+    expect(notes()).toEqual(['Used by the walls, the background and graphics that start from the map\'s color. All the walls can have their own color instead, in "Walls".']);
   });
 
   it("inherits the colour of all the walls, over the map's own, also in a zone", async () => {
     await open({ global: { appearance: { graphic_styles: { walls: { color: red } } } }, map: { base_color: { red: 1, green: 2, blue: 3 } } });
-    expect(text('.colour-uses')).toContain("All the walls have their own colour, from the adventure's general section.");
+    expect(text('.colour-uses')).toContain("All the walls have their own color, from the adventure's general section.");
     await click('#k_graphics_wallsToggle');
     await click('#k_graphics_walls_entity_adjust');
     expect(text('.wall-settings [data-setting="color"] .style-inherited')).toBe("From the adventure's general section");
+    await click('#k_graphics_walls_entity_ok');
     await click('#k_graphics_zone_add');
     await click('#k_graphics_zone_0_entity_choose');
     await click('[data-option="default"]');
@@ -235,14 +240,14 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     const wall = (entity: JsonObject) => ({ appearance: { graphic_defaults: { walls: { entity } } } });
     await open({ global: wall({ template: 'Ice' }), map: { background_base_color: red } });
     const notes = () => Array.from(element.querySelectorAll('.colour-uses'), note => note.textContent);
-    const uses = "Used by wall zones with the game's walls and graphics that start from the map's colour.";
+    const uses = "Used by wall zones with the game's walls and graphics that start from the map's color.";
     expect(notes()).toEqual([`${uses} All the walls have their own graphic, from the adventure's general section.`]);
     expect(element.querySelector('.map-colours .colour-uses')).not.toBeNull();
     // the game's walls take the map's colours again
     await click('#k_graphics_wallsToggle');
     await click('#k_graphics_walls_entity_choose');
     await click('[data-option="default"]');
-    expect(notes()[0]).toContain("Used by the walls and graphics that start from the map's colour.");
+    expect(notes()[0]).toContain("Used by the walls and graphics that start from the map's color.");
     await click('#k_graphics_walls_entity_choose');
     await click('.graphic-option:not([data-option="default"])');
     expect(notes()).toEqual([`${uses} All the walls have their own graphic.`]);
@@ -274,7 +279,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
       await click('#k_graphics_zone_0_entity_adjust');
       const inherited = (setting: string) => text(`.wall-zone [data-setting="${setting}"] .style-inherited`);
       expect(['color', 'beveled_proportion', 'size', 'bevel_composition'].map(inherited))
-        .toEqual(["The map's colour", '10 %, from the settings of the walls', 'The game decides', "The game's usual shading, from the beveled blocks"]);
+        .toEqual(["The map's color", '10 %, from the settings of the walls', 'The game decides', "The game's usual shading, from the beveled blocks"]);
       await click('#k_graphics_zone_0_entity_default_color_define');
       // the map's colour, which the engine tells
       expect(defaults()).toEqual({ walls: { regions: [{ entity: own({ color: { red: 0, green: 200, blue: 0 } }) }] } });

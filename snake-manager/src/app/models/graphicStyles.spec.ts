@@ -17,6 +17,26 @@ const load = (section: JsonObject): MapParameters => {
 const MAP = '{{map_base_color}}';
 
 describe('GraphicStyles', () => {
+  it('puts back one group and leaves the others as they are now', () => {
+    const styles = new GraphicStyles(full);
+    const restore = styles.copyGroup('walls');
+    styles.set('walls', 'size', 50);
+    styles.unsetGroup('walls');
+    styles.set('spheres', 'softness', 7);
+    restore();
+    expect(styles.getSnakeParams()).toEqual({ ...full, spheres: { ...full.spheres, softness: 7 } });
+  });
+
+  it('puts back a value kept as a whole that was cleared from a group', () => {
+    const whole = { template: 'look' };
+    const styles = new GraphicStyles(whole);
+    const restore = styles.copyGroup('walls');
+    styles.whole = undefined;
+    styles.set('walls', 'size', 50);
+    restore();
+    expect(styles.getSnakeParams()).toEqual(whole);
+  });
+
   it('knows the usual outline of the walls', () => {
     expect(schema.$defs.graphic_styles.properties.walls.properties.border_color.default).toEqual(USUAL_OUTLINE);
   });

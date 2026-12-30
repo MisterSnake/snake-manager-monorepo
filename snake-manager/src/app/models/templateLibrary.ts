@@ -44,7 +44,7 @@ export interface GraphicOrigin {
 const GRAPHIC_PART_KINDS: readonly TemplateKind[] = [
     { kind: 'graphic_frame', label: 'Graphic shape' },
     { kind: 'graphic_value', label: 'Graphic number' },
-    { kind: 'graphic_color', label: 'Graphic colour' },
+    { kind: 'graphic_color', label: 'Graphic color' },
     { kind: 'graphic_position', label: 'Graphic position' }
 ];
 

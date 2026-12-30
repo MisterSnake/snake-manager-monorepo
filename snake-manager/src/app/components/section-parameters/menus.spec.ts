@@ -104,10 +104,39 @@ describe('Menus of the section editor', () => {
     ]));
   });
 
-  it('gives the golden frame only to the board, with a lower header while it is not defined (spec: Board not defined)', () => {
+  it('gives the golden frame to the board and the map graphics, which are folded (spec: Folded in a map section, Global section)', () => {
+    const framed = () => Array.from(el.querySelectorAll('.sb-menu--hero .sb-menu-title'), title => title.textContent!.trim());
+    create(map({}), 'map');
+    expect(framed()).toEqual(['Board definition', 'Map graphics']);
+    const header = el.querySelector<HTMLElement>('.map-graphics > .card-toggle')!;
+    expect(header.querySelector('app-menu-art')!.className).toContain('menu-art--board');
+    expect(header.querySelector('.card-summary')!.textContent).toBe('None set: the game decides');
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+    header.click();
+    fixture.detectChanges();
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector<HTMLElement>('.map-graphics > .card-body')!.hidden).toBe(false);
+
+    create(new AdventureGlobalParameters(), 'global');
+    expect(framed()).toEqual(['Map graphics']);
+  });
+
+  it('shows a picture, the title and the summary of each group of the map graphics (spec: Groups of Map graphics)', () => {
+    create(map({}), 'map');
+    el.querySelector<HTMLElement>('.map-graphics > .card-toggle')!.click();
+    fixture.detectChanges();
+    const groups = Array.from(el.querySelectorAll('.graphics-group-header'), header => [
+      header.querySelector('.group-name')!.textContent, header.querySelector('app-menu-art img')?.getAttribute('src'), header.querySelector('.group-summary')!.textContent
+    ]);
+    expect(groups).toEqual([
+      ['Elements', 'assets/menus/graphic-elements.webp', 'None set'], ['Walls', 'assets/menus/graphic-walls.webp', 'None set'],
+      ['Effects', 'assets/menus/graphic-effects.webp', 'None set'], ['Colors and styles', 'assets/menus/graphic-styles.webp', 'None set']
+    ]);
+  });
+
+  it('gives the board a lower header while it is not defined (spec: Board not defined)', () => {
     create(map({}), 'map');
 
-    expect(el.querySelectorAll('.sb-menu--hero').length).toBe(1);
     const board = el.querySelector('app-board .sb-menu--hero')!;
     expect(board.querySelector('app-menu-art')!.className).toContain('menu-art--board-low');
     expect(board.textContent).toContain('Not defined');

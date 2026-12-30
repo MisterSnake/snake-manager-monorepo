@@ -124,7 +124,7 @@ export class SettingRowComponent {
 
   private readonly sampler = injectColorSampler();
   readonly unit = settingUnit;
-  readonly cellNote = "Each wall gets its own shade of the map's colour: its colour variation is already part of it.";
+  readonly cellNote = "Each wall gets its own shade of the map's color: its color variation is already part of it.";
   readonly defined = computed(() => this.value() !== undefined);
   readonly kept = computed(() => this.defined() && !isReadableStyle(this.setting(), this.value()));
   readonly list = computed(() => {

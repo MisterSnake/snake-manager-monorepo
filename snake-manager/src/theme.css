@@ -58,6 +58,30 @@
 }
 
 /* one look whatever the option chosen */
+/* opens the settings of a graphic: solid, to be told from the outlined ones and from what is disabled */
+:is(.app-content, .modal-content) .btn-adjust {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--ed-navy);
+  --bs-btn-border-color: var(--ed-navy);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--ed-navy-light);
+  --bs-btn-hover-border-color: var(--ed-navy);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--ed-deep);
+  --bs-btn-active-border-color: var(--ed-deep);
+  --bs-btn-disabled-color: var(--ed-ink-mute);
+  --bs-btn-disabled-bg: var(--ed-mute);
+  --bs-btn-disabled-border-color: var(--ed-line);
+  --bs-btn-focus-shadow-rgb: var(--ed-focus-rgb);
+}
+
+/* while another graphic is edited, all of them look the same: off */
+:is(.app-content, .modal-content) :is(.graphic-slot-actions, .wall-zones) .btn:not(.btn-adjust):disabled {
+  --bs-btn-disabled-color: var(--ed-ink-mute);
+  --bs-btn-disabled-bg: var(--ed-mute);
+  --bs-btn-disabled-border-color: var(--ed-line);
+}
+
 :is(.app-content, .modal-content) app-drop-down-button .btn {
   --bs-btn-color: var(--ed-navy);
   --bs-btn-bg: #fff;
@@ -870,22 +894,53 @@ body:has(app-home) .critters {
   top: 0.5rem;
 }
 
+/* the row of an open graphic, with its Ok and Cancel, stays in view too: the list or the settings can be longer than the screen */
+:is(.app-content, .modal-content) .graphic-slot--open > .graphic-slot-row {
+  position: sticky;
+  top: 3.4rem;
+  z-index: 3;
+  padding: 0.4rem 0;
+  background: #fff;
+}
+
+.modal-content .graphic-slot--open > .graphic-slot-row {
+  top: 0;
+}
+
+:is(.app-content, .modal-content) .graphic-slot--open > .graphic-slot-adjust > :first-child {
+  top: 7.4rem;
+}
+
+.modal-content .graphic-slot--open > .graphic-slot-adjust > :first-child {
+  top: 4rem;
+}
+
+/* a field reached with the keyboard is not left under the row */
+:is(.app-content, .modal-content) .graphic-slot :is(.graphic-slot-row ~ *, .graphic-slot-actions) :is(button, input, select) {
+  scroll-margin-top: 9rem;
+}
+
 /* on a phone it is above them: only a small one leaves room to edit */
 @media (max-width: 575.98px) {
   :is(.app-content, .modal-content) :is(.graphic-slot-adjust, .graphic-view) > :first-child:not(app-default-graphic, :has(app-default-graphic)) {
     position: static;
   }
 
+  /* the small drawing of the row, which stays in view, follows the changes */
   :is(.app-content, .modal-content) .graphic-slot-adjust > :is(app-default-graphic, :has(app-default-graphic)):first-child {
-    top: 3.5rem;
+    position: static;
     width: 100%;
     padding: 0.25rem 0;
     border-bottom: 2px solid var(--ed-line);
     text-align: center;
   }
 
-  .modal-content .graphic-slot-adjust > :is(app-default-graphic, :has(app-default-graphic)):first-child {
-    top: 0;
+  :is(.app-content, .modal-content) .graphic-slot--open > .graphic-slot-row > :is(.graphic-slot-name, .graphic-slot-empty, .graphic-slot-inherited, .graphic-slot-replaces) {
+    display: none;
+  }
+
+  :is(.app-content, .modal-content) .graphic-slot--open > .graphic-slot-row > .graphic-slot-label {
+    min-width: 0 !important;
   }
 
   :is(.app-content, .modal-content) .graphic-slot-adjust > :first-child canvas.default-graphic {
@@ -940,22 +995,82 @@ body:has(app-home) .critters {
   border: 2px solid var(--ed-line);
 }
 
-.app-content .graphics-group > .btn {
-  padding: 0.6rem 0.9rem;
+/* a group of the map graphics: its picture on a tile, its name, and what is set in it below */
+.app-content .graphics-group {
   border: 2px solid var(--ed-line);
-  border-radius: 0.9rem;
-  background: var(--ed-soft);
+  border-radius: 1.1rem;
+  background: #fff;
+}
+
+.app-content .graphics-group-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0 0.9rem;
+  width: 100%;
+  padding: 0.6rem 1rem 0.6rem 0.7rem;
+  border: 0;
+  border-radius: calc(1.1rem - 2px);
+  background: linear-gradient(90deg, var(--ed-tint), var(--ed-soft) 70%);
   color: var(--sb-ink);
-  font-weight: 600;
+  text-align: left;
 }
 
-.app-content .graphics-group > .btn > .toggle-arrow {
-  flex-shrink: 0;
+.app-content .graphics-group-header[aria-expanded='true'] {
+  border-radius: calc(1.1rem - 2px) calc(1.1rem - 2px) 0 0;
+  background: linear-gradient(90deg, var(--ed-navy), var(--ed-navy-mid));
+  color: #fff;
 }
 
-.app-content .graphics-group > .btn:hover {
-  border-color: var(--ed-line-strong);
-  background: var(--ed-tint);
+.app-content .graphics-group-header > app-menu-art {
+  box-sizing: content-box;
+  grid-row: 1 / 3;
+  padding: 0.3rem;
+  border-radius: 0.8rem;
+  background: var(--sb-menu-band, #fff);
+}
+
+.app-content .graphics-group-header > .group-name {
+  align-self: end;
+  font-family: var(--sb-font-display);
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.app-content .graphics-group-header > .group-summary {
+  grid-area: 2 / 2;
+  align-self: start;
+  color: var(--sb-ink-soft);
+  font-size: 0.95rem;
+}
+
+.app-content .graphics-group-header[aria-expanded='true'] > .group-summary {
+  color: var(--ed-on-dark);
+}
+
+.app-content .graphics-group-header > .toggle-arrow {
+  grid-area: 1 / 3 / 3 / 4;
+  background: #fff;
+}
+
+.app-content .graphics-group-header:hover > .toggle-arrow {
+  background: var(--ed-accent);
+  color: #fff;
+}
+
+.app-content .graphics-group-header:focus-visible {
+  outline: 3px solid var(--sb-focus);
+  outline-offset: 2px;
+}
+
+.app-content .graphics-group-body {
+  padding: 1rem;
+}
+
+/* one graphic after another, with a line between them */
+.app-content .graphics-group-body > .d-block:has(> .graphic-slot) + .d-block:has(> .graphic-slot) {
+  padding-top: 0.5rem;
+  border-top: 2px solid var(--ed-line-soft);
 }
 
 .app-content .map-event {
@@ -1169,7 +1284,7 @@ body:has(app-home) .critters {
   }
 }
 
-/* ---------- Board definition: the home page's feature card, only here ---------- */
+/* ---------- Board definition and Map graphics: the home page's feature card, only here ---------- */
 
 .app-content .sb-menu--hero {
   --bs-card-border-width: 2px;
@@ -1270,6 +1385,45 @@ body:has(app-home) .critters {
   box-shadow: 0 0 0 3px #c9945f;
 }
 
+/* Map graphics: its header is a button that folds it, not a switch */
+.app-content .section-blocks .sb-menu--hero > .card-toggle.sb-menu-header {
+  grid-template-columns: auto 1fr auto;
+  gap: 0.1rem 1.5rem;
+  color: #fff;
+}
+
+.app-content .section-blocks .sb-menu--hero > .card-toggle.sb-menu-header > app-menu-art {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.app-content .section-blocks .sb-menu--hero > .card-toggle.sb-menu-header > .card-summary {
+  color: var(--ed-on-dark) !important;
+  font-size: 1.05rem;
+}
+
+.app-content .section-blocks .sb-menu--hero > .card-toggle > .toggle-arrow {
+  background: var(--ed-gold);
+  color: var(--ed-deep);
+}
+
+.app-content .section-blocks .sb-menu--hero > .card-toggle:hover > .toggle-arrow {
+  background: #fff;
+}
+
+.app-content .section-blocks .sb-menu--hero > .card-toggle:focus-visible {
+  outline-color: #fff;
+}
+
+.app-content .sb-menu--hero > .card-toggle:has(+ .card-body[hidden]) {
+  border-radius: var(--sb-hero-radius);
+}
+
+.app-content .section-blocks .map-graphics > .card-body {
+  padding: 1rem;
+}
+
 /* ---------- Rows of a list ---------- */
 
 .app-content .sb-rows {
@@ -1321,6 +1475,10 @@ body:has(app-home) .critters {
   .app-content .sb-menu--hero { padding: 6px; }
   .app-content .sb-menu--hero > .card-header { gap: 0.75rem; padding: 0.5rem 0.6rem; }
   .app-content .sb-menu--hero > .card-body { padding: 0.5rem 0.25rem 0.25rem; }
+  .app-content .section-blocks .sb-menu--hero > .card-toggle.sb-menu-header { gap: 0.1rem 0.75rem; }
+  .app-content .section-blocks .map-graphics > .card-body { padding: 0.5rem 0.35rem 0.25rem; }
+  .app-content .graphics-group-body { padding: 0.75rem 0.6rem; }
+  .app-content .graphics-group-header { gap: 0 0.6rem; padding: 0.5rem 0.6rem; }
 }
 
 /* ---------- Pages ---------- */

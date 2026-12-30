@@ -16,8 +16,8 @@ const SIDES = [{ value: 'left', label: 'Left' }, { value: 'up', label: 'Top' }, 
   imports: [ColorValueComponent, RowButtonsComponent, TemplatedBadgeComponent],
   selector: 'app-bevel-composition',
   template: `
-    <p class="small text-body-secondary mb-2">The tints of one side apply in order. A side without any has the colour of the block.
-      <strong>Mix with a colour</strong> takes the side toward that colour, darker or lighter; <strong>Lighten with a colour</strong> never darkens it.</p>
+    <p class="small text-body-secondary mb-2">The tints of one side apply in order. A side without any has the color of the block.
+      <strong>Mix with a color</strong> takes the side toward that color, darker or lighter; <strong>Lighten with a color</strong> never darkens it.</p>
     @for (row of rows(); track $index; let i = $index; let last = $last) {
       <div class="d-flex flex-wrap align-items-center gap-2 mb-2 pb-2 border-bottom entry-row" [attr.data-row]="i">
         @if (row.editable) {
@@ -34,7 +34,7 @@ const SIDES = [{ value: 'left', label: 'Left' }, { value: 'up', label: 'Top' }, 
           </select>
           </span>
           @if (row.mixed) {
-            <app-color-value [value]="row.color" [sources]="sources()" [variables]="variables()" [key]="key() + '_' + i + '_color'" [label]="'Colour of tint ' + (i + 1)"
+            <app-color-value [value]="row.color" [sources]="sources()" [variables]="variables()" [key]="key() + '_' + i + '_color'" [label]="'Color of tint ' + (i + 1)"
               [compact]="true" [revision]="revision()" (valueChange)="change(i, { color: $event })"></app-color-value>
           }
           <span class="d-flex align-items-center gap-2 flex-grow-1" style="flex-basis: 14rem">

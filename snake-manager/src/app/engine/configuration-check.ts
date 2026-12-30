@@ -44,7 +44,7 @@ function misplacedCellColors(value: unknown, path = ''): { path: string; message
   const inside = Object.entries(value).flatMap(([key, child]) => misplacedCellColors(child, `${path}/${key}`));
   // the settings of the game's own graphic have a schema of their own
   return inside.length > 0 || !OTHER_GRAPHIC.test(path) || 'default_graphic' in value ? inside
-    : [{ path, message: 'only the graphics of walls can use the map\'s colour varied per wall' }];
+    : [{ path, message: 'only the graphics of walls can use the map\'s color varied per wall' }];
 }
 
 /**

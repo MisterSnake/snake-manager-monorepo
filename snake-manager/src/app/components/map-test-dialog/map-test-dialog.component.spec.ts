@@ -177,11 +177,11 @@ describe('MapTestDialogComponent', () => {
     it('names a channel of the base colour', () => {
       testAndClose([{ campo: 'custom_maps[0].general.base_color.red', mapa: 1, motivo: 'fuera_de_rango', valorOriginal: 400, valorUsado: 255 }]);
 
-      expect(warnings()).toEqual(["Map's colour, red on b was 400; the game used 255."]);
+      expect(warnings()).toEqual(["Map's color, red on b was 400; the game used 255."]);
 
       testAndClose([{ campo: 'custom_maps[0].general.background_base_color.blue', mapa: 1, motivo: 'fuera_de_rango', valorOriginal: -1, valorUsado: 0 }]);
 
-      expect(warnings()).toEqual(['Background colour, blue on b was -1; the game used 0.']);
+      expect(warnings()).toEqual(['Background color, blue on b was -1; the game used 0.']);
     });
 
     it('shows no list when the test ends without warnings (No warnings)', () => {

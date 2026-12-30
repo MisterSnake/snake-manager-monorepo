@@ -15,11 +15,11 @@ import { RowButtonsComponent } from './row-buttons.component';
   selector: 'app-light-colors',
   template: `
     <p class="small text-body-secondary mb-2">Each light falls over the ones before it, so their order matters. The last one is at the brightest point.
-      <strong>Only lightens</strong> never darkens a ball, not even a pale one such as an eye; <strong>Blends</strong> takes the ball toward the light's colour, darker or lighter.</p>
+      <strong>Only lightens</strong> never darkens a ball, not even a pale one such as an eye; <strong>Blends</strong> takes the ball toward the light's color, darker or lighter.</p>
     @for (row of rows(); track $index; let i = $index; let last = $last) {
       <div class="d-flex flex-wrap align-items-center gap-2 mb-2 pb-2 border-bottom entry-row" [attr.data-row]="i">
         @if (row.editable) {
-          <app-color-value [value]="row.color" [sources]="sources()" [variables]="variables()" [key]="key() + '_' + i + '_color'" [label]="'Colour of light ' + (i + 1)"
+          <app-color-value [value]="row.color" [sources]="sources()" [variables]="variables()" [key]="key() + '_' + i + '_color'" [label]="'Color of light ' + (i + 1)"
             [compact]="true" [revision]="revision()" (valueChange)="setColor(i, $event)"></app-color-value>
           <span class="d-flex flex-wrap align-items-center gap-2 flex-grow-1" style="flex-basis: 22rem">
           <select class="form-select w-auto flex-shrink-0" id="{{key()}}_{{i}}_blend" #blend [attr.aria-label]="'How light ' + (i + 1) + ' is mixed'" (change)="setBlend(i, blend.value)">

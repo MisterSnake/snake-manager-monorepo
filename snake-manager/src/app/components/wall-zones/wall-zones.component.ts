@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { InheritedGraphics, SectionGraphics, WallZone, ZoneRange, namedGraphic } from '../../models/sectionGraphics';
+import { GraphicEditing } from '../graphic-slot/graphic-editing';
 import { GraphicSlotComponent } from '../graphic-slot/graphic-slot.component';
 import { GraphicValueComponent } from '../graphic-slot/graphic-value.component';
 import { SectionContext } from '../section-parameters/section-context';
@@ -39,6 +40,9 @@ export class WallZonesComponent {
   readonly zones = computed(() => { this.revision(); return [...this.graphics().zones]; });
   readonly kept = computed(() => { this.revision(); return this.graphics().keptZones; });
   readonly board = computed(() => this.section?.board() ?? null);
+  private readonly editing = inject(GraphicEditing, { optional: true });
+  /** Why the zones cannot be changed now: a graphic of the section, maybe of a zone, is being edited; null: they can. */
+  readonly blocked = computed(() => this.editing?.reason() ?? null);
   /** The zone being marked on the board. */
   readonly marking = signal<WallZone | null>(null);
 
@@ -70,6 +74,11 @@ export class WallZonesComponent {
           this.stopMarking();
         }
       });
+    });
+    effect(() => {
+      if (this.blocked() !== null) {
+        untracked(() => this.stopMarking());
+      }
     });
     inject(DestroyRef).onDestroy(() => {
       this.section?.shownZones.set([]);

@@ -66,15 +66,15 @@ export const USUAL_TINTS: readonly unknown[] = [
 ];
 
 export const PROPORTION: StyleNumberSetting = {
-    key: 'beveled_proportion', label: 'Bevel proportion', about: 'How wide the slanted sides are. At 50 they meet in the centre.', min: 0, max: 50, unit: '%', start: 25
+    key: 'beveled_proportion', label: 'Bevel proportion', about: 'How wide the slanted sides are. At 50 they meet in the center.', min: 0, max: 50, unit: '%', start: 25
 };
 export const TINTS: StyleListSetting = {
-    key: 'bevel_composition', label: 'Tint of the sides', about: 'Lightens, darkens or colours each slanted side.', start: USUAL_TINTS
+    key: 'bevel_composition', label: 'Tint of the sides', about: 'Lightens, darkens or colors each slanted side.', start: USUAL_TINTS
 };
 
 /** What a tint does: an amount, a colour the side moves toward, or a colour that only lightens it (`blend: 'screen'`). */
 export const TINT_KINDS = [
-    { key: 'lighten', label: 'Lighten or darken' }, { key: 'mix', label: 'Mix with a colour' }, { key: 'screen', label: 'Lighten with a colour' }
+    { key: 'lighten', label: 'Lighten or darken' }, { key: 'mix', label: 'Mix with a color' }, { key: 'screen', label: 'Lighten with a color' }
 ] as const;
 export type TintKind = typeof TINT_KINDS[number]['key'];
 
@@ -86,7 +86,7 @@ export type LightBlend = typeof LIGHT_BLENDS[number]['key'];
 export const NEW_LIGHT: Readonly<JsonObject> = { red: 255, green: 255, blue: 255, intensity: 60 };
 
 export const LIGHTS: StyleListSetting = {
-    key: 'light_colors', label: 'Light colours', about: 'The lights a ball fades through, from its edge to its brightest point.',
+    key: 'light_colors', label: 'Light colors', about: 'The lights a ball fades through, from its edge to its brightest point.',
     start: [NEW_LIGHT]
 };
 export const SOFTNESS: StyleNumberSetting = {
@@ -99,7 +99,7 @@ export const TRANSPARENCY: StyleNumberSetting = {
     key: 'transparency', label: 'Transparency', about: 'From 0, solid, to 100, invisible.', min: 0, max: 100, unit: '%', start: 0
 };
 
-export const OUTLINE: ColorSetting<'border_color'> = { key: 'border_color', label: 'Outline colour', about: 'The line around each wall.', color: true };
+export const OUTLINE: ColorSetting<'border_color'> = { key: 'border_color', label: 'Outline color', about: 'The line around each wall.', color: true };
 /** The outline the game draws without a colour for it (a spec compares it with the schema). */
 export const USUAL_OUTLINE = { red: 0, green: 0, blue: 0 };
 
@@ -115,7 +115,7 @@ export const STYLE_GROUPS: readonly { key: StyleGroupKey; label: string; about: 
     { key: 'beveled_blocks', label: 'Beveled blocks', about: "The blocks with slanted sides of your graphics, and the game's own walls.", settings: [PROPORTION, TINTS] },
     {
         key: 'walls', label: 'Walls', about: "Every wall the game draws itself; a wall zone can have its own settings.", settings: [
-            { key: 'color', label: 'Colour', about: 'Only of the walls: the colour of the map stays as it is.', color: true },
+            { key: 'color', label: 'Color', about: 'Only of the walls: the color of the map stays as it is.', color: true },
             OUTLINE,
             PROPORTION,
             WALL_SIZE,
@@ -180,6 +180,11 @@ export function withTintKind(tint: JsonObject, kind: string): JsonObject {
     return kind === 'screen' ? { ...colored, blend: 'screen' } : colored;
 }
 
+interface StyleGroupCopy {
+    values: JsonObject;
+    whole: unknown;
+}
+
 /** The settings of one kind of thing. A value the editor cannot read is kept, and saved unchanged. */
 class StyleGroup {
     private values: JsonObject = {};
@@ -212,6 +217,15 @@ class StyleGroup {
     unset(): void {
         this.whole = undefined;
         this.values = {};
+    }
+
+    /** What it holds now, apart from later edits. */
+    copy(): StyleGroupCopy {
+        return structuredClone({ values: this.values, whole: this.whole });
+    }
+
+    restore(copy: StyleGroupCopy): void {
+        ({ values: this.values, whole: this.whole } = structuredClone(copy));
     }
 
     get count(): number {
@@ -283,6 +297,19 @@ export class GraphicStyles {
     /** Leaves every setting of a group unset; keys the editor does not know stay. */
     unsetGroup(group: StyleGroupKey): void {
         this.groups[group].unset();
+    }
+
+    /** Takes a copy of one group, and returns how to put it back. The other groups keep what was changed meanwhile. */
+    copyGroup(group: StyleGroupKey): () => void {
+        const { whole } = this;
+        const copy = this.groups[group].copy();
+        return () => {
+            this.groups[group].restore(copy);
+            // a whole value cleared from this group comes back, unless another group has settings now
+            if (this.whole === undefined && this.count === 0) {
+                this.whole = structuredClone(whole);
+            }
+        };
     }
 
     countOf(group: StyleGroupKey): number {

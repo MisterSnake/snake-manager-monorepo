@@ -95,8 +95,8 @@ describe('ColorValueComponent (spec: color-formulas)', () => {
     await render(MAP);
     await click('#c_step_add');
     const offered = Array.from(element.querySelectorAll('.offered-step'), step => Array.from(step.children, part => part.textContent));
-    expect(offered.map(([label]) => label)).toEqual(['Lighten', 'Darken', 'Lighten with a colour', 'Mix with another colour', 'Turn the hue', 'Change the saturation', 'Make more vivid',
-      'Add to red, green and blue', 'Multiply by a colour']);
+    expect(offered.map(([label]) => label)).toEqual(['Lighten', 'Darken', 'Lighten with a color', 'Mix with another color', 'Turn the hue', 'Change the saturation', 'Make more vivid',
+      'Add to red, green and blue', 'Multiply by a color']);
     expect(offered.every(([, about]) => (about ?? '').length > 10)).toBe(true);
     await click('[data-step="bring_closer"]');
     await change('#c_step_0_color_source', 'background');

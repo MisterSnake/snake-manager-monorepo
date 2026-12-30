@@ -1,9 +1,9 @@
-<div class="graphic-slot mb-2">
-  <div class="d-flex align-items-center gap-2 flex-wrap">
+<div class="graphic-slot mb-2" [class.graphic-slot--open]="open() !== null">
+  <div class="graphic-slot-row d-flex align-items-center gap-2 flex-wrap">
     <span class="graphic-slot-label" style="min-width: 12rem">{{label()}}</span>
     @if (kept() !== undefined) {
       <app-graphic-value [kind]="kind()" [value]="kept()" [label]="label()"></app-graphic-value>
-      <app-templated-badge [value]="kept()" [graphic]="true" [clearable]="true" (cleared)="clear()"></app-templated-badge>
+      <app-templated-badge [value]="kept()" [graphic]="true" [clearable]="open() === null" [disabled]="blocked() !== null" (cleared)="clear()"></app-templated-badge>
     } @else if (value(); as value) {
       <app-graphic-value [kind]="kind()" [value]="value" [place]="place()" [label]="label()"></app-graphic-value>
       <span class="graphic-slot-name fw-semibold">{{name()}}</span>
@@ -23,20 +23,44 @@
         <span class="small text-body-secondary graphic-slot-empty">{{emptyText()}}</span>
       }
     }
-    <span class="ms-auto d-flex gap-1">
-      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_choose" #chooseButton [attr.aria-expanded]="choosing() !== null"
-        [attr.aria-label]="(choosing() !== null ? 'Cancel choosing the graphic: ' : 'Choose the graphic: ') + label()"
-        (click)="toggleChoosing()">{{choosing() !== null ? 'Cancel' : value() === null ? 'Choose' : 'Change'}}</button>
-      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_generate" [attr.aria-label]="'Generate a graphic: ' + label()" (click)="generate()">Generate</button>
-      @if (value() !== null || canAdjustDefault()) {
-        @let adjustable = controls().length > 0 || canAdjustDefault();
-        <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_adjust" [attr.aria-expanded]="adjusting()"
-          [attr.aria-label]="(adjustable ? 'Adjust: ' : 'Preview: ') + label()" (click)="toggleAdjusting()">{{adjustable ? 'Adjust' : 'Preview'}}</button>
-      }
-      @if (value() !== null || adjustedOutside()) {
-        <button type="button" class="btn btn-outline-danger btn-sm" id="{{key()}}_clear" [attr.aria-label]="'Clear: ' + label()" (click)="clear()">Clear</button>
-      }
-    </span>
+    @if (open() !== null) {
+      <span class="ms-auto d-flex gap-2 graphic-slot-actions">
+        @if (choosing() !== null) {
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="{{key()}}_cancel" [attr.aria-label]="'Cancel choosing the graphic: ' + label()"
+            (click)="cancel()"><span class="fas fa-xmark" aria-hidden="true"></span> Cancel</button>
+        } @else if (adjustable()) {
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--green" id="{{key()}}_ok" [attr.aria-label]="'Ok, keep the changes: ' + label()"
+            (click)="accept()"><span class="fas fa-check" aria-hidden="true"></span> Ok</button>
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="{{key()}}_cancel" [attr.aria-label]="'Cancel, undo the changes: ' + label()"
+            (click)="cancel()"><span class="fas fa-xmark" aria-hidden="true"></span> Cancel</button>
+        } @else {
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--navy" id="{{key()}}_close" [attr.aria-label]="'Close: ' + label()"
+            (click)="accept()"><span class="fas fa-xmark" aria-hidden="true"></span> Close</button>
+        }
+      </span>
+    } @else {
+      <!-- the reason is on the element around them: a disabled button shows no title in every browser -->
+      <span class="ms-auto d-flex flex-wrap gap-1 graphic-slot-actions" [title]="blocked() ?? ''">
+        @if (blocked(); as reason) {
+          <span class="visually-hidden" id="{{key()}}_blocked">{{reason}}</span>
+        }
+        @let reasonId = blocked() === null ? null : key() + '_blocked';
+        <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_choose" [disabled]="blocked() !== null" [attr.aria-describedby]="reasonId"
+          [attr.aria-label]="(value() === null ? 'Choose' : 'Change') + ' the graphic: ' + label()"
+          (click)="startChoosing()"><span class="fas" [class]="value() === null ? 'fa-images' : 'fa-right-left'" aria-hidden="true"></span> {{value() === null ? 'Choose' : 'Change'}}</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_generate" [disabled]="blocked() !== null" [attr.aria-describedby]="reasonId"
+          [attr.aria-label]="'Generate a graphic: ' + label()" (click)="generate()"><span class="fas fa-robot" aria-hidden="true"></span> Generate</button>
+        @if (value() !== null || canAdjustDefault()) {
+          <button type="button" class="btn btn-adjust btn-sm" id="{{key()}}_adjust" [disabled]="blocked() !== null" [attr.aria-describedby]="reasonId"
+            [attr.aria-label]="(adjustable() ? 'Adjust: ' : 'Preview: ') + label()"
+            (click)="startAdjusting()"><span class="fas" [class]="adjustable() ? 'fa-sliders' : 'fa-eye'" aria-hidden="true"></span> {{adjustable() ? 'Adjust' : 'Preview'}}</button>
+        }
+        @if (value() !== null || adjustedOutside()) {
+          <button type="button" class="btn btn-outline-danger btn-sm" id="{{key()}}_clear" [disabled]="blocked() !== null" [attr.aria-describedby]="reasonId"
+            [attr.aria-label]="'Clear: ' + label()" (click)="clear()">Clear</button>
+        }
+      </span>
+    }
   </div>
   @if (choosing(); as use) {
     @if (ownPlace(); as own) {
@@ -54,11 +78,6 @@
     @if (graphicLibrary(); as library) {
       <app-unused-graphic-options [kind]="kind()" [library]="library" (chosen)="chooseCopied($event)"></app-unused-graphic-options>
     }
-    <!-- the list can be longer than the screen -->
-    <div class="text-end mt-1">
-      <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_cancelChoosing" [attr.aria-label]="'Cancel choosing the graphic: ' + label()"
-        (click)="toggleChoosing(); chooseButton.focus()">Cancel</button>
-    </div>
   }
   @if (adjusting() && canAdjustDefault() && settingsPanel(); as panel) {
     <div class="border rounded p-2 mt-1 d-flex gap-4 flex-wrap graphic-slot-adjust">

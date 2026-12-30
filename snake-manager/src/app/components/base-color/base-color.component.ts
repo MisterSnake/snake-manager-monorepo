@@ -70,7 +70,7 @@ export class BaseColorComponent {
   readonly key = input.required<string>();
   /** The JSON key it is saved with, also used in the element ids. */
   readonly field = input<'base_color' | 'background_base_color'>('base_color');
-  readonly label = input("Map's colour");
+  readonly label = input("Map's color");
   /** The colour it starts with when it is switched on. */
   readonly start = input<JsonObject>(fromHex(DEFAULT_BASE_COLOR));
   /** A new one reloads the calculations (the host cancelled). */

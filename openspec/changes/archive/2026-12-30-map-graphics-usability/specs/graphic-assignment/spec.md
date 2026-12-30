@@ -48,7 +48,7 @@ For the walls of a section, adjusting the game's graphic SHALL show there the co
 ## ADDED Requirements
 
 ### Requirement: Buttons while choosing a graphic
-While a graphic is being chosen, its row SHALL show a prominent Cancel in place of its buttons (Change or Choose, Generate, Adjust and Clear). Cancel MUST close the list and leave the graphic as it was.
+While a graphic is being chosen, its row SHALL show a prominent Cancel in place of its buttons (Change or Choose, Generate, Adjust and Clear). Cancel MUST close the list and leave the graphic as it was. The button SHALL be shown once, and MUST stay in view while the list scrolls.
 
 #### Scenario: Changing a graphic
 - **WHEN** the author presses Change on the snake's head
@@ -59,7 +59,7 @@ While a graphic is being chosen, its row SHALL show a prominent Cancel in place 
 - **THEN** the list closes, the graphic is the same and its buttons are back
 
 ### Requirement: Accepting or undoing an adjustment
-While a graphic is being adjusted, its row SHALL show prominent Ok and Cancel buttons in place of the others. The previews and the board MUST follow each change. Ok closes the settings and keeps the changes without saving them. Cancel closes them and puts back what there was when they were opened, and nothing else. A graphic with nothing to adjust shows only Close.
+While a graphic is being adjusted, its row SHALL show prominent Ok and Cancel buttons in place of the others. The previews and the board MUST follow each change. Ok closes the settings and keeps the changes without saving them. Cancel closes them and puts back what there was when they were opened, and nothing else. A graphic with nothing to adjust shows only Close. The buttons SHALL be shown once, and MUST stay in view while the settings scroll.
 
 #### Scenario: Ok
 - **WHEN** the author adjusts the snake's head, sets a blue color and presses Ok

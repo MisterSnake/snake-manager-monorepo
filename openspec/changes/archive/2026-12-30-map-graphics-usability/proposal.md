@@ -5,7 +5,7 @@
 ## What Changes
 
 - "Map graphics" stands out with the frame of "Board definition", in map and global sections.
-- The groups Elements, Walls, Effects and "Colors and styles" have a picture and a stronger header. The pictures are existing ones for now.
+- The groups Elements, Walls, Effects and "Colors and styles" have a picture and a stronger header. The pictures are their own, given by the user.
 - Every button that asks the AI for a graphic has a robot icon. Change, Choose and Adjust have icons of their own, and Adjust is no longer gray.
 - While a graphic is being chosen, only a prominent Cancel is shown in place of its buttons.
 - While a graphic is being adjusted, Ok and Cancel replace its buttons. Ok closes the settings and keeps the changes, unsaved; Cancel puts back what there was.

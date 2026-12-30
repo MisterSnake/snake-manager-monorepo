@@ -139,7 +139,7 @@ Each time the author chooses a map in the list, the tabs of its device configura
 - **THEN** its three device tabs are highlighted one after the other, and go back to how they were
 
 ### Requirement: Board definition stands out
-In a map section, Board definition SHALL be the most prominent menu: the only one with the thick golden frame, a larger title and a large illustration. The illustration MUST NOT take width from the board while it is edited.
+In a map section, Board definition and Map graphics SHALL be the most prominent menus: the only ones with the thick golden frame, a larger title and a large illustration. The illustration MUST NOT take width from the board while it is edited.
 
 #### Scenario: Board defined
 - **WHEN** the author opens a map section whose board is defined
@@ -150,8 +150,8 @@ In a map section, Board definition SHALL be the most prominent menu: the only on
 - **THEN** Board definition shows a lower header with the same frame, a smaller illustration, its switch and "Not defined", and a click anywhere on that header turns it on
 
 #### Scenario: Other menus
-- **WHEN** the author looks at the other menus of the section
-- **THEN** none has the golden frame or a picture as large as the board's
+- **WHEN** the author looks at the menus of the section other than Board definition and Map graphics
+- **THEN** none has the golden frame or a picture as large as theirs
 
 ### Requirement: Name, description and publication
 The adventure editor's Description panel SHALL be the only place to change an adventure's name, description and whether it is published, and SHALL start from the values stored on the server.
@@ -174,3 +174,14 @@ The adventure editor SHALL show its four parts (Description, Global parameters, 
 #### Scenario: Adventure without maps
 - **WHEN** the author opens an adventure that has no maps
 - **THEN** the page says so and offers to create the first one
+
+### Requirement: Map graphics stands out
+In global and map sections, Map graphics SHALL have the frame, the title size and the large illustration of Board definition, and take the whole line, also while it is folded.
+
+#### Scenario: Folded in a map section
+- **WHEN** the author opens a map section
+- **THEN** Map graphics is folded, with the golden frame, its illustration, its title and its summary, and a click on its header opens it
+
+#### Scenario: Global section
+- **WHEN** the author opens a global section, which has no Board definition
+- **THEN** Map graphics is its only menu with the golden frame

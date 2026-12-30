@@ -191,7 +191,7 @@ describe('Testing unsaved changes (spec: map-test)', () => {
       section => expect(section['appearance']).toEqual({ graphic_defaults: { walls: { regions: [{ x: 0, entity: { template: 'Ice' } }] } } })],
     ['the styles', () => graphics({ graphic_styles: { walls: { color: { red: 1, green: 2, blue: 3 } } } }),
       section => expect(section['appearance']).toEqual({ graphic_styles: { walls: { color: { red: 1, green: 2, blue: 3 } } } })],
-    ['the colours', () => {
+    ['the colors', () => {
       editor().setBaseColor({ red: 1, green: 2, blue: 3 });
       editor().setBackgroundColor({ red: 4, green: 5, blue: 6 });
     }, section => expect([section['base_color'], section['background_base_color']]).toEqual([{ red: 1, green: 2, blue: 3 }, { red: 4, green: 5, blue: 6 }])],
@@ -273,6 +273,44 @@ describe('Testing unsaved changes (spec: map-test)', () => {
 
       await click(button(mapHost(), '.save-section'));
       expect(useGraphics).toHaveBeenCalledOnce();
+    });
+
+    it('leaves a graphic being adjusted open, and Cancel still undoes it (Testing with the settings open)', async () => {
+      const before = model();
+      const id = '#map_general_graphics_snake_head';
+      await click('#map_general_graphicsToggle');
+      await click('#map_general_graphics_elementsToggle');
+      await click(`${id}_adjust`);
+      await click(`${id}_default_color_define`);
+
+      const head = asRecord(asRecord(asRecord(asRecord(general(draft())['appearance'])['graphic_defaults'])['snake'])['head']);
+      await settle();
+      expect(asRecord(head['default_graphic'])['color']).toBeDefined();
+      expect(model()).toBe(before);
+      expect(context().unsavedSections().length).toBe(1);
+      expect(element.querySelector(`${id}_ok`)).not.toBeNull();
+
+      await click(`${id}_cancel`);
+      expect(editor().graphics().getSnakeParams()).toBeNull();
+      expect(context().unsavedSections()).toEqual([]);
+    });
+
+    it('leaves open one in the body of a map section template', async () => {
+      await click('#map_general_templatesToggle');
+      await click('.section-templates .template-toggle, .section-templates [aria-expanded="false"]');
+      const nested = within(SectionParametersComponent, each => each.templateBody());
+      const id = `#${nested.key()}_graphics_snake_head`;
+      await click(`#${nested.key()}_graphicsToggle`);
+      await click(`#${nested.key()}_graphics_elementsToggle`);
+      await click(`${id}_adjust`);
+      await click(`${id}_default_color_define`);
+      const look = (json: object) => asRecord(asRecord((general(json)['define_templates'] as JsonObject[])[0]['template_value'])['appearance'])['graphic_defaults'];
+
+      expect(look(draft())).toMatchObject({ snake: { head: { default_graphic: {} } } });
+      await settle();
+      await click(`${id}_cancel`);
+
+      expect(look(draft())).toBeUndefined();
     });
 
     it('leaves the model as it was when a section throws', async () => {

@@ -29,7 +29,7 @@ The theme MUST NOT change the look, size or behaviour of the navigation bar on a
 - **THEN** the navigation bar looks as it did before the theme reached that page
 
 ### Requirement: Illustrated menus
-Each menu of the adventure editor SHALL show an illustration or icon of its subject beside its title, also while folded or not defined. The device tabs MUST show the device they are for.
+Each menu of the adventure editor SHALL show an illustration or icon of its subject beside its title, also while folded or not defined. So SHALL each group of Map graphics: Elements, Walls, Effects, and Colors and styles, with a header that stands out from the rows inside it. The device tabs MUST show the device they are for.
 
 #### Scenario: Folded menu
 - **WHEN** the author looks at the folded Events menu
@@ -42,6 +42,10 @@ Each menu of the adventure editor SHALL show an illustration or icon of its subj
 #### Scenario: Menu without its own picture
 - **WHEN** the author looks at JSON result, which has no picture of its own
 - **THEN** its header shows an icon
+
+#### Scenario: Groups of Map graphics
+- **WHEN** the author opens Map graphics
+- **THEN** each of its four groups shows a picture, its title and its summary, also while folded
 
 ### Requirement: Illustrations are decoration
 The illustrations SHALL be hidden from assistive technology, and MUST NOT replace a title or move the content when they load. A page MUST remain usable when they cannot be loaded.
@@ -85,3 +89,17 @@ At phone width the themed pages SHALL NOT scroll sideways because of the theme, 
 #### Scenario: Section on a phone
 - **WHEN** the author opens a map section on a screen 375 px wide
 - **THEN** every menu header shows its picture, title and controls without sideways scrolling
+
+### Requirement: Icons of the graphic buttons
+The buttons that choose, change and adjust a graphic SHALL each have an icon of what they do beside their text, and Adjust MUST stand out from the disabled and secondary buttons.
+
+#### Scenario: Row of a graphic
+- **WHEN** the author looks at a graphic with parameters
+- **THEN** Change shows an exchange icon, and Adjust shows sliders on a solid night blue button
+
+### Requirement: One spelling
+The texts of the site SHALL use American spelling: "color", not "colour".
+
+#### Scenario: Map graphics
+- **WHEN** the author opens Map graphics and its settings
+- **THEN** every text, tooltip and accessible name says "color"

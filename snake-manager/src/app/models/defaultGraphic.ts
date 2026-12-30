@@ -15,17 +15,17 @@ const PUPILS = color('pupils_color', 'Pupils');
 const TURNS: NumberSetting = {
     key: 'turns_per_lap', label: 'Turns per lap', about: 'Game turns its balls take to go around once: fewer is faster.', min: 1, max: 100, unit: '', start: 7, mark: true
 };
-const ENEMY = [color('color', 'Colour'), EYES, PUPILS, LIGHTS, SOFTNESS, TURNS];
+const ENEMY = [color('color', 'Color'), EYES, PUPILS, LIGHTS, SOFTNESS, TURNS];
 
 /** The settings of the game's graphic in each place, in the order shown. Those of all the walls are in `graphic_styles.walls`. */
 export const DEFAULT_GRAPHIC_FIELDS: Readonly<Record<DefaultGraphicPlace, readonly DefaultGraphicSetting[]>> = {
-    'snake.head': [color('color', 'Colour'), EYES, PUPILS, LIGHTS, SOFTNESS],
-    'snake.body': [color('color', 'Colour'), LIGHTS, SOFTNESS],
+    'snake.head': [color('color', 'Color'), EYES, PUPILS, LIGHTS, SOFTNESS],
+    'snake.body': [color('color', 'Color'), LIGHTS, SOFTNESS],
     'item.entity': [color('color', 'Fruit'), color('leaves_color', 'Leaves'), color('stem_color', 'Stem'), LIGHTS, SOFTNESS],
     'normal_enemy.entity': ENEMY,
     'erratic_enemy.entity': ENEMY,
     'walls.entity': [],
-    'walls.zone': [color('color', 'Colour'), OUTLINE, PROPORTION, WALL_SIZE, TRANSPARENCY, TINTS]
+    'walls.zone': [color('color', 'Color'), OUTLINE, PROPORTION, WALL_SIZE, TRANSPARENCY, TINTS]
 };
 
 /** The node of the engine's schema that describes each of them. */
@@ -83,6 +83,10 @@ export class DefaultGraphicSettings {
         } else {
             this.values[key] = structuredClone(value);
         }
+    }
+
+    copy(): DefaultGraphicSettings {
+        return new DefaultGraphicSettings(this.values);
     }
 
     getSnakeParams(): JsonObject {

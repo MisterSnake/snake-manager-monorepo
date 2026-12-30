@@ -6,7 +6,7 @@
 
 **Goals:** clear states for a graphic's buttons, an adjustment that can be undone, one edit at a time, and a "Map graphics" menu that stands out.
 
-**Non-Goals:** new pictures, changes in what can be adjusted, renaming classes, ids or variables spelled "colour", and correcting the spelling of all the specs.
+**Non-Goals:** changes in what can be adjusted, renaming classes, ids or variables spelled "colour", and correcting the spelling of all the specs.
 
 ## Decisions
 
@@ -19,7 +19,7 @@
 | Adjusting | Ok, Cancel |
 | Previewing (a graphic without parameters) | Close |
 
-- The buttons of the state are in the row, in the place of the others, and again below the list or the settings, which can be longer than the screen.
+- The buttons of the state are in the row, in the place of the others, and only there (the user did not like them repeated below, 2026-12-30). The list or the settings can be longer than the screen, so the row stays in view while they scroll.
 - `choosing` and `adjusting` become one state, so both can never be open.
 - Opening moves the focus to the first button of the new state; closing gives it back to the button that opened it.
 
@@ -55,12 +55,12 @@ This covers the places of a section and its wall zones. In an item or a template
 
 | Group | Picture |
 |---|---|
-| Elements | `board-small` |
-| Walls (with the zones) | `map-generation` |
-| Effects | `events` |
-| Colors and styles | `graphics` |
+| Elements | `graphic-elements` |
+| Walls (with the zones) | `graphic-walls` |
+| Effects | `graphic-effects` |
+| Colors and styles | `graphic-styles` |
 
-The user named "Wall zones", which are inside Walls: the picture goes to that group. "Colors and styles" gets one too, so it is not the only one without. The header has the picture on a colored tile, the title in the display font and the summary below. Final pictures only need new names in `MENU_PICTURES`.
+The user named "Wall zones", which are inside Walls: the picture goes to that group. "Colors and styles" gets one too, so it is not the only one without. The header has the picture on a colored tile, the title in the display font and the summary below. The first version used existing pictures; the user gave the final ones on 2026-12-30.
 
 ### D7. Icons and colors of the buttons
 

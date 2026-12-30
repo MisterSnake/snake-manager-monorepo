@@ -14,7 +14,7 @@ import { describeValue } from './describe-value';
   selector: 'app-templated-badge',
   template: `<span class="badge text-bg-info templated-badge" [title]="title()">{{ label() }}</span>
     @if (clearable() === 'always' || clearable() && (calculated() || graphic())) {
-      <button type="button" class="btn btn-outline-secondary btn-sm ms-2 clear-kept" title="Leave this value not defined" (click)="cleared.emit()">Clear</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm ms-2 clear-kept" title="Leave this value not defined" [disabled]="disabled()" (click)="cleared.emit()">Clear</button>
     }`
 })
 export class TemplatedBadgeComponent {
@@ -24,6 +24,8 @@ export class TemplatedBadgeComponent {
   /** Offers "Clear" for a calculation, or for any value; the host leaves the field not defined. */
   readonly clearable = input<boolean | 'always'>(false);
   readonly cleared = output<void>();
+  /** Keeps "Clear" from being used for now. */
+  readonly disabled = input(false);
   /** A graphic set by name, by hand or by a template use the editor cannot read: its content is not shown, and it can be cleared. */
   readonly graphic = input(false);
 
