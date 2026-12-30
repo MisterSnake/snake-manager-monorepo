@@ -24,8 +24,12 @@ interface MapTest {
   levels: number[];
   level: number;
   variables: (GlobalVariable & { value: number | boolean })[];
-  /** 'loading' while the API expands the library templates; the test cannot start unless 'ready'. */
-  state: 'ready' | 'loading' | 'failed';
+  /** 'invalid' when a section holds values that cannot be saved; 'loading' while the API expands the library templates. The test cannot start unless 'ready'. */
+  state: 'ready' | 'loading' | 'failed' | 'invalid';
+  /** The sections with unsaved changes it includes; when it is invalid, those whose values cannot be saved. */
+  sections: string;
+  /** It includes changes of no section in particular: those of a failed save, or a new template version. */
+  modelUnsaved: boolean;
   /** Why it failed, when the API said. */
   reason?: string | null;
 }
@@ -64,17 +68,26 @@ export class MapTestDialogComponent {
     });
   }
 
-  open(adventure: GlobalAdventure, map: GlobalMap, device: TestDevice) {
+  /**
+   * Tests the map as it is in the editor, with what is not saved. `selected` says whether it is the map being edited:
+   * the unsaved sections of a map are of that one.
+   */
+  open(adventure: GlobalAdventure, map: GlobalMap, device: TestDevice, selected: boolean) {
     const maps = adventure.mapList ?? [];
     const mapIndex = maps.indexOf(map);
     if (mapIndex < 0) {
       return;
     }
-    const json = adventure.getSnakeParams();
+    const unsaved = this.context?.unsavedSections().filter(section => !section.map || selected) ?? [];
+    const invalid = unsaved.filter(section => !section.valid());
+    const blocked = invalid.length > 0;
+    const json = blocked ? {} : this.context?.draft(adventure, unsaved) ?? adventure.getSnakeParams();
     const opening = ++this.openings;
     const expands = needsExpansion(json);
     this.test.set({
       opening,
+      sections: (blocked ? invalid : unsaved).map(section => section.label).join(', '),
+      modelUnsaved: this.context?.modelUnsaved() ?? false,
       adventure: json,
       mapIndex,
       mapName: map.mapName ?? '',
@@ -82,7 +95,7 @@ export class MapTestDialogComponent {
       levels: maps.map((_, index) => index + 1),
       level: mapIndex + 1,
       variables: expands ? [] : testVariables(json, mapIndex),
-      state: expands ? 'loading' : 'ready',
+      state: blocked ? 'invalid' : expands ? 'loading' : 'ready',
     });
     this.modal().show();
     if (expands) {

@@ -12,7 +12,7 @@ import { ConditionEditorComponent } from '../condition-editor/condition-editor.c
 import { FailStrategyListComponent } from '../fail-strategy-list/fail-strategy-list.component';
 import { ItemGraphicsComponent } from '../item-graphics/item-graphics.component';
 import { ItemBehaviourComponent } from '../item-behaviour/item-behaviour.component';
-import { SectionContext } from '../section-parameters/section-context';
+import { SectionCommand, SectionContext } from '../section-parameters/section-context';
 import { SectionHostControls, SectionParametersComponent } from '../section-parameters/section-parameters.component';
 import { TemplatableValueComponent, ValueKind } from '../templatable-value/templatable-value.component';
 
@@ -22,7 +22,7 @@ type BodyModel =
   | { kind: 'condition'; condition: Condition }
   | { kind: 'action' | 'action_list'; list: ActionList }
   | { kind: 'fruit_item'; fruit: FruitData; x: unknown; y: unknown; condition: Condition | null; fail: FailStrategyList }
-  | { kind: 'map_section'; section: MapParameters; host: FormGroup<SectionHostControls>; events: Subject<boolean> }
+  | { kind: 'map_section'; section: MapParameters; host: FormGroup<SectionHostControls>; events: Subject<SectionCommand> }
   | { kind: 'value'; valueKind: ValueKind; value: unknown };
 
 const VALUE_KINDS: readonly string[] = ['number', 'quantity', 'axis_position'];
@@ -123,7 +123,7 @@ export class TemplateBodyComponent {
   applySection(): void {
     const model = this.model();
     if (model?.kind === 'map_section') {
-      model.events.next(true);
+      model.events.next('save');
       // applied: a later change the author does not make must not count as an edit
       model.host.markAsPristine();
       this.emit();
@@ -163,7 +163,7 @@ function buildModel(kind: string, value: unknown): BodyModel | null {
     case 'map_section': {
       const section = new MapParameters();
       section.loadConfiguration(value ?? {});
-      return { kind, section, host: new FormGroup<SectionHostControls>({}), events: new Subject<boolean>() };
+      return { kind, section, host: new FormGroup<SectionHostControls>({}), events: new Subject<SectionCommand>() };
     }
     default:
       return VALUE_KINDS.includes(kind) ? { kind: 'value', valueKind: kind as ValueKind, value } : null;

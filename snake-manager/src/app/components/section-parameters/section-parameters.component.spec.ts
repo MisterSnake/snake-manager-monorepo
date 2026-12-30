@@ -10,12 +10,12 @@ import { SectionHostControls, SectionParametersComponent, SectionScope } from '.
 import { AdventureContext } from '../../variables/adventure-context';
 import { By } from '@angular/platform-browser';
 import { WallsComponent } from '../walls/walls.component';
-import { SectionFallback } from './section-context';
+import { SectionCommand, SectionFallback } from './section-context';
 
 describe('SectionParametersComponent', () => {
   let fixture: ComponentFixture<SectionParametersComponent>;
   let el: HTMLElement;
-  let events: Subject<boolean>;
+  let events: Subject<SectionCommand>;
   let host: FormGroup<SectionHostControls>;
 
   beforeEach(async () => {
@@ -29,7 +29,7 @@ describe('SectionParametersComponent', () => {
   function create(section: SectionParameters, scope: SectionScope, fallbacks: SectionFallback[] = []) {
     fixture = TestBed.createComponent(SectionParametersComponent);
     el = fixture.nativeElement;
-    events = new Subject<boolean>();
+    events = new Subject<SectionCommand>();
     host = new FormGroup<SectionHostControls>({});
     fixture.componentRef.setInput('section', section);
     fixture.componentRef.setInput('scope', scope);
@@ -63,7 +63,7 @@ describe('SectionParametersComponent', () => {
     const slider = el.querySelector<HTMLInputElement>('[data-key="lives"] input[type="range"]')!;
     slider.value = '3';
     slider.dispatchEvent(new Event('input'));
-    events.next(true);
+    events.next('save');
 
     expect(section.getSnakeParams()).toEqual({ lives: 3 });
   });
@@ -91,7 +91,7 @@ describe('SectionParametersComponent', () => {
       expect(sizeRow().querySelector('.drawn-snake-length')?.textContent).toBe('3');
       expect(sizeRow().textContent).toContain('as drawn on the board');
       expect(sizeRow().querySelector('#define_snake_size_k')).toBeNull();
-      events.next(true);
+      events.next('save');
       expect(map.getSnakeParams()).toEqual(expect.objectContaining({ snake: expect.objectContaining({ size: 6 }) }));
     });
 
@@ -138,14 +138,14 @@ describe('SectionParametersComponent', () => {
     click('k_fail_addSearch');
     click('k_fail_addGiveUp');
     expect(host.dirty).toBe(true);
-    events.next(true);
+    events.next('save');
     expect(section.getSnakeParams()).toEqual({ default_strategy_item_fail: [{ expand: false }, { ignore: true }] });
 
     click('k_fail_addGiveUp');
-    events.next(false);
+    events.next('cancel');
     fixture.detectChanges();
     expect(el.querySelectorAll('.fail-strategy').length).toBe(2);
-    events.next(true);
+    events.next('save');
     expect(section.getSnakeParams()).toEqual({ default_strategy_item_fail: [{ expand: false }, { ignore: true }] });
   });
 
@@ -166,7 +166,7 @@ describe('SectionParametersComponent', () => {
     expect(el.querySelector('.section-problems li')?.textContent).toBe('default_strategy_item_fail › margin: must be at least 0');
     expect(el.querySelectorAll('.section-problems li').length).toBe(1);
 
-    events.next(true);
+    events.next('save');
     expect(section.getSnakeParams()).toEqual({ default_strategy_item_fail: { retry: 2, margin: -1 } });
     // the strategies card opened by itself, because of the problem
     expect(el.querySelector('#k_failToggle')?.getAttribute('aria-expanded')).toBe('true');
@@ -224,7 +224,7 @@ describe('SectionParametersComponent', () => {
     select.value = 'boss';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    events.next(true);
+    events.next('save');
 
     expect(section.getSnakeParams()).toEqual({ game_speed: 9, template: 'boss' });
     expect(el.querySelector('.section-profile .card-summary')?.textContent).toBe('boss');
@@ -247,7 +247,7 @@ describe('SectionParametersComponent', () => {
     name.value = 'gold';
     name.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    events.next(true);
+    events.next('save');
 
     expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('custom_maps[0].general.fruit_list[1]'));
     expect(section.getSnakeParams()).toEqual({ define_templates: [{ template_name: 'gold', _editor: { kind: 'fruit_item' }, template_value: {} }] });
@@ -268,13 +268,13 @@ describe('SectionParametersComponent', () => {
     expect(el.querySelector<HTMLSelectElement>('#k_on_start_use_template')?.value).toBe('open doors');
     el.querySelector<HTMLButtonElement>('#k_failUseTemplate')?.click();
     fixture.detectChanges();
-    events.next(true);
+    events.next('save');
     expect(section.getSnakeParams()).toEqual({ default_strategy_item_fail: { template: 'patient' }, on_start: { set_conditions: { template: 'open doors' } } });
 
     el.querySelector<HTMLButtonElement>('#k_on_start_useClear')?.click();
     el.querySelector<HTMLButtonElement>('#k_failUseClear')?.click();
     fixture.detectChanges();
-    events.next(true);
+    events.next('save');
     expect(section.getSnakeParams()).toBeNull();
   });
 
@@ -298,7 +298,7 @@ describe('SectionParametersComponent', () => {
       change('k_on_start_0_scope', 'map');
       change('k_on_start_0_name', 'door');
       change('k_on_start_0_value', 'no');
-      events.next(true);
+      events.next('save');
 
       expect(section.getSnakeParams()).toEqual({ on_start: { set_conditions: [{ map_condition_name: 'door', set_value: false }] } });
     });
@@ -329,7 +329,7 @@ describe('SectionParametersComponent', () => {
 
       click('k_on_finish_0_remove');
       click('k_on_die_0_remove');
-      events.next(true);
+      events.next('save');
 
       expect(section.getSnakeParams()).toEqual({ game_speed: 3 });
     });
@@ -343,14 +343,14 @@ describe('SectionParametersComponent', () => {
       section.loadConfiguration(configuration);
       create(section, 'map');
 
-      events.next(true);
+      events.next('save');
       expect(section.getSnakeParams()).toEqual(configuration);
 
       click('k_on_start_0_remove');
       click('k_on_die_add');
       change('k_on_die_1_name', 'lost');
       change('k_on_die_1_value', 'yes');
-      events.next(true);
+      events.next('save');
       expect(section.getSnakeParams()).toEqual({
         on_start: { note: 'x' },
         on_die: { reset_item_list: true, set_conditions: [{ global_condition_name: 'deaths', set_value: { add: 1 } }, { global_condition_name: 'lost', set_value: true }] }
@@ -384,7 +384,7 @@ describe('SectionParametersComponent', () => {
       const badges = Array.from(el.querySelectorAll('.map-event .templated-badge')).map(b => b.textContent);
       expect(badges).toEqual(['Set by template "celebrate"']);
       expect(el.querySelector<HTMLSelectElement>('#k_on_die_use_template')?.value).toBe('penalty');
-      events.next(true);
+      events.next('save');
       expect(section.getSnakeParams()).toEqual({ on_finish: { template: 'celebrate' }, on_die: { set_conditions: { template: 'penalty' } } });
     });
   });
@@ -397,15 +397,15 @@ describe('SectionParametersComponent', () => {
     const difficulty = el.querySelector<HTMLInputElement>('#define_difficulty_k')!;
     difficulty.click();
     fixture.detectChanges();
-    events.next(true);
+    events.next('save');
     expect(section.getSnakeParams()).toEqual({ game_speed: 12, difficulty: 1, a: 1 });
 
     el.querySelector<HTMLInputElement>('#define_game_speed_k')!.click();
     fixture.detectChanges();
-    events.next(false);
+    events.next('cancel');
     fixture.detectChanges();
     expect(el.querySelector<HTMLInputElement>('#define_game_speed_k')!.checked).toBe(true);
-    events.next(true);
+    events.next('save');
     expect(section.gameSpeed).toBe(12);
   });
 });

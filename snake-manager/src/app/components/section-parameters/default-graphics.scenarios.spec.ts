@@ -8,6 +8,7 @@ import { GlobalAdventure } from '../../models/globalAdventure';
 import { SectionParameters } from '../../models/sectionParameters';
 import { JsonObject, asRecord } from '../../utils';
 import { AdventureContext } from '../../variables/adventure-context';
+import { SectionCommand } from './section-context';
 import { SectionHostControls, SectionParametersComponent } from './section-parameters.component';
 
 const own = (settings: JsonObject = {}) => ({ default_graphic: settings });
@@ -19,7 +20,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
   let fixture: ComponentFixture<SectionParametersComponent>;
   let element: HTMLElement;
   let stub: ReturnType<typeof stubEngine>;
-  let events: Subject<boolean>;
+  let events: Subject<SectionCommand>;
   let host: FormGroup<SectionHostControls>;
   let section: SectionParameters;
 
@@ -37,7 +38,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     fixture = TestBed.createComponent(SectionParametersComponent);
     element = fixture.nativeElement;
     document.body.append(element);
-    events = new Subject<boolean>();
+    events = new Subject<SectionCommand>();
     host = new FormGroup<SectionHostControls>({});
     for (const [name, value] of Object.entries({ section, scope: 'map', key: 'k', hostGroup: host, events, fallbacks, mapIndex: 0 })) {
       fixture.componentRef.setInput(name, value);
@@ -83,7 +84,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     await click(`[id="${id.slice(1)}_step_add"] + .offered [data-step="${operation}"]`);
   }
   const sources = (id: string) => Array.from(element.querySelectorAll(`${id}_source option`), option => option.getAttribute('value'));
-  const defaults = () => { events.next(true); return asRecord(asRecord(section.getSnakeParams())['appearance'])['graphic_defaults']; };
+  const defaults = () => { events.next('save'); return asRecord(asRecord(section.getSnakeParams())['appearance'])['graphic_defaults']; };
   const text = (selector: string) => element.querySelector(selector)?.textContent?.trim();
   /** The settings each drawing of the board's walls was made with. */
   const board = (place = 'walls.entity') => stub.defaults.filter(drawn => drawn.place === place && drawn.options.autoReproducir === false)
@@ -143,7 +144,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     await addStep(id, 'saturate');
     await pick(`${id}_step_0_slider`, '-40');
     const color = { saturate: { color: '{{cell_generated_color}}', quantity: -40 } };
-    events.next(true);
+    events.next('save');
     expect(asRecord(section.getSnakeParams())['appearance']).toEqual({ graphic_styles: { walls: { color } } });
     const drawn = stub.defaults.filter(({ place, options }) => place === 'walls.entity' && options.autoReproducir === false).at(-1)!;
     expect(drawn.options.estilos).toMatchObject({ walls: { color } });
@@ -158,7 +159,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     await click('#k_graphics_walls_entity_adjust');
     const id = '#k_graphics_styles_walls_border_color';
     expect(text('[data-setting="border_color"] .style-inherited')).toBe('Black');
-    const saved = () => { events.next(true); return asRecord(section.getSnakeParams())['appearance']; };
+    const saved = () => { events.next('save'); return asRecord(section.getSnakeParams())['appearance']; };
     await click(`${id}_define`);
     expect(saved()).toEqual({ graphic_styles: { walls: { border_color: { red: 0, green: 0, blue: 0 } } } });
     expect(sources(id)).toEqual(['fixed', 'map', 'background', 'cell']);
@@ -177,7 +178,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
       .toEqual(['color', 'border_color', 'beveled_proportion', 'size', 'transparency', 'bevel_composition']);
     expect(host.dirty).toBe(false);
     await click('#k_graphics_styles_walls_size_define');
-    const appearance = () => { events.next(true); return asRecord(section.getSnakeParams())['appearance']; };
+    const appearance = () => { events.next('save'); return asRecord(section.getSnakeParams())['appearance']; };
     expect(appearance()).toEqual({ graphic_styles: { walls: { size: 100 } } });
     expect(text('[data-group="walls"] .group-summary')).toBe('All the walls');
     expect(text('[data-group="styles"] .group-summary')).toBe('None set');
@@ -208,7 +209,7 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     await pick('#base_color_k', '#00ff00');
     expect(element.querySelector<HTMLInputElement>(id)!.value).toBe('#c80000');
     expect(onBoard().options.estilos).toMatchObject({ walls: { color: red } });
-    events.next(true);
+    events.next('save');
     const params = asRecord(section.getSnakeParams());
     expect([params['base_color'], params['appearance']]).toEqual([{ red: 0, green: 255, blue: 0 }, { graphic_styles: { walls: { color: red } } }]);
     await click(`${id}_define`);

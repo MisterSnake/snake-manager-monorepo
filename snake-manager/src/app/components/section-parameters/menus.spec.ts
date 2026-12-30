@@ -13,13 +13,14 @@ import { EventBusService } from '../../services/event-bus.service';
 import { asRecord } from '../../utils';
 import { AdventureContext } from '../../variables/adventure-context';
 import { EnemyQuantitiesComponent } from '../enemy-quantities/enemy-quantities.component';
+import { SectionCommand } from './section-context';
 import { SectionHostControls, SectionParametersComponent, SectionScope } from './section-parameters.component';
 
 /** The menus of a section with their real children: order and pictures (specs: game-parameters, site-theme). */
 describe('Menus of the section editor', () => {
   let fixture: ComponentFixture<SectionParametersComponent>;
   let el: HTMLElement;
-  let events: Subject<boolean>;
+  let events: Subject<SectionCommand>;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -31,7 +32,7 @@ describe('Menus of the section editor', () => {
   function create(section: SectionParameters, scope: SectionScope) {
     fixture = TestBed.createComponent(SectionParametersComponent);
     el = fixture.nativeElement;
-    events = new Subject<boolean>();
+    events = new Subject<SectionCommand>();
     fixture.componentRef.setInput('section', section);
     fixture.componentRef.setInput('scope', scope);
     fixture.componentRef.setInput('key', 'k');
@@ -133,10 +134,10 @@ describe('Menus of the section editor', () => {
     expect(enemies.normalEnemyListQuantity()).toBe(3);
 
     // Cancel goes back to the saved ones, and Save writes both the board's enemies and their quantities
-    events.next(false);
+    events.next('cancel');
     fixture.detectChanges();
     expect(enemies.normalEnemyListQuantity()).toBe(1);
-    events.next(true);
+    events.next('save');
     expect(section.getSnakeParams()).toEqual(expect.objectContaining({
       enemy_details: { quantities: saved['quantities'], enemy_definitions: { ...asRecord(saved['enemy_definitions']), erratic: [] } }
     }));

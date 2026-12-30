@@ -99,7 +99,7 @@ describe('Unsaved sections of the adventure editor (spec: adventure-editor, map-
       expect([save(mapHost())!.disabled, cancel(mapHost())!.disabled, test(mapHost()).disabled]).toEqual([true, true, false]);
 
       await click(speed('map_desktop'));
-      expect([save(mapHost())!.disabled, cancel(mapHost())!.disabled, test(mapHost()).disabled]).toEqual([false, false, true]);
+      expect([save(mapHost())!.disabled, cancel(mapHost())!.disabled, test(mapHost()).disabled]).toEqual([false, false, false]);
     });
 
     it('leaves a section without changes when a field is entered and left', async () => {
@@ -115,41 +115,34 @@ describe('Unsaved sections of the adventure editor (spec: adventure-editor, map-
   });
 
   describe('Test', () => {
-    it('is disabled everywhere and names every section with changes, until they are saved or cancelled', async () => {
+    it('is available everywhere with unsaved changes (spec: Unsaved changes)', async () => {
       await click(speed('general'));
       await editMapMobile();
       await mapTab('Desktop Config');
 
-      const reason = 'Unsaved changes in: Global parameters: General Device, Mobile Config.';
-      expect(test(mapHost()).disabled).toBe(true);
-      expect(mapHost().querySelector('.test-blocked')!.textContent).toContain(reason);
-      await mapTab('Map List');
-      expect(all('app-map-list .test-blocked').map(text => text.textContent)).toEqual([expect.stringContaining(reason)]);
-      expect(all<HTMLButtonElement>('app-map-list .test-button').map(button => button.disabled)).toEqual([true, true]);
-
-      await click(save(globalHost())!);
-      expect(element.querySelector('app-map-list .test-blocked')!.textContent).toContain('Unsaved changes in: Mobile Config.');
-
-      await mapTab('Mobile Config');
-      await click(cancel(mapHost())!);
-      expect(element.querySelector('.test-blocked')).toBeNull();
       expect(test(mapHost()).disabled).toBe(false);
+      await mapTab('Map List');
+      expect(all<HTMLButtonElement>('app-map-list .test-button').map(button => button.disabled)).toEqual([false, false]);
+      expect(element.querySelector('.test-blocked')).toBeNull();
     });
 
-    it('is disabled while a template version is changed and not saved', async () => {
+    it('is available while a template version is changed and not saved, and says so', async () => {
       await click(rows()[0]);
       await mapTab('Mobile Config');
 
       context().replaced.set([{ mapIndex: 0, from: 'v1', to: 'v2' }]);
       await settle();
 
-      expect(test(mapHost()).disabled).toBe(true);
-      expect(mapHost().querySelector('.test-blocked')!.textContent).toContain('template version');
+      expect(mapHost().querySelector('.test-blocked')).toBeNull();
       expect(save(mapHost())!.disabled).toBe(false);
+      await click(test(mapHost()));
+      expect(element.querySelector('app-map-test-dialog .unsaved-model')!.textContent).toContain('Includes changes that are not saved.');
     });
 
     it('does not select a row whose disabled Test is clicked', async () => {
+      updateAdventure.mockReturnValue(new Subject<unknown>());
       await click(speed('general'));
+      await click(save(globalHost())!);
 
       const button = rows()[1].querySelector<HTMLButtonElement>('.test-button')!;
       await click(button.parentElement!);
@@ -164,7 +157,7 @@ describe('Unsaved sections of the adventure editor (spec: adventure-editor, map-
 
       await click(test(mapHost()));
 
-      expect(open).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.objectContaining({ mapName: 'b' }), 'mobile');
+      expect(open).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.objectContaining({ mapName: 'b' }), 'mobile', true);
     });
   });
 
@@ -177,6 +170,7 @@ describe('Unsaved sections of the adventure editor (spec: adventure-editor, map-
       await click(save(mapHost())!);
       expect([save(mapHost())!.disabled, cancel(mapHost())!.disabled, test(mapHost()).disabled]).toEqual([true, true, true]);
       expect(mapHost().querySelector('.test-blocked')!.textContent).toContain('Saving');
+      expect(element.querySelector('app-map-list .test-blocked')!.textContent).toContain('Saving');
 
       answer.next({});
       await settle();
@@ -188,8 +182,8 @@ describe('Unsaved sections of the adventure editor (spec: adventure-editor, map-
       await editMapMobile();
       await click(save(mapHost())!);
 
-      expect([save(mapHost())!.disabled, test(mapHost()).disabled]).toEqual([false, true]);
-      expect(mapHost().querySelector('.test-blocked')!.textContent).toContain('The last save failed');
+      expect([save(mapHost())!.disabled, test(mapHost()).disabled]).toEqual([false, false]);
+      expect(mapHost().querySelector('.test-blocked')).toBeNull();
       // the failure belongs to the adventure: global sections offer it too
       expect(save(globalHost())).not.toBeNull();
 

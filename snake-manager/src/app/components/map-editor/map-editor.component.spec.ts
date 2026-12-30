@@ -75,7 +75,7 @@ describe('MapEditorComponent', () => {
 
       rows[1].nativeElement.querySelector('.test-button').click();
 
-      expect(open).toHaveBeenCalledExactlyOnceWith(adventure, adventure.mapList![1], 'auto');
+      expect(open).toHaveBeenCalledExactlyOnceWith(adventure, adventure.mapList![1], 'auto', false);
     });
 
     it('offers a test on each device tab for the selected map, and stays on that tab', () => {
@@ -87,7 +87,7 @@ describe('MapEditorComponent', () => {
 
         testButton(index)!.click();
         fixture.detectChanges();
-        expect(open).toHaveBeenLastCalledWith(adventure, adventure.mapList![1], device);
+        expect(open).toHaveBeenLastCalledWith(adventure, adventure.mapList![1], device, true);
 
         element().querySelector<HTMLButtonElement>('app-map-test-dialog .btn-close')!.click();
         fixture.detectChanges();

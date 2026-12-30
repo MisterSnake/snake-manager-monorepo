@@ -12,7 +12,7 @@ import { JsonObject, asRecord } from '../../utils';
 import { AdventureContext } from '../../variables/adventure-context';
 import { eSelectButton } from '../../enums/eSelectButton';
 import { WallsComponent } from '../walls/walls.component';
-import { SectionFallback } from './section-context';
+import { SectionCommand, SectionFallback } from './section-context';
 import { SectionHostControls, SectionParametersComponent, SectionScope } from './section-parameters.component';
 
 // without inner templates, which only the API expands
@@ -31,7 +31,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
   let fixture: ComponentFixture<SectionParametersComponent>;
   let element: HTMLElement;
   let stub: ReturnType<typeof stubEngine>;
-  let events: Subject<boolean>;
+  let events: Subject<SectionCommand>;
   let host: FormGroup<SectionHostControls>;
   let section: SectionParameters;
 
@@ -50,7 +50,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     const fallbacks: SectionFallback[] = scope === 'global' ? [] : [{ source: "the adventure's general section", section: general }];
     fixture = TestBed.createComponent(SectionParametersComponent);
     element = fixture.nativeElement;
-    events = new Subject<boolean>();
+    events = new Subject<SectionCommand>();
     host = new FormGroup<SectionHostControls>({});
     for (const [name, value] of Object.entries({ section, scope, key: 'k', hostGroup: host, events, fallbacks, mapIndex: scope === 'map' ? 0 : null })) {
       fixture.componentRef.setInput(name, value);
@@ -83,7 +83,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     input.dispatchEvent(new Event('change'));
     await settle();
   }
-  const saved = () => { events.next(true); return asRecord(section.getSnakeParams())['appearance']; };
+  const saved = () => { events.next('save'); return asRecord(section.getSnakeParams())['appearance']; };
   const defaultsOf = (value: unknown) => asRecord(value)['graphic_defaults'];
   const summary = () => element.querySelector('.map-graphics .card-summary')!.textContent;
   const text = (selector: string) => element.querySelector(selector)?.textContent?.trim();
@@ -143,7 +143,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     await open('map');
     await click('#k_graphics_wallsToggle');
     await choose('walls_entity', 'Ice');
-    events.next(false);
+    events.next('cancel');
     await settle();
     expect(summary()).toBe('None set: the game decides');
     expect(section.graphics.getSnakeParams()).toBeNull();
@@ -258,7 +258,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
       await click(`#${key}_graphics_zone_0_entity_choose`);
       await click('[data-option="Ice"]');
       expect(host.valid).toBe(true);
-      events.next(true);
+      events.next('save');
       expect(section.templates!.definitions[0].value)
         .toEqual({ appearance: { graphic_defaults: { walls: { regions: [{ entity: { template: 'Ice' } }] } } } });
     });
@@ -319,7 +319,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     it('stops marking when the zone is removed or the changes are cancelled', async () => {
       await open('map', { map: { walls: grid(3, 3) } });
       await click('#k_graphics_wallsToggle');
-      for (const leave of [() => click('#k_graphics_zone_0_remove'), async () => { events.next(false); await settle(); }]) {
+      for (const leave of [() => click('#k_graphics_zone_0_remove'), async () => { events.next('cancel'); await settle(); }]) {
         await click('#k_graphics_zone_add');
         await click('#k_graphics_zone_0_mark');
         expect(element.querySelector('.marking-zone')).not.toBeNull();

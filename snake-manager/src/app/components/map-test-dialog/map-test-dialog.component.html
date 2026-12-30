@@ -17,6 +17,16 @@
           <div id="map-test-level-note" class="form-text mb-3">Changing the level can change how difficult the map is.</div>
 
           <button type="button" class="sb-btn sb-btn--green sb-btn--block sb-btn--no-halo accept-button" [disabled]="test.state !== 'ready'" (click)="accept()">Accept</button>
+          @if (test.state === 'invalid') {
+            <div class="alert alert-danger mt-2 mb-0 invalid-sections" role="alert">Some values are not valid, so the map cannot be tested. Correct them in: {{ test.sections }}.</div>
+          } @else {
+            @if (test.sections) {
+              <div class="form-text unsaved-sections">Includes unsaved changes in: {{ test.sections }}.</div>
+            }
+            @if (test.modelUnsaved) {
+              <div class="form-text unsaved-model">{{ test.sections ? 'Also includes other changes' : 'Includes changes' }} that are not saved.</div>
+            }
+          }
           @if (test.state === 'loading') {
             <div class="form-text expanding">Preparing your templates…</div>
           } @else if (test.state === 'failed') {

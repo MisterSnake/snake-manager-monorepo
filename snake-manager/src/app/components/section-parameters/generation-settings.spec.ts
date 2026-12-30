@@ -10,12 +10,13 @@ import { AdventureGlobalParameters } from '../../models/adventureGlobalParameter
 import { MapParameters } from '../../models/mapParameters';
 import { SectionParameters } from '../../models/sectionParameters';
 import { TemplateBodyComponent } from '../template-body/template-body.component';
+import { SectionCommand } from './section-context';
 import { NUMBER_FIELDS, SectionHostControls, SectionParametersComponent, SectionScope } from './section-parameters.component';
 
 describe('Generation settings in the section editor', () => {
   let fixture: ComponentFixture<SectionParametersComponent>;
   let el: HTMLElement;
-  let events: Subject<boolean>;
+  let events: Subject<SectionCommand>;
   let host: FormGroup<SectionHostControls>;
 
   beforeEach(async () => {
@@ -29,7 +30,7 @@ describe('Generation settings in the section editor', () => {
   function create(section: SectionParameters, scope: SectionScope, inputs: Record<string, unknown> = {}) {
     fixture = TestBed.createComponent(SectionParametersComponent);
     el = fixture.nativeElement;
-    events = new Subject<boolean>();
+    events = new Subject<SectionCommand>();
     host = new FormGroup<SectionHostControls>({});
     const all = { section, scope, key: 'k', hostGroup: host, events: events.asObservable(), ...inputs };
     Object.entries(all).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
@@ -53,7 +54,7 @@ describe('Generation settings in the section editor', () => {
   }
   const slide = (key: string, value: number) => type(`[data-key="${key}"] input[type="range"]`, String(value));
   const save = () => {
-    events.next(true);
+    events.next('save');
     fixture.detectChanges();
   };
   const warning = () => el.querySelector('.appearance-warning')?.textContent ?? null;
@@ -429,12 +430,12 @@ describe('Generation settings in the section editor', () => {
 
     slide('game_speed', 15);
     expect(value()).toBe('15');
-    events.next(false);
+    events.next('cancel');
     fixture.detectChanges();
     expect(value()).toBe('10');
 
     toggle('lives');
-    events.next(false);
+    events.next('cancel');
     fixture.detectChanges();
     expect(row('lives')!.querySelector('input[type="range"]')).toBeNull();
   });
@@ -638,7 +639,7 @@ describe('Generation settings in the section editor', () => {
       create(section, 'global');
 
       variable('k_fruitRequired_fixed', 'game_chosen_difficulty');
-      events.next(false);
+      events.next('cancel');
       fixture.detectChanges();
       expect(byId<HTMLSelectElement>('k_fruitRequired_fixed_kind').value).toBe('number');
 

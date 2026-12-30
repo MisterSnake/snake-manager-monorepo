@@ -41,7 +41,7 @@ describe('MapTestDialogComponent', () => {
   const keys = () => find<HTMLInputElement>('#map-test-keys');
 
   function open(mapIndex: number, device: TestDevice = 'auto') {
-    fixture.componentInstance.open(adventure, adventure.mapList![mapIndex], device);
+    fixture.componentInstance.open(adventure, adventure.mapList![mapIndex], device, true);
     fixture.detectChanges();
   }
 
@@ -99,7 +99,7 @@ describe('MapTestDialogComponent', () => {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         imports: [MapTestDialogComponent, ...testImports],
-        providers: [...testProviders, { provide: GamePlayerService, useValue: player }, { provide: AdventureContext, useValue: { expand, expansionError: () => 'The public template "Gone" has been removed' } }],
+        providers: [...testProviders, { provide: GamePlayerService, useValue: player }, { provide: AdventureContext, useValue: { expand, unsavedSections: () => [], modelUnsaved: () => false, draft: (tested: GlobalAdventure) => tested.getSnakeParams(), expansionError: () => 'The public template "Gone" has been removed' } }],
       });
       fixture = TestBed.createComponent(MapTestDialogComponent);
       adventure = new GlobalAdventure();
