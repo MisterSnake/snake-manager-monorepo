@@ -1,11 +1,19 @@
-import { Signal, effect, inject, signal, untracked } from '@angular/core';
-import type { VariablesMotor } from '../../engine/snake-engine';
+import { Signal, computed, effect, inject, signal, untracked } from '@angular/core';
+import type { EstilosGraficos, VariablesMotor } from '../../engine/snake-engine';
 import { AdventureContext } from '../../variables/adventure-context';
 import { SectionContext } from '../section-parameters/section-context';
 
 /**
- * The variables a graphic is drawn with: those of the map and device being edited (`values` null: the engine's
- * samples); null until they are known. Call it while a component is created.
+ * The styles a graphic is drawn with: those in effect in the section being edited; null outside an adventure. Call it
+ * while a component is created.
+ */
+export function injectGraphicStyles(): Signal<EstilosGraficos | null> {
+  return inject(SectionContext, { optional: true })?.graphicStyles ?? signal(null);
+}
+
+/**
+ * The variables a graphic is drawn with: those of the map and device being edited, with its base colour as being edited
+ * (`values` null: the engine's samples); null until they are known. Call it while a component is created.
  */
 export function injectGraphicVariables(): Signal<{ values: Partial<VariablesMotor> | null } | null> {
   const adventure = inject(AdventureContext, { optional: true });
@@ -26,5 +34,9 @@ export function injectGraphicVariables(): Signal<{ values: Partial<VariablesMoto
       }
     }));
   });
-  return variables;
+  return computed(() => {
+    const known = variables();
+    const color = section?.baseColor() ?? null;
+    return known === null || color === null ? known : { values: { ...known.values, map_base_color: color } };
+  });
 }

@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
-import { noGraphics, sampleGraphic, stubGraphics } from '../../../testing/graphics';
+import { noGraphics, sampleGraphic, stubEngine, stubGraphics } from '../../../testing/graphics';
 import { testImports, testProviders } from '../../../testing/test-setup';
 import { EngineLoaderService } from '../../engine/engine-loader.service';
 import { GraphicSlot, InheritedGraphic } from '../../models/sectionGraphics';
@@ -70,7 +70,7 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
     expect(element.querySelector<HTMLElement>('.default-graphic')!.hidden).toBe(false);
     expect(stub.defaults).toMatchObject([{ place: 'item.entity', destroyed: false, options: { celdas: 1, pxCelda: 40 } }]);
     await click('#k_choose');
-    expect(Array.from(element.querySelectorAll('.graphic-option'), option => option.textContent!.trim())).toEqual(['Coin', 'Gem']);
+    expect(Array.from(element.querySelectorAll('.graphic-option'), option => option.textContent!.trim())).toEqual(["Game's default", 'Coin', 'Gem']);
     expect(stub.previews).toHaveLength(2);
     expect(element.querySelector('#k_use_template, app-template-preview')).toBeNull();
 
@@ -218,6 +218,118 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
     await render(undefined);
     expect(element.querySelector<HTMLElement>('.default-graphic')!.hidden).toBe(true);
     expect(element.querySelector('.graphic-slot-empty')!.textContent).toBe('Game default');
+  });
+
+  describe("the game's own graphic", () => {
+    const live = () => stub.defaults.filter(({ destroyed }) => !destroyed);
+    const slide = async (selector: string, value: string) => {
+      const input = element.querySelector<HTMLInputElement>(selector)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await settle();
+    };
+
+    it('is the first option, and comes before the inherited one (Back to the game\'s fruit)', async () => {
+      setUp(library());
+      const inherited = { source: 'the global section', value: { user_template: 'a' } };
+      await render(undefined, { inherited });
+      // what is inherited is not adjusted here
+      expect(element.querySelector('#k_adjust')).toBeNull();
+      await click('#k_choose');
+      expect(element.querySelector('.graphic-option')!.getAttribute('data-option')).toBe('default');
+      await click('[data-option="default"]');
+      expect(slot.getSnakeParams()).toEqual({ default_graphic: {} });
+      expect(changes).toBe(1);
+      expect(element.querySelector('.graphic-slot-name')!.textContent).toBe("Game's default");
+      expect(element.querySelector('.graphic-slot-replaces')!.textContent).toBe('Instead of the one from the global section');
+      expect(live()).toMatchObject([{ place: 'item.entity', options: { parametros: {} } }]);
+      await click('#k_clear');
+      expect(slot.getSnakeParams()).toBeUndefined();
+      expect(element.querySelector('.graphic-slot-inherited')).not.toBeNull();
+    });
+
+    it('is not offered for an effect', async () => {
+      setUp([]);
+      await render(undefined, { kind: 'graphic_effect', place: 'item.on_eat' });
+      expect(element.querySelector('#k_adjust')).toBeNull();
+      await click('#k_choose');
+      expect(element.querySelector('[data-option="default"]')).toBeNull();
+      await render(undefined, { kind: 'graphic_effect', place: null });
+      await click('#k_choose');
+      expect(element.querySelector('[data-option="default"]')).toBeNull();
+    });
+
+    it('opens its settings from an empty place, and chooses nothing until one changes (Untouched)', async () => {
+      setUp([]);
+      await render(undefined, { kind: 'graphic_enemy', place: 'normal_enemy.entity' });
+      await click('#k_adjust');
+      expect(element.querySelectorAll('app-setting-row')).toHaveLength(6);
+      await click('#k_adjust');
+      expect(element.querySelector('.graphic-slot-adjust')).toBeNull();
+      expect([slot.isSet, changes]).toEqual([false, 0]);
+      await click('#k_adjust');
+      await click('#k_default_turns_per_lap_define');
+      await slide('#k_default_turns_per_lap', '3');
+      expect(slot.getSnakeParams()).toEqual({ default_graphic: { turns_per_lap: 3 } });
+      // the one in the row and the large one follow it (One enemy)
+      expect(live()).toHaveLength(2);
+      expect(live().every(({ place, options }) => place === 'normal_enemy.entity' && JSON.stringify(options).includes('"parametros":{"turns_per_lap":3}'))).toBe(true);
+    });
+
+    it('does not take back a setting being opened when a template is chosen instead', async () => {
+      setUp(library());
+      await render(undefined);
+      await click('#k_adjust');
+      await click('#k_choose');
+      await click('[data-option="user:a"]');
+      expect(element.querySelector('app-default-graphic-settings')).toBeNull();
+      expect(slot.getSnakeParams()).toEqual({ user_template: 'a' });
+    });
+
+    it('starts a colour at the one of the game, and lists and numbers at the style in effect (Colour of the leaves, Softness from the style)', async () => {
+      const engine = stubEngine();
+      setUp([], engine.loader);
+      const light_colors = [{ red: 9, green: 8, blue: 7, intensity: 6 }];
+      TestBed.inject(SectionContext).graphicStyles.set({ spheres: { softness: 80, light_colors } });
+      await render(undefined);
+      await click('#k_adjust');
+      const inherited = (setting: string) => element.querySelector(`[data-setting="${setting}"] .style-inherited`)!.textContent;
+      expect(['leaves_color', 'softness', 'light_colors'].map(inherited)).toEqual(['The game decides', '80, from the style of the spheres', '1 light, from the style of the spheres']);
+      expect(element.querySelector<HTMLElement>('[data-setting="leaves_color"] .color-in-effect')!.style.backgroundColor).toBe('rgb(25, 100, 50)');
+      for (const setting of ['leaves_color', 'softness', 'light_colors']) {
+        await click(`#k_default_${setting}_define`);
+      }
+      const all = { leaves_color: { red: 25, green: 100, blue: 50 }, softness: 80, light_colors };
+      expect(slot.getSnakeParams()).toEqual({ default_graphic: all });
+      await slide('#k_default_leaves_color', '#0000ff');
+      await click('#k_default_softness_define');
+      await click('#k_default_light_colors_define');
+      expect(slot.getSnakeParams()).toEqual({ default_graphic: { leaves_color: { red: 0, green: 0, blue: 255 } } });
+      await click('#k_default_light_colors_usual');
+      expect(slot.getSnakeParams()).toEqual({ default_graphic: { leaves_color: { red: 0, green: 0, blue: 255 }, light_colors: [] } });
+    });
+
+    it('shows a setting it cannot edit read-only, draws without what a template gives, and can clear it', async () => {
+      setUp([]);
+      const settings = { color: { template: 'Red' }, softness: '{{map_current_level}}', stem_color: '{{map_base_color}}', leaves_color: { red: 1 } };
+      await render({ default_graphic: settings });
+      expect(live()[0].options).toMatchObject({ parametros: { softness: settings.softness, stem_color: settings.stem_color, leaves_color: { red: 1 } } });
+      expect(JSON.stringify(live()[0].options)).not.toContain('Red');
+      await click('#k_adjust');
+      expect(element.querySelectorAll('app-setting-row .templated-badge')).toHaveLength(3);
+      await click('[data-setting="color"] .clear-kept');
+      const { color, ...rest } = settings;
+      void color;
+      expect(slot.getSnakeParams()).toEqual({ default_graphic: rest });
+    });
+
+    it('goes on editing with an older engine, from a neutral colour', async () => {
+      setUp([], noGraphics);
+      await render(undefined);
+      await click('#k_adjust');
+      await click('#k_default_color_define');
+      expect(slot.getSnakeParams()).toEqual({ default_graphic: { color: { red: 150, green: 150, blue: 150 } } });
+    });
   });
 
   it('names a template that is not found, and saves it unchanged', async () => {

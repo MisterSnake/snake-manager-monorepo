@@ -92,7 +92,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     await open('global');
     await click('#k_graphics_elementsToggle');
     expect(Array.from(element.querySelectorAll('.graphic-slot-label'), label => label.textContent))
-      .toEqual(['Snake head', 'Snake body', 'Item', 'Normal enemy', 'Erratic enemy', 'Walls']);
+      .toEqual(['Snake head', 'Snake body', 'Item', 'Normal enemy', 'Erratic enemy']);
     await choose('snake_head', 'Dragon');
     await choose('erratic_enemy_entity', 'Orc');
     expect(host.dirty).toBe(true);
@@ -105,11 +105,22 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     await open('map');
     await click('#k_graphics_elementsToggle');
     await click('#k_graphics_effectsToggle');
-    expect(stub.defaults.map(({ place }) => place)).toEqual(['snake.head', 'snake.body', 'item.entity', 'normal_enemy.entity', 'erratic_enemy.entity', 'walls.entity',
+    expect(stub.defaults.map(({ place }) => place)).toEqual(['snake.head', 'snake.body', 'item.entity', 'normal_enemy.entity', 'erratic_enemy.entity',
       'item.on_eat', 'walls.on_player_crash', 'normal_enemy.on_player_crash', 'erratic_enemy.on_player_crash']);
-    expect(stub.defaults[5].options.variables).toEqual({ map_base_color: { red: 0, green: 200, blue: 0 } });
+    expect(stub.defaults[4].options.variables).toMatchObject({ map_base_color: { red: 0, green: 200, blue: 0 } });
     await click('#k_graphics_elementsToggle');
-    expect(stub.defaults.filter(({ destroyed }) => destroyed)).toHaveLength(6);
+    expect(stub.defaults.filter(({ destroyed }) => destroyed)).toHaveLength(5);
+    await click('#k_graphics_wallsToggle');
+    expect(stub.defaults.at(-1)!.place).toBe('walls.entity');
+  });
+
+  it('has all the walls and then the zones in one group (Group of the walls)', async () => {
+    await open('map', { map: { appearance: { graphic_defaults: { walls: { entity: { template: 'Ice' }, regions: [{ x: 0, entity: { template: 'Lava' } }] } } } } });
+    expect(Array.from(element.querySelectorAll('.graphics-group > button > span:first-child'), label => label.textContent)).toEqual(['Elements', 'Walls', 'Effects', 'Colours and styles']);
+    expect(text('[data-group="elements"] .group-summary')).toBe('None set');
+    expect(text('[data-group="walls"] .group-summary')).toBe('All the walls, 1 zone');
+    await click('#k_graphics_wallsToggle');
+    expect(Array.from(element.querySelectorAll('[data-group="walls"] .graphic-slot-label'), label => label.textContent)).toEqual(['All the walls', 'Walls', 'Crash effect']);
   });
 
   it('chooses the default effects in a map (Crash into a wall)', async () => {
@@ -123,14 +134,14 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
 
   it('counts the colour and a graphic (Colour and a graphic)', async () => {
     await open('map', { map: { base_color: { red: 1, green: 2, blue: 3 } } });
-    await click('#k_graphics_elementsToggle');
+    await click('#k_graphics_wallsToggle');
     await choose('walls_entity', 'Ice');
     expect(summary()).toBe('2 set');
   });
 
   it('forgets the choice on Cancel', async () => {
     await open('map');
-    await click('#k_graphics_elementsToggle');
+    await click('#k_graphics_wallsToggle');
     await choose('walls_entity', 'Ice');
     events.next(false);
     await settle();
@@ -144,6 +155,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     it('draws what the global section gives, by template or by name (Map without its own head, Clearing)', async () => {
       await open('map', { global, map: { appearance: { graphic_defaults: { walls: { entity: { template: 'Ice' } } } } } });
       await click('#k_graphics_elementsToggle');
+      await click('#k_graphics_wallsToggle');
       const sizes = () => stub.previews.filter(preview => !preview.destroyed).map(({ definition }) => JSON.stringify(definition['animation']));
       expect(text('[data-param-field="appearance.graphic_defaults.item.entity"] .graphic-slot-inherited')).toBe("From the adventure's general section");
       expect(sizes()).toEqual(['[{"sphere":{"size":15}}]', '[{"sphere":{"size":11}}]']);
@@ -156,6 +168,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
       const profile = { template_name: 'cave', _editor: { kind: 'map_section' }, template_value: { appearance: { graphic_defaults: { walls: { entity: { template: 'Lava' } } } } } };
       await open('map', { global: { ...global, define_templates: [...templates, profile] }, map: { template: 'cave' } });
       await click('#k_graphics_elementsToggle');
+      await click('#k_graphics_wallsToggle');
       const walls = '[data-param-field="appearance.graphic_defaults.walls.entity"] .graphic-slot-inherited';
       expect(text(walls)).toBe("From this section's profile");
       await choose('snake_head', 'Dragon');
@@ -176,25 +189,25 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
   describe('wall zones', () => {
     it('saves a zone over the first column (Left border)', async () => {
       await open('global');
-      await click('#k_graphics_zonesToggle');
+      await click('#k_graphics_wallsToggle');
       await click('#k_graphics_zone_add');
       expect(element.querySelector('#k_graphics_zone_0_mark')).toBeNull(); // no board in a global section
       await click('#k_graphics_zone_0_x_all');
       await choose('zone_0_entity', 'Ice');
-      expect(text('[data-group="zones"] .group-summary')).toBe('1 zone');
+      expect(text('[data-group="walls"] .group-summary')).toBe('1 zone');
       expect(defaultsOf(saved())).toEqual({ walls: { regions: [{ x: 0, entity: { template: 'Ice' } }] } });
     });
 
     it('cannot be saved without a graphic nor an effect (Zone without a graphic or an effect)', async () => {
       await open('map');
-      await click('#k_graphics_zonesToggle');
+      await click('#k_graphics_wallsToggle');
       await click('#k_graphics_zone_add');
       expect(element.querySelector('.zone-incomplete')).not.toBeNull();
       expect(host.valid).toBe(false);
       await click('#k_graphicsToggle');
       expect(element.querySelector('.zones-warning')).not.toBeNull();
       await click('#k_graphicsToggle');
-      await click('#k_graphics_zonesToggle');
+      await click('#k_graphics_wallsToggle');
       await choose('zone_0_crash', 'Sparks');
       expect(host.valid).toBe(true);
       await click('#k_graphics_zone_add');
@@ -206,7 +219,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     it('edits its ranges and its order', async () => {
       const regions = [{ x: 1, entity: { template: 'Ice' } }, { y: { from: 2, to: 4 }, entity: { template: 'Lava' } }];
       await open('map', { map: { appearance: { graphic_defaults: { walls: { regions } } } } });
-      await click('#k_graphics_zonesToggle');
+      await click('#k_graphics_wallsToggle');
       expect(element.querySelector<HTMLButtonElement>('#k_graphics_zone_0_up')!.disabled).toBe(true);
       await click('#k_graphics_zone_1_up');
       await type('#k_graphics_zone_0_y_to', '');
@@ -218,7 +231,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
       const regions = [{ x: 0, entity: { template: 'Ice' } }, { x: { from: 3 }, on_player_crash: { template: 'Sparks' } }];
       const appearance = { graphic_defaults: { walls: { regions } } };
       await open('map', { global: { appearance } });
-      await click('#k_graphics_zonesToggle');
+      await click('#k_graphics_wallsToggle');
       expect(Array.from(element.querySelectorAll('.inherited-zone'), zone => zone.textContent!.trim())).toEqual(['column 0, all rows', 'columns 3 to the last, all rows']);
       expect(element.querySelector('.wall-zone')).toBeNull();
       await click('#k_graphics_zone_customize');
@@ -239,7 +252,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
       await open('map', { map: { define_templates: [cave] } });
       const key = element.querySelector('[id$="_section_graphicsToggle"]')!.id.replace('_graphicsToggle', '');
       await click(`#${key}_graphicsToggle`);
-      await click(`#${key}_graphics_zonesToggle`);
+      await click(`#${key}_graphics_wallsToggle`);
       await click(`#${key}_graphics_zone_add`);
       expect(host.valid).toBe(false);
       await click(`#${key}_graphics_zone_0_entity_choose`);
@@ -258,7 +271,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
 
     it('marks a zone by dragging and outlines it, without touching the walls (Dragging a rectangle)', async () => {
       await open('map', { map: { walls: grid(5, 7) } });
-      await click('#k_graphics_zonesToggle');
+      await click('#k_graphics_wallsToggle');
       await click('#k_graphics_zone_add');
       await choose('zone_0_entity', 'Ice');
       await click('#k_graphics_zone_0_mark');
@@ -279,13 +292,13 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
       expect(cell(2, 3).className).not.toMatch(/zone-(top|left|right|bottom)/);
       expect(defaultsOf(saved())).toEqual({ walls: { regions: [{ x: { from: 2, to: 5 }, y: { from: 1, to: 3 }, entity: { template: 'Ice' } }] } });
       expect(asRecord(section.getSnakeParams())['walls']).toEqual(grid(5, 7));
-      await click('#k_graphics_zonesToggle');
+      await click('#k_graphics_wallsToggle');
       expect(outlined().join('')).not.toContain('x');
     });
 
     it('marks one cell with a click, and the walls are drawn as before after that', async () => {
       await open('map', { map: { walls: grid(3, 3) } });
-      await click('#k_graphics_zonesToggle');
+      await click('#k_graphics_wallsToggle');
       await click('#k_graphics_zone_add');
       await click('#k_graphics_zone_0_mark');
       const press = async (i: number, j: number) => {
@@ -305,7 +318,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
 
     it('stops marking when the zone is removed or the changes are cancelled', async () => {
       await open('map', { map: { walls: grid(3, 3) } });
-      await click('#k_graphics_zonesToggle');
+      await click('#k_graphics_wallsToggle');
       for (const leave of [() => click('#k_graphics_zone_0_remove'), async () => { events.next(false); await settle(); }]) {
         await click('#k_graphics_zone_add');
         await click('#k_graphics_zone_0_mark');
@@ -318,7 +331,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     it('warns about a zone left outside a smaller board, and keeps it (Zone outside the board)', async () => {
       const regions = [{ x: { from: 21, to: 22 }, entity: { template: 'Ice' } }];
       await open('map', { map: { walls: grid(15, 25), appearance: { graphic_defaults: { walls: { regions } } } } });
-      await click('#k_graphics_zonesToggle');
+      await click('#k_graphics_wallsToggle');
       expect(element.querySelector('.zone-outside')).toBeNull();
       const width = element.querySelector<HTMLInputElement>('[id^="inputDimensionX"]')!;
       width.value = '20';
@@ -360,7 +373,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
       const regions = [{ x: { from: 0, to: 2 }, entity: { template: 'Ice' } }, { x: 1, entity: { template: 'Lava' } }, { x: 2, on_player_crash: { template: 'Sparks' } }];
       await open('map', { global: { appearance: { graphic_defaults: { walls: { regions } } } }, map: { walls: walled(150) } });
       expect([0, 1, 2, 3].map(j => look(0, j))).toEqual([sphere(11), sphere(12), sphere(11), own]);
-      await click('#k_graphics_elementsToggle');
+      await click('#k_graphics_wallsToggle');
       await choose('walls_entity', 'Lava');
       expect(look(0, 3)).toBe(sphere(12));
       expect(cell(14, 0).style.backgroundImage).toBe('');
@@ -471,7 +484,7 @@ describe('Graphics of a section (spec: graphic-assignment)', () => {
     it('is told without blocking (Animated border on a large board)', async () => {
       await open('map', { map: { walls: walled(150) } });
       expect(notice()).toBeUndefined();
-      await click('#k_graphics_elementsToggle');
+      await click('#k_graphics_wallsToggle');
       await choose('walls_entity', 'Lava');
       expect(notice()).toContain('150 walls');
       expect(host.valid).toBe(true);

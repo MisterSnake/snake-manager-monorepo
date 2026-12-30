@@ -55,6 +55,33 @@ describe('AdventureContext with graphics in use (spec: graphic-assignment)', () 
     expect(warn).toHaveBeenCalledExactlyOnceWith('graphics');
   });
 
+  it('asks for an engine with styles for a separate background (spec: Older engine)', async () => {
+    const { context, warn } = create();
+    await context.refresh({ custom_maps: [{ general: { background_base_color: { red: 0, green: 0, blue: 0 } } }] });
+    expect(warn).toHaveBeenCalledExactlyOnceWith('styles');
+  });
+
+  it("warns about the game's graphics with settings, which an older engine ignores", async () => {
+    const { context, warn } = create();
+    await context.refresh({ custom_maps: [{ general: { fruit_list: [{ x: 0, y: 0, graphic: { entity: { default_graphic: {} } } }] } }] });
+    expect(warn).toHaveBeenCalledExactlyOnceWith('styles');
+  });
+
+  it('gives the styles in effect by map and device, setting by setting', async () => {
+    const { context } = create();
+    const style = (spheres: object) => ({ appearance: { graphic_styles: { spheres } } });
+    const cave = { template_name: 'cave', template_value: style({ softness: 7, light_colors: [] }) };
+    context.update({
+      general_configurations: { general: { ...style({ softness: 1, degradation_direction: 10 }), define_templates: [cave] }, mobile: style({ softness: 2 }) },
+      custom_maps: [{ general: {}, mobile: style({ light_colors: [{ red: 1 }] }) }, { general: { template: 'cave' }, mobile: {} }]
+    });
+    expect(await context.graphicStyles(null, 'general')).toEqual({ spheres: { softness: 1, degradation_direction: 10 } });
+    expect(await context.graphicStyles(0, 'general')).toEqual({ spheres: { softness: 1, degradation_direction: 10 } });
+    expect(await context.graphicStyles(0, 'mobile')).toEqual({ spheres: { light_colors: [{ red: 1 }], softness: 2, degradation_direction: 10 } });
+    // a profile
+    expect(await context.graphicStyles(1, 'mobile')).toEqual({ spheres: { light_colors: [], softness: 7, degradation_direction: 10 } });
+  });
+
   it('gives the appearance of the sections read after one, in the order of the game', async () => {
     const { context } = create();
     const look = (name: string) => ({ appearance: { graphic_defaults: { item: name } } });

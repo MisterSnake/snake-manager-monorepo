@@ -15,6 +15,7 @@ export interface ValidationOptions {
 }
 
 const TEMPLATE_KEYS = ['template', 'user_template', 'public_template', 'inner_template', 'base_template', 't_complement', 't_random_order', 'template_parameter'];
+const UNKNOWN_KEY = 'is not a key the game knows';
 const TYPE_WORDS: Readonly<Record<string, string>> = {
   integer: 'a whole number', number: 'a number', boolean: 'true or false', string: 'text', object: 'an object', array: 'a list'
 };
@@ -168,7 +169,7 @@ export class SchemaValidator {
     if (schema['additionalProperties'] === false) {
       const known = asRecord(schema['properties']);
       for (const key of keys.filter(name => !Object.hasOwn(known, name))) {
-        problems.push({ path: `${path}/${key}`, message: 'is not a key the game knows' });
+        problems.push({ path: `${path}/${key}`, message: UNKNOWN_KEY });
       }
     }
     if (typeof schema['minProperties'] === 'number' && keys.length < schema['minProperties']) {
@@ -199,7 +200,7 @@ export class SchemaValidator {
 
   /**
    * `anyOf` and `oneOf`. When no alternative fits, it reports the problems of the closest one: an alternative whose
-   * type fits, with the fewest problems. Alternatives that only lack a property are reported together ("needs min or
+   * type fits, that takes the value's own keys if any does, with the fewest problems. Alternatives that only lack a property are reported together ("needs min or
    * max").
    */
   private checkAlternatives(alternatives: unknown[], value: unknown, path: string, partial: boolean, exactlyOne: boolean): SchemaProblem[] {
@@ -224,7 +225,11 @@ export class SchemaValidator {
     const missesOwnKeys = (problems: SchemaProblem[]) => problems.every(problem =>
       (problem.message === 'is required' && isDirectChild(problem.path, path)) || (problem.path === path && problem.message.startsWith('needs ')));
     const applying = typeFits.filter(problems => !missesOwnKeys(problems));
-    const candidates = applying.length > 0 ? applying : typeFits;
+    const missesOrRejectsKeys = (problems: SchemaProblem[]) => problems.some(problem =>
+      isDirectChild(problem.path, path) && (problem.message === 'is required' || problem.message === UNKNOWN_KEY));
+    const possible = applying.length > 0 ? applying : typeFits;
+    const sameKeys = possible.filter(problems => !missesOrRejectsKeys(problems));
+    const candidates = sameKeys.length > 0 ? sameKeys : possible;
     return candidates.reduce((best, problems) => problems.length < best.length ? problems : best);
   }
 }

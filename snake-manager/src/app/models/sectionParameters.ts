@@ -16,7 +16,7 @@ import { TemplateUse } from './templateUse';
 export const SECTION_OWNED_KEYS: readonly string[] = [
     'game_speed', 'dimensions', 'snake', 'fruit_required', 'simultaneous_fruits', 'limit_item_quantity', 'default_strategy_item_fail',
     'on_start', 'on_finish', 'on_die', 'enemy_details', 'define_templates', 'template', 'user_template', 'public_template', 'inner_template',
-    ...SHARED_GENERATION_KEYS, 'base_color', 'appearance'
+    ...SHARED_GENERATION_KEYS, 'base_color', 'background_base_color', 'appearance'
 ];
 
 /**
@@ -52,7 +52,9 @@ export abstract class SectionParameters implements ISnakeParams {
     generation: Partial<Record<GenerationKey, number>> = {};
     /** `base_color` as loaded or picked (other keys kept; a channel may be a calculation); null when unset. */
     baseColor: JsonObject | null = null;
-    /** `appearance`: the default graphics and the wall zones. */
+    /** `background_base_color`, held as `baseColor`; null: the background takes its colour from the map's. */
+    backgroundColor: JsonObject | null = null;
+    /** `appearance`: the default graphics, the wall zones and the styles. */
     graphics = new SectionGraphics();
     extra: JsonObject = {};
     /** Owned keys holding a template use, saved unchanged and shown as set by a template. */
@@ -188,13 +190,27 @@ export abstract class SectionParameters implements ISnakeParams {
                 }
             }
         }
-        if(this.isReadable(c, 'base_color')){
-            if(isRecord(c.base_color)){
-                this.baseColor = structuredClone(c.base_color);
-            }else{
-                this.templated.base_color = structuredClone(c.base_color);
-            }
+        this.baseColor = this.loadColor(c, 'base_color') ?? this.baseColor;
+        this.backgroundColor = this.loadColor(c, 'background_base_color') ?? this.backgroundColor;
+    }
+
+    /** A colour object; any other value is kept raw. */
+    private loadColor(c: JsonObject, key: 'base_color' | 'background_base_color'): JsonObject | null {
+        if(!this.isReadable(c, key)){
+            return null;
         }
+        const color = structuredClone(c[key]);
+        if(isRecord(color)){
+            return color;
+        }
+        this.templated[key] = color;
+        return null;
+    }
+
+    /** Whether the section sets the background apart from the walls: its colour, its variation or both. */
+    get separateBackground(): boolean {
+        return this.backgroundColor !== null || this.generation.background_color_variation !== undefined
+            || this.isTemplated('background_base_color') || this.isTemplated('background_color_variation');
     }
 
     /** An event object; any other value is kept raw. */
@@ -273,6 +289,9 @@ export abstract class SectionParameters implements ISnakeParams {
         Object.assign(param, this.generation);
         if(this.baseColor !== null){
             param.base_color = structuredClone(this.baseColor);
+        }
+        if(this.backgroundColor !== null){
+            param.background_base_color = structuredClone(this.backgroundColor);
         }
         const appearance = this.graphics.getSnakeParams();
         if(appearance !== null){

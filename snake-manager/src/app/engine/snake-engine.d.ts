@@ -1,6 +1,6 @@
 // Public contract of the game engine (/play/engine/snake-engine.js), copied from the game's release.
 // Do not edit by hand: when the major VERSION_API changes, copy the new file and update
-// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.8.0; snake-engine.schema.json is copied from the
+// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.9.0; snake-engine.schema.json is copied from the
 // same release.
 
 export declare const VERSION_API: string;
@@ -99,6 +99,10 @@ export interface VariablesMotor {
   map_difficulty_index: number;
   map_base_color: ColorMapa;
   map_color_variation: number;
+  /** The colour the background has, also when it comes from `map_base_color` (API 1.9.0). As an option, left out, it is calculated. */
+  map_background_base_color: ColorMapa;
+  /** API 1.9.0. */
+  map_background_color_variation: number;
   map_x_dimension: number;
   map_y_dimension: number;
   /** Milliseconds of a turn. */
@@ -111,6 +115,61 @@ export interface VariablesMotor {
   map_required_fruits: number;
   map_simultaneous_fruit: number;
   map_enemy_number: number;
+}
+
+/** A colour of a setting: channels left out are 0. Or a colour variable, such as `"{{map_base_color}}"`. */
+export type ColorAjuste = Partial<ColorMapa> | string;
+
+/** A light, mixed into the colour of a sphere by `intensity` (0 to 100; 100 when left out). */
+export type LuzEsfera = (Partial<ColorMapa> & { intensity?: number }) | string;
+
+/** A tint of one side of a beveled block: an amount added to each channel (-255 to 255), or a colour mixed by `intensity`. */
+export type TinteBisel = { direction: DireccionGrafica; lighten: number } | { direction: DireccionGrafica; color: ColorAjuste; intensity?: number };
+
+export interface EstiloBloques {
+  /** Width of each side in percent of the block: 0 to 50. */
+  beveled_proportion?: number;
+  bevel_composition?: TinteBisel[];
+}
+
+export interface EstiloMuros extends EstiloBloques {
+  /** That of the map (`base_color`) when left out. It changes only the walls. */
+  color?: ColorAjuste;
+  /** 0 to 100, black border included. */
+  size?: number;
+  /** 0 to 100. */
+  transparency?: number;
+}
+
+/** The content of `appearance.graphic_styles` (API 1.9.0). A value out of range is brought to the nearest limit; a wrong one is ignored. */
+export interface EstilosGraficos {
+  spheres?: {
+    light_colors?: LuzEsfera[];
+    /** Circles of a sphere of size 100: 1 to 100. */
+    softness?: number;
+    /** Where the highlight is: 0 to 360 degrees, clockwise, 0 to the right. */
+    degradation_direction?: number;
+  };
+  beveled_blocks?: EstiloBloques;
+  /** The game's own walls. */
+  walls?: EstiloMuros;
+}
+
+/**
+ * The content of a `default_graphic` (API 1.9.0). Each place reads its own: `color`, `light_colors` and `softness` the
+ * snake, the enemies and the item; `eyes_color` and `pupils_color` the head and the enemies; `turns_per_lap` the enemies; `leaves_color`
+ * and `stem_color` the item; `color` and those of `EstiloMuros` the walls. The schema has the usual value of each one.
+ */
+export interface ParametrosGraficaPorDefecto extends EstiloMuros {
+  color?: ColorAjuste;
+  eyes_color?: ColorAjuste;
+  pupils_color?: ColorAjuste;
+  leaves_color?: ColorAjuste;
+  stem_color?: ColorAjuste;
+  light_colors?: LuzEsfera[];
+  softness?: number;
+  /** Turns that the spheres of an enemy take to go around once: 1 to 100. */
+  turns_per_lap?: number;
 }
 
 export interface OpcionesRevision {
@@ -173,6 +232,8 @@ export interface OpcionesPreview extends OpcionesRevision {
   accion?: AccionGrafica;
   /** Side of the square of cells shown, with the graphic in the middle. Default 1, or 11 for an effect. */
   celdas?: number;
+  /** The styles to draw it with (API 1.9.0). Default none. */
+  estilos?: EstilosGraficos;
 }
 
 export interface ManejadorPreview {
@@ -253,8 +314,9 @@ export type LugarGrafica =
  * sets. The wall has the colour of `variables`; an enemy, larger than its cell in a game, is reduced to fit. By default it shows 1 cell, 5 for a crash and 11 for an eaten item. A
  * crash is played slower than in a game, where it lasts one turn. The snake's head and the enemies look to
  * `direccion` ('right' by default). Null for a place that does not exist. A mounted game
- * is not affected.
+ * is not affected. `estilos` and `parametros`, the content of its `default_graphic`, need API 1.9.0; an effect has no `parametros`.
  */
 export declare function crearPreviewPorDefecto(
-  canvas: HTMLCanvasElement, lugar: LugarGrafica, opciones?: Pick<OpcionesPreview, 'pxCelda' | 'dprMaximo' | 'celdas' | 'autoReproducir' | 'variables' | 'direccion'>
+  canvas: HTMLCanvasElement, lugar: LugarGrafica,
+  opciones?: Pick<OpcionesPreview, 'pxCelda' | 'dprMaximo' | 'celdas' | 'autoReproducir' | 'variables' | 'direccion' | 'estilos'> & { parametros?: ParametrosGraficaPorDefecto }
 ): Pick<ManejadorPreview, 'reproducir' | 'pausar' | 'destruir'> | null;

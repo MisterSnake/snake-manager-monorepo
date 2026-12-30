@@ -42,6 +42,8 @@ describe('GraphicPreviewComponent (spec: graphic-templates)', () => {
     expect(preview.options.tipo).toBe('wall');
     expect(preview.options.autoReproducir).not.toBe(false);
     expect((preview.definition['animation'] as unknown[]).length).toBe(3);
+    // outside an adventure there are no styles
+    expect(preview.options).not.toHaveProperty('estilos');
   });
 
   it('shows new values in the same preview, without the parameters left in it (Another colour)', async () => {

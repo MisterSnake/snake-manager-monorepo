@@ -56,6 +56,7 @@ Give each graphic two to six parameters for what an author would most want to ch
 
 - The graphic is seen small, about 40 pixels per cell, over a board that can be light or dark. Prefer a clear silhouette, few and large details, and strong contrast between its parts.
 - Give it volume and finish with what the guide offers (spheres, gradients, a darker edge, a highlight), as long as it helps to recognise it.
+- An author can give a map a style for all its spheres and beveled blocks. Let yours follow it: write `light_colors`, `softness`, `degradation_direction`, `beveled_proportion` or `bevel_composition` only when the description asks for that look. Write `"keep_graphic_defaults": true` only when the description asks for a look that must not follow the map.
 - `static`: nothing may depend on time. No functions of time, `gradient`, `alternate`, `trail` or moving positions. `random` and `index` are allowed.
 - `animated`: something visible moves or changes, and the end meets the start.
 - An `effect` is always animated. It plays once and must end by disappearing.
@@ -63,5 +64,5 @@ Give each graphic two to six parameters for what an author would most want to ch
 - `snake_body`: it is repeated cell after cell, so it should reach the edges of the cell where it joins the next one, and look right beside itself. With `rotate` it is drawn along the horizontal.
 - `enemy`: it should look dangerous, and different from an item. Use `rotate` only if it has a front.
 - `item`: it should look worth taking.
-- `wall`: it fills its cell and looks right beside copies of itself on every side. If the author names no color, base it on `{{map_base_color}}`, and give parameters for other things. Only a wall can use `{{x}}` and `{{y}}`.
+- `wall`: it fills its cell and looks right beside copies of itself on every side. If the author names no color, base it on `{{map_base_color}}`, and give parameters for other things. Only a wall can use `{{x}}` and `{{y}}`. For walls made of blocks, bricks or tiles with raised edges, use `beveled_block` instead of drawing the sides one by one.
 - A head and a body requested together are one snake: the same palette, the same width where they join, and the same style. What both can change (main color, secondary color...) must have the same parameter name, label, type, range and default in both.

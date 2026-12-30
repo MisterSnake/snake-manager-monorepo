@@ -26,6 +26,9 @@ const adventureSchema = new mongoose.Schema({
     configuration: {
 
     }
+}, {
+    // an empty object has a meaning in a configuration: `{default_graphic: {}}` is the game's own graphic
+    minimize: false
 })
 
 // Public listing: published adventures, newest first.

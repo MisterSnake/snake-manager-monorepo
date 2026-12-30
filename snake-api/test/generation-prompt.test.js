@@ -38,6 +38,37 @@ test('an answer becomes templates as the library stores them', () => {
     assert.deepStrictEqual(readOutput(answer([head, body].map(answerOf)), [head.template_type, body.template_type]).graphics, [head, body])
 })
 
+// written by hand, as the model could answer with the shapes of engine 1.9
+test('an answer can use beveled blocks and spheres that do not follow the map', () => {
+    const tone = { template_parameter: 'tone', default_value: { red: 90, green: 90, blue: 110 } }
+    const body = {
+        animation: [
+            { beveled_block: { size: 100, color: tone, beveled_proportion: 12, bevel_composition: [{ direction: 'up', lighten: 25 }] } },
+            { inner_template: { template_name: 'rivet', x: 30 } }
+        ]
+    }
+    const rivet = {
+        sphere: { size: 15, light_colors: [{ red: 255, green: 200, blue: 80, intensity: 60 }], softness: 30, keep_graphic_defaults: true },
+        position: { x: { template_parameter: 'x', default_value: 0 } }
+    }
+    const { outcome, graphics } = readOutput(answer([{
+        type: 'wall', name: 'Plate', description: 'A metal plate.', body_json: JSON.stringify(body),
+        inner_templates: [{ name: 'rivet', type: 'frame', body_json: JSON.stringify(rivet) }],
+        parameters: [{ name: 'tone', label: 'Metal', type: 'color', min: null, max: null, step: null }]
+    }]), ['graphic_wall'])
+    assert.strictEqual(outcome, 'graphics')
+    assert.deepStrictEqual(graphics[0].template, body)
+    assert.deepStrictEqual(graphics[0].inner_templates[0].template_value, rivet)
+})
+
+test('the instructions and the guide tell when to use the new shape and to leave the style of the map', () => {
+    const { system } = buildRequest({ model: 'm', effort: 'low', types: ['graphic_wall'], animated: false, description: 'a' })
+    const text = JSON.stringify(system)
+    assert.match(text, /walls made of blocks[^\n]*`beveled_block`/)
+    assert.match(text, /keep_graphic_defaults[^\n]*only when the description asks for a look that must not follow the map/)
+    assert.match(text, /### Beveled blocks/)
+})
+
 test('a declined request gives its message', () => {
     assert.deepStrictEqual(readOutput(answer([], { outcome: 'declined', message: ' Describe a drawing. ' }), ['graphic_item']),
         { outcome: 'declined', message: 'Describe a drawing.' })

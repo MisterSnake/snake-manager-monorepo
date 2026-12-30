@@ -54,6 +54,17 @@ test('structure check', async t => {
         refused(/not a graphic/, { animation: 'circle' })
         refused(/has "images"/, { ...circle(), images: [] })
     })
+    await t.test('beveled blocks and the light of a sphere, with parameters in them', () => {
+        const light = { red: 0, green: parameter('green', 200), blue: 0, intensity: parameter('strength', 50) }
+        check({ animation: [
+            { beveled_block: { size: 100, color: parameter('tone', color), beveled_proportion: parameter('edge', 25), transparency: 10,
+                bevel_composition: [{ direction: 'left', lighten: 10 }, { direction: 'up', color: parameter('tone', color), intensity: 40 }] } },
+            { sphere: { size: 50, light_colors: [light, '{{map_base_color}}'], softness: 60, degradation_direction: 270, keep_graphic_defaults: true } }
+        ] }, { type: 'graphic_wall', info: [{ name: 'tone', label: 'Tone', type: 'color' }, { name: 'edge', label: 'Edge', type: 'number', min: 0, max: 50 }] })
+        refused(/has "softness"/, { animation: [{ circle: { size: 10, softness: 40 } }] })
+        refused(/not something the game accepts/, { animation: [{ beveled_block: { beveled_proportion: 80 } }] })
+        refused(/not something the game accepts/, { animation: [{ beveled_block: { bevel_composition: [{ direction: 'top', lighten: 10 }] } }] })
+    })
     await t.test('an inner template is checked with its type', () => {
         refused(/"tone" is not valid/, circle(), { inner: [inner('tone', 'graphic_color', { shade: 3 })] })
         check(circle(), { inner: [inner('tone', 'graphic_color', color), inner('n', 'graphic_value', 4), inner('p', 'graphic_position', { x: 1 })] })

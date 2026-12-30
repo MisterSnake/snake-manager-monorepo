@@ -85,11 +85,14 @@ describe('SchemaValidator (with the engine schema copy)', () => {
       const walk = (node: unknown): void => {
         for (const [key, value] of Object.entries(asRecord(node))) {
           used.add(key);
+          if (key === 'default' || key === 'const') {
+            continue;
+          }
           if (key === 'properties') {
             Object.values(asRecord(value)).forEach(walk);
           } else if (Array.isArray(value)) {
             value.forEach(walk);
-          } else if (key !== 'default' && key !== 'const') {
+          } else {
             walk(value);
           }
         }

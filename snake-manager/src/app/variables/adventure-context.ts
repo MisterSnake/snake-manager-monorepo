@@ -4,7 +4,7 @@ import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { GraphicOrigin, TemplateLibrary } from '../models/templateLibrary';
 import { AdventureService } from '../services/adventure.service';
-import { asRecord, containsEngineExpression, containsInnerTemplateUse, containsLibraryTemplate, needsExpansion, str, usesNewOperations } from '../utils';
+import { JsonObject, asRecord, containsEngineExpression, containsInnerTemplateUse, containsLibraryTemplate, needsExpansion, str, usesNewOperations } from '../utils';
 import { ConfigurationProblem, SectionDevice, checkConfiguration } from '../engine/configuration-check';
 import type { VariablesMotor } from '../engine/snake-engine';
 import { EngineLoaderService } from '../engine/engine-loader.service';
@@ -12,6 +12,7 @@ import { VariableRegistry, buildVariableRegistry } from './variable-registry';
 import { TemplateEntry, TemplateRename, collectTemplateEntries } from './template-registry';
 import { ConvertedTemplate } from './template-conversion';
 import { ConfigurationTools } from '../engine/engine-loader.service';
+import { GraphicStyles, stylesInEffect, usesStyles } from '../models/graphicStyles';
 import { SectionAppearance, usesGraphics } from '../models/sectionGraphics';
 import { LibrarySource, replacePublicReferences } from '../models/templateUse';
 
@@ -156,6 +157,10 @@ export class AdventureContext {
       return;
     }
     this.expanded.set(expanded);
+    // the shapes of library templates count too
+    if (usesStyles(expanded ?? configuration)) {
+      void this.loader.warnIfUnsupported('styles');
+    }
     if (expanded === null) {
       this.problems.set([]);
       return;
@@ -241,7 +246,22 @@ export class AdventureContext {
    * applied: its profile's, then those of the sections read after it (a general section is followed by general ones).
    * Null without engine 1.3.0 or while the configuration cannot be expanded.
    */
-  async inheritedAppearances(mapIndex: number | null, device: SectionDevice): Promise<SectionAppearance[] | null> {
+  inheritedAppearances(mapIndex: number | null, device: SectionDevice): Promise<SectionAppearance[] | null> {
+    return this.appearances(mapIndex, device, false);
+  }
+
+  /**
+   * The styles in effect in a section (`appearance.graphic_styles`) as last loaded or saved, with templates applied:
+   * each setting from the first section that has it. Null when the engine cannot resolve them.
+   */
+  async graphicStyles(mapIndex: number | null, device: SectionDevice): Promise<JsonObject | null> {
+    const appearances = await this.appearances(mapIndex, device, true);
+    return appearances === null ? null
+      : stylesInEffect(appearances.map(({ appearance }) => new GraphicStyles(asRecord(appearance)['graphic_styles'])));
+  }
+
+  /** The `appearance` of a section, with its own or without it, and of those read after it. */
+  private async appearances(mapIndex: number | null, device: SectionDevice, withOwn: boolean): Promise<SectionAppearance[] | null> {
     const configuration = this.expanded();
     const tools = await this.tools();
     if (configuration === null || tools === null) {
@@ -250,7 +270,9 @@ export class AdventureContext {
     const copy = structuredClone(asRecord(configuration));
     const maps: unknown[] = Array.isArray(copy['custom_maps']) ? copy['custom_maps'] : [];
     const own = asRecord(asRecord(mapIndex === null ? copy['general_configurations'] : maps[mapIndex])[device]);
-    delete own['appearance'];
+    if (!withOwn) {
+      delete own['appearance'];
+    }
     try {
       const resolved = tools.resolve(copy, { mapa: (mapIndex ?? 0) + 1, dispositivo: device === 'mobile' ? device : 'desktop' });
       const global = asRecord(resolved.general_configurations);

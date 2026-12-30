@@ -100,6 +100,9 @@ const LABELS: Readonly<Record<string, string>> = {
     on_finish: 'When the map is cleared',
     on_die: 'When a life is lost',
     base_color: 'Base colour',
+    background_base_color: 'Background colour',
+    background_color_variation: 'Background variation',
+    color_variation: 'Colour variation',
     // its graphics (`on_eat` inside `graphic` and `graphic_defaults` is named apart)
     appearance: 'Map graphics',
     graphic_defaults: 'Graphics',
@@ -111,6 +114,22 @@ const LABELS: Readonly<Record<string, string>> = {
     erratic_enemy: 'Erratic enemy',
     walls: 'Walls',
     on_player_crash: 'Crash effect',
+    default_graphic: "Game's default",
+    color: 'Colour',
+    eyes_color: 'Eyes',
+    pupils_color: 'Pupils',
+    leaves_color: 'Leaves',
+    stem_color: 'Stem',
+    turns_per_lap: 'Turns per lap',
+    graphic_styles: 'Styles',
+    spheres: 'Spheres',
+    beveled_blocks: 'Beveled blocks',
+    light_colors: 'Light colours',
+    softness: 'Softness',
+    degradation_direction: 'Direction of the light',
+    beveled_proportion: 'Bevel proportion',
+    bevel_composition: 'Tint of the sides',
+    transparency: 'Transparency',
     red: 'Red',
     green: 'Green',
     blue: 'Blue'
@@ -185,6 +204,11 @@ export function fieldLabel(body: unknown, path: Path, kind: string | null): stri
             reference = null;
         } else if (step === 'on_eat' && (listName === 'graphic' || listName === 'item')) {
             parts.push('Effect when eaten');
+        } else if (step === 'color' && listName === 'default_graphic' && (path.includes('graphic') || path.includes('item'))) {
+            parts.push('Fruit');
+        } else if (step === 'graphic_styles' && path.includes('walls')) {
+            // edited in the place of the walls
+            parts.push(LABELS['graphic_defaults']);
         } else if (step === 'repeat') {
             parts.push(action ? 'How many times' : 'Copies');
         } else {

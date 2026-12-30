@@ -95,6 +95,20 @@ describe('Graphic of an item (spec: graphic-assignment)', () => {
     expect(slotText('entity')).toContain('Game default');
   });
 
+  it("has the game's fruit with its own colour, before the one of its template (Game's fruit in one item)", async () => {
+    const fruit = await item({ x: 1, y: 2, template: 'gold' });
+    expect(element.querySelector('[id$="_graphic_entity_adjust"]')).toBeNull();
+    await click('[id$="_graphic_entity_choose"]');
+    await click('[data-option="default"]');
+    expect(fruit.getSnakeParams()['graphic']).toEqual({ entity: { default_graphic: {} } });
+    await click('[id$="_graphic_entity_adjust"]');
+    await click('[id$="_entity_default_color_define"]');
+    expect(fruit.getSnakeParams()['graphic']).toEqual({ entity: { default_graphic: { color: { red: 150, green: 0, blue: 0 } } } });
+    expect(Array.from(element.querySelectorAll('[data-setting] label'), label => label.textContent)).toEqual(['Fruit', 'Leaves', 'Stem', 'Light colours', 'Softness']);
+    await click('[id$="_graphic_on_eat_choose"]');
+    expect(element.querySelector('[data-param-field="graphic.on_eat"] [data-option="default"]')).toBeNull();
+  });
+
   describe('Fruit template body', () => {
     async function body(value: unknown, inner: object[] = []) {
       const definition = TemplateDefinition.fromConfiguration({ template_name: 'gold', _editor: { kind: 'fruit_item' }, template_value: value, inner_templates: inner });
@@ -111,7 +125,7 @@ describe('Graphic of an item (spec: graphic-assignment)', () => {
       const definition = await body({}, [{ template_name: 'Gem', _editor: { kind: 'graphic_item' }, template_value: gem.template }, ...gem.inner_templates]);
       await click('[id$="_graphic_entity_choose"]');
       const offered = Array.from(element.querySelectorAll<HTMLElement>('.graphic-option'), option => option.dataset['option']);
-      expect(offered).toEqual(['Coin', 'inner:Gem']);
+      expect(offered).toEqual(['default', 'Coin', 'inner:Gem']);
       await click('[data-option="inner:Gem"]');
       expect(definition.value).toEqual({ graphic: { entity: { inner_template: 'Gem' } } });
       expect(slotText('on_eat')).toContain('the item or its map decides');
@@ -124,6 +138,25 @@ describe('Graphic of an item (spec: graphic-assignment)', () => {
       await settle();
       (fixture.componentInstance as TemplateDefinitionEditorComponent).addPicked('look');
       expect(definition.value).toEqual({ graphic: { entity: { template_parameter: 'look', default_value: { template: 'Coin' } } } });
+    });
+
+    it("can make a setting of the game's fruit a parameter, by its own name (Colour as a parameter)", async () => {
+      const definition = await body({ graphic: { entity: { default_graphic: { color: { red: 200, green: 200, blue: 0 } } } } });
+      await click('[id$="_graphic_entity_adjust"]');
+      await click('#d_pickParam');
+      element.querySelector('[data-setting="color"] input[type="color"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle();
+      expect(element.textContent).toContain("Look › Graphic › Game's default › Fruit");
+      (fixture.componentInstance as TemplateDefinitionEditorComponent).addPicked('colour');
+      await settle();
+      // one that is not set has no default
+      await click('#d_pickParam');
+      element.querySelector('[data-setting="softness"] label')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle();
+      (fixture.componentInstance as TemplateDefinitionEditorComponent).addPicked('fade');
+      expect(definition.value).toEqual({ graphic: { entity: { default_graphic: {
+        color: { template_parameter: 'colour', default_value: { red: 200, green: 200, blue: 0 } }, softness: { template_parameter: 'fade' }
+      } } } });
     });
   });
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import { fieldMoment } from 'src/app/models/engineVariables';
 import { JsonObject, containsEngineExpression, containsTemplateUse, num } from 'src/app/utils';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
@@ -10,8 +10,8 @@ type Channel = 'red' | 'green' | 'blue';
 export const DEFAULT_BASE_COLOR = '#969696';
 
 /**
- * A section's `base_color`: a switch, a colour picker and the three channels, each a number or a calculation. The
- * picker is left out while a channel is a calculation. A colour with a template use is shown read-only.
+ * A colour of a section (`base_color` or `background_base_color`): a switch, a colour picker and the three channels, each a number or a calculation. The
+ * channels are folded while they are all numbers, and the picker is left out while one is a calculation. A colour with a template use is shown read-only.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,20 +21,20 @@ export const DEFAULT_BASE_COLOR = '#969696';
     <div class="mb-3 row graphics-field base-color">
       @let color = value();
       @if (color !== null && templated()) {
-        <div class="col-sm-3">Base colour</div>
+        <div class="col-sm-3">{{label()}}</div>
         <div class="col-sm-8"><app-templated-badge [value]="color" [clearable]="true" (cleared)="valueChange.emit(null)"></app-templated-badge></div>
       } @else {
         <div class="col-sm-3">
           <div class="form-check form-switch">
-            <input type="checkbox" class="form-check-input" #defineInput id="define_base_color_{{key()}}" [checked]="color !== null"
+            <input type="checkbox" class="form-check-input" #defineInput id="define_{{field()}}_{{key()}}" [checked]="color !== null"
               (change)="setDefined(defineInput.checked)">
-            <label class="form-check-label" for="define_base_color_{{key()}}">Base colour</label>
+            <label class="form-check-label" for="define_{{field()}}_{{key()}}">{{label()}}</label>
           </div>
         </div>
         <div class="col-sm-4">
           @if (color !== null) {
             @if (!calculated()) {
-              <input type="color" class="form-control form-control-color" #colorInput id="base_color_{{key()}}" aria-label="Base colour"
+              <input type="color" class="form-control form-control-color" #colorInput id="{{field()}}_{{key()}}" [attr.aria-label]="label()"
                 [value]="hex()" (input)="pick(colorInput.value)">
             }
           } @else {
@@ -42,14 +42,17 @@ export const DEFAULT_BASE_COLOR = '#969696';
           }
         </div>
         @if (color !== null) {
-          <div class="col-sm-3"></div>
-          <div class="col-sm-8 base-color-channels">
+          @if (!calculated()) {
+            <div><button type="button" class="btn btn-sm btn-link p-0 channels-toggle" [attr.aria-expanded]="channelsOpen()" [attr.aria-controls]="field() + '_channels_' + key()"
+              (click)="channelsOpen.set(!channelsOpen())">{{channelsOpen() ? 'Hide red, green and blue' : 'Use calculations'}}</button></div>
+          }
+          <div class="col-sm-8 base-color-channels" id="{{field()}}_channels_{{key()}}" [hidden]="!channelsOpen()">
             @for (channel of channels; track channel.key) {
               <div class="mb-2 d-flex align-items-start gap-2">
-                <label class="col-form-label-sm" style="min-width: 3.5rem" for="base_color_{{channel.key}}_{{key()}}_number">{{channel.label}}</label>
-                <app-numeric-value [value]="color[channel.key] ?? 0" [moment]="moment" [key]="'base_color_' + channel.key + '_' + key()"
+                <label class="col-form-label-sm" style="min-width: 3.5rem" for="{{field()}}_{{channel.key}}_{{key()}}_number">{{channel.label}}</label>
+                <app-numeric-value [value]="color[channel.key] ?? 0" [moment]="moment" [key]="field() + '_' + channel.key + '_' + key()"
                   [label]="channel.label" [revision]="revision()" (valueChange)="setChannel(channel.key, $event)">
-                  <input type="number" class="form-control form-control-sm" id="base_color_{{channel.key}}_{{key()}}_number" min="0" max="255" step="1"
+                  <input type="number" class="form-control form-control-sm" id="{{field()}}_{{channel.key}}_{{key()}}_number" min="0" max="255" step="1"
                     [attr.aria-label]="channel.label" #channelInput [value]="channelNumber(channel.key)" (change)="setChannelNumber(channel.key, channelInput)">
                 </app-numeric-value>
               </div>
@@ -62,6 +65,11 @@ export const DEFAULT_BASE_COLOR = '#969696';
 export class BaseColorComponent {
   readonly value = input.required<JsonObject | null>();
   readonly key = input.required<string>();
+  /** The JSON key it is saved with, also used in the element ids. */
+  readonly field = input<'base_color' | 'background_base_color'>('base_color');
+  readonly label = input('Base colour');
+  /** The colour it starts with when it is switched on. */
+  readonly start = input<JsonObject>(fromHex(DEFAULT_BASE_COLOR));
   /** A new one reloads the channels (the host cancelled). */
   readonly revision = input<unknown>(null);
   readonly valueChange = output<JsonObject | null>();
@@ -70,10 +78,12 @@ export class BaseColorComponent {
   readonly moment = fieldMoment('base_color');
   readonly templated = computed(() => containsTemplateUse(this.value()));
   readonly calculated = computed(() => containsEngineExpression(this.value()));
+  /** Opened by a calculation, and left open when it goes back to a number: the author is there. */
+  readonly channelsOpen = linkedSignal<boolean, boolean>({ source: this.calculated, computation: (calculated, previous) => calculated || (previous?.value ?? false) });
   readonly hex = computed(() => toHex(this.value() ?? {}));
 
   setDefined(defined: boolean): void {
-    this.valueChange.emit(defined ? fromHex(DEFAULT_BASE_COLOR) : null);
+    this.valueChange.emit(defined ? this.start() : null);
   }
 
   channelNumber(channel: Channel): number {

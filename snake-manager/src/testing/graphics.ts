@@ -1,6 +1,7 @@
 import type { ConfiguracionResuelta, LugarGrafica, ManejadorPreview, OpcionesPreview, OpcionesResolucion, OpcionesVariables, ProblemaGrafica, VariablesMotor } from '../app/engine/snake-engine';
 import { ConfigurationTools, GraphicsTools } from '../app/engine/engine-loader.service';
 import { JsonObject, asRecord, isRecord, str } from '../app/utils';
+import schema from '../app/engine/snake-engine.schema.json';
 import samples from '../../../snake-api/scripts/sample-graphics.json';
 
 /** The API's sample graphics, one of each type. */
@@ -98,15 +99,15 @@ export function stubGraphics(problems: (definition: unknown) => ProblemaGrafica[
     revisarGrafica: definition => ({ valida: true, animada: 'duration' in asRecord(definition), problemas: problems(definition) }),
     variablesIniciales: variables
   };
-  return { tools, previews, defaults, variables, loader: { loadGraphicsTools: () => Promise.resolve(tools), loadConfigurationTools: () => Promise.resolve(null) } };
+  return { tools, previews, defaults, variables, loader: { supports: () => Promise.resolve(true), loadGraphicsTools: () => Promise.resolve(tools), loadConfigurationTools: () => Promise.resolve(null) } };
 }
 
 /** The same engine, resolving configurations too (it finds nothing wrong in them). */
 export function stubEngine() {
   const stub = stubGraphics();
-  const tools = { resolve: stub.tools.resolverConfiguracion, validator: { hasDefinition: () => false, validate: () => [] } } as unknown as ConfigurationTools;
+  const tools = { resolve: stub.tools.resolverConfiguracion, validator: { schema, hasDefinition: () => false, validate: () => [] } } as unknown as ConfigurationTools;
   return { ...stub, loader: { ...stub.loader, loadConfigurationTools: () => Promise.resolve(tools), warnIfUnsupported: vi.fn(() => Promise.resolve()) } };
 }
 
 /** An engine without graphics (older than 1.8.0, or none). */
-export const noGraphics = { loadGraphicsTools: () => Promise.resolve(null), loadConfigurationTools: () => Promise.resolve(null) };
+export const noGraphics = { supports: () => Promise.resolve(false), loadGraphicsTools: () => Promise.resolve(null), loadConfigurationTools: () => Promise.resolve(null) };

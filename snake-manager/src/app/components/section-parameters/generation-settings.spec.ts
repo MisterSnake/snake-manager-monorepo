@@ -330,6 +330,11 @@ describe('Generation settings in the section editor', () => {
       const map = loaded(new MapParameters(), { base_color: { red: 10, green: 20, blue: 30 } });
       create(map, 'map');
 
+      const channels = el.querySelector<HTMLElement>('.base-color-channels')!;
+      expect(channels.hidden).toBe(true);
+      el.querySelector<HTMLButtonElement>('.channels-toggle')!.click();
+      fixture.detectChanges();
+      expect(channels.hidden).toBe(false);
       change('base_color_red_k_kind', 'add');
       change('base_color_red_k_t0_type', 'engine');
       change('base_color_red_k_t0_engine', 'game_chosen_difficulty');

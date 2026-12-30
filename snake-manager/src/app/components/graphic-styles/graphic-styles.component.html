@@ -1,0 +1,30 @@
+<p class="small text-body-secondary mb-2">How the game shades what it draws. A setting that is off changes nothing.</p>
+@if (whole() !== undefined) {
+  <app-templated-badge [value]="whole()" clearable="always" (cleared)="clearWhole()"></app-templated-badge>
+} @else {
+  @if (drawable() === false) {
+    <p class="small text-body-secondary samples-unavailable">Samples cannot be shown: they need game engine 1.9.0 or later.</p>
+  }
+  @for (part of groups; track part.key) {
+    <div class="style-part mb-3" [attr.data-style]="part.key">
+      <div class="d-flex align-items-center gap-3 mb-2">
+        @if (drawable()) {
+          <div class="style-sample">
+            @if (part.key === 'spheres') {
+              <app-graphic-value kind="graphic_item" [value]="sampleSphere" [size]="72" label="Sample of a ball"></app-graphic-value>
+            } @else {
+              <app-graphic-value kind="graphic_wall" [value]="sampleBlock" [size]="72" label="Sample of a beveled block"></app-graphic-value>
+            }
+          </div>
+        }
+        <div>
+          <h6 class="m-0">{{part.label}}</h6>
+          <p class="small text-body-secondary mb-0">{{part.about}}</p>
+        </div>
+      </div>
+      <div class="style-settings">
+        <app-style-settings [styles]="styles()" [group]="part.key" [key]="key()" [inherited]="inherited()" [emptyText]="emptyText()" (changed)="changed.emit()"></app-style-settings>
+      </div>
+    </div>
+  }
+}

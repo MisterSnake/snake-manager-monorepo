@@ -5,30 +5,50 @@
       <app-graphic-value [kind]="kind()" [value]="kept()" [label]="label()"></app-graphic-value>
       <app-templated-badge [value]="kept()" [graphic]="true" [clearable]="true" (cleared)="clear()"></app-templated-badge>
     } @else if (value(); as value) {
-      <app-graphic-value [kind]="kind()" [value]="value" [label]="label()"></app-graphic-value>
+      <app-graphic-value [kind]="kind()" [value]="value" [place]="place()" [label]="label()"></app-graphic-value>
       <span class="graphic-slot-name fw-semibold">{{name()}}</span>
+      @if (settings() !== null && inherited(); as replaced) {
+        <span class="small text-body-secondary graphic-slot-replaces">Instead of the one from {{replaced.source}}</span>
+      }
     } @else if (inherited(); as graphic) {
-      <app-graphic-value class="opacity-75" [kind]="kind()" [value]="graphic.value" [label]="label()"></app-graphic-value>
+      <app-graphic-value class="opacity-75" [kind]="kind()" [value]="graphic.value" [place]="place()" [label]="label()"></app-graphic-value>
       <span class="small text-body-secondary graphic-slot-inherited">From {{graphic.source}}</span>
     } @else {
       @if (defaultPlace(); as place) {
         <app-default-graphic [place]="place"></app-default-graphic>
       }
-      <span class="small text-body-secondary graphic-slot-empty">{{emptyText()}}</span>
+      @if (adjustedOutside()) {
+        <span class="graphic-slot-name fw-semibold">{{chosenDefault}}</span>
+      } @else {
+        <span class="small text-body-secondary graphic-slot-empty">{{emptyText()}}</span>
+      }
     }
     <span class="ms-auto d-flex gap-1">
       <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_choose" #chooseButton [attr.aria-expanded]="choosing() !== null"
         [attr.aria-label]="(choosing() !== null ? 'Cancel choosing the graphic: ' : 'Choose the graphic: ') + label()"
         (click)="toggleChoosing()">{{choosing() !== null ? 'Cancel' : value() === null ? 'Choose' : 'Change'}}</button>
       <button type="button" class="btn btn-outline-primary btn-sm" id="{{key()}}_generate" [attr.aria-label]="'Generate a graphic: ' + label()" (click)="generate()">Generate</button>
-      @if (value() !== null) {
+      @if (value() !== null || canAdjustDefault()) {
+        @let adjustable = controls().length > 0 || canAdjustDefault();
         <button type="button" class="btn btn-outline-secondary btn-sm" id="{{key()}}_adjust" [attr.aria-expanded]="adjusting()"
-          [attr.aria-label]="(controls().length > 0 ? 'Adjust: ' : 'Preview: ') + label()" (click)="adjusting.set(!adjusting())">{{controls().length > 0 ? 'Adjust' : 'Preview'}}</button>
+          [attr.aria-label]="(adjustable ? 'Adjust: ' : 'Preview: ') + label()" (click)="toggleAdjusting()">{{adjustable ? 'Adjust' : 'Preview'}}</button>
+      }
+      @if (value() !== null || adjustedOutside()) {
         <button type="button" class="btn btn-outline-danger btn-sm" id="{{key()}}_clear" [attr.aria-label]="'Clear: ' + label()" (click)="clear()">Clear</button>
       }
     </span>
   </div>
   @if (choosing(); as use) {
+    @if (ownPlace(); as own) {
+      <div class="border rounded p-2 mt-1 own-graphic">
+        <h6 class="small mb-1">The game's graphic</h6>
+        <button type="button" class="btn btn-sm btn-outline-secondary graphic-option" data-option="default" [class.active]="slot().settings !== null"
+          [attr.aria-pressed]="slot().settings !== null" (click)="chooseDefault()">
+          <app-default-graphic class="d-block" [place]="drawnPlace(own)"></app-default-graphic>
+          <span class="d-block">{{chosenDefault}}</span>
+        </button>
+      </div>
+    }
     <app-template-use-editor class="d-block mt-1" [use]="use" [options]="options()" [key]="key() + '_use'" [kind]="kind()"
       (changed)="choose(use)"></app-template-use-editor>
     @if (graphicLibrary(); as library) {
@@ -40,7 +60,22 @@
         (click)="toggleChoosing(); chooseButton.focus()">Cancel</button>
     </div>
   }
-  @if (adjusting() && value() !== null) {
+  @if (adjusting() && canAdjustDefault() && settingsPanel(); as panel) {
+    <div class="border rounded p-2 mt-1 d-flex gap-4 flex-wrap graphic-slot-adjust">
+      @if (ownPlace(); as place) {
+        <app-default-graphic [place]="drawnPlace(place)" [size]="120" [label]="label()"></app-default-graphic>
+      }
+      <ng-container [ngTemplateOutlet]="panel"></ng-container>
+    </div>
+  } @else if (adjusting() && settings(); as own) {
+    <div class="border rounded p-2 mt-1 d-flex gap-4 flex-wrap graphic-slot-adjust">
+      <app-graphic-value [kind]="kind()" [value]="drawnSettings()" [place]="place()" [label]="label()" [compact]="false"></app-graphic-value>
+      @if (ownPlace(); as place) {
+        <app-default-graphic-settings [settings]="own" [place]="place" [label]="label()" [key]="key() + '_default'" [paramField]="paramField()"
+          (changed)="settingsChanged()"></app-default-graphic-settings>
+      }
+    </div>
+  } @else if (adjusting() && value() !== null) {
     <div class="border rounded p-2 mt-1 d-flex gap-4 flex-wrap graphic-slot-adjust">
       <app-graphic-value [kind]="kind()" [value]="value()" [label]="label()" [compact]="false" [key]="key() + '_preview'"></app-graphic-value>
       @if (controls().length > 0) {

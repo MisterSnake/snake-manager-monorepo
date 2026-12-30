@@ -174,6 +174,22 @@ describe('EngineLoaderService', () => {
       expect(toastr.warning.mock.calls[0][0]).toContain('need game engine 1.8.0 or later (this one is 1.7.0)');
     });
 
+    it('says once that engine 1.8.0 does not use styles (spec: Engine without styles)', async () => {
+      importer.mockResolvedValue({ VERSION_API: '1.8.0' });
+      await expect(service.supports('styles')).resolves.toBe(false);
+      await expect(service.supports('graphics')).resolves.toBe(true);
+      expect(toastr.warning).not.toHaveBeenCalled();
+      await service.warnIfUnsupported('styles');
+      await service.warnIfUnsupported('styles');
+      expect(toastr.warning).toHaveBeenCalledOnce();
+      expect(toastr.warning.mock.calls[0][0]).toContain('need game engine 1.9.0 or later (this one is 1.8.0)');
+    });
+
+    it('supports nothing without an engine', async () => {
+      importer.mockRejectedValue(new TypeError('Failed to fetch'));
+      await expect(service.supports('styles')).resolves.toBe(false);
+    });
+
     it('tries again after a failed download', async () => {
       importer.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue({ VERSION_API: '1.8.0' });
       await expect(service.loadGraphicsTools()).resolves.toBeNull();

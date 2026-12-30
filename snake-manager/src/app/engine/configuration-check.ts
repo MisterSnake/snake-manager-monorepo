@@ -23,8 +23,8 @@ export function sectionPath(mapIndex: number | null, device: SectionDevice): str
 
 const DEVICES: readonly ('desktop' | 'mobile')[] = ['desktop', 'mobile'];
 
-/** A graphic's place in a section, before a path inside its content. */
-const GRAPHIC_PLACE = /^.*?\/(?:graphic_defaults\/(?:walls\/regions\/\d+|\w+)|graphic)(?:\/(?:head|body|entity|on_eat|on_player_crash)(?=\/)|(?=\/animation(?:\/|$)))/;
+/** A graphic's place in a section, before a path inside its content (not the settings of the game's own graphic, which the author sees). */
+const GRAPHIC_PLACE = /^.*?\/(?:graphic_defaults\/(?:walls\/regions\/\d+|\w+)|graphic)(?:\/(?:head|body|entity|on_eat|on_player_crash)(?=\/(?!default_graphic(?:\/|$)))|(?=\/animation(?:\/|$)))/;
 
 /** The problem without what a graphic is made of, which the author never sees: only where the graphic is used. */
 function hidingGraphic(problem: { path: string; message: string }): { path: string; message: string } {
