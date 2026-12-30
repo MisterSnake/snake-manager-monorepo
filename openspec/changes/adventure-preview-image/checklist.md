@@ -1,0 +1,32 @@
+# Cross-repo checklist: preview image of an adventure
+
+End-to-end order. Each line points to the detailed tasks.
+- **G** = private repo `snake-game` (local folder `../snake-game/Hipersnake 19`), change `engine-map-preview`.
+- **M** = this repo, change `adventure-preview-image`.
+
+Branch in both repos: `features/adventure-preview-image`.
+
+`[user]` = done by the user; Claude gives the steps and waits for confirmation.
+
+**Resuming in a new session:** read this file, find the first unticked box, open the `tasks.md` of the change it names and continue with `/opsx apply <change>` in that repo. Tick the box here and in `tasks.md` when each step is done and verified.
+
+## Decisions of the user
+- The image shows the map the author chooses, or the first one.
+- The author generates it; it is required to publish a draft that has none.
+- If the map changes afterwards, the panel says so and blocks nothing.
+- It is generated inside the Description panel, not in a dialog.
+
+## Stage 1: engine 1.11.0 (G)
+- [ ] 1. Spike and its decision (G group 1). Nothing else starts before it
+- [ ] 2. Drawing apart from the game, API function and types (G groups 2 and 3)
+- [ ] 3. [user] Pictures compared with the game (G group 4)
+
+## Stage 2: API and editor (M)
+- [ ] 4. API (M groups 1 and 2)
+- [ ] 5. Contract, panel and lists (M groups 3 to 5)
+- [ ] 6. [user] Walk-through (M group 6)
+
+## Stage 3: release
+- [ ] 7. [user] Merge G to `main` and check that `/play/engine/snake-engine.js` reports 1.11.0 in production
+- [ ] 8. [user] Merge M: it deploys the API and the site. No step in Azure
+- [ ] 9. [user] In production: generate an image, publish a draft and see its card, and check that an adventure published before still shows and plays

@@ -1,0 +1,165 @@
+# Spec Delta
+
+## Purpose
+
+The picture that represents an adventure in the lists: how its author generates it from one of its maps, when it is required, and who can see it.
+
+## ADDED Requirements
+
+### Requirement: Generating the preview image
+The Description panel of the adventure editor SHALL let the author generate a preview image: a picture of one map as it is when the map starts on desktop, whole. It MUST be shown in the panel itself, without opening a dialog, a game or full screen, and without storing anything.
+
+#### Scenario: First image
+- **WHEN** the author of an adventure without an image presses "Generate image"
+- **THEN** the picture of the map appears in the panel as a proposal, marked as not saved yet
+
+#### Scenario: Another version
+- **WHEN** the map has parts decided at random and the author presses "Generate again"
+- **THEN** a new picture replaces the proposal
+
+#### Scenario: Adventure without maps
+- **WHEN** the adventure has no maps of its own
+- **THEN** an image of a generated first map can be generated
+
+### Requirement: Map shown in the image
+The author SHALL be able to choose which map the image shows. Without a choice it MUST be the first map. Choosing a map MUST NOT change the image until one is generated.
+
+#### Scenario: No choice
+- **WHEN** the author generates the image without choosing a map
+- **THEN** it shows the first map
+
+#### Scenario: Maps in another order
+- **WHEN** the author chose the map "Cave", accepted its image and then moves that map to another position
+- **THEN** the selector still says "Cave"
+
+#### Scenario: Chosen map deleted
+- **WHEN** the chosen map is deleted
+- **THEN** the selector goes back to the first map and the stored image stays
+
+### Requirement: While the image is generated
+While the image is being generated the panel SHALL say so in the place of the image, also to screen readers, and MUST NOT accept another request or another map until it ends.
+
+#### Scenario: Waiting
+- **WHEN** the author presses "Generate image" and the engine is not loaded yet
+- **THEN** "Drawing the map…" is shown in the image's place, with the selector and the button disabled
+
+#### Scenario: It cannot be drawn
+- **WHEN** drawing fails
+- **THEN** the panel shows a message, goes back to the image it had and lets the author try again
+
+### Requirement: Accepting the image
+A proposal SHALL be stored only when the author presses "Use this image", without saving the other fields of the panel. Until then the stored image MUST stay, and "Cancel" MUST go back to it.
+
+#### Scenario: Accepting
+- **WHEN** the author presses "Use this image"
+- **THEN** the image is stored and the lists show it, and an unsaved description is still unsaved
+
+#### Scenario: Cancelling
+- **WHEN** an adventure with an image has a proposal and the author presses "Cancel"
+- **THEN** the panel shows the stored image again
+
+#### Scenario: Storing fails
+- **WHEN** the server does not store the image
+- **THEN** a message is shown and the proposal stays, to be sent again
+
+### Requirement: The image shows what is saved
+The image SHALL be drawn from the adventure as last saved. While there are unsaved changes the panel MUST say that the image will not have them.
+
+#### Scenario: Unsaved walls
+- **WHEN** the author has drawn walls without saving them and generates the image
+- **THEN** the panel says that unsaved changes are not in the image, and the picture does not have those walls
+
+### Requirement: Image required to publish
+A draft SHALL NOT be published without a preview image, neither from the editor nor through the API. An adventure already published without one MUST stay published and editable.
+
+#### Scenario: Draft without an image
+- **WHEN** the author opens the Description panel of a draft without an image
+- **THEN** the publish switch is disabled, with the reason beside it
+
+#### Scenario: Draft with an image
+- **WHEN** the author accepts an image for that draft
+- **THEN** the switch can be used without reloading the page
+
+#### Scenario: Request to the API
+- **WHEN** a request changes a draft without an image to published
+- **THEN** the API refuses it with a code that says why, and saves nothing of that request
+
+#### Scenario: Published before images existed
+- **WHEN** the author of a published adventure without an image changes its description
+- **THEN** it is saved and the adventure stays published
+
+#### Scenario: Unpublished and published again
+- **WHEN** that author unpublishes the adventure and tries to publish it again
+- **THEN** an image is required
+
+### Requirement: Notice of an outdated image
+When the map that the image shows, or what it takes from the global settings or from templates, has changed since the image was generated, the panel SHALL say so. The notice MUST NOT block publishing, saving or playing.
+
+#### Scenario: Map changed
+- **WHEN** the author saves new walls in the map of the image
+- **THEN** the panel says that the map has changed since the image was generated, and offers to generate a new one
+
+#### Scenario: Another map changed
+- **WHEN** the author changes only a map that the image does not show
+- **THEN** there is no notice
+
+#### Scenario: Another first map
+- **WHEN** the image is of the first map and the author moves another map to the first place
+- **THEN** the notice is shown
+
+#### Scenario: Template changed
+- **WHEN** a user template used by that map changes and the author opens the adventure
+- **THEN** the notice is shown
+
+### Requirement: Who can see an image
+The image of a published adventure SHALL be available to any signed-in user, and that of a draft only to its author. Only its author can replace it. It MUST be deleted with its adventure.
+
+#### Scenario: Image of a draft
+- **WHEN** another user asks for the image of a draft
+- **THEN** the API answers as if it did not exist
+
+#### Scenario: Without a session
+- **WHEN** a request without a session asks for an image
+- **THEN** it is refused
+
+#### Scenario: Replacing another author's image
+- **WHEN** a user sends an image for an adventure that is not theirs
+- **THEN** it is refused and the stored one stays
+
+#### Scenario: Adventure deleted
+- **WHEN** the author deletes the adventure
+- **THEN** its image is deleted too
+
+### Requirement: Accepted files
+The API SHALL accept only still WebP or JPEG images of 800 x 500 pixels and at most 100 KB, whatever type the request declares. The editor MUST produce one that is accepted in every supported browser.
+
+#### Scenario: Another file
+- **WHEN** a request sends a PNG or a text declared as `image/webp`
+- **THEN** it is refused and nothing is stored
+
+#### Scenario: Too large
+- **WHEN** a request sends more than 100 KB
+- **THEN** it is refused and nothing is stored
+
+#### Scenario: Browser that does not make WebP
+- **WHEN** the author generates the image in a browser that cannot encode WebP
+- **THEN** a JPEG is stored, and everybody sees it
+
+#### Scenario: Board with much detail
+- **WHEN** the first file made is over the limit
+- **THEN** the editor lowers its quality until it fits, without asking the author
+
+### Requirement: Images loaded in the lists
+A list SHALL ask for an image only when its card comes into view, and MUST NOT ask for one for an adventure without an image. An image already downloaded MUST NOT be downloaded again until the author changes it.
+
+#### Scenario: Cards out of view
+- **WHEN** a list with 20 adventures opens and 4 cards are in view
+- **THEN** only the images of the cards in view are asked for
+
+#### Scenario: Coming back to the list
+- **WHEN** the user leaves the list and comes back
+- **THEN** the images are shown without asking for them again
+
+#### Scenario: New image
+- **WHEN** the author accepts another image and a user loads the list again
+- **THEN** the user sees the new one
