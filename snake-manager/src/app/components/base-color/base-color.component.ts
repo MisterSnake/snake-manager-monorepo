@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import { fieldMoment } from 'src/app/models/engineVariables';
 import { JsonObject, containsEngineExpression, containsTemplateUse, num } from 'src/app/utils';
 import { NumericValueComponent } from '../numeric-value/numeric-value.component';
@@ -11,7 +11,7 @@ export const DEFAULT_BASE_COLOR = '#969696';
 
 /**
  * A colour of a section (`base_color` or `background_base_color`): a switch, a colour picker and the three channels, each a number or a calculation. The
- * picker is left out while a channel is a calculation. A colour with a template use is shown read-only.
+ * channels are folded while they are all numbers, and the picker is left out while one is a calculation. A colour with a template use is shown read-only.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,8 +42,11 @@ export const DEFAULT_BASE_COLOR = '#969696';
           }
         </div>
         @if (color !== null) {
-          <div class="col-sm-3"></div>
-          <div class="col-sm-8 base-color-channels">
+          @if (!calculated()) {
+            <div><button type="button" class="btn btn-sm btn-link p-0 channels-toggle" [attr.aria-expanded]="channelsOpen()" [attr.aria-controls]="field() + '_channels_' + key()"
+              (click)="channelsOpen.set(!channelsOpen())">{{channelsOpen() ? 'Hide red, green and blue' : 'Use calculations'}}</button></div>
+          }
+          <div class="col-sm-8 base-color-channels" id="{{field()}}_channels_{{key()}}" [hidden]="!channelsOpen()">
             @for (channel of channels; track channel.key) {
               <div class="mb-2 d-flex align-items-start gap-2">
                 <label class="col-form-label-sm" style="min-width: 3.5rem" for="{{field()}}_{{channel.key}}_{{key()}}_number">{{channel.label}}</label>
@@ -75,6 +78,8 @@ export class BaseColorComponent {
   readonly moment = fieldMoment('base_color');
   readonly templated = computed(() => containsTemplateUse(this.value()));
   readonly calculated = computed(() => containsEngineExpression(this.value()));
+  /** Opened by a calculation, and left open when it goes back to a number: the author is there. */
+  readonly channelsOpen = linkedSignal<boolean, boolean>({ source: this.calculated, computation: (calculated, previous) => calculated || (previous?.value ?? false) });
   readonly hex = computed(() => toHex(this.value() ?? {}));
 
   setDefined(defined: boolean): void {

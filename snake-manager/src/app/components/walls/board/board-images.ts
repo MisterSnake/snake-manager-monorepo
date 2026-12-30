@@ -5,7 +5,9 @@ import { EngineLoaderService, GraphicsTools } from '../../../engine/engine-loade
 import { resolveGraphic } from '../../../engine/graphic-resolution';
 import type { EstilosGraficos, LugarGrafica, TipoGrafica, VariablesMotor } from '../../../engine/snake-engine';
 import { EnemyData } from '../../../models/EnemyData';
+import { defaultGraphicSettings, drawableSettings } from '../../../models/defaultGraphic';
 import { BoardPiece } from '../../../models/sectionGraphics';
+import { JsonObject } from '../../../utils';
 import { DrawableGraphic, injectGraphicContents } from '../../graphic-slot/graphic-content';
 import { injectGraphicStyles, injectGraphicVariables } from '../../graphic-view/graphic-variables';
 import { SectionContext } from '../../section-parameters/section-context';
@@ -23,6 +25,11 @@ const PIECES: Readonly<Record<BoardPiece, { place: LugarGrafica; type: TipoGrafi
   normal: { place: 'normal_enemy.entity', type: 'enemy' },
   erratic: { place: 'erratic_enemy.entity', type: 'enemy' }
 };
+
+/** The game's own graphic, with its settings if it has any. */
+interface OwnGraphic {
+  settings: JsonObject | null;
+}
 
 /** One picture to draw; `graphic` undefined: the game's own. */
 interface Wanted {
@@ -60,7 +67,11 @@ export function injectBoardImages(): Signal<Readonly<Record<string, string>>> {
     body: injectGraphicContents(() => [section?.boardGraphics()?.pieces.body], () => 'graphic_snake_body'),
     enemies: injectGraphicContents(() => [section?.boardGraphics()?.pieces.normal, section?.boardGraphics()?.pieces.erratic], () => 'graphic_enemy')
   };
-  const contentOf = ({ name, place }: Wanted) => {
+  const contentOf = ({ name, place, graphic }: Wanted): DrawableGraphic | OwnGraphic | null | undefined => {
+    const settings = defaultGraphicSettings(graphic);
+    if (graphic === undefined || settings !== null) {
+      return { settings };
+    }
     switch (place) {
       case 'snake.head': return contents.head()[0];
       case 'snake.body': return contents.body()[0];
@@ -75,7 +86,7 @@ export function injectBoardImages(): Signal<Readonly<Record<string, string>>> {
   let runs = 0;
 
   effect(() => {
-    const all = wanted().map(item => ({ item, content: item.graphic === undefined ? 'default' as const : contentOf(item) }));
+    const all = wanted().map(item => ({ item, content: contentOf(item) }));
     const known = variables();
     const estilos = styles();
     const run = ++runs;
@@ -111,12 +122,12 @@ export function injectBoardImages(): Signal<Readonly<Record<string, string>>> {
   return images.asReadonly();
 }
 
-function draw(tools: GraphicsTools, { place, type, direction }: Wanted, content: DrawableGraphic | 'default', variables: Partial<VariablesMotor>,
+function draw(tools: GraphicsTools, { place, type, direction }: Wanted, content: DrawableGraphic | OwnGraphic, variables: Partial<VariablesMotor>,
   estilos: EstilosGraficos | null): string | null {
   const canvas = document.createElement('canvas');
   const options = { pxCelda: CELL, celdas: 1, autoReproducir: false, variables, ...(estilos !== null && { estilos }), ...(direction !== undefined && { direccion: direction }) };
   try {
-    if (content !== 'default') {
+    if ('body' in content) {
       const definition = resolveGraphic(content.body, content.inner, content.values, tools.resolverConfiguracion);
       const preview = tools.crearPreview(canvas, definition, { ...options, tipo: type });
       const usable = !preview.problemas.some(problem => problem.gravedad === 'error');
@@ -128,7 +139,8 @@ function draw(tools: GraphicsTools, { place, type, direction }: Wanted, content:
       // the game draws its own instead of a graphic it cannot use
     }
     // the map's colour as it is: in the game each wall varies a little from it
-    const preview = tools.crearPreviewPorDefecto(canvas, place, { ...options, variables: { ...variables, map_color_variation: 0 } });
+    const parametros = 'settings' in content ? drawableSettings(content.settings) : null;
+    const preview = tools.crearPreviewPorDefecto(canvas, place, { ...options, variables: { ...variables, map_color_variation: 0 }, ...(parametros !== null && { parametros }) });
     const image = preview === null ? null : canvas.toDataURL();
     preview?.destruir();
     return image === null ? null : `url("${image}")`;

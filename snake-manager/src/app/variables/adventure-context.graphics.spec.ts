@@ -61,6 +61,12 @@ describe('AdventureContext with graphics in use (spec: graphic-assignment)', () 
     expect(warn).toHaveBeenCalledExactlyOnceWith('styles');
   });
 
+  it("warns about the game's graphics with settings, which an older engine ignores", async () => {
+    const { context, warn } = create();
+    await context.refresh({ custom_maps: [{ general: { fruit_list: [{ x: 0, y: 0, graphic: { entity: { default_graphic: {} } } }] } }] });
+    expect(warn).toHaveBeenCalledExactlyOnceWith('styles');
+  });
+
   it('gives the styles in effect by map and device, setting by setting', async () => {
     const { context } = create();
     const style = (spheres: object) => ({ appearance: { graphic_styles: { spheres } } });

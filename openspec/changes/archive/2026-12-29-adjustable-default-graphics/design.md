@@ -29,9 +29,9 @@ See proposal.md for the motivation. What shapes the approach:
 
 | Place | Settings |
 |---|---|
-| Snake head | Colour, Eyes, Light colours, Softness |
+| Snake head | Colour, Eyes, Pupils, Light colours, Softness |
 | Snake body | Colour, Light colours, Softness |
-| Normal enemy, erratic enemy | Colour, Eyes, Light colours, Softness, Turns per lap (1 to 100) |
+| Normal enemy, erratic enemy | Colour, Eyes, Pupils, Light colours, Softness, Turns per lap (1 to 100) |
 | Item | Fruit, Leaves, Stem, Light colours, Softness |
 | Wall zone | Colour, Bevel proportion, Size, Transparency, Tint of the sides |
 | Walls | none, see decision 3 |
@@ -46,9 +46,13 @@ Each setting has a switch and starts at the value the game uses: the table of co
 
 ### 3. Walls
 
-In the Walls place, choosing "Game's default" saves an empty `default_graphic`, and "Adjust" opens the style of the walls in the "Styles" group: the settings of all the default walls live in one place. In a zone the settings are its own, and those off show the style they inherit. Both use the same two editors of lists.
+The walls have a group of their own, "Walls", with the place of all the walls first and the zones below (asked by the user; it was "Wall zones", with the walls in "Elements"). In that place, choosing "Game's default" saves an empty `default_graphic`, and "Adjust" shows their settings there, as for any other element (asked by the user: the styles no longer has a part for the walls). They are still saved in `graphic_styles.walls`, and so is their colour, `graphic_styles.walls.color` (added to engine 1.9.0, not released yet). It wins over the section's `base_color` for the walls and never writes it, because the background, the graphics and what the map uses later take the map's colour (decided by the user; it was the same value at first). A zone without a colour has that of all the walls, then the map's. "Clear" removes the graphic and the settings, colour included. While the walls have a graphic of the author's, its parameters are shown instead. In a zone the settings are its own, and those off show what they inherit from the settings of the walls. Both use the same two editors of lists.
 
 A zone with `default_graphic` counts as having a graphic, so it can be saved, also with no settings: it takes some cells back to the game's walls.
+
+The choice "Walls and background", the colours that depend on it and the styles of the spheres and the beveled blocks are one group, "Colours and styles", the last one (asked by the user: the colours were above the groups and the styles in a group "Styles"). They are still saved apart. The colours belong to the section's form, so they stay rendered while the group is closed; the samples of the styles are drawn only while it is open. With graphics that come from a template as a whole, the group has the colours only.
+
+The colours are two cards, "Walls" (with the background while it has none of its own: "Walls and background") and "Background", each with its colour, its variation and a sample. The one of the walls is the game's own wall in the map's colour, drawn by the engine, also while all the walls have another; the one of the background is made of patches within the variation, because the engine has no preview of it. Red, green and blue are folded behind "Use calculations": the picker is enough for a plain colour. The user may still undo this layout.
 
 ### 4. Items
 
@@ -61,6 +65,10 @@ A zone with `default_graphic` counts as having a graphic, so it can be saved, al
 - The configuration check gives its problems by setting, not as one message without detail: the author wrote them, unlike the inside of a graphic.
 - "Create variant" and "Generate" work as they do for an empty place.
 
+### 6. Empty objects in the API
+
+An empty `default_graphic` has a meaning, and Mongoose drops empty objects by default. The adventure model keeps them (`minimize: false`), as the template models already did. Stored adventures do not change until they are saved.
+
 ## Risks / Trade-offs
 
 - [Two ways to the game's graphic, empty and chosen] → the text of an empty place keeps saying what applies, and choosing it says that it no longer inherits.
@@ -68,4 +76,4 @@ A zone with `default_graphic` counts as having a graphic, so it can be saved, al
 
 ## Migration Plan
 
-Deploy with or after `map-graphic-styles`; only the site changes. Rollback keeps the values.
+Deploy with or after `map-graphic-styles`, the API before the site: an older API drops an empty `default_graphic` when it saves an adventure, and the place would inherit again. Rolling back the site keeps the values.

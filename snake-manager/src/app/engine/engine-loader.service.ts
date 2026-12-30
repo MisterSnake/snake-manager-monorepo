@@ -35,7 +35,7 @@ export const ENGINE_FEATURES = {
   variables: { minor: VARIABLES_MINOR, uses: 'game values or calculations' },
   operations: { minor: OPERATIONS_MINOR, uses: 'calculations such as "Kept between", "Rescaled", "Rounded" or "If"' },
   graphics: { minor: GRAPHICS_MINOR, uses: 'graphics written where they are used' },
-  styles: { minor: STYLES_MINOR, uses: 'a background with its own colour, graphic styles or beveled blocks' }
+  styles: { minor: STYLES_MINOR, uses: "a background with its own colour, graphic styles, beveled blocks or the game's graphics with settings" }
 } as const;
 export type EngineFeature = keyof typeof ENGINE_FEATURES;
 

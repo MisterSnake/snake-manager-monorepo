@@ -192,4 +192,30 @@ test('saving an adventure with graphics', async t => {
         assert.deepStrictEqual(valueOf(entity.template.template_name), sample('graphic_item').template)
         assert.deepStrictEqual(valueOf(on_eat.template), sample('graphic_effect').template)
     })
+
+    // spec graphic-assignment, "Colour as a parameter"
+    await t.test("a Fruit template with the game's own fruit and a parameter in it is saved, published and expanded", async () => {
+        const graphic = { entity: { default_graphic: {
+            color: { template_parameter: 'colour', default_value: { red: 200, green: 200, blue: 0 } }, softness: 60, light_colors: []
+        } } }
+        const fruit = await createTemplate('ana', 'Lemon', 'fruit_item', { graphic })
+        const version = await publish('ana', fruit._id)
+        assert.strictEqual(version.status, 201, version.body.message)
+        const { _id: id, parameters } = version.body.public_template
+        assert.deepStrictEqual(parameters.map(({ name }) => name), ['colour'])
+        assert.deepStrictEqual((await PublicTemplate.findById(id).lean()).template, { graphic })
+
+        const green = { red: 0, green: 200, blue: 0 }
+        for (const [user, key, reference, prefix] of [['ana', 'user_template', fruit._id, '__ut_'], ['ben', 'public_template', id, '__pt_']]) {
+            const own = { appearance: { graphic_defaults: { snake: { head: { default_graphic: { color: green } } }, walls: { regions: [{ entity: { default_graphic: {} } }] } } } }
+            const adventure = await createAdventure(user, { custom_maps: [map('m1', {
+                ...own, fruit_list: [{ [key]: reference }, { [key]: { template_name: reference, colour: green } }]
+            })] })
+            const { body } = await as(user).get(`/adventures/${adventure}`)
+            assert.deepStrictEqual(body.configuration.custom_maps[0].general,
+                { ...own, fruit_list: [{ template: prefix + reference }, { template: { colour: green, template_name: prefix + reference } }] })
+            const [definition] = body.configuration.general_configurations.general.define_templates
+            assert.deepStrictEqual([definition.template_name, definition.template_value], [prefix + reference, { graphic }])
+        }
+    })
 })

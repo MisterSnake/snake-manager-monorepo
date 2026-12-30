@@ -1,12 +1,12 @@
 import schema from '../engine/snake-engine.schema.json';
 import { JsonObject, asRecord } from '../utils';
-import { GraphicStyles, STYLE_GROUPS, isEditableLight, isEditableTint, isNumberSetting, startingStyle, stylesInEffect, usesStyles } from './graphicStyles';
+import { GraphicStyles, PROPORTION, STYLE_GROUPS, TINTS, isEditableLight, isEditableTint, isNumberSetting, startingStyle, stylesInEffect, usesStyles } from './graphicStyles';
 import { MapParameters } from './mapParameters';
 
 const full = {
   spheres: { light_colors: [{ red: 150, green: 0, blue: 200, intensity: 10 }], softness: 40, degradation_direction: 225 },
   beveled_blocks: { beveled_proportion: 25, bevel_composition: [{ direction: 'left', lighten: 10 }] },
-  walls: { beveled_proportion: 25, size: 100, transparency: 0, bevel_composition: [] }
+  walls: { color: { red: 9, green: 8, blue: 7 }, beveled_proportion: 25, size: 100, transparency: 0, bevel_composition: [] }
 };
 const load = (section: JsonObject): MapParameters => {
   const map = new MapParameters();
@@ -42,7 +42,7 @@ describe('GraphicStyles', () => {
 
   it('reads and writes every setting, and counts them', () => {
     const map = load({ appearance: { graphic_styles: full } });
-    expect(map.graphics.count).toBe(9);
+    expect(map.graphics.count).toBe(10);
     map.graphics.styles.set('spheres', 'softness', 70);
     map.graphics.styles.set('walls', 'size', null);
     const { size, ...walls } = full.walls;
@@ -66,7 +66,7 @@ describe('GraphicStyles', () => {
     const setting = (group: number, index: number) => STYLE_GROUPS[group].settings[index];
     expect(read.kept('spheres', setting(0, 1))).toBe('{{map_current_level}}');
     expect(read.keptGroup('beveled_blocks')).toEqual({ template: 'Look' });
-    expect(read.kept('walls', setting(2, 3))).toEqual({ template: 'Sides' });
+    expect(read.kept('walls', setting(2, 4))).toEqual({ template: 'Sides' });
     read.set('walls', 'size', 90);
     expect(map.getSnakeParams()).toEqual({ appearance: { graphic_styles: { ...styles, walls: { ...styles.walls, size: 90 } } } });
     read.clearGroup('beveled_blocks');
@@ -98,14 +98,13 @@ describe('GraphicStyles', () => {
   });
 
   it('starts a setting of the walls at what the beveled blocks have (spec: From the blocks)', () => {
-    const [, blocks, walls] = STYLE_GROUPS;
     const own = new GraphicStyles({ beveled_blocks: { beveled_proportion: 40, bevel_composition: [] } });
     const inherited = [{ source: 'g', styles: new GraphicStyles({ beveled_blocks: { beveled_proportion: 10 } }) }];
-    expect(startingStyle(own, inherited, 'walls', walls.settings[0])).toBe(40);
-    expect(startingStyle(new GraphicStyles(), inherited, 'walls', walls.settings[0])).toBe(10);
-    expect(startingStyle(own, inherited, 'beveled_blocks', blocks.settings[0])).toBe(25);
+    expect(startingStyle(own, inherited, 'walls', PROPORTION)).toBe(40);
+    expect(startingStyle(new GraphicStyles(), inherited, 'walls', PROPORTION)).toBe(10);
+    expect(startingStyle(own, inherited, 'beveled_blocks', PROPORTION)).toBe(25);
     // an empty list is the game's own sides
-    expect(startingStyle(own, inherited, 'walls', walls.settings[3])).toHaveLength(4);
+    expect(startingStyle(own, inherited, 'walls', TINTS)).toHaveLength(4);
   });
 });
 

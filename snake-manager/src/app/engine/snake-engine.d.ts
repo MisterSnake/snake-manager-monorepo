@@ -133,6 +133,8 @@ export interface EstiloBloques {
 }
 
 export interface EstiloMuros extends EstiloBloques {
+  /** That of the map (`base_color`) when left out. It changes only the walls. */
+  color?: ColorAjuste;
   /** 0 to 100, black border included. */
   size?: number;
   /** 0 to 100. */
@@ -155,12 +157,13 @@ export interface EstilosGraficos {
 
 /**
  * The content of a `default_graphic` (API 1.9.0). Each place reads its own: `color`, `light_colors` and `softness` the
- * snake, the enemies and the item; `eyes_color` the head and the enemies; `turns_per_lap` the enemies; `leaves_color`
+ * snake, the enemies and the item; `eyes_color` and `pupils_color` the head and the enemies; `turns_per_lap` the enemies; `leaves_color`
  * and `stem_color` the item; `color` and those of `EstiloMuros` the walls. The schema has the usual value of each one.
  */
 export interface ParametrosGraficaPorDefecto extends EstiloMuros {
   color?: ColorAjuste;
   eyes_color?: ColorAjuste;
+  pupils_color?: ColorAjuste;
   leaves_color?: ColorAjuste;
   stem_color?: ColorAjuste;
   light_colors?: LuzEsfera[];

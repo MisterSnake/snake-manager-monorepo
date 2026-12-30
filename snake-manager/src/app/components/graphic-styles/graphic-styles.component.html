@@ -5,15 +5,15 @@
   @if (drawable() === false) {
     <p class="small text-body-secondary samples-unavailable">Samples cannot be shown: they need game engine 1.9.0 or later.</p>
   }
-  @for (part of parts(); track part.group) {
-    <div class="style-part mb-3" [attr.data-style]="part.group">
+  @for (part of groups; track part.key) {
+    <div class="style-part mb-3" [attr.data-style]="part.key">
       <div class="d-flex align-items-center gap-3 mb-2">
         @if (drawable()) {
           <div class="style-sample">
-            @switch (part.group) {
-              @case ('spheres') { <app-graphic-value kind="graphic_item" [value]="sampleSphere" [size]="72" label="Sample of a ball"></app-graphic-value> }
-              @case ('beveled_blocks') { <app-graphic-value kind="graphic_wall" [value]="sampleBlock" [size]="72" label="Sample of a beveled block"></app-graphic-value> }
-              @case ('walls') { <app-default-graphic place="walls.entity" [size]="72" label="Sample of a default wall"></app-default-graphic> }
+            @if (part.key === 'spheres') {
+              <app-graphic-value kind="graphic_item" [value]="sampleSphere" [size]="72" label="Sample of a ball"></app-graphic-value>
+            } @else {
+              <app-graphic-value kind="graphic_wall" [value]="sampleBlock" [size]="72" label="Sample of a beveled block"></app-graphic-value>
             }
           </div>
         }
@@ -22,59 +22,9 @@
           <p class="small text-body-secondary mb-0">{{part.about}}</p>
         </div>
       </div>
-      @if (part.kept !== undefined) {
-        <app-templated-badge [value]="part.kept" clearable="always" (cleared)="clearGroup(part.group)"></app-templated-badge>
-      } @else {
-        <div class="style-settings">
-          @for (row of part.rows; track row.setting.key) {
-            <div class="graphics-field style-setting" [class.wide]="row.list !== null" [attr.data-setting]="row.setting.key" [attr.data-param-field]="row.path">
-              @if (row.kept !== undefined) {
-                <div class="col-sm-3">{{row.setting.label}}</div>
-                <app-templated-badge [value]="row.kept" clearable="always" (cleared)="set(part.group, row.setting.key, null)"></app-templated-badge>
-              } @else {
-                @let defined = row.list !== null || (row.number !== null && row.number.value !== null);
-                <div class="col-sm-3">
-                  <div class="form-check form-switch">
-                    <input type="checkbox" class="form-check-input" id="{{row.id}}_define" #defineInput [checked]="defined" (change)="define(part.group, row.setting, defineInput.checked)">
-                    <label class="form-check-label" for="{{row.id}}_define">{{row.setting.label}}</label>
-                  </div>
-                </div>
-                <p class="small text-body-secondary mb-1">{{row.setting.about}}</p>
-                @if (!defined) {
-                  <div>
-                    <span class="d-inline-block style-inherited">{{row.inherited.text}}</span>
-                    @if (row.inherited.lists) {
-                      <button type="button" class="btn btn-outline-secondary btn-sm ms-2" id="{{row.id}}_usual" (click)="set(part.group, row.setting.key, [])">Use the game's usual shading</button>
-                    }
-                  </div>
-                } @else if (row.number; as number) {
-                  <div class="d-flex align-items-start gap-3">
-                    <span class="number-value">{{number.value}}{{unit(number)}}</span>
-                    @if (number.key === 'degradation_direction') {
-                      <span class="fs-4 light-arrow" aria-hidden="true"><i class="fas fa-arrow-right" [style.transform]="'rotate(' + number.value + 'deg)'"></i></span>
-                    }
-                    <div class="flex-grow-1">
-                      <input type="range" class="form-range" id="{{row.id}}" #range [min]="number.min" [max]="number.max" [attr.aria-label]="part.label + ': ' + number.label"
-                        [value]="number.value" (input)="set(part.group, number.key, +range.value)">
-                      @if (number.mark) {
-                        <div class="slider-marks position-relative small text-body-secondary text-center lh-1" style="height: 1.6rem" aria-hidden="true">
-                          <span class="slider-mark position-absolute translate-middle-x text-nowrap" [style.left]="markPosition(number)">|<br>Default</span>
-                        </div>
-                      }
-                    </div>
-                  </div>
-                } @else if (row.list; as list) {
-                  @if (row.setting.key === 'light_colors') {
-                    <app-light-colors [entries]="list" [key]="row.id" (entriesChange)="set(part.group, 'light_colors', $event)"></app-light-colors>
-                  } @else {
-                    <app-bevel-composition [entries]="list" [key]="row.id" (entriesChange)="set(part.group, 'bevel_composition', $event)"></app-bevel-composition>
-                  }
-                }
-              }
-            </div>
-          }
-        </div>
-      }
+      <div class="style-settings">
+        <app-style-settings [styles]="styles()" [group]="part.key" [key]="key()" [inherited]="inherited()" [emptyText]="emptyText()" (changed)="changed.emit()"></app-style-settings>
+      </div>
     </div>
   }
 }

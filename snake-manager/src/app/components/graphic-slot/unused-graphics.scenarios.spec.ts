@@ -49,6 +49,7 @@ describe('Choosing an unused graphic (spec: graphic-generation)', () => {
     await settle();
     await click('#general_graphicsToggle');
     await click('#general_graphics_elementsToggle');
+    await click('#general_graphics_wallsToggle');
   }
   afterEach(() => vi.unstubAllGlobals());
 
@@ -110,7 +111,7 @@ describe('Choosing an unused graphic (spec: graphic-generation)', () => {
     await click(button('Cancel'));
     expect(await chooser('walls_entity', 'graphic_wall', lava)).toHaveLength(1);
     await click('#general_graphics_walls_entity_choose');
-    await click('#general_graphics_elementsToggle');
+    await click('#general_graphics_wallsToggle');
     panel().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
     await settle();
     await click(button('Save Changes'));

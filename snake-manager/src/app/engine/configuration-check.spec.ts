@@ -65,6 +65,28 @@ describe('checkConfiguration', () => {
       ]);
     });
 
+    it("tells which setting of the game's own graphic is wrong, in every place", () => {
+      const own = (settings: object) => ({ default_graphic: settings });
+      expect(checkConfiguration({ custom_maps: [{ general: { appearance: { graphic_defaults: { item: { entity: own({}) }, walls: { entity: own({}), regions: [{ entity: own({}) }] } } } } }] }, tools)).toEqual([]);
+      const gold = { template_name: 'gold', _editor: { kind: 'fruit_item' }, template_value: { graphic: { entity: own({ softness: 0, color: { template_parameter: 'c' } }) } } };
+      const problems = checkConfiguration({
+        custom_maps: [{ general: {
+          define_templates: [gold],
+          appearance: { graphic_defaults: { snake: { head: own({ softness: 101, eyes_color: { red: 300 } }) }, item: own({ softness: 0 }), walls: { regions: [{ entity: own({ size: 101, softness: 3 }) }] } } },
+          walls: [[0]], fruit_list: [{ x: 0, y: 0, graphic: { entity: own({ softness: 200 }) } }]
+        } }]
+      }, tools);
+      expect(problems.map(({ path, message }) => `${path}: ${message}`).sort()).toEqual([
+        '/appearance/graphic_defaults/item/default_graphic/softness: must be at least 1',
+        '/appearance/graphic_defaults/snake/head/default_graphic/eyes_color/red: must be at most 255',
+        '/appearance/graphic_defaults/snake/head/default_graphic/softness: must be at most 100',
+        '/appearance/graphic_defaults/walls/regions/0/entity/default_graphic/size: must be at most 100',
+        '/appearance/graphic_defaults/walls/regions/0/entity/default_graphic/softness: is not a key the game knows',
+        '/fruit_list/0/graphic/entity/default_graphic/softness: must be at most 100',
+        '/graphic/entity/default_graphic/softness: must be at least 1'
+      ]);
+    });
+
     it('keeps the place of a problem in the range of a zone', () => {
       const configuration = { custom_maps: [{ general: { appearance: { graphic_defaults: { walls: { regions: [{ x: 'a', entity: drawable }] } } } } }] };
       expect(checkConfiguration(configuration, tools).map(problem => problem.path)).toEqual(['/appearance/graphic_defaults/walls/regions/0/x']);

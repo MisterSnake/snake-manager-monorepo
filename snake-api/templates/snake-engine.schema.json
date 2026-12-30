@@ -777,6 +777,7 @@
           "properties": {
             "color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 0, "green": 100, "blue": 60 } },
             "eyes_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 200, "green": 200, "blue": 200 } },
+            "pupils_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 0, "green": 0, "blue": 0 } },
             "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
             "softness": { "$ref": "#/$defs/graphic_softness" }
           },
@@ -831,6 +832,7 @@
           "properties": {
             "color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 150, "green": 0, "blue": 150 } },
             "eyes_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 190, "green": 190, "blue": 190 } },
+            "pupils_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 0, "green": 0, "blue": 0 } },
             "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
             "softness": { "$ref": "#/$defs/graphic_softness" },
             "turns_per_lap": { "description": "Turns that its spheres take to go around once.", "anyOf": [{ "type": "number", "minimum": 1, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 7 }
@@ -850,6 +852,7 @@
           "properties": {
             "color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 200, "green": 0, "blue": 50 } },
             "eyes_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 190, "green": 190, "blue": 190 } },
+            "pupils_color": { "$ref": "#/$defs/graphic_fixed_color", "default": { "red": 0, "green": 0, "blue": 0 } },
             "light_colors": { "$ref": "#/$defs/graphic_light_colors" },
             "softness": { "$ref": "#/$defs/graphic_softness" },
             "turns_per_lap": { "description": "Turns that its spheres take to go around once.", "anyOf": [{ "type": "number", "minimum": 1, "maximum": 100 }, { "$ref": "#/$defs/engine_variable" }], "default": 7 }
@@ -869,7 +872,7 @@
       "additionalProperties": false
     },
     "graphic_default_wall_zone": {
-      "description": "The game's own walls in a zone; what is left out comes from graphic_styles, and the colour from the map.",
+      "description": "The game's own walls in a zone; what is left out comes from graphic_styles, then the colour from the map.",
       "type": "object",
       "required": ["default_graphic"],
       "properties": {
@@ -914,6 +917,7 @@
           "description": "The game's own walls, over beveled_blocks.",
           "type": "object",
           "properties": {
+            "color": { "$ref": "#/$defs/graphic_fixed_color", "default": "{{map_base_color}}" },
             "beveled_proportion": { "$ref": "#/$defs/graphic_beveled_proportion" },
             "size": { "$ref": "#/$defs/graphic_wall_size" },
             "transparency": { "$ref": "#/$defs/graphic_transparency" },

@@ -1,4 +1,5 @@
 import { JsonObject, asRecord, hasKeys, isRecord, isSet, isTemplateUse, unknownKeys } from '../utils';
+import { DefaultGraphicSettings, defaultGraphicSettings } from './defaultGraphic';
 import { GraphicStyles } from './graphicStyles';
 import { GraphicKind } from './templateLibrary';
 import { TemplateUse, editableUse } from './templateUse';
@@ -34,7 +35,7 @@ export const ELEMENT_PLACES: readonly GraphicPlace[] = [
     { entity: 'item', role: 'entity', kind: 'graphic_item', label: 'Item' },
     { entity: 'normal_enemy', role: 'entity', kind: 'graphic_enemy', label: 'Normal enemy' },
     { entity: 'erratic_enemy', role: 'entity', kind: 'graphic_enemy', label: 'Erratic enemy' },
-    { entity: 'walls', role: 'entity', kind: 'graphic_wall', label: 'Walls' }
+    { entity: 'walls', role: 'entity', kind: 'graphic_wall', label: 'All the walls' }
 ];
 export const EFFECT_PLACES: readonly GraphicPlace[] = [
     { entity: 'item', role: 'on_eat', kind: 'graphic_effect', label: 'When an item is eaten' },
@@ -43,20 +44,33 @@ export const EFFECT_PLACES: readonly GraphicPlace[] = [
     { entity: 'erratic_enemy', role: 'on_player_crash', kind: 'graphic_effect', label: 'Crash into an erratic enemy' }
 ];
 
+/** The roles of an element's look: they can have the game's own graphic with settings; an effect cannot. */
+const LOOK_ROLES: readonly string[] = ['head', 'body', 'entity'];
+
+/** True when the value is a graphic by itself, not an object with one per role. */
+function isGraphicItself(value: unknown): boolean {
+    return !isRecord(value) || isTemplateUse(value) || 'animation' in value || 'default_graphic' in value;
+}
+
 /**
- * The graphic of one place: a use of a graphic template (edited in place), a value kept as loaded (a name, a definition,
- * a use the editor cannot read), or nothing.
+ * The graphic of one place: a use of a graphic template or the settings of the game's own graphic (both edited in place),
+ * a value kept as loaded (a name, a definition, a use the editor cannot read), or nothing.
  */
 export class GraphicSlot {
     use: TemplateUse | null = null;
+    settings: DefaultGraphicSettings | null = null;
     kept: unknown = undefined;
 
-    static from(value: unknown): GraphicSlot {
+    /** `effect`: the place of an effect, where the game's own graphic cannot be chosen. */
+    static from(value: unknown, effect = false): GraphicSlot {
         const slot = new GraphicSlot();
         const use = editableUse(value);
+        const settings = effect ? null : defaultGraphicSettings(value);
         // keys next to the template would change the graphic itself
         if (use !== null && !hasKeys(use.overrides)) {
             slot.use = use;
+        } else if (settings !== null) {
+            slot.settings = new DefaultGraphicSettings(settings);
         } else if (isSet(value)) {
             slot.kept = structuredClone(value);
         }
@@ -64,22 +78,29 @@ export class GraphicSlot {
     }
 
     get isSet(): boolean {
-        return this.use !== null || this.kept !== undefined;
+        return this.use !== null || this.settings !== null || this.kept !== undefined;
     }
 
     choose(use: TemplateUse): void {
+        this.clear();
         this.use = use;
-        this.kept = undefined;
+    }
+
+    /** Chooses the game's own graphic, which then comes before an inherited one. */
+    chooseDefault(settings = new DefaultGraphicSettings()): void {
+        this.clear();
+        this.settings = settings;
     }
 
     clear(): void {
         this.use = null;
+        this.settings = null;
         this.kept = undefined;
     }
 
     /** The saved value; undefined when nothing is chosen. */
     getSnakeParams(): unknown {
-        return this.use?.getSnakeParams() ?? structuredClone(this.kept);
+        return (this.use ?? this.settings)?.getSnakeParams() ?? structuredClone(this.kept);
     }
 }
 
@@ -100,9 +121,8 @@ export class EntityGraphics {
         const graphics = new EntityGraphics();
         roles.forEach(role => { graphics.slots[role] = new GraphicSlot(); });
         for (const value of Object.values(values)) {
-            // an object with `animation` is the graphic itself
-            if (isRecord(value) && !isTemplateUse(value) && !('animation' in value)) {
-                roles.filter(role => isSet(value[role])).forEach(role => { graphics.slots[role] = GraphicSlot.from(value[role]); });
+            if (isRecord(value) && !isGraphicItself(value)) {
+                roles.filter(role => isSet(value[role])).forEach(role => { graphics.slots[role] = GraphicSlot.from(value[role], !LOOK_ROLES.includes(role)); });
                 Object.assign(graphics.extra, unknownKeys(value, roles));
             } else if (isSet(value)) {
                 (roles.includes('entity') ? ['entity' as const] : roles).forEach(role => { graphics.slots[role] = GraphicSlot.from(value); });
@@ -124,7 +144,7 @@ export class EntityGraphics {
     /** Loaded in the short form, so a role has no place of its own in the saved value until something changes. */
     get short(): boolean {
         return JSON.stringify(this.build()) === this.snapshot
-            && Object.values(this.loaded).some(value => !isRecord(value) || isTemplateUse(value) || 'animation' in value);
+            && Object.values(this.loaded).some(isGraphicItself);
     }
 
     /** What it holds, in the role form. */
@@ -211,7 +231,7 @@ export class WallZone {
         zone.x = ZoneRange.from(value['x']);
         zone.y = ZoneRange.from(value['y']);
         zone.entity = GraphicSlot.from(value['entity']);
-        zone.crash = GraphicSlot.from(value['on_player_crash']);
+        zone.crash = GraphicSlot.from(value['on_player_crash'], true);
         zone.extra = unknownKeys(value, ['x', 'y', 'entity', 'on_player_crash']);
         return zone;
     }

@@ -38,7 +38,7 @@ See proposal.md for the motivation. What shapes the approach:
 
 ### 2. Walls and background: one choice
 
-Above the colours, "Walls and background": "Same colours" or "Separate colours". The second shows the background's colour and variation, and labels the present ones as the walls'. A section is separate when it has either background key.
+Above the colours, "Walls and background" (in the group "Colours and styles", with the styles, since `adjustable-default-graphics`): "Same colours" or "Separate colours". The second shows the background's colour and variation, and labels the present ones as the walls'. A section is separate when it has either background key.
 
 Choosing "Separate colours" starts at the colour and variation the background has now, from `map_background_base_color` and `map_background_color_variation` of the saved map, so nothing jumps. Without an engine that gives them it starts at the base colour and a variation of 12. Going back to "Same colours" removes both keys. The section says when the separate colours are inherited.
 

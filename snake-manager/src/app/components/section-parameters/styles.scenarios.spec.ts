@@ -81,12 +81,41 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       const base_color = { red: 0, green: 200, blue: 0 };
       await open('map', { map: { base_color }, variables: now });
       expect(element.querySelector('.background-color')).toBeNull();
-      expect(text('label[for="define_base_color_k"]')).toBe('Base colour');
+      expect(text('.walls-colours .colour-card-title')).toBe('Walls and background');
       await click('#k_backgroundSeparate');
       expect(host.dirty).toBe(true);
-      expect(text('label[for="define_base_color_k"]')).toBe('Colour of the walls');
-      expect(text('label[for="define_color_variation_k"]')).toBe('Variation of the walls');
+      expect(Array.from(element.querySelectorAll('.colour-card-title'), title => title.textContent)).toEqual(['Walls', 'Background']);
+      expect(Array.from(element.querySelectorAll('.colour-card .form-check-label'), label => label.textContent)).toEqual(['Colour', 'Variation', 'Colour', 'Variation']);
       expect(saved()).toEqual({ base_color, background_base_color: { red: 120, green: 230, blue: 120 }, background_color_variation: 17 });
+    });
+
+    it('has the colours in a group that folds, and says which are set (Group of the colours)', async () => {
+      await open('map', { map: { base_color: { red: 0, green: 200, blue: 0 } }, variables: now });
+      const group = element.querySelector('[data-group="styles"]')!;
+      const fields = group.querySelector<HTMLElement>('.colour-fields')!.parentElement!;
+      expect(group.previousElementSibling!.querySelector('[data-group="effects"]')).not.toBeNull();
+      expect(group.nextElementSibling).toBeNull();
+      expect(fields.hidden).toBe(true);
+      expect(text('[data-group="styles"] .group-summary')).toBe('Base colour');
+      await click('#k_graphics_stylesToggle');
+      expect(fields.hidden).toBe(false);
+      await click('#k_backgroundSeparate');
+      expect(text('[data-group="styles"] .group-summary')).toBe('Colour of the walls, Background colour, Background variation');
+      // the styles are below the colours, in the same group
+      expect(Array.from(group.querySelectorAll('h6'), title => title.textContent)).toEqual(['Colours', 'Spheres', 'Beveled blocks']);
+      await click(S + 'spheres_softness_define');
+      expect(text('[data-group="styles"] .group-summary')).toBe('Colour of the walls, Background colour, Background variation, Spheres');
+      // closing it keeps what is not saved
+      await click('#k_graphics_stylesToggle');
+      expect(saved()).toMatchObject({ background_color_variation: 17 });
+    });
+
+    it('keeps the colours while the graphics come from a template', async () => {
+      await open('map', { map: { appearance: { template: 'Look' }, color_variation: 5 } });
+      expect(text('[data-group="styles"] .group-summary')).toBe('Colour variation');
+      await click('#k_graphics_stylesToggle');
+      expect(element.querySelector('.colour-fields')).not.toBeNull();
+      expect(element.querySelector('app-graphic-styles')).toBeNull();
     });
 
     it('is saved apart from the walls, and removed again (Dark background, Back to one colour)', async () => {
@@ -94,7 +123,11 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       await open('map', { map: { base_color }, variables: now });
       await click('#k_backgroundSeparate');
       await type('#background_base_color_k', '#000000');
+      const patches = () => new Set(Array.from(element.querySelectorAll<HTMLElement>('.background-sample span'), patch => patch.style.background));
+      await type('[data-key="background_color_variation"] input[type="range"]', '0');
+      expect([...patches()]).toEqual(['rgb(0, 0, 0)']);
       await type('[data-key="background_color_variation"] input[type="range"]', '3');
+      expect(patches().size).toBeGreaterThan(1);
       expect(saved()).toEqual({ base_color, background_base_color: { red: 0, green: 0, blue: 0 }, background_color_variation: 3 });
       await click('#k_backgroundSame');
       expect(element.querySelector('.background-color')).toBeNull();
@@ -109,8 +142,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
 
     it('says where separate colours are inherited from', async () => {
       await open('map', { global: { background_base_color: { red: 1, green: 2, blue: 3 } } });
-      expect(text('.background-inherited')).toBe("The background has its own colours, from the adventure's general section.");
-      expect(text('label[for="k_backgroundSame"]')).toBe('Not set here');
+      expect(text('label[for="k_backgroundSame"]')).toBe("Inherited from the adventure's general section");
       expect(saved()).toEqual({});
     });
 
@@ -135,10 +167,16 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       await click('#k_graphics_stylesToggle');
     };
 
+    /** The walls' settings are in their place, among the elements. */
+    const openWalls = async () => {
+      await click('#k_graphics_wallsToggle');
+      await click('#k_graphics_walls_entity_adjust');
+    };
+
     it('counts the background and a style (Background and a style)', async () => {
       await openStyles('map', { map: { background_base_color: { red: 0, green: 0, blue: 0 }, appearance: { graphic_styles: { spheres: { softness: 60 } } } } });
       expect(summary()).toBe('2 set');
-      expect(text('[data-group="styles"] .group-summary')).toBe('Spheres');
+      expect(text('[data-group="styles"] .group-summary')).toBe('Background colour, Spheres');
     });
 
     it('saves two lights in their order, and the sample shows them (Strange light)', async () => {
@@ -164,7 +202,9 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       expect(styles()).toEqual({ beveled_blocks: { bevel_composition: usual } });
       await click(S + 'beveled_blocks_beveled_proportion_define');
       await type(S + 'beveled_blocks_beveled_proportion', '40');
-      expect(text('[data-style="walls"] [data-setting="beveled_proportion"] .style-inherited')).toBe('40 %, from the beveled blocks');
+      expect(element.querySelector('[data-style="walls"]')).toBeNull();
+      await openWalls();
+      expect(text('.wall-settings [data-setting="beveled_proportion"] .style-inherited')).toBe('40 %, from the beveled blocks');
       await click(S + 'walls_beveled_proportion_define');
       await click(S + 'walls_transparency_define');
       expect(asRecord(styles())['walls']).toEqual({ beveled_proportion: 40, transparency: 0 });
@@ -199,10 +239,11 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       const graphic_styles = { spheres: { softness: '{{map_current_level}}' }, walls: { template: 'Look' } };
       await openStyles('map', { global: { define_templates: [{ template_name: 'Look', template_value: { size: 50 } }] }, map: { appearance: { graphic_styles } } });
       expect(styles()).toEqual(graphic_styles);
+      await openWalls();
       // the sample has what the template gives
       expect(stub.defaults.filter(({ destroyed }) => !destroyed).at(-1)!.options.estilos).toEqual({ spheres: { softness: '{{map_current_level}}' }, walls: { size: 50 } });
       await click('[data-setting="softness"] .clear-kept');
-      await click('[data-style="walls"] .clear-kept');
+      await click('.wall-settings .clear-kept');
       expect(saved()).toEqual({});
     });
 
@@ -237,7 +278,8 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
     });
 
     it('keeps the colour of the default wall while a style is edited', async () => {
-      await openStyles('map', { variables: { map_color_variation: 55 } });
+      await open('map', { variables: { map_color_variation: 55 } });
+      await openWalls();
       await click(S + 'walls_size_define');
       const walls = stub.defaults.filter(({ place }) => place === 'walls.entity');
       expect(walls.length).toBeGreaterThan(1);
@@ -248,6 +290,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       await openStyles('map', { supports: false });
       expect(element.querySelector('.samples-unavailable')).not.toBeNull();
       expect(element.querySelector('.style-sample')).toBeNull();
+      await openWalls();
       await click(S + 'walls_size_define');
       expect(styles()).toEqual({ walls: { size: 100 } });
     });
@@ -269,6 +312,7 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
         map: { appearance: { graphic_defaults, graphic_styles: { spheres: { softness: 80 } } } }
       });
       await click('#k_graphics_elementsToggle');
+      await click('#k_graphics_wallsToggle');
       const estilos = { spheres: { ...light, softness: 80 } };
       expect(stub.previews.filter(({ destroyed }) => !destroyed).map(({ options }) => options.estilos)).toEqual([estilos]);
       expect(stub.defaults.filter(({ destroyed }) => !destroyed).every(({ options }) => JSON.stringify(options.estilos) === JSON.stringify(estilos))).toBe(true);
@@ -277,9 +321,10 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
     it("follow the rule of the profile: the section's own appearance replaces it", async () => {
       const cave = { template_name: 'cave', _editor: { kind: 'map_section' }, template_value: { appearance: { graphic_styles: { walls: { size: 60 } } } } };
       await open('map', { global: { define_templates: [cave] }, map: { template: 'cave' } });
-      await click('#k_graphics_stylesToggle');
+      await click('#k_graphics_wallsToggle');
+      await click('#k_graphics_walls_entity_adjust');
       const wall = () => stub.defaults.filter(({ destroyed }) => !destroyed).at(-1)!.options.estilos;
-      expect(text('[data-style="walls"] [data-setting="size"] .style-inherited')).toBe("60 %, from this section's profile");
+      expect(text('.wall-settings [data-setting="size"] .style-inherited')).toBe("60 %, from this section's profile");
       expect(wall()).toEqual({ walls: { size: 60 } });
       await click(S + 'walls_transparency_define');
       expect(wall()).toEqual({ walls: { transparency: 0 } });
@@ -294,13 +339,14 @@ describe('Background and styles of a section (spec: map-graphic-styles)', () => 
       await open('map', { map: { walls } });
       const board = () => stub.defaults.filter(({ place, options }) => place === 'walls.entity' && options.autoReproducir === false);
       expect(board()).toHaveLength(1);
-      await click('#k_graphics_stylesToggle');
+      await click('#k_graphics_wallsToggle');
+      await click('#k_graphics_walls_entity_adjust');
       await click(S + 'walls_beveled_proportion_define');
       await type(S + 'walls_beveled_proportion', '45');
       expect(board().at(-1)!.options.estilos).toEqual({ walls: { beveled_proportion: 45 } });
       const drawn = board().length;
       // something else is edited: no wall is drawn again
-      await click('#define_base_color_k');
+      await click('#define_color_variation_k');
       expect(board()).toHaveLength(drawn);
     });
   });

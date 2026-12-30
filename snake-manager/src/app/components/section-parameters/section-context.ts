@@ -83,6 +83,8 @@ export class SectionContext {
   readonly boardGraphics = signal<BoardGraphics | null>(null);
   /** The styles in effect, as being edited, for previews and the board; null: none to draw with. */
   readonly graphicStyles = signal<EstilosGraficos | null>(null);
+  /** The section's own `base_color` as being edited, for previews and the board; null: none, or not plain numbers. */
+  readonly baseColor = signal<{ red: number; green: number; blue: number } | null>(null);
   /** The wall zones to outline on the board, while their editor is open. */
   readonly shownZones = signal<readonly WallZone[]>([]);
   /** The zone being marked, for the board and for the bar shown meanwhile; null: none. */

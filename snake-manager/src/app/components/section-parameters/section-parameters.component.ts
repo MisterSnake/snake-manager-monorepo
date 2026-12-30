@@ -38,7 +38,10 @@ import { PublicTemplateAlertsComponent } from '../public-template-alerts/public-
 import { BaseColorComponent, DEFAULT_BASE_COLOR } from '../base-color/base-color.component';
 import { fromHex } from '../base-color/hex';
 import type { EstilosGraficos } from 'src/app/engine/snake-engine';
-import { stylesInEffect } from 'src/app/models/graphicStyles';
+import { defaultGraphicSettings } from 'src/app/models/defaultGraphic';
+import { DefaultGraphicComponent } from '../graphic-slot/default-graphic.component';
+import { GraphicStylesComponent } from '../graphic-styles/graphic-styles.component';
+import { SHARED_STYLE_GROUPS, inheritedStyle, stylesInEffect } from 'src/app/models/graphicStyles';
 import { InheritedGraphics, SectionGraphics, boardGraphics, inheritedGraphic, namedGraphic } from 'src/app/models/sectionGraphics';
 import { AnimatedWallsNoticeComponent } from '../section-graphics/animated-walls-notice.component';
 import { SectionGraphicsComponent } from '../section-graphics/section-graphics.component';
@@ -148,6 +151,11 @@ function globalIndex(key: GenerationKey, label: string, sliderMax: number, step:
 
 /** The variation of a background with its own colour where the engine does not tell the one it has. */
 const DEFAULT_BACKGROUND_VARIATION = 12;
+/** How far each patch of the background's sample is from the colour, per channel, as a share of the variation. */
+const SAMPLE_PATCHES = [
+  [0, 0, 0], [0.8, -0.3, 0.5], [-0.6, 0.7, -0.2], [0.3, 0.9, -0.8], [-0.9, -0.4, 0.6], [0.5, 0.2, 1], [1, -0.7, -0.5], [-0.2, -1, 0.3],
+  [0.6, 0.5, -1], [-1, 0.1, 0.8], [0.1, -0.6, -0.4], [0.9, 0.8, 0.2], [-0.5, 1, 0.4], [0.4, -0.8, 0.9], [-0.8, 0.3, -0.7], [0.2, -0.2, 0.7]
+] as const;
 
 /** The map generation and graphics settings, in the order they are shown. */
 const GENERATION_FIELDS: readonly NumberField[] = [
@@ -259,7 +267,7 @@ export interface SectionHostControls {
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuArtComponent, ReactiveFormsModule, ActionListComponent, AnimatedWallsNoticeComponent, SectionGraphicsComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
+  imports: [MenuArtComponent, ReactiveFormsModule, ActionListComponent, AnimatedWallsNoticeComponent, DefaultGraphicComponent, GraphicStylesComponent, SectionGraphicsComponent, BoardComponent, EnemyQuantitiesComponent, FailStrategyListComponent, ItemLimitComponent, NumberValidationMessagesComponent,
     OnDieParametersComponent, RangeDetailsComponent, TemplatedBadgeComponent, NumericValueComponent, BaseColorComponent, NgTemplateOutlet, forwardRef(() => TemplateLibraryComponent), TemplateUseEditorComponent, PublicTemplateSearchComponent, PublicTemplateAlertsComponent],
   selector: 'app-section-parameters',
   templateUrl: './section-parameters.component.html',
@@ -528,14 +536,15 @@ export class SectionParametersComponent {
       : this.fallbacks().find(({ section }) => section.separateBackground)?.source ?? null;
   });
   readonly baseColorLabel = computed(() => this.wallsApart() ? 'Colour of the walls' : 'Base colour');
-  private readonly wallsApart = computed(() => this.separateBackground() || this.inheritedBackground() !== null);
+  readonly wallsApart = computed(() => this.separateBackground() || this.inheritedBackground() !== null);
   /** The colour and the variation the background has in the saved map: what its own ones start with. */
   readonly backgroundNow = signal<{ color: JsonObject; variation: number }>({ color: fromHex(DEFAULT_BASE_COLOR), variation: DEFAULT_BACKGROUND_VARIATION });
   private backgroundRuns = 0;
 
   /** The field's name; the walls' variation says so while the background has its own. */
   labelOf(field: NumberField): string {
-    return field.key === 'color_variation' && this.wallsApart() ? 'Variation of the walls' : field.label;
+    // the card around each one says of what
+    return field.part === 'Graphics' ? 'Variation' : field.label;
   }
 
   /** Asks for `backgroundNow` again. Without an engine that knows it, the background starts at the base colour. */
@@ -568,6 +577,17 @@ export class SectionParametersComponent {
       this.clearKept('background_color_variation');
     }
     this.markEdited();
+  }
+
+  /** Patches of the background with its colour and variation, as the game picks them; null while one is not a plain number. */
+  backgroundSample(): readonly string[] | null {
+    const color = this.backgroundColor();
+    if (color === null || containsKeptValue(color) || this.keptValue(this.backgroundVariation) !== undefined || this.expressions()[this.backgroundVariation.key] !== undefined) {
+      return null;
+    }
+    const variation = this.numberDefined()[this.backgroundVariation.key] ? this.numberGroup(this.backgroundVariation).controls.value.value ?? 0 : 0;
+    const channel = (key: string, share: number) => Math.min(255, Math.max(0, Math.round((num(color[key]) ?? 0) + share * variation)));
+    return SAMPLE_PATCHES.map(([red, green, blue]) => `rgb(${channel('red', red)}, ${channel('green', green)}, ${channel('blue', blue)})`);
   }
 
   setBackgroundColor(color: JsonObject | null): void {
@@ -694,6 +714,38 @@ export class SectionParametersComponent {
     });
   }
 
+  /** A wall in the map's colour, whatever all the walls have. */
+  readonly mapWall = { color: '{{map_base_color}}' };
+
+  /** Says that all the walls have a graphic or a colour of their own, chosen here or inherited, and what the map's colours still apply to; null: they do not. */
+  readonly wallsLook = computed(() => {
+    this.graphicsEdits();
+    const own = this.graphics();
+    if (this.templated()['appearance'] !== undefined) {
+      return null;
+    }
+    const from = (source: string | undefined) => source === undefined ? '' : `, from ${source}`;
+    const styles = own.styles;
+    const inheritedColor = styles.value('walls', 'color') === undefined ? inheritedStyle(styles, this.inheritedStyles(), 'walls', 'color') : null;
+    const ownColor = inheritedColor !== null || styles.value('walls', 'color') !== undefined;
+    const background = this.wallsApart() ? '' : 'the background and to ';
+    const place = { entity: 'walls', role: 'entity' } as const;
+    const slot = own.slot(place);
+    const inherited = slot.isSet || own.keptDefaults !== undefined ? null : inheritedGraphic(own, this.inheritedGraphics(), place);
+    const value = slot.isSet ? slot.getSnakeParams() : inherited?.value;
+    if (value !== undefined && value !== null && defaultGraphicSettings(value) === null) {
+      const zones = ownColor ? '' : "wall zones with the game's walls and to ";
+      return `All the walls have their own graphic${from(inherited?.source)}. These colours still apply to ${background}${zones}graphics that use the map's colour.`;
+    }
+    return ownColor ? `All the walls have their own colour${from(inheritedColor?.source)}. This one still applies to ${background}graphics that use the map's colour.` : null;
+  });
+
+  /** The choice of a background without colours of its own: walls that have theirs no longer share the map's with it. */
+  sameBackgroundLabel(): string {
+    const source = this.inheritedBackground();
+    return source !== null ? `Inherited from ${source}` : this.wallsLook() === null ? 'Same as the walls' : "The map's colour";
+  }
+
   setBaseColor(color: JsonObject | null): void {
     this.baseColor.set(color);
     this.markEdited();
@@ -702,6 +754,25 @@ export class SectionParametersComponent {
   readonly generationOpen = signal(false);
 
   readonly graphicsOpen = signal(false);
+  /** The group "Colours and styles", whose colours are of this form. */
+  readonly stylesOpen = signal(false);
+  /** A new list after each edit: the walls and the beveled blocks, edited apart, show each other's changes. */
+  readonly inheritedStyles = computed(() => { this.graphicsEdits(); return this.inheritedGraphics().map(({ source, graphics }) => ({ source, styles: graphics.styles })); });
+
+  /** The colours and the styles that are set, for the header of their group. */
+  stylesSummary(): string {
+    const styles = this.graphics().styles;
+    const templated = this.templated();
+    const names = [
+      this.baseColor() !== null || templated['base_color'] !== undefined ? this.baseColorLabel() : null,
+      ...this.graphicsFields().filter(field => this.countSet([field]) > 0).map(() => this.wallsApart() ? 'Variation of the walls' : 'Colour variation'),
+      this.backgroundColor() !== null || templated['background_base_color'] !== undefined ? 'Background colour' : null,
+      this.countSet([this.backgroundVariation]) > 0 ? this.backgroundVariation.label : null,
+      ...(templated['appearance'] !== undefined ? [] : SHARED_STYLE_GROUPS.filter(({ key }) => styles.countOf(key) > 0).map(({ label }) => label)),
+      templated['appearance'] === undefined && styles.whole !== undefined ? 'styles saved unchanged' : null
+    ].filter(name => name !== null);
+    return names.length === 0 ? 'None set' : names.join(', ');
+  }
 
   /** How many generation settings are on, for the collapsed header. */
   generationSummary(): string {
@@ -966,6 +1037,12 @@ export class SectionParametersComponent {
       // those of an `appearance` set by a template are only known as saved
       const styles = this.templated()['appearance'] !== undefined ? saved ?? {} : stylesInEffect([this.graphics().styles, ...inherited], saved);
       untracked(() => this.context.graphicStyles.set(styles as EstilosGraficos));
+    });
+    effect(() => {
+      const color = this.templated()['base_color'] === undefined ? this.baseColor() : null;
+      const channel = (key: string) => num(color?.[key]) ?? 0;
+      const plain = color === null || containsKeptValue(color) ? null : { red: channel('red'), green: channel('green'), blue: channel('blue') };
+      untracked(() => this.context.baseColor.set(plain));
     });
     effect(() => {
       this.graphicsEdits();

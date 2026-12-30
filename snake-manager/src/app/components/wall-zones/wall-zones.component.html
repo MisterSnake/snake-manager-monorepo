@@ -49,7 +49,7 @@
             @for (part of axes; track part.axis) {
               @let range = rangeOf(zone, part.axis);
               @let id = key() + '_' + i + '_' + part.axis;
-              <div class="d-flex align-items-center gap-2 mb-1 zone-range">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1 zone-range">
                 <span style="min-width: 5rem">{{part.label}}</span>
                 @if (range.kept !== undefined) {
                   <app-templated-badge [value]="range.kept" [clearable]="true" (cleared)="setAll(zone, part.axis, true)"></app-templated-badge>
@@ -73,7 +73,7 @@
             @if (outside(zone)) {
               <div class="form-text text-warning mt-0 zone-outside">This zone is outside the board: it changes no wall.</div>
             }
-            <app-graphic-slot class="d-block" [slot]="zone.entity" kind="graphic_wall" label="Walls" [key]="key() + '_' + i + '_entity'"
+            <app-graphic-slot class="d-block" [slot]="zone.entity" kind="graphic_wall" place="walls.zone" label="Walls" [key]="key() + '_' + i + '_entity'"
               emptyText="Not changed" (changed)="edited()"></app-graphic-slot>
             <app-graphic-slot class="d-block" [slot]="zone.crash" kind="graphic_effect" label="Crash effect" [key]="key() + '_' + i + '_crash'"
               emptyText="Not changed" (changed)="edited()"></app-graphic-slot>

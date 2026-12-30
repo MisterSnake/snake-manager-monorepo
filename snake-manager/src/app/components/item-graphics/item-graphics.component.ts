@@ -25,7 +25,7 @@ const ROLES = [
       <h6><span class="fas fa-palette" aria-hidden="true"></span>Look</h6>
       @for (place of roles; track place.role) {
         <app-graphic-slot class="d-block" [attr.data-param-field]="paramField(place.role)" [slot]="fruit().graphic.slot(place.role)" [kind]="place.kind" [place]="place.place"
-          [label]="place.label" [key]="key() + '_graphic_' + place.role" [inherited]="inherited()[place.role] ?? null"
+          [label]="place.label" [paramField]="paramField(place.role)" [key]="key() + '_graphic_' + place.role" [inherited]="inherited()[place.role] ?? null"
           [emptyText]="ofTemplate() ? 'Not chosen: the item or its map decides' : 'Game default'" (changed)="edited()"></app-graphic-slot>
       }
     </div>`

@@ -104,7 +104,7 @@ describe('Where a graphic can be generated (spec: graphic-generation)', () => {
     setUp();
     const { library } = await renderLibrary();
     const { fixture, graphics, element } = await renderSection();
-    await click(fixture, '#s_elementsToggle');
+    await click(fixture, '#s_wallsToggle');
     await click(fixture, '#s_walls_entity_generate');
     const target = service.target()!;
     expect(target).toMatchObject({ kind: 'graphic_wall', pair: false });
@@ -135,7 +135,7 @@ describe('Where a graphic can be generated (spec: graphic-generation)', () => {
   it('is offered in wall zones and items, with their types', async () => {
     setUp();
     const { fixture } = await renderSection();
-    await click(fixture, '#s_zonesToggle');
+    await click(fixture, '#s_wallsToggle');
     await click(fixture, '#s_zone_add');
     await click(fixture, '#s_zone_0_crash_generate');
     expect(service.target()).toMatchObject({ kind: 'graphic_effect', pair: false });

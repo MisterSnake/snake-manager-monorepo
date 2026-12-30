@@ -12,7 +12,7 @@ Branch in both repos: `features/map-graphic-styles`.
 **Resuming in a new session:** read this file, find the first unticked box, open the `tasks.md` of the change it names and continue with `/opsx apply <change>` in that repo. Tick the box here and in `tasks.md` when each step is done and verified.
 
 ## Decisions of the user
-- The colour of the walls is only `base_color` with `color_variation`; only wall zones have a `color` of their own.
+- All the walls have a `color` of their own that wins over `base_color` and never writes it, and so do wall zones; `color_variation` applies to all (changed in the walk-through of M2; before, only the zones had one).
 - Lights of a sphere accumulate, to imitate strange lighting; they reach eyes and pupils too.
 - A separate background uses the exact colour chosen.
 - What the author does not touch must look exactly as before.
@@ -28,8 +28,8 @@ Branch in both repos: `features/map-graphic-styles`.
 - [x] 6. [user] Walk-through (M1 tasks 5.3 and 5.4)
 
 ## Stage 3: default graphics in the editor (M2)
-- [ ] 7. Model, slots, items and zones (M2 groups 1 to 3)
-- [ ] 8. [user] Walk-through (M2 task 4.2)
+- [x] 7. Model, slots, items and zones (M2 groups 1 to 3)
+- [x] 8. [user] Walk-through (M2 task 4.2)
 
 ## Stage 4: release
 - [ ] 9. [user] Merge G to `main` and check that `/play/engine/snake-engine.js` reports 1.9.0 in production
