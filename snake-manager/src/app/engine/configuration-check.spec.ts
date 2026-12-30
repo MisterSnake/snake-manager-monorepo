@@ -56,6 +56,21 @@ describe('checkConfiguration', () => {
       expect(checkConfiguration(using(drawable), tools)).toEqual([]);
     });
 
+    it('tells where the colour of each wall is used in the graphic of something else', () => {
+      const wall = { animation: [{ circle: { size: 30, color: { darken: { color: '{{cell_generated_color}}', quantity: 20 } } } }] };
+      const problems = checkConfiguration(using(wall), tools);
+      expect(new Set(problems.map(problem => problem.message))).toEqual(new Set(['only the graphics of walls can use the colour of each wall']));
+      expect(problems.map(problem => problem.path)).toEqual([
+        '/appearance/graphic_defaults/snake/head', '/appearance/graphic_defaults/walls/on_player_crash', '/fruit_list/0/graphic/entity', '/fruit_list/0/graphic/on_eat'
+      ]);
+      const general = { appearance: { graphic_defaults: { walls: { entity: wall }, item: wall } } };
+      expect(checkConfiguration({ general_configurations: { general } }, tools).map(({ section, path }) => [section, path]))
+        .toEqual([['general_configurations.general', '/appearance/graphic_defaults/item']]);
+      const template = (kind: string) => ({ general_configurations: { general: { define_templates: [{ template_name: 'a', _editor: { kind }, template_value: wall }] } } });
+      expect(checkConfiguration(template('graphic_wall'), tools)).toEqual([]);
+      expect(checkConfiguration(template('graphic_item'), tools)).toMatchObject([{ template: 'a', message: 'the game cannot draw this graphic' }]);
+    });
+
     it('says once for each place that a graphic cannot be drawn, not what is wrong in it', () => {
       const problems = checkConfiguration(using(broken), tools);
       expect(new Set(problems.map(problem => problem.message))).toEqual(new Set(['the game cannot draw this graphic']));

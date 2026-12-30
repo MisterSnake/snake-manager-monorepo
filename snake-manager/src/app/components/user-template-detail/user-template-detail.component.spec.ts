@@ -158,7 +158,7 @@ describe('UserTemplateDetailComponent (spec: user-templates)', () => {
     }
     fixture.detectChanges();
     expect(stub.previews).toHaveLength(1);
-    expect(element.querySelector('.graphic-parameter label')!.textContent).toBe('Lightness of the inside');
+    expect(Array.from(element.querySelectorAll('.graphic-parameter > label'), label => label.textContent)).toEqual(['Main color', 'Lightness of the inside']);
     expect(element.textContent).toContain('It changes with the map');
     expect(element.querySelector('app-template-definition-editor, app-template-library, .body-problems')).toBeNull();
     expect(element.innerHTML).not.toMatch(/animation|template_parameter/);

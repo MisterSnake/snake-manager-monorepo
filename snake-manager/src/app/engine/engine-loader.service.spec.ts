@@ -201,9 +201,30 @@ describe('EngineLoaderService', () => {
       expect(toastr.warning.mock.calls[0][0]).toContain('need game engine 1.9.0 or later (this one is 1.8.0)');
     });
 
+    it('gives the colour of a formula from engine 1.10.0, and says once that an older one does not use them (spec: Engine without colour formulas)', async () => {
+      const resolverColor = vi.fn();
+      importer.mockResolvedValue({ VERSION_API: '1.10.0', resolverColor });
+      expect((await service.loadGraphicsTools())?.resolverColor).toBe(resolverColor);
+      await service.warnIfUnsupported('colorFormulas');
+      expect(toastr.warning).not.toHaveBeenCalled();
+    });
+
+    it('draws graphics without calculating colours with engine 1.9.0', async () => {
+      importer.mockResolvedValue({ VERSION_API: '1.9.0' });
+      const tools = await service.loadGraphicsTools();
+      expect(tools).not.toBeNull();
+      expect(tools?.resolverColor).toBeUndefined();
+      await service.warnIfUnsupported('colorFormulas');
+      await service.warnIfUnsupported('colorFormulas');
+      expect(toastr.warning).toHaveBeenCalledOnce();
+      expect(toastr.warning.mock.calls[0][0]).toContain('need game engine 1.10.0 or later (this one is 1.9.0)');
+    });
+
     it('supports nothing without an engine', async () => {
       importer.mockRejectedValue(new TypeError('Failed to fetch'));
       await expect(service.supports('styles')).resolves.toBe(false);
+      await service.warnIfUnsupported('colorFormulas');
+      expect(toastr.warning.mock.calls[0][0]).toContain('it could not be loaded');
     });
 
     it('tries again after a failed download', async () => {

@@ -1,6 +1,7 @@
 // Graphic templates through the API: as user templates, published, and their previews.
 const test = require('node:test')
 const assert = require('node:assert')
+const { Types } = require('mongoose')
 const { startApi, as, createTemplate, createAdventure } = require('./helpers')
 const { creator, publish, setState } = require('./publishing')
 const PublicTemplate = require('../models/publicTemplate')
@@ -129,6 +130,21 @@ test('public graphics', async t => {
         })
         const definitions = configuration.general_configurations.general.define_templates
         assert.deepStrictEqual(definitions.map(definition => definition.template_value), [block.template, block.template])
+    })
+
+    await t.test('a wall whose colour starts at the generated one is created and published, and its variant for an item is not', async () => {
+        const wall = sample('graphic_wall')
+        const { status, body: created } = await create('ana', wall)
+        assert.strictEqual(status, 201, created.message)
+        const { status: published, body } = await publish('ana', created._id)
+        assert.strictEqual(published, 201, body.message)
+        const { body: graphic } = await ben.get(`/public-templates/${body.public_template._id}/graphic`)
+        assert.deepStrictEqual(graphic.template, wall.template)
+        assert.strictEqual((await create('ana', { ...wall, name: 'Item', template_type: 'graphic_item' })).status, 422)
+        // one stored in another way is checked again when it is published
+        const { body: other } = await create('ana', { ...wall, name: 'Other wall' })
+        await UserTemplate.collection.updateOne({ _id: new Types.ObjectId(String(other._id)) }, { $set: { template_type: 'graphic_item' } })
+        assert.strictEqual((await publish('ana', other._id)).status, 422)
     })
 
     await t.test('a stored graphic the game cannot draw is not published', async () => {

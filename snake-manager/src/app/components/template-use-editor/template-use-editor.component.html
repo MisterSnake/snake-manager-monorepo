@@ -9,7 +9,7 @@
             @if (option.content; as content) {
               <app-graphic-preview class="d-block" [kind]="kind()!" [body]="content.body" [inner]="content.inner" [compact]="true"></app-graphic-preview>
             } @else {
-              <app-public-graphic [id]="option.name" [kind]="kind()!" [compact]="true"></app-public-graphic>
+              <app-public-graphic [id]="option.name" [kind]="kind()!"></app-public-graphic>
             }
             <span class="d-block">{{option.label ?? option.name}}{{option.perDevice ? ' (per device)' : ''}}{{option.disabled ? ' (disabled)' : ''}}</span>
           </button>

@@ -107,7 +107,7 @@ export class GraphicSlotComponent {
   readonly content = injectGraphicContent(() => this.value(), () => this.kind());
   readonly controls = computed(() => {
     const content = this.content();
-    return content ? graphicControls(content.body, content.info) : [];
+    return content ? graphicControls(content.body, content.info, this.kind()) : [];
   });
   readonly name = computed(() => {
     this.revision();

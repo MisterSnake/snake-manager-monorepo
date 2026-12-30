@@ -101,8 +101,33 @@ test('parameter information', async t => {
         wrong(/out of range/, { ...size, max: 60 })
         wrong(/not a number/, size, circle({ template_parameter: 'size' }))
         wrong(/out of range/, size, { animation: [circle(parameter('size', 80)).animation[0], circle(parameter('size', 500)).animation[0]] })
-        wrong(/not a color/, tone, { animation: [{ circle: { color: parameter('tone', '{{map_base_color}}') } }] })
         wrong(/not a color/, tone, { animation: [{ circle: { color: parameter('tone', { red: 300 }) } }] })
+    })
+    await t.test('the default of a color can be a variable or a formula (spec: Formula as the default of a colour parameter)', () => {
+        const starting = value => ({ animation: [{ circle: { color: parameter('tone', value) } }] })
+        const map = '{{map_base_color}}'
+        const cell = '{{cell_generated_color}}'
+        const nested = color => ({ rotate_hue: { color: { darken: { color, quantity: { multiply: ['{{map_current_level}}', 10] } } }, degrees: 30 } })
+        for (const value of [map, '{{map_background_base_color}}', nested(map), { bring_closer: { color1: map, color2: { red: 5 } } }]) {
+            assert.deepStrictEqual(check(starting(value), { info: [tone] }), [tone])
+        }
+        for (const value of [cell, nested(cell)]) {
+            assert.deepStrictEqual(check(starting(value), { type: 'graphic_wall', info: [tone] }), [tone])
+            for (const type of GRAPHIC_TYPES.filter(type => type !== 'graphic_wall')) {
+                refused(/Only the graphic of a wall/, starting(value), { type, info: [tone] })
+            }
+        }
+        for (const value of ['red', '{{map_current_level}}', { gradient: [map, map] }, { options: [map] }, { darken: 5 }, { darken: { color: map, quantity: 150 } },
+            { darken: { color: map, quantity: { sen: 5 } } }, { darken: { color: { random_similar_color: { color: map } } } }]) {
+            refused(/not a color/, starting(value), { type: 'graphic_wall', info: [tone] })
+        }
+    })
+    await t.test('the generated colour is refused outside a wall wherever it is', () => {
+        const colored = color => ({ animation: [{ circle: { size: 5, color } }] })
+        const part = inner('part', 'graphic_color', '{{ cell_generated_color }}')
+        refused(/Only the graphic of a wall/, colored('{{cell_generated_color}}'))
+        refused(/Only the graphic of a wall/, colored({ inner_template: 'part' }), { inner: [part] })
+        assert.deepStrictEqual(check(colored({ inner_template: 'part' }), { type: 'graphic_wall', inner: [part] }), [])
     })
     await t.test('unreadable information is refused', () => {
         refused(/must be a list/, body, { info: {} })

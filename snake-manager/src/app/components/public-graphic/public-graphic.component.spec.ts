@@ -4,6 +4,7 @@ import { sampleGraphic, stubGraphics } from '../../../testing/graphics';
 import { testImports, testProviders } from '../../../testing/test-setup';
 import { environment } from '../../../environments/environment';
 import { EngineLoaderService } from '../../engine/engine-loader.service';
+import { PublicGraphicViewComponent } from './public-graphic-view.component';
 import { PublicGraphicComponent } from './public-graphic.component';
 
 const wall = sampleGraphic('graphic_wall');
@@ -25,10 +26,9 @@ describe('PublicGraphicComponent (spec: public-templates, Preview of a public gr
   function render(compact: boolean) {
     const stub = stubGraphics();
     TestBed.configureTestingModule({ imports: [...testImports], providers: [...testProviders, { provide: EngineLoaderService, useValue: stub.loader }] });
-    const fixture = TestBed.createComponent(PublicGraphicComponent);
+    const fixture = TestBed.createComponent<PublicGraphicComponent | PublicGraphicViewComponent>(compact ? PublicGraphicComponent : PublicGraphicViewComponent);
     fixture.componentRef.setInput('id', 'p1');
     fixture.componentRef.setInput('kind', 'graphic_wall');
-    fixture.componentRef.setInput('compact', compact);
     fixture.detectChanges();
     const settle = async () => {
       for (let i = 0; i < 2; i++) {

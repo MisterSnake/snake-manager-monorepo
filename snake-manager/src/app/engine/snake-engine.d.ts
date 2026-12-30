@@ -1,6 +1,6 @@
 // Public contract of the game engine (/play/engine/snake-engine.js), copied from the game's release.
 // Do not edit by hand: when the major VERSION_API changes, copy the new file and update
-// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.9.0; snake-engine.schema.json is copied from the
+// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.10.0; snake-engine.schema.json is copied from the
 // same release.
 
 export declare const VERSION_API: string;
@@ -117,11 +117,39 @@ export interface VariablesMotor {
   map_enemy_number: number;
 }
 
-/** A colour of a setting: channels left out are 0. Or a colour variable, such as `"{{map_base_color}}"`. */
-export type ColorAjuste = Partial<ColorMapa> | string;
+/** An amount of a formula, or a channel of its colours: a number, a variable such as `"{{map_current_level}}"` or a calculation of the configuration. */
+export type CantidadColor = number | string | Record<string, unknown>;
 
-/** A light, mixed into the colour of a sphere by `intensity` (0 to 100; 100 when left out). */
-export type LuzEsfera = (Partial<ColorMapa> & { intensity?: number }) | string;
+/** A colour inside a formula. */
+export type OperandoColor = { red?: CantidadColor; green?: CantidadColor; blue?: CantidadColor } | FormulaColor | string;
+
+/** A colour made from others by one operation (API 1.10.0). An amount out of range is brought to the nearest limit. */
+export type FormulaColor =
+  /** Mixed with white: 0 to 100, 10 when left out. */
+  | { light: { color: OperandoColor; quantity?: CantidadColor } }
+  /** Mixed with black: 0 to 100, 10 when left out. */
+  | { darken: { color: OperandoColor; quantity?: CantidadColor } }
+  /** From the first colour to the second: 0 to 100, 50 when left out. */
+  | { bring_closer: { color1: OperandoColor; color2: OperandoColor; percentage?: CantidadColor } }
+  /** Its channels moved away from their average (50 when left out), up to `cut_percentage` of 255 (100 when left out). */
+  | { accentuate: { color: OperandoColor; percentage?: CantidadColor; cut_percentage?: CantidadColor } }
+  /** Added to each channel: -255 to 255. */
+  | { offset_channels: { color: OperandoColor; quantity: CantidadColor } }
+  /** The hue turned; 180 is the opposite colour. */
+  | { rotate_hue: { color: OperandoColor; degrees: CantidadColor } }
+  /** More colour or less: -100, a grey, to 100. */
+  | { saturate: { color: OperandoColor; quantity: CantidadColor } }
+  /** Channel by channel, divided by 255. */
+  | { multiply_colors: { color1: OperandoColor; color2: OperandoColor } };
+
+/**
+ * A colour of a setting: channels left out are 0. Or a colour variable, such as `"{{map_base_color}}"`, or a formula (API 1.10.0). In the
+ * walls, `"{{cell_generated_color}}"` is the colour generated for each one.
+ */
+export type ColorAjuste = Partial<ColorMapa> | FormulaColor | string;
+
+/** A light, mixed into the colour of a sphere by `intensity` (0 to 100; 100 when left out). Its colour in `color` needs API 1.10.0. */
+export type LuzEsfera = (Partial<ColorMapa> & { intensity?: number }) | { color: ColorAjuste; intensity?: number } | FormulaColor | string;
 
 /** A tint of one side of a beveled block: an amount added to each channel (-255 to 255), or a colour mixed by `intensity`. */
 export type TinteBisel = { direction: DireccionGrafica; lighten: number } | { direction: DireccionGrafica; color: ColorAjuste; intensity?: number };
@@ -188,7 +216,7 @@ export type CodigoProblema =
   | 'clave_desconocida'
   /** A variable that does not exist or that graphics cannot use. */
   | 'variable_no_disponible'
-  /** Notice: `{{x}}` or `{{y}}` in a type other than 'wall', where it is 0. */
+  /** In a type other than 'wall': `{{x}}` or `{{y}}`, a notice, where it is 0; `{{cell_generated_color}}`, an error (API 1.10.0). */
   | 'celda_no_disponible'
   /** Over a limit; `detalle` has the limits. A game uses the default graphic instead. */
   | 'limite_superado'
@@ -292,9 +320,23 @@ export interface OpcionesVariables {
  */
 export declare function variablesIniciales(configuracion: unknown, opciones?: OpcionesVariables): Partial<VariablesMotor>;
 
+export interface OpcionesColor {
+  /** Values of the engine variables; each one not given has a sample value. */
+  variables?: Partial<VariablesMotor>;
+  /** True: the place is a wall, where `{{cell_generated_color}}` has a value: an example, always the same for the same variables. */
+  muro?: boolean;
+}
+
+/**
+ * The colour that a colour, a colour variable or a formula gives (API 1.10.0). Null when it cannot be read, when it depends on time or
+ * chance, and when it uses `{{cell_generated_color}}` without `muro`. It never throws, and a mounted game is not affected.
+ */
+export declare function resolverColor(color: unknown, opciones?: OpcionesColor): ColorMapa | null;
+
 /**
  * Whether a game can use a graphic as written, and what is wrong with it (API 1.8.0), without drawing it. The definition
  * is an object with `animation`, with its templates already applied (`resolverConfiguracion`). It never throws.
+ * In a preview, `{{cell_generated_color}}` is the example of `resolverColor`.
  */
 export declare function revisarGrafica(definicionGrafica: unknown, opciones?: OpcionesRevision): ResultadoRevision;
 

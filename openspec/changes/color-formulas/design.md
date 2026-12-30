@@ -46,7 +46,7 @@ The second colour of a step is a fixed colour or a variable. The same formula wr
 
 `components/color-value/` shows the picker and a menu for the start; "Add a step" adds one, and the control stays a plain picker until then. Steps can be moved and removed with `EntryList`, as the lights and tints are. Amounts use `numeric-value`, with the moment of the place, so they take calculations; the engine accepts one written the same way in graphics and in settings. An incomplete amount is not sent.
 
-Inputs: the colours it can start from (`map`, `background`, `cell`), the moment, the variables to sample with and whether alpha is kept.
+Inputs: the colours it can start from (`map`, `background`, `cell`), the moment and the variables to sample with. The transparency of a plain colour is kept as loaded; the engine's operations take none, so the first step removes it.
 
 ### D3. The result comes from the engine
 
@@ -58,7 +58,7 @@ Only when the graphic's type is a wall. `graphicControls` gets the type of the g
 
 ### D5. API
 
-`isColor` becomes "fits the schema's definition of a fixed formula", with the variant for walls when the type is `graphic_wall`, compiled with the rest of the structures. The channels of a plain colour keep their limits, and `alpha` stays accepted in a plain colour. The structure check already rejects the generated colour in other types, if the schema tells them apart; if a type's definition cannot, a walk over the body refuses it.
+`isColor` becomes "fits the schema's definition of a fixed formula", with the variant for walls when the type is `graphic_wall`, compiled with the rest of the structures. The channels of a plain colour keep their limits, and `alpha` stays accepted in a plain colour. The types share their definitions in the schema, so the structure check cannot tell them apart: a walk over the body refuses the generated colour in the other types. For the same reason the editor's configuration check looks for it by place.
 
 Values given where a graphic is used are part of the adventure, which the API does not check: nothing changes there.
 

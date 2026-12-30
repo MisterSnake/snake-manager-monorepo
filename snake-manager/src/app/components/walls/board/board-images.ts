@@ -6,6 +6,7 @@ import { resolveGraphic } from '../../../engine/graphic-resolution';
 import type { EstilosGraficos, LugarGrafica, TipoGrafica, VariablesMotor } from '../../../engine/snake-engine';
 import { EnemyData } from '../../../models/EnemyData';
 import { defaultGraphicSettings, drawableSettings } from '../../../models/defaultGraphic';
+import { usesCellColor } from '../../../models/colorFormula';
 import { BoardPiece } from '../../../models/sectionGraphics';
 import { JsonObject } from '../../../utils';
 import { DrawableGraphic, injectGraphicContents } from '../../graphic-slot/graphic-content';
@@ -125,11 +126,13 @@ export function injectBoardImages(): Signal<Readonly<Record<string, string>>> {
 function draw(tools: GraphicsTools, { place, type, direction }: Wanted, content: DrawableGraphic | OwnGraphic, variables: Partial<VariablesMotor>,
   estilos: EstilosGraficos | null): string | null {
   const canvas = document.createElement('canvas');
+  // the map's colour as it is: in the game each wall varies a little from it
+  const still = { ...variables, map_color_variation: 0 };
   const options = { pxCelda: CELL, celdas: 1, autoReproducir: false, variables, ...(estilos !== null && { estilos }), ...(direction !== undefined && { direccion: direction }) };
   try {
     if ('body' in content) {
       const definition = resolveGraphic(content.body, content.inner, content.values, tools.resolverConfiguracion);
-      const preview = tools.crearPreview(canvas, definition, { ...options, tipo: type });
+      const preview = tools.crearPreview(canvas, definition, { ...options, tipo: type, ...(usesCellColor(definition) && { variables: still }) });
       const usable = !preview.problemas.some(problem => problem.gravedad === 'error');
       const image = usable ? canvas.toDataURL() : null;
       preview.destruir();
@@ -138,9 +141,8 @@ function draw(tools: GraphicsTools, { place, type, direction }: Wanted, content:
       }
       // the game draws its own instead of a graphic it cannot use
     }
-    // the map's colour as it is: in the game each wall varies a little from it
     const parametros = 'settings' in content ? drawableSettings(content.settings) : null;
-    const preview = tools.crearPreviewPorDefecto(canvas, place, { ...options, variables: { ...variables, map_color_variation: 0 }, ...(parametros !== null && { parametros }) });
+    const preview = tools.crearPreviewPorDefecto(canvas, place, { ...options, variables: still, ...(parametros !== null && { parametros }) });
     const image = preview === null ? null : canvas.toDataURL();
     preview?.destruir();
     return image === null ? null : `url("${image}")`;

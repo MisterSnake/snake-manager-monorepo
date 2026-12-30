@@ -31,12 +31,16 @@ export const GRAPHICS_MINOR = 8;
 /** Minor version of the contract that adds the background's own colour, the graphic styles and the beveled block. */
 export const STYLES_MINOR = 9;
 
+/** Minor version of the contract that adds the colour formulas outside graphics' bodies, the generated colour of walls and `resolverColor`. */
+export const COLOR_FORMULAS_MINOR = 10;
+
 /** The features that need a minor version of the engine; the editor warns once per session for each one in use. */
 export const ENGINE_FEATURES = {
   variables: { minor: VARIABLES_MINOR, uses: 'game values or calculations' },
   operations: { minor: OPERATIONS_MINOR, uses: 'calculations such as "Kept between", "Rescaled", "Rounded" or "If"' },
   graphics: { minor: GRAPHICS_MINOR, uses: 'graphics written where they are used' },
-  styles: { minor: STYLES_MINOR, uses: "a background with its own colour, graphic styles, beveled blocks or the game's graphics with settings" }
+  styles: { minor: STYLES_MINOR, uses: "a background with its own colour, graphic styles, beveled blocks or the game's graphics with settings" },
+  colorFormulas: { minor: COLOR_FORMULAS_MINOR, uses: 'colours made from others or the colour of each wall' }
 } as const;
 export type EngineFeature = keyof typeof ENGINE_FEATURES;
 
@@ -47,7 +51,9 @@ export interface ConfigurationTools {
 }
 
 /** What the engine gives the editor to show graphics. */
-export type GraphicsTools = Pick<SnakeEngine, 'crearPreview' | 'crearPreviewPorDefecto' | 'resolverConfiguracion' | 'revisarGrafica' | 'variablesIniciales'>;
+export type GraphicsTools = Pick<SnakeEngine, 'crearPreview' | 'crearPreviewPorDefecto' | 'resolverConfiguracion' | 'revisarGrafica' | 'variablesIniciales'>
+  /** Only from engine 1.10.0. */
+  & Partial<Pick<SnakeEngine, 'resolverColor'>>;
 
 /** The schema's URL: next to the engine module (`/play/engine/` in production, the game's sources in development). */
 export function schemaUrl(engineUrl: string): string {

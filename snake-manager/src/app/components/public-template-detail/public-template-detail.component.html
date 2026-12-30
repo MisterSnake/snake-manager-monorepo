@@ -31,7 +31,7 @@
     <section class="form-block">
     @if (isGraphic(template.template_type)) {
       <h5><span class="fas fa-eye" aria-hidden="true"></span>Preview</h5>
-      <app-public-graphic [id]="template._id" [kind]="template.template_type"></app-public-graphic>
+      <app-public-graphic-view [id]="template._id" [kind]="template.template_type"></app-public-graphic-view>
     } @else {
       <h5><span class="fas fa-sliders" aria-hidden="true"></span>Parameters</h5>
       <app-public-template-parameters [parameters]="template.parameters"></app-public-template-parameters>

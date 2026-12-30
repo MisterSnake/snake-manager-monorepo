@@ -974,7 +974,7 @@ body:has(app-home) .critters {
 }
 
 /* what adds something says so */
-.app-content .btn:is([id$='_add'], [id$='_addTemplate'], [id$='_addSearch'], [id$='_addGiveUp'], [id$='_addCondition'])::before {
+.app-content .btn:is([id$='_add'], [id$='_addTemplate'], [id$='_addSearch'], [id$='_addGiveUp'], [id$='_addCondition']):not([aria-expanded='true'])::before {
   content: '+ ' / '';
   font-weight: 700;
 }

@@ -91,7 +91,7 @@ export class GraphicGeneratorComponent {
   readonly controls = computed(() => {
     const controls = new Map<string, GraphicControl>();
     for (const graphic of this.graphics()) {
-      for (const control of graphicControls(graphic.template, graphic.parameter_info)) {
+      for (const control of graphicControls(graphic.template, graphic.parameter_info, graphic.template_type)) {
         if (!controls.has(control.name)) {
           controls.set(control.name, control);
         }
@@ -103,7 +103,7 @@ export class GraphicGeneratorComponent {
   readonly values = linkedSignal<CheckedGeneration | null, Record<string, unknown>>({ source: this.current, computation: () => ({}) });
   /** The values of each graphic, only of its own parameters. */
   readonly ownValues = computed(() => this.graphics().map(graphic => {
-    const names = graphicControls(graphic.template, graphic.parameter_info).map(control => control.name);
+    const names = graphicControls(graphic.template, graphic.parameter_info, graphic.template_type).map(control => control.name);
     return Object.fromEntries(Object.entries(this.values()).filter(([name]) => names.includes(name)));
   }));
   readonly names = linkedSignal<CheckedGeneration | null, string[]>({

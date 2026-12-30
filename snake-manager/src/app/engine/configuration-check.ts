@@ -1,4 +1,5 @@
 import { ALL_ZERO, effectiveAppearance } from '../models/appearance';
+import { usesCellColor } from '../models/colorFormula';
 import { isGraphicKind } from '../models/templateLibrary';
 import { asRecord, isRecord, str } from '../utils';
 import { ConfigurationTools } from './engine-loader.service';
@@ -32,6 +33,20 @@ function hidingGraphic(problem: { path: string; message: string }): { path: stri
   return place === undefined ? problem : { path: place, message: 'the game cannot draw this graphic' };
 }
 
+/** The place of a graphic that is not a wall's, where the colour generated for each wall has no value. */
+const OTHER_GRAPHIC = /\/(?:graphic_defaults\/(?!walls\b)\w+|graphic)(?:\/(?:head|body|entity|on_eat|on_player_crash))?$|\/walls\/(?:regions\/\d+\/)?on_player_crash$/;
+
+/** Where a section uses the colour of each wall in the graphic of something else: every graphic has the same schema, so that does not tell. */
+function misplacedCellColors(value: unknown, path = ''): { path: string; message: string }[] {
+  if (!usesCellColor(value) || typeof value !== 'object' || value === null) {
+    return [];
+  }
+  const inside = Object.entries(value).flatMap(([key, child]) => misplacedCellColors(child, `${path}/${key}`));
+  // the settings of the game's own graphic have a schema of their own
+  return inside.length > 0 || !OTHER_GRAPHIC.test(path) || 'default_graphic' in value ? inside
+    : [{ path, message: 'only the graphics of walls can use the colour of each wall' }];
+}
+
 /**
  * Checks a configuration against the engine's schema: every map resolved by the engine for both devices (each section
  * against `global_section` or `map_section`, and the appearance percentages in effect, which a schema cannot express
@@ -48,13 +63,13 @@ export function checkConfiguration(configuration: unknown, tools: ConfigurationT
     for (const device of DEVICES) {
       const resolved = tools.resolve(configuration, { mapa: map, dispositivo: device });
       for (const [key, section] of Object.entries(resolved.general_configurations)) {
-        for (const problem of tools.validator.validate('global_section', section)) {
-          add({ section: `general_configurations.${key}`, ...hidingGraphic(problem) });
+        for (const problem of [...tools.validator.validate('global_section', section).map(hidingGraphic), ...misplacedCellColors(section)]) {
+          add({ section: `general_configurations.${key}`, ...problem });
         }
       }
       for (const [key, section] of Object.entries(resolved.custom_map ?? {})) {
-        for (const problem of tools.validator.validate('map_section', section)) {
-          add({ section: `custom_maps[${map - 1}].${key}`, ...hidingGraphic(problem) });
+        for (const problem of [...tools.validator.validate('map_section', section).map(hidingGraphic), ...misplacedCellColors(section)]) {
+          add({ section: `custom_maps[${map - 1}].${key}`, ...problem });
         }
       }
       if (map <= maps) {
@@ -81,7 +96,7 @@ export function checkConfiguration(configuration: unknown, tools: ConfigurationT
       const name = str(record['template_name']);
       if (kind !== null && name !== null && isRecord(definition) && tools.validator.hasDefinition(kind)) {
         const found = tools.validator.validate(kind, record['template_value'], { partial: true });
-        if (isGraphicKind(kind) && found.length > 0) {
+        if (isGraphicKind(kind) && (found.length > 0 || kind !== 'graphic_wall' && usesCellColor(record['template_value']))) {
           // the author never sees what a graphic is made of
           add({ section, template: name, path: '', message: 'the game cannot draw this graphic' });
           continue;

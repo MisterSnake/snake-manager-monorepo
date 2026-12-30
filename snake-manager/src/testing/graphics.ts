@@ -1,4 +1,4 @@
-import type { ConfiguracionResuelta, LugarGrafica, ManejadorPreview, OpcionesPreview, OpcionesResolucion, OpcionesVariables, ProblemaGrafica, VariablesMotor } from '../app/engine/snake-engine';
+import type { ColorMapa, ConfiguracionResuelta, LugarGrafica, ManejadorPreview, OpcionesColor, OpcionesPreview, OpcionesResolucion, OpcionesVariables, ProblemaGrafica, VariablesMotor } from '../app/engine/snake-engine';
 import { ConfigurationTools, GraphicsTools } from '../app/engine/engine-loader.service';
 import { JsonObject, asRecord, isRecord, str } from '../app/utils';
 import schema from '../app/engine/snake-engine.schema.json';
@@ -73,6 +73,22 @@ function resolveSections(configuration: unknown, options: OpcionesResolucion = {
   };
 }
 
+/** What a stand-in engine makes of a colour: darken and light are calculated, the other operations leave their colour. */
+function stubColor(color: unknown, { variables = {}, muro = false }: OpcionesColor = {}): ColorMapa | null {
+  if (typeof color === 'string') {
+    const map = { red: 0, green: 200, blue: 0, ...asRecord(variables.map_base_color) };
+    return color === '{{cell_generated_color}}' && !muro ? null : color === '{{map_background_base_color}}' ? { red: 0, green: 0, blue: 100 } : map;
+  }
+  const [name, operand] = Object.entries(asRecord(color))[0];
+  if (!isRecord(operand)) {
+    return { red: 0, green: 0, blue: 0, ...asRecord(color) };
+  }
+  const base = stubColor(operand['color'] ?? operand['color1'], { variables, muro });
+  const share = Number(operand['quantity'] ?? 10) / 100;
+  const mix = (channel: number) => name === 'darken' ? channel * (1 - share) : name === 'light' ? channel + (255 - channel) * share : channel;
+  return base === null ? null : { red: mix(base.red), green: mix(base.green), blue: mix(base.blue) };
+}
+
 /** A stand-in for the engine's graphics functions: records each preview, and says `problems` of every graphic. One with a `duration` counts as animated. */
 export function stubGraphics(problems: (definition: unknown) => ProblemaGrafica[] = () => []) {
   const previews: StubPreview[] = [];
@@ -97,7 +113,8 @@ export function stubGraphics(problems: (definition: unknown) => ProblemaGrafica[
       return { reproducir: () => undefined, pausar: () => undefined, destruir: () => { preview.destroyed = true; } };
     },
     revisarGrafica: definition => ({ valida: true, animada: 'duration' in asRecord(definition), problemas: problems(definition) }),
-    variablesIniciales: variables
+    variablesIniciales: variables,
+    resolverColor: stubColor
   };
   return { tools, previews, defaults, variables, loader: { supports: () => Promise.resolve(true), loadGraphicsTools: () => Promise.resolve(tools), loadConfigurationTools: () => Promise.resolve(null) } };
 }

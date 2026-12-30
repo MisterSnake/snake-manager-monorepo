@@ -45,14 +45,24 @@ describe('Graphic templates (spec: graphic-templates)', () => {
   it('lists the controls of its information, then the parameters without any, by their default', () => {
     const parameter = (name: string, default_value: unknown) => ({ template_parameter: name, default_value });
     const body = { a: parameter('size', 80), b: parameter('tone', { red: 3 }), c: parameter('frames', []), d: [parameter('turns', 2), parameter('size', 5)] };
-    expect(graphicControls(body, [{ name: 'turns', label: 'Turns', type: 'number', min: 1 }, { name: 'gone', label: 'Gone', type: 'number' }])).toEqual([
+    expect(graphicControls(body, [{ name: 'turns', label: 'Turns', type: 'number', min: 1 }, { name: 'gone', label: 'Gone', type: 'number' }], 'graphic_item')).toEqual([
       { name: 'turns', label: 'Turns', type: 'number', min: 1, value: 2 },
       { name: 'size', label: 'size', type: 'number', value: 80 },
       { name: 'tone', label: 'tone', type: 'color', value: { red: 3 } }
     ]);
   });
 
+  it('has a control for a colour whose default is a variable or a formula, with the colour of each wall only in walls', () => {
+    const parameter = (name: string, default_value: unknown) => ({ template_parameter: name, default_value });
+    const darker = { darken: { color: '{{map_base_color}}', quantity: 20 } };
+    const body = [parameter('main', '{{cell_generated_color}}'), parameter('edge', darker), parameter('level', '{{map_current_level}}'), parameter('size', 5)];
+    const names = (kind: string) => graphicControls(body, [], kind).map(({ name, type, value, wall }) => [name, type, value, wall]);
+    expect(names('graphic_wall')).toEqual([['main', 'color', '{{cell_generated_color}}', true], ['edge', 'color', darker, true], ['size', 'number', 5, undefined]]);
+    expect(names('graphic_item').map(row => row[3])).toEqual([undefined, undefined, undefined]);
+  });
+
   it('knows whether a graphic reads the map, but not its cell', () => {
+    expect(readsVariables({ animation: [{ circle: { color: { darken: { color: '{{cell_generated_color}}' } } } }] })).toBe(true);
     expect(readsVariables({ animation: [{ circle: { color: '{{map_base_color}}' } }] })).toBe(true);
     expect(readsVariables({ animation: [{ circle: { size: '{{x}}' } }] })).toBe(false);
   });

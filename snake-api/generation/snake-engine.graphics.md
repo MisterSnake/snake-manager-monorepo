@@ -1,4 +1,4 @@
-# HyperSnake graphics format (API 1.9.0)
+# HyperSnake graphics format (API 1.10.0)
 
 How to write a graphic for HyperSnake as JSON. Written for a language model that generates or edits graphics.
 
@@ -192,11 +192,24 @@ Instead of `{"x": ..., "y": ...}` (each of which can be a function), a position 
 
 - `{"gradient": [c1, c2, c3]}`: changes from one to the next over the animation. For what repeats, end with the first one. (For a gradient over the shape, use `fill`.)
 - `{"alternate": [c1, c2], "alternate_interval": 1}`: another one each turn.
-- `{"light": {"color": c, "quantity": 20}}`: 20% closer to white.
-- `{"bring_closer": {"color1": c1, "color2": c2, "percentage": 50}}`: a mixture.
 - `{"options": [c1, c2, c3]}`: one of them at random, in each copy.
 - `{"random_similar_color": {"color": c, "maximum_variation": 10}}`: each channel varies at random up to 10%.
 - `"{{map_base_color}}"`: the color of the map. `"{{map_background_base_color}}"`: that of its background.
+
+These operations make a color from others. They can be nested, and are the best way to get shades that follow the color of the map:
+
+- `{"light": {"color": c, "quantity": 20}}`: 20% closer to white (0 to 100).
+- `{"darken": {"color": c, "quantity": 20}}`: 20% closer to black (0 to 100).
+- `{"offset_channels": {"color": c, "quantity": -30}}`: adds the same amount to red, green and blue (-255 to 255).
+- `{"rotate_hue": {"color": c, "degrees": 180}}`: turns the hue. 180 is the opposite color, 30 a neighbor. A grey does not change.
+- `{"saturate": {"color": c, "quantity": 40}}`: more color, up to 100, or less, down to -100, which is a grey.
+- `{"accentuate": {"color": c, "percentage": 50, "cut_percentage": 100}}`: moves each channel away from the average of the three, up to `cut_percentage` percent of 255.
+- `{"bring_closer": {"color1": c1, "color2": c2, "percentage": 50}}`: a mixture; 0 is the first color and 100 the second.
+- `{"multiply_colors": {"color1": c1, "color2": c2}}`: channel by channel, as a colored light over a surface.
+
+The amounts can change over time, as any value: `{"darken": {"color": c, "quantity": {"path_function": {"values": [0, 60], "closed": true}}}}`.
+
+Only in a `wall`, `"{{cell_generated_color}}"` is the color generated for that wall: the color of the map with a small random change. Walls with it are not all equal, and all its uses in one wall are the same color, so a border can be a darker shade of its own face. In the other types it is an error.
 
 ## Variables
 
@@ -353,6 +366,17 @@ A metal block with a thin border, lit from the left, over a black square that fi
         ]
       }
     }
+  ]
+}
+```
+
+A block with a color of its own in each wall, over a border in a darker shade of it:
+
+```json graphic wall
+{
+  "animation": [
+    { "beveled_block": { "size": 111, "beveled_proportion": 0, "color": { "darken": { "color": "{{cell_generated_color}}", "quantity": 65 } } } },
+    { "beveled_block": { "size": 96, "beveled_proportion": 18, "color": "{{cell_generated_color}}" } }
   ]
 }
 ```
