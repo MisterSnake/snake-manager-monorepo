@@ -21,8 +21,8 @@ Branch in both repos: `features/color-formulas`.
 - What the author does not touch must look exactly as before.
 
 ## Stage 1: engine 1.10.0 (G)
-- [ ] 1. Operations, formulas in settings and generated colour (G groups 1 to 3)
-- [ ] 2. API, schema, types and guide (G group 4)
+- [x] 1. Operations, formulas in settings and generated colour (G groups 1 to 3)
+- [x] 2. API, schema, types and guide (G group 4)
 - [ ] 3. [user] Guide read, existing adventures compared (G group 5)
 
 ## Stage 2: formulas in the graphics (M1)
