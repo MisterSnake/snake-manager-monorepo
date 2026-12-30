@@ -121,7 +121,7 @@ The minimum of fruits (1 to 20) and of normal and random enemies (0 to 15) SHALL
 - **THEN** the field shows that the maximum is 20
 
 ### Requirement: Base colour
-The base colour SHALL be edited with a colour picker and saved as `{red, green, blue}` with whole numbers from 0 to 255.
+The base colour SHALL be edited with a colour picker and saved as `{red, green, blue}` with whole numbers from 0 to 255. It SHALL also take the steps of a colour formula.
 
 #### Scenario: Picking a colour
 - **WHEN** the author picks `#8040C0`
@@ -130,6 +130,14 @@ The base colour SHALL be edited with a colour picker and saved as `{red, green, 
 #### Scenario: Missing channel
 - **WHEN** a section was loaded with `base_color: {red: 200}`
 - **THEN** the picker shows `#C80000`
+
+#### Scenario: A hue per level
+- **WHEN** the author adds to the base colour of the global section a step that turns the hue by "Map level times 30"
+- **THEN** it is saved as `{rotate_hue: {color: {red, green, blue}, degrees: {multiply: ["{{map_current_level}}", 30]}}}`, and each map of a test has its own hue
+
+#### Scenario: Previews of a formula
+- **WHEN** the author changes the amount of a step of the base colour
+- **THEN** the samples, the previews and the board of the section follow the resulting colour before it is saved
 
 ### Requirement: Appearance percentages in effect
 The four appearance percentages in effect for a map on a device MUST NOT add up to 0. While an edit would leave them so, the editor SHALL warn next to them, naming the map and the device, and MUST NOT let the section be saved. A section that sets none of the four MUST NOT be blocked by zeros that were already saved. Each percentage is taken from the first section that sets it, in the game's order, and counts as 100 when none does.

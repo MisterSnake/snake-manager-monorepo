@@ -24,7 +24,7 @@
 ## 4. Integration
 
 - [x] 4.1 Lint, tests and build, and screenshots of "Map graphics" at about 1915 px and on a phone; verify all pass
-- [ ] 4.2 [user] With both dev servers: a hue per level, a background made from the map, a snake that contrasts and greyer walls, on two maps, and test them as desktop and mobile
+- [x] 4.2 [user] With both dev servers: a hue per level, a background made from the map, a snake that contrasts and greyer walls, on two maps, and test them as desktop and mobile
 
 ## 5. Lights that only lighten (spec `map-graphic-styles`, design D6; engine task 6)
 

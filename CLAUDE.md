@@ -10,7 +10,7 @@ The expected behaviour is in `openspec/specs/`; finished changes, with their des
 
 `map-graphic-styles` and `adjustable-default-graphics` are archived (the release steps left are in the first one's `checklist.md`). They need engine 1.9.0: deploy the engine first, then the API (an older one drops the empty objects that `{default_graphic: {}}` needs), then the site.
 
-`color-formulas` and `map-color-formulas` (which changes only the site) need engine 1.10.0: deploy the engine first, then the API (an older one refuses a formula as the default of a colour), then the site.
+`color-formulas` and `map-color-formulas` are archived (the release steps left are in the first one's `checklist.md`). They need engine 1.10.0: deploy the engine first, then the API (an older one refuses a formula as the default of a colour), then the site.
 
 `themed-menus`, the look of the editor, is archived: it changes only the site.
 
