@@ -481,3 +481,13 @@ body:has(.app-content):not(:has(app-home)) app-page-background polygon {
 .section-with-actions :is(input, select, textarea, button, a, [tabindex]) {
   scroll-margin-bottom: var(--section-actions-height, 0px);
 }
+
+/* While a game covers the page (PreviewPlayback), its animations stop so they do not take time from the game's frames. */
+.game-open app-root > :not(app-game-player),
+.game-open app-root > :not(app-game-player)::before,
+.game-open app-root > :not(app-game-player)::after,
+.game-open app-root > :not(app-game-player) *,
+.game-open app-root > :not(app-game-player) *::before,
+.game-open app-root > :not(app-game-player) *::after {
+  animation-play-state: paused !important;
+}
