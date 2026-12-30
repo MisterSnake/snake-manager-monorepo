@@ -17,9 +17,9 @@ Branch in both repos: `features/adventure-preview-image`.
 - It is generated inside the Description panel, not in a dialog.
 
 ## Stage 1: engine 1.11.0 (G)
-- [ ] 1. Spike and its decision (G group 1). Nothing else starts before it
-- [ ] 2. Drawing apart from the game, API function and types (G groups 2 and 3)
-- [ ] 3. [user] Pictures compared with the game (G group 4)
+- [x] 1. Spike and its decision (G group 1). Nothing else starts before it
+- [x] 2. Drawing apart from the game, API function and types (G groups 2 and 3)
+- [x] 3. [user] Pictures compared with the game (G group 4)
 
 ## Stage 2: API and editor (M)
 - [ ] 4. API (M groups 1 and 2)
