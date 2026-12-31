@@ -251,6 +251,31 @@ describe('GamePlayerService', () => {
     });
   });
 
+  describe('with an engine whose messages offer to leave', () => {
+    beforeEach(() => { apiVersion = '1.12.0'; });
+
+    it.each<[string, (() => Promise<unknown>) | undefined, OpcionesJuego | undefined]>([
+      ['a loaded adventure', async () => ({}), undefined],
+      ['a random adventure', undefined, undefined],
+      ['a map test', async () => ({}), { mapa: 1, singleMap: true }]
+    ])('leaving %s from the game closes the player', async (_name, load, options) => {
+      await player.play(load, options);
+      const [, , given] = engine.montarJuego.mock.lastCall as unknown as [unknown, unknown, OpcionesJuego];
+      given.alSalir!();
+      expect(game.destruir).toHaveBeenCalledOnce();
+      expect(player.state()).toBe('closed');
+      expect(overlay.hidden).toBe(true);
+    });
+
+    it('shows no button of its own over a cleared adventure: it would stay over the restarted game', async () => {
+      await player.play(async () => ({}));
+      const [, , options] = engine.montarJuego.mock.lastCall as unknown as [unknown, unknown, OpcionesJuego];
+      options.alTerminar!({ victoria: true, puntaje: 1, nivel: 3 });
+      expect(player.cleared()).toBe(false);
+      expect(player.leavesFromGame()).toBe(true);
+    });
+  });
+
   it('offers to return once a loaded adventure is cleared, not when it is lost', async () => {
     await player.play(async () => ({}));
     const [, , options] = engine.montarJuego.mock.lastCall as unknown as [unknown, unknown, OpcionesJuego];
