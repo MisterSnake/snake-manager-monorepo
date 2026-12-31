@@ -19,6 +19,7 @@ See proposal.md for the motivation. What shapes the approach:
 
 **Non-Goals:**
 - Images uploaded by the author, made by the AI or composed of several maps.
+- Any order of the images but which one is the cover.
 - Images without a session, for example for links shared elsewhere.
 - Generating images by itself, or for adventures already published.
 - Proving that an image shows the map: see Risks.
@@ -33,35 +34,44 @@ The engine runs only in a browser. The author generates the image, and everybody
 
 ### 2. Images in a collection of their own
 
-Collection `adventure_previews`, one document per adventure with `_id` = the adventure's: `image` (binary), `content_type` and `version`. The adventure gets `preview: { version, map_id, map_index, fingerprint }`, which the lists and the publishing rule read without touching the image. `version` is random and new for each image.
+Collection `adventure_previews`, one document per image: `_id` (its `version`, random), `adventure_id` (indexed), `image` (binary) and `content_type`. An image never changes: another one is another document. The adventure gets the list `previews`, at most 5 of `{ version, map_id, map_index, fingerprint }`, which the lists and the publishing rule read without touching the images. The first one is the cover.
 
-The image is written first and the adventure after it, with an update of that field only, so it cannot overwrite a save of the configuration. A failure in between leaves the previous `version`, at worst with the newer image. Deleting the adventure deletes its image.
+The image is written first and the adventure after it, with one conditional update of that list only, so it cannot overwrite a save of the configuration, and the limit and the rules hold with requests at the same time. When the update does not apply, the new image is deleted. What is taken out of the list is deleted afterwards: a failure in between leaves at worst an image that nobody asks for. The list has no default value: a default would be written by the next save of an old adventure. Deleting the adventure deletes its images.
 
-At 100 KB at most, 10,000 images take about 1 GB. If they are lost, each author can generate theirs again.
+At 5 images of 100 KB at most, 10,000 adventures take 5 GB at worst, and about 1 GB with the usual sizes. If they are lost, each author can generate theirs again.
 
-*Alternative*: Azure Blob Storage. Rejected for now: a storage account, a role and an identity (today the API has one only with `graphicsGeneration=true`), a second place to delete from, an emulator for local work, and no longer free. It would make sense with much more traffic or public images; only the route below would change.
+*Alternative*: Azure Blob Storage. Rejected for now: a storage account, a role and an identity (today the API has one only with `graphicsGeneration=true`), a second place to delete from, an emulator for local work, and no longer free. It would make sense with much more traffic or public images; only the routes below would change.
 
 ### 3. Routes
 
-| Route | Who | What |
-|---|---|---|
-| `PUT /adventures/:id/preview-image` | owner | Body: the bytes of the image. Query: `fingerprint`, and `map_id` or `map_index` (neither: the first map). Answers `{ preview }` |
-| `GET /adventures/:id/preview-image?v=<version>` | owner; anybody signed in while published | The bytes. 404 otherwise, without saying why |
+All under `/adventures/:id/preview-images`. The ones that change something are the owner's and answer `{ previews }`, the whole list.
 
-- The `PUT` has a parser and a limit of its own (100 KB), apart from the JSON one.
-- It accepts WebP and JPEG of exactly 800 x 500, still, judged by their bytes and not by the declared type: a small reader of both headers, without a new dependency. The size is checked because a small file can declare an enormous picture.
-- The `GET` answers `Cache-Control: private, max-age=31536000, immutable` when `v` is the current version and `no-store` when it is not, with `X-Content-Type-Options: nosniff`.
-- The lists add `preview_version` to each item, and `GET /adventures/:id` gives `preview` only to the owner.
+| Route | What |
+|---|---|
+| `POST /` | Adds an image at the end. 409 `preview_images_full` when there are 5 |
+| `PUT /:version` | Replaces one, in its place |
+| `POST /:version/cover` | Moves one to the first place |
+| `DELETE /:version` | Deletes one. 409 `preview_image_required` for the only one of a published adventure |
+| `GET /:version` | The bytes: to the owner, and to anybody signed in while the adventure is published. 404 otherwise, without saying why |
+
+- The body of `POST /` and `PUT` is the bytes of the image; the query has `fingerprint`, and `map_id` or `map_index` (neither: the first map). They have a parser and a limit of their own (100 KB), apart from the JSON one.
+- They accept WebP and JPEG of exactly 800 x 500, still, judged by their bytes and not by the declared type: a small reader of both headers, without a new dependency. The size is checked because a small file can declare an enormous picture.
+- The `GET` answers `Cache-Control: private, max-age=31536000, immutable`, since an address never gives another image, with `X-Content-Type-Options: nosniff`.
+- The lists add `preview_versions` to each item, in order: the cover is known without another request, and a click knows which others to ask for. `GET /adventures/:id` gives `previews` only to the owner.
 
 ### 4. Publishing
 
-`PATCH /adventures/:id` answers 409 with `code: 'preview_image_required'`, saving nothing, when it would change `ready` from false to true without `preview`. Comparing with the stored value matters: the panel always sends `ready`, and an adventure published before this change must still be able to save its description.
+`PATCH /adventures/:id` answers 409 with `code: 'preview_image_required'`, saving nothing, when it would change `ready` from false to true without any image. Comparing with the stored value matters: the panel always sends `ready`, and an adventure published before this change must still be able to save its description.
 
-The editor disables the switch with the reason beside it, and also understands the 409.
+For the same reason a published adventure keeps at least one image once it has some: its only one can be replaced, not deleted.
+
+The editor disables the switch, or the button that deletes, with the reason beside it, and also understands the 409.
 
 ### 5. Generating in the panel
 
-`adventure-preview` gets a `preview-image` component with four states: none or stored, generating, proposed and saving. The component keeps the proposal in memory; the stored image stays until "Use this image".
+`adventure-preview` gets a `preview-image` component. A strip has a small picture of each stored image, in order, the cover marked, and "Add image" while there are fewer than 5. The chosen one is shown large, with its map and its actions: generate it again (the accepted picture replaces it in its place), use it as the cover, delete it (asks first, in the same place). "Add image" shows an empty frame whose accepted picture is added at the end.
+
+The large frame has four states: none or stored, generating, proposed and saving. The component keeps the proposal in memory; the stored images stay until "Use this image". With a proposal the strip is disabled, so none is lost by accident.
 
 1. It shows the message and waits for a painted frame, because drawing blocks the page.
 2. It takes `AdventureContext`'s expanded configuration, the one as last loaded or saved. Unsaved sections are not in it, and the panel says so when there are some (`unsavedSections`).
@@ -93,13 +103,22 @@ It can warn about something that is not in the picture, such as the lives. That 
 
 ### 9. In the lists
 
-`map-thumbnail` gets the adventure's id and `preview_version`. It asks for the image only once the card is in view (`injectVisible`), through `AdventureService`, and shows it as a `data:` address. A root service keeps the ones already read, by id and version. Without a version, while it loads or if it fails, it shows the generic board. The zoom that hides the margins of the generic pictures does not apply to the real ones.
+`map-thumbnail` gets the adventure's id and the version of its cover. It asks for the image only once the card is in view (`injectVisible`), through `AdventureService`, and shows it as a `data:` address. A root service keeps the ones already read, by version. Without a version, while it loads or if it fails, it shows the generic board. The zoom that hides the margins of the generic pictures does not apply to the real ones.
+
+### 10. All the images of an adventure
+
+`adventure-images` shows one image at its size, 800 x 500: smaller where the screen is, never larger. With more than one it has arrows, small pictures to choose and "2 of 5". It asks for the images that are not kept yet when it is created, which is on the click.
+
+- In the author's list it is in the details that a click already opens below the row.
+- In the published list, which has no details, a click on a card (except on PLAY) opens a dialog with the name, the images, the whole description and PLAY. The picture of the card is a button, for the keyboard. An adventure without images shows its generic board there.
+
+*Alternative*: the other images in the lists' answer, or asked for with the cover. Rejected: up to 5 times the traffic for adventures nobody opens.
 
 ## Risks / Trade-offs
 
 - [The engine cannot draw a map outside a game] → the spike of `engine-map-preview` comes first; nothing here starts before its result.
 - [An author sends, outside the editor, an image that is not of the map] → only the format and size can be checked. It is the same trust as in names and graphics today; a wrong one is removed by hand in the database.
-- [Twenty images per page through a small API] → only the cards in view, kept a year by the browser, none for adventures without an image.
+- [Many images through a small API] → only the covers of the cards in view, the others on a click, kept a year by the browser, none for adventures without an image.
 - [An image kept by a browser after unpublishing] → accepted: that person had already seen it.
 - [Old site with the new API] → publishing a draft fails with the general message until the site is deployed, minutes later.
 
@@ -107,6 +126,6 @@ It can warn about something that is not in the picture, such as the lives. That 
 
 1. Release engine 1.11.0. An older site ignores the new function.
 2. Merge this repo. The workflows of the API and of the site start together, and the API may finish later: until then "Use this image" fails with a message and keeps the proposal.
-3. No migration of data: the collection creates itself, and an adventure without `preview` has no image.
+3. No migration of data: the collection creates itself, and an adventure without `previews` has no image.
 
 Rollback: the previous API ignores the field and the collection, and publishes without an image.

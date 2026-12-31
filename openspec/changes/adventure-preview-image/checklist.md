@@ -15,6 +15,7 @@ Branch in both repos: `features/adventure-preview-image`.
 - The author generates it; it is required to publish a draft that has none.
 - If the map changes afterwards, the panel says so and blocks nothing.
 - It is generated inside the Description panel, not in a dialog.
+- Up to 5 images per adventure, all stored at 800 x 500 and shown at that size when an adventure is clicked in a list; the ones other than the cover are asked for on that click (2026-12-30).
 
 ## Stage 1: engine 1.11.0 (G)
 - [x] 1. Spike and its decision (G group 1). Nothing else starts before it
@@ -22,11 +23,12 @@ Branch in both repos: `features/adventure-preview-image`.
 - [x] 3. [user] Pictures compared with the game (G group 4)
 
 ## Stage 2: API and editor (M)
-- [ ] 4. API (M groups 1 and 2)
-- [ ] 5. Contract, panel and lists (M groups 3 to 5)
+- [x] 4. API (M groups 1 and 2)
+- [x] 5. Contract, panel and lists (M groups 3 to 5)
+- [ ] 5b. Several images (M group 7)
 - [ ] 6. [user] Walk-through (M group 6)
 
 ## Stage 3: release
 - [ ] 7. [user] Merge G to `main` and check that `/play/engine/snake-engine.js` reports 1.11.0 in production
 - [ ] 8. [user] Merge M: it deploys the API and the site. No step in Azure
-- [ ] 9. [user] In production: generate an image, publish a draft and see its card, and check that an adventure published before still shows and plays
+- [ ] 9. [user] In production: generate two images, publish a draft, see its card and open it, and check that an adventure published before still shows and plays
