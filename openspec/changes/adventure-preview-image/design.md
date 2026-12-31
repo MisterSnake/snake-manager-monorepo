@@ -75,9 +75,9 @@ The large frame has four states: none or stored, generating, proposed and saving
 
 1. It shows the message and waits for a painted frame, because drawing blocks the page.
 2. It takes `AdventureContext`'s expanded configuration, the one as last loaded or saved. Unsaved sections are not in it, and the panel says so when there are some (`unsavedSections`).
-3. The engine draws the map for desktop on a canvas outside the page.
-4. The board goes whole and centred on an 800 x 500 canvas, over the dark blue of the site.
-5. That canvas is encoded, as below.
+3. The engine draws the map for desktop on a canvas outside the page, larger than the image (decision 11).
+4. The author frames it: the whole board, or an area, on an 800 x 500 canvas over the dark blue of the site.
+5. "Use this image" encodes that canvas, as below.
 
 "Use this image" sends it by itself: it does not depend on the panel's Save Changes, nor saves its other fields.
 
@@ -113,6 +113,19 @@ It can warn about something that is not in the picture, such as the lives. That 
 - In the published list, which has no details, a click on a card (except on PLAY) opens a dialog with the name, the images, the whole description and PLAY. The picture of the card is a button, for the keyboard. An adventure without images shows its generic board there.
 
 *Alternative*: the other images in the lists' answer, or asked for with the cover. Rejected: up to 5 times the traffic for adventures nobody opens.
+
+### 11. Framing an area of the map
+
+A board of 40 x 25 cells has cells of 20 pixels in the image and of 6 in a card: it says little. So the proposal can be zoomed, from the whole board to 4 times, and moved. Only the editor changes: the engine takes the size of the picture, which does not change the board, and the API still gets 800 x 500.
+
+- The map is drawn once, at 4 times the size of the image (3 on a touch device, to spare its memory: the last steps of the zoom are slightly enlarged there), and every framing is a part of that drawing. Drawing again for each one would change what is random and block the page.
+- The canvas on the page is the 800 x 500 one that is encoded, so what is seen is what is stored. A framing is a zoom and the point of the board at the centre, always corrected so that the board fills what it can: no empty side that the zoom could avoid.
+- It starts with cells of at least 32 pixels, centred: a board of up to 25 x 15 whole, one of 40 x 25 at 1.6. The columns come from the engine (`variablesIniciales`). "Generate again" over a proposal of the same map keeps the framing.
+- Mouse: drag, and Ctrl and the wheel (also a trackpad's pinch); the wheel alone scrolls the page. Touch: one finger moves, two zoom and move. While the board is whole, one finger scrolls the page (`touch-action: pan-y`), so the image is no trap; zoomed, it moves the image (`none`). Keyboard: arrows, + and -. For everybody, a slider and "Whole map".
+- The framing is not stored: another one of a stored image means generating it again.
+- The fingerprint is still of the whole map.
+
+*Alternatives*: a rectangle marked over the whole map (too small in the panel, worse on a phone); the best area chosen by the editor (hard to get right); centring on the snake (the engine would have to say where it is).
 
 ## Risks / Trade-offs
 

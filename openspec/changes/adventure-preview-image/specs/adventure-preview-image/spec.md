@@ -7,7 +7,7 @@ The pictures that represent an adventure in the lists: how its author generates 
 ## ADDED Requirements
 
 ### Requirement: Generating the preview image
-The Description panel of the adventure editor SHALL let the author generate a preview image: a picture of one map as it is when the map starts on desktop, whole. It MUST be shown in the panel itself, without opening a dialog, a game or full screen, and without storing anything.
+The Description panel of the adventure editor SHALL let the author generate a preview image: a picture of one map, or of an area of it, as it is when the map starts on desktop. It MUST be shown in the panel itself, without opening a dialog, a game or full screen, and without storing anything.
 
 #### Scenario: First image
 - **WHEN** the author of an adventure without an image presses "Generate image"
@@ -20,6 +20,37 @@ The Description panel of the adventure editor SHALL let the author generate a pr
 #### Scenario: Adventure without maps
 - **WHEN** the adventure has no maps of its own
 - **THEN** an image of a generated first map can be generated
+
+### Requirement: Area of the map in the image
+Before accepting a proposal the author SHALL be able to choose what area of the map it shows: from the whole map to 4 times larger, and any part of it. What the panel shows MUST be what is stored, sharp and at 800 x 500. Choosing the area MUST NOT draw the map again nor change anything random in it. It MUST be possible with a mouse, with the fingers on a phone, and with the keyboard.
+
+#### Scenario: Part of a map
+- **WHEN** the author zooms the proposal, drags it to a corner of the map and accepts it
+- **THEN** the stored image shows that corner, with the same walls, colors and items that were on screen
+
+#### Scenario: Large map
+- **WHEN** the author generates an image of a map whose cells would be very small
+- **THEN** the proposal starts zoomed on its center, and "Whole map" shows all of it
+
+#### Scenario: Small map
+- **WHEN** the author generates an image of a map of 20 x 12 cells
+- **THEN** the proposal starts with the whole map
+
+#### Scenario: Edge of the map
+- **WHEN** the author drags the image beyond the edge of the map
+- **THEN** it stops there, without an empty side that the zoom could avoid
+
+#### Scenario: On a phone
+- **WHEN** the author drags the zoomed proposal with one finger, or spreads two over it
+- **THEN** the image moves or zooms, and neither the page nor its zoom do
+
+#### Scenario: Scrolling a phone over the image
+- **WHEN** the proposal shows the whole map and the author slides one finger up over it
+- **THEN** the page scrolls
+
+#### Scenario: Another version of the same map
+- **WHEN** the author has chosen an area and presses "Generate again" without choosing another map
+- **THEN** the new proposal shows the same area
 
 ### Requirement: Several images
 An adventure SHALL have at most 5 preview images, and the first one is its cover. In the Description panel the author SHALL be able to see each one, add another while there are fewer than 5, generate one again in its place, use one as the cover, and delete one after confirming it. Two images MAY be of the same map.

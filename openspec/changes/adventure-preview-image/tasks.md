@@ -47,6 +47,16 @@
 - [ ] 7.6 Update `CLAUDE.md`; verify the text matches the code
 - [ ] 7.7 Repeat 6.1 and 6.2 with several images; verify the image measures 800 x 500 at about 1915 px
 
+## 8. Area of the map (design D11)
+
+> Asked for by the user on 2026-12-30: whole maps look poor when reduced. It must work on phones too.
+
+- [ ] 8.1 Drawing at a larger size and the framing as pure functions (place, limits, move, zoom at a point, start); verify with specs for "Edge of the map", "Large map" and "Small map"
+- [ ] 8.2 `picture-framing`: canvas, slider, "Whole map", mouse, fingers and keyboard; verify with component specs for each way
+- [ ] 8.3 Panel: the proposal is framed and encoded when accepted; verify with component specs for "Part of a map" and "Another version of the same map", and that the map is drawn once
+- [ ] 8.4 Update `CLAUDE.md`; verify the text matches the code
+- [ ] 8.5 Repeat 6.1 and 6.2; verify with real touches on a simulated phone, that the stored image is what was on screen, and the time that drawing takes
+
 ## 6. Integration
 
 - [x] 6.1 Lint, tests and build of both projects; verify all pass
