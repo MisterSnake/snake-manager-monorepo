@@ -21,6 +21,9 @@ const WARNINGS_MINOR = 6;
 /** First engine minor version (of the supported major) that reads the configuration as a chosen device (`dispositivo`). */
 const DEVICE_MINOR = 7;
 
+/** First engine minor version (of the supported major) whose messages offer to leave the game (`alSalir`). */
+const LEAVE_MINOR = 12;
+
 /**
  * Plays one game at a time on top of the application, using the elements that
  * GamePlayerComponent attaches.
@@ -35,8 +38,15 @@ export class GamePlayerService {
   readonly state = this.current.asReadonly();
 
   private readonly adventureCleared = signal(false);
-  /** True once the loaded adventure on screen has been completed; the player then offers to go back. */
+  /**
+   * True once the loaded adventure on screen has been completed; the player then offers to go back. Only with an engine
+   * whose messages do not offer to leave: it does not tell when the game restarts, so the offer would stay over the new game.
+   */
   readonly cleared = this.adventureCleared.asReadonly();
+
+  private readonly messagesOfferLeave = signal(false);
+  /** True when the messages of the game on screen offer to leave it: the player then has no button for it. */
+  readonly leavesFromGame = this.messagesOfferLeave.asReadonly();
 
   private readonly destination = signal<PlayerReturn>('list');
   readonly returnTo = this.destination.asReadonly();
@@ -100,16 +110,18 @@ export class GamePlayerService {
         this.close();
         return;
       }
+      this.messagesOfferLeave.set(this.supportsLeaving());
+      const leaving: OpcionesJuego = this.leavesFromGame() ? { alSalir: () => this.close() } : {};
       if (options?.singleMap) {
         this.game = engine.montarJuego(this.stage, configuration, {
-          ...options, alTerminar: () => this.close(),
+          ...options, ...leaving, alTerminar: () => this.close(),
           ...(this.supportsWarnings() ? { alAviso: (warning: AvisoValor) => { this.collected = [...this.collected, warning]; } } : {})
         });
       } else if (loadConfiguration !== undefined) {
         this.game = engine.montarJuego(this.stage, configuration,
-          { ...options, alTerminar: ({ victoria }) => { if (victoria) { this.adventureCleared.set(true); } } });
+          { ...options, ...leaving, alTerminar: ({ victoria }) => { if (victoria && !this.leavesFromGame()) { this.adventureCleared.set(true); } } });
       } else {
-        this.game = engine.montarJuego(this.stage, configuration);
+        this.game = engine.montarJuego(this.stage, configuration, leaving);
       }
       // Without full screen (refused, unsupported or left while loading) the exit button must show.
       this.current.set(document.fullscreenElement ? 'playing' : 'paused');
@@ -136,6 +148,10 @@ export class GamePlayerService {
 
   private supportsDevice(): boolean {
     return Number(this.loader.apiVersion?.split('.')[1]) >= DEVICE_MINOR;
+  }
+
+  private supportsLeaving(): boolean {
+    return Number(this.loader.apiVersion?.split('.')[1]) >= LEAVE_MINOR;
   }
 
   /** The author has seen the warnings of the last map test. */

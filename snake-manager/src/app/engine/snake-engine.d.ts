@@ -28,6 +28,14 @@ export interface OpcionesJuego {
   globalVariables?: Record<string, number | boolean>;
   alTerminar?: (resultado: ResultadoJuego) => void;
   /**
+   * Called when the player asks to leave the game (API 1.12.0), at most once per message: during a pause, or behind the
+   * messages of a lost game or a cleared adventure, except with `singleMap`. The player presses Esc, which in full screen
+   * is noticed by the end of full screen, or on touch devices touches a button. The host closes the game with
+   * `destruir()`; if it does not, the message stays open. Leaving does not call `alTerminar`, which at the end of a game
+   * was already called when its message appeared. Without this option no message offers to leave and Esc does nothing.
+   */
+  alSalir?: () => void;
+  /**
    * Called for each warning about a numeric value while the configuration is read (API 1.6.0), once per field and
    * map. The warning is also logged in the console; an error thrown here is logged and the game goes on loading.
    */
