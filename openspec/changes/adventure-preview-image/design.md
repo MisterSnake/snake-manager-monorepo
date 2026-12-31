@@ -69,7 +69,7 @@ The editor disables the switch, or the button that deletes, with the reason besi
 
 ### 5. Generating in the panel
 
-`adventure-preview` gets a `preview-image` component. A strip has a small picture of each stored image, in order, the cover marked, and "Add image" while there are fewer than 5. The chosen one is shown large, with its map and its actions: generate it again (the accepted picture replaces it in its place), use it as the cover, delete it (asks first, in the same place). "Add image" shows an empty frame whose accepted picture is added at the end.
+`adventure-preview` gets a `preview-images` component (its look is decision 12). A strip has a small picture of each stored image, in order, the cover marked, and "Add image" while there are fewer than 5. The chosen one is shown large, with its map and its actions: generate it again (the accepted picture replaces it in its place), use it as the cover, delete it (asks first, in the same place). "Add image" shows an empty frame whose accepted picture is added at the end.
 
 The large frame has four states: none or stored, generating, proposed and saving. The component keeps the proposal in memory; the stored images stay until "Use this image". With a proposal the strip is disabled, so none is lost by accident.
 
@@ -121,11 +121,17 @@ A board of 40 x 25 cells has cells of 20 pixels in the image and of 6 in a card:
 - The map is drawn once, at 4 times the size of the image (3 on a touch device, to spare its memory: the last steps of the zoom are slightly enlarged there), and every framing is a part of that drawing. Drawing again for each one would change what is random and block the page.
 - The canvas on the page is the 800 x 500 one that is encoded, so what is seen is what is stored. A framing is a zoom and the point of the board at the centre, always corrected so that the board fills what it can: no empty side that the zoom could avoid.
 - It starts with cells of at least 32 pixels, centred: a board of up to 25 x 15 whole, one of 40 x 25 at 1.6. The columns come from the engine (`variablesIniciales`). "Generate again" over a proposal of the same map keeps the framing.
-- Mouse: drag, and Ctrl and the wheel (also a trackpad's pinch); the wheel alone scrolls the page. Touch: one finger moves, two zoom and move. While the board is whole, one finger scrolls the page (`touch-action: pan-y`), so the image is no trap; zoomed, it moves the image (`none`). Keyboard: arrows, + and -. For everybody, a slider and "Whole map".
+- Mouse: drag, and the wheel, which zooms at the pointer (asked for by the user). Where the zoom ends, such as zooming out of the whole map, it scrolls the page. Touch: one finger moves, two zoom and move. While the board is whole, one finger scrolls the page (`touch-action: pan-y`), so the image is no trap; zoomed, it moves the image (`none`). Keyboard: arrows, + and -. For everybody, a slider and "Whole map".
 - The framing is not stored: another one of a stored image means generating it again.
 - The fingerprint is still of the whole map.
 
 *Alternatives*: a rectangle marked over the whole map (too small in the panel, worse on a phone); the best area chosen by the editor (hard to get right); centring on the snake (the engine would have to say where it is).
+
+### 12. Look of the Description panel
+
+It looks like a section of the editor: a `group-title` with its gold line over white tiles, with a picture on a tile of color. At the left the adventure: name, description and publishing, a tile each, with their Save and Cancel. At the right the images: the chosen one always large, a strip of the 5 places beside it, as high as it, and below the map and the actions. On a phone it is one column, with the strip below the image.
+
+*Alternatives*: dark headers with framed cards, and mock-ups of other styles (a game cover, a collectible card, a level selection, a mosaic, a journal, a photo studio). Rejected by the user: they did not look like the rest of the editor, or the image was not in view.
 
 ## Risks / Trade-offs
 

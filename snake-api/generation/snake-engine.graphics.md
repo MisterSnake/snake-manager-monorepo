@@ -1,4 +1,4 @@
-# HyperSnake graphics format (API 1.10.0)
+# HyperSnake graphics format (API 1.11.0)
 
 How to write a graphic for HyperSnake as JSON. Written for a language model that generates or edits graphics.
 

@@ -1,51 +1,93 @@
+/* The sections and their tiles (`detail-*`) are in theme.css: preview-images has them too. */
 .details {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 1.1rem;
 }
 
-.part {
-  display: grid;
-  align-content: start;
-  gap: 1rem;
-  padding: 1.1rem 1.25rem 1.25rem;
-  border: 2px solid var(--ed-line);
-  border-radius: 1.1rem;
-  background: #fff;
-  box-shadow: 0 3px 0 var(--ed-line), 0 0.5rem 1rem rgba(31, 26, 51, 0.07);
+@media (min-width: 992px) {
+  .details {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+/* a picture on a tile of color, a title with what it is for, and its switch at the end: as the menus of a section */
+.tile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+
+.tile-art {
+  box-sizing: content-box;
+  padding: 0.35rem;
+  border-radius: 0.9rem;
+  background: var(--ed-tint);
+}
+
+.tile-art--description {
+  background: #ffe9a3;
+}
+
+.tile-art--publish {
+  background: var(--ed-mute);
+  color: var(--ed-navy);
+}
+
+.tile-art--publish.on {
+  background: #cdeeb4;
+  color: var(--ed-accent-dark);
+}
+
+.tile-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.tile-title {
+  font-family: var(--sb-font-display);
+  font-size: 1.1rem;
+}
+
+.tile-text p {
+  margin: 0;
+  color: var(--sb-ink-soft);
+}
+
+.tile-text .publish-reason {
+  margin-top: 0.25rem;
+  color: var(--sb-ink);
+}
+
+.name {
+  font-family: var(--sb-font-display);
+  font-size: 1.25rem;
+}
+
+/* it takes the height that the images leave */
+.description {
+  flex: 1;
+}
+
+.description textarea {
+  flex: 1;
+  min-height: 5.5rem;
+}
+
+.form-check {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.form-check-input {
+  float: none;
+  display: block;
+  margin: 0;
+  font-size: 1.3rem;
 }
 
 .buttons {
-  grid-column: 1 / -1;
-}
-
-.form-label {
-  margin-bottom: 0.25rem;
-  font-weight: 600;
-}
-
-.publication {
-  padding: 0.75rem 1rem;
-  border: 2px solid var(--ed-line);
-  border-radius: 0.9rem;
-  background: var(--ed-soft);
-}
-
-.publication--on {
-  border-color: #7fb3af;
-  background: #ebf7f1;
-}
-
-.publication .form-check {
-  margin: 0;
-}
-
-.publication .form-check-label {
-  font-weight: 600;
-}
-
-.publication p,
-.created {
-  margin: 0;
-  color: var(--sb-ink-soft);
+  display: flex;
+  gap: 0.5rem;
 }

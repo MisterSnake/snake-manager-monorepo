@@ -9,13 +9,14 @@ import { ModalModule } from 'ngx-bootstrap/modal';
 import { DatePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
 import { GamePlayerService } from '../../services/game-player.service';
+import { AdventureImagesComponent } from '../adventure-images/adventure-images.component';
 import { MenuArtComponent } from '../menu-art/menu-art.component';
 
 
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuArtComponent, ModalModule, AdventureListElementComponent, DatePipe],
+  imports: [AdventureImagesComponent, MenuArtComponent, ModalModule, AdventureListElementComponent, DatePipe],
   selector: 'app-adventure-list',
   templateUrl: './adventure-list.component.html',
   styleUrls: ['./adventure-list.component.css']
@@ -68,7 +69,11 @@ export class AdventureListComponent implements AfterViewChecked  {
 
   private getAdventureData(data : AdventureDto[]): Adventure[]{
     let id = 1;
-    const response = data.map(data => new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready));
+    const response = data.map(data => {
+      const adventure = new Adventure(id++,data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready);
+      adventure.previewVersions = data.preview_versions ?? [];
+      return adventure;
+    });
     return response;
   }
 

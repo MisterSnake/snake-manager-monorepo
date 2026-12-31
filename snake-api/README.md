@@ -69,11 +69,25 @@ All `/adventures`, `/user-templates`, `/public-templates`, `/creator-profile`, `
 |---|---|---|
 | GET | `/adventures/mine` | The caller's adventures (published and drafts), plain array |
 | GET | `/adventures` | Published adventures, paginated. Query: `page`, `limit` (max 100), `q`, `from`, `to`, `sort` (`date`\|`name`), `order`. Returns `{ items, page, limit, total, totalPages }` |
-| GET | `/adventures/:id` | One adventure, its configuration ready to play (expanded with the owner's user templates and the public ones; 422 naming a removed public template). Drafts and `userId` are visible only to the owner. `?view=stored` (owner only) returns the stored form |
+| GET | `/adventures/:id` | One adventure, its configuration ready to play (expanded with the owner's user templates and the public ones; 422 naming a removed public template). Drafts, `userId` and `previews` are visible only to the owner. `?view=stored` (owner only) returns the stored form |
 | POST | `/adventures/:id/expand` | Owner only. Expands `{ configuration }`, saved or not, as playing would |
 | POST | `/adventures` | Create (`{ name }`) |
-| PATCH | `/adventures/:id` | Owner only. Applies `name`, `description`, `configuration`, `ready`. Checks the configuration's template references |
-| DELETE | `/adventures/:id` | Owner only |
+| PATCH | `/adventures/:id` | Owner only. Applies `name`, `description`, `configuration`, `ready`. Checks the configuration's template references. 409 with `code: "preview_image_required"`, saving nothing, when it would publish a draft without a preview image |
+| DELETE | `/adventures/:id` | Owner only. Deletes its preview images too |
+
+### Preview images
+
+Up to 5 per adventure, the cover first. The items of both lists have `preview_versions`, in order; `GET /adventures/:id` gives `previews` to the owner. The images are in the collection `adventure_previews`, apart from the adventures. All the routes but the last are the owner's and answer `{ previews }`.
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/adventures/:id/preview-images` | Adds one at the end. 409 with `code: "preview_images_full"` when there are 5 |
+| PUT | `/adventures/:id/preview-images/:version` | Replaces one, in its place |
+| POST | `/adventures/:id/preview-images/:version/cover` | Moves one to the first place |
+| DELETE | `/adventures/:id/preview-images/:version` | Deletes one. 409 with `code: "preview_image_required"` for the only one of a published adventure |
+| GET | `/adventures/:id/preview-images/:version` | The image: to the owner, and to any signed-in user while the adventure is published; 404 otherwise. Browsers keep it |
+
+To add or replace, the body is the image: a still WebP or JPEG of 800 x 500, at most 100 KB, whatever type is declared (413 over the limit, 422 for another file). Query: `fingerprint` (a SHA-256 of the map, for the editor to know whether it has changed), and `map_id` or `map_index` (neither: the first map).
 
 ### User templates
 

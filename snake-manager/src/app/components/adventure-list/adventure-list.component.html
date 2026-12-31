@@ -29,6 +29,9 @@
       ></app-adventure-list-element>
       @if (open) {
         <li class="adventure-detail">
+          @if (adventure.dbId && adventure.previewVersions.length > 0) {
+            <app-adventure-images [adventureId]="adventure.dbId" [name]="adventure.name" [versions]="adventure.previewVersions"></app-adventure-images>
+          }
           <p class="full-description">{{adventure.description || 'No description'}}</p>
           @if (adventure.dateTime) {
             <p class="created"><span class="fas fa-calendar-days" aria-hidden="true"></span> Created {{adventure.dateTime | date:'mediumDate'}}</p>

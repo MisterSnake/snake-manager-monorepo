@@ -184,13 +184,14 @@ export class EditAdventureComponent implements OnInit {
     ).subscribe({
       next: data => {
         const adventure = new Adventure(0, data.name, data.configuration ? data.configuration : {} ,false,data.description,data._id , data.date, data.ready);
+        adventure.previews = data.previews ?? [];
         this.resetTabs();
         this.forgetReplacements();
         const global = this.buildGlobalAdventure(adventure.details);
         this.adventure.set(adventure);
         this.globalAdventure.set(global);
         const params = global.getSnakeParams();
-        this.lastSaved = params;
+        this._context.saved.set(params);
         this._context.resetSaves();
         this._context.adventureId = adventure.dbId;
         this._context.setStored(adventure.details);
@@ -246,7 +247,7 @@ export class EditAdventureComponent implements OnInit {
     this._context.saveStarted();
     this._adventureService.updateAdventure(adventure.dbId,null,null,params).subscribe({
       next: saved => {
-        this.lastSaved = params;
+        this._context.saved.set(params);
         this._context.saveEnded(true);
         this._context.setStored((saved as { configuration?: unknown } | null)?.configuration ?? params);
         this.forgetReplacements();
@@ -261,9 +262,6 @@ export class EditAdventureComponent implements OnInit {
       }
     });
   }
-
-  /** The configuration as last loaded or saved, which Cancel returns to after a failed save. */
-  private lastSaved: object | null = null;
 
   /** The configuration as it was before the first replacement that is not saved yet. */
   private beforeReplacements: object | null = null;
@@ -282,10 +280,10 @@ export class EditAdventureComponent implements OnInit {
 
   /** Undoes what is in the model and not saved: a failed save, or template versions changed. */
   private discardReplacements(): void {
-    if(this._context.saveFailed() && this.lastSaved !== null){
+    if(this._context.saveFailed()){
       this._context.saveFailed.set(false);
       this.forgetReplacements();
-      this.show(this.lastSaved);
+      this.show(this._context.saved());
       return;
     }
     const before = this.beforeReplacements;

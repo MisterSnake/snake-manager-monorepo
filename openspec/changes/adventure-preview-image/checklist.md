@@ -17,6 +17,7 @@ Branch in both repos: `features/adventure-preview-image`.
 - It is generated inside the Description panel, not in a dialog.
 - Up to 5 images per adventure, all stored at 800 x 500 and shown at that size when an adventure is clicked in a list; the ones other than the cover are asked for on that click (2026-12-30).
 - Each image can show an area of its map, with a zoom; large maps start zoomed; it works on phones too (2026-12-30).
+- The Description panel looks like the other sections of the editor, with a preview image always in view (2026-12-31).
 
 ## Stage 1: engine 1.11.0 (G)
 - [x] 1. Spike and its decision (G group 1). Nothing else starts before it
@@ -26,8 +27,9 @@ Branch in both repos: `features/adventure-preview-image`.
 ## Stage 2: API and editor (M)
 - [x] 4. API (M groups 1 and 2)
 - [x] 5. Contract, panel and lists (M groups 3 to 5)
-- [ ] 5b. Several images (M group 7)
-- [ ] 5c. Area of the map (M group 8)
+- [x] 5b. Several images (M group 7)
+- [x] 5c. Area of the map (M group 8)
+- [x] 5d. Look of the Description panel (M group 9)
 - [ ] 6. [user] Walk-through (M group 6)
 
 ## Stage 3: release

@@ -58,6 +58,34 @@ Content-Type: application/json
 }
 
 
+### Add a preview image; publishing a draft needs one (owner only)
+# @name added
+POST http://localhost:3000/adventures/5eaab40105e674386470dfe1/preview-images?map_index=0&fingerprint=0000000000000000000000000000000000000000000000000000000000000000
+Authorization: Bearer {{token}}
+Content-Type: image/webp
+
+< ../test/fixtures/images/still.webp
+
+### Replace one, in its place
+# @name replaced
+PUT http://localhost:3000/adventures/5eaab40105e674386470dfe1/preview-images/{{added.response.body.previews[0].version}}?fingerprint=0000000000000000000000000000000000000000000000000000000000000000
+Authorization: Bearer {{token}}
+Content-Type: image/jpeg
+
+< ../test/fixtures/images/still.jpg
+
+### Use one as the cover
+POST http://localhost:3000/adventures/5eaab40105e674386470dfe1/preview-images/{{replaced.response.body.previews[0].version}}/cover
+Authorization: Bearer {{token}}
+
+### One image (`preview_versions` in the lists)
+GET http://localhost:3000/adventures/5eaab40105e674386470dfe1/preview-images/{{replaced.response.body.previews[0].version}}
+Authorization: Bearer {{token}}
+
+### Delete one
+DELETE http://localhost:3000/adventures/5eaab40105e674386470dfe1/preview-images/{{replaced.response.body.previews[0].version}}
+Authorization: Bearer {{token}}
+
 ### The configuration as stored, for editing (owner only)
 GET http://localhost:3000/adventures/5eaab40105e674386470dfe1?view=stored
 Authorization: Bearer {{token}}

@@ -26,7 +26,8 @@
 }
 
 <ng-template #about>
-  <app-map-thumbnail class="picture" [variant]="pattern() % 2 === 0 ? 'green' : 'purple'" [pattern]="pattern()"></app-map-thumbnail>
+  <app-map-thumbnail class="picture" [variant]="pattern() % 2 === 0 ? 'green' : 'purple'" [pattern]="pattern()"
+    [adventureId]="adventure().dbId" [previewVersion]="adventure().previewVersions[0] ?? null"></app-map-thumbnail>
   <div class="about">
     <span class="item-name">{{adventure().name}}</span>
     @if (saved()) {

@@ -18,7 +18,11 @@
   @for (adventure of adventures(); track adventure._id; let even = $even, index = $index) {
     <div class="col">
       <article class="adventure-card h-100" [class.adventure-card--green]="even" [class.adventure-card--purple]="!even">
-        <app-map-thumbnail [variant]="even ? 'green' : 'purple'" [pattern]="index"></app-map-thumbnail>
+        <!-- it covers the whole card, under PLAY -->
+        <button type="button" class="open-card" aria-haspopup="dialog" [attr.aria-label]="'See ' + adventure.name" (click)="open(adventure, index)">
+          <app-map-thumbnail [variant]="even ? 'green' : 'purple'" [pattern]="index"
+            [adventureId]="adventure._id" [previewVersion]="adventure.preview_versions?.[0] ?? null"></app-map-thumbnail>
+        </button>
         <div class="adventure-body">
           <h3 class="adventure-name">{{ adventure.name }}</h3>
           <p class="adventure-description" [class.empty]="!adventure.description">{{ adventure.description || 'No description' }}</p>
@@ -43,3 +47,31 @@
 } @else if (hasMore()) {
   <button type="button" class="sb-btn sb-btn--purple mt-4" (click)="loadMore()">Load more</button>
 }
+
+<div bsModal #dialog="bs-modal" class="modal fade text-start" tabindex="-1" role="dialog" aria-labelledby="published-adventure-title"
+  [config]="{ animated: false }" (onHidden)="opened.set(null)">
+  <div class="modal-dialog adventure-dialog">
+    <div class="modal-content">
+      @if (opened(); as shown) {
+        <div class="modal-header">
+          <h4 id="published-adventure-title" class="modal-title">{{ shown.adventure.name }}</h4>
+          <button type="button" class="btn-close" aria-label="Close" (click)="dialog.hide()"></button>
+        </div>
+        <div class="modal-body">
+          @if (shown.versions.length > 0) {
+            <app-adventure-images [adventureId]="shown.adventure._id" [name]="shown.adventure.name" [versions]="shown.versions"></app-adventure-images>
+          } @else {
+            <app-map-thumbnail class="no-images" [variant]="shown.index % 2 === 0 ? 'green' : 'purple'" [pattern]="shown.index"></app-map-thumbnail>
+          }
+          <p class="full-description">{{ shown.adventure.description || 'No description' }}</p>
+        </div>
+        <div class="modal-footer">
+          <p class="rotate-notice m-0">Rotate your device to play.</p>
+          <button type="button" class="sb-btn sb-btn--green sb-btn--no-halo play-button play-opened" (click)="dialog.hide(); play(shown.adventure)">
+            <span class="fas fa-play" aria-hidden="true"></span> PLAY
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

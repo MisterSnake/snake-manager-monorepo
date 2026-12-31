@@ -2,6 +2,9 @@ import { testImports, testProviders, testSchemas } from '../../../testing/test-s
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 
+import { By } from '@angular/platform-browser';
+import { AdventureImagesComponent } from '../adventure-images/adventure-images.component';
+import { MapThumbnailComponent } from '../map-thumbnail/map-thumbnail.component';
 import { AdventureListComponent } from './adventure-list.component';
 import { GamePlayerService } from '../../services/game-player.service';
 
@@ -39,6 +42,30 @@ describe('AdventureListComponent', () => {
 
     expect(component.adventures().length).toBe(1);
     expect(fixture.nativeElement.querySelector('.adventure-list').textContent).toContain('first adventure');
+  });
+
+  it('gives each row the version of its image, draft or not (spec: Picture of each adventure)', () => {
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/adventures/mine')).flush([
+      { _id: 'a1', name: 'draft', ready: false, date: '', preview_versions: ['v1', 'v2'] }, { _id: 'a2', name: 'without', ready: true, date: '' }]);
+    fixture.detectChanges();
+    expect(component.adventures().map(adventure => adventure.previewVersions)).toEqual([['v1', 'v2'], []]);
+    const rows = fixture.debugElement.queryAll(By.directive(MapThumbnailComponent)).map(row => row.componentInstance as MapThumbnailComponent);
+    expect(rows.map(row => [row.adventureId(), row.previewVersion()])).toEqual([['a1', 'v1'], ['a2', null]]);
+  });
+
+  it('shows all the images of the adventure that is opened (spec: Opening the details)', () => {
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/adventures/mine')).flush([
+      { _id: 'a1', name: 'draft', ready: false, date: '', preview_versions: ['v1', 'v2'] }, { _id: 'a2', name: 'without', ready: true, date: '', preview_versions: [] }]);
+    fixture.detectChanges();
+    const shown = () => fixture.debugElement.queryAll(By.directive(AdventureImagesComponent)).map(({ componentInstance }) => componentInstance.versions());
+    expect(shown()).toEqual([]);
+    component.selectAdventure(component.adventures()[0]);
+    fixture.detectChanges();
+    expect(shown()).toEqual([['v1', 'v2']]);
+    component.selectAdventure(component.adventures()[1]);
+    fixture.detectChanges();
+    expect(shown()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('.adventure-detail')).not.toBeNull();
   });
 
   it('hides the Create button while a new adventure is being named', () => {

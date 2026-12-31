@@ -40,6 +40,10 @@ Before accepting a proposal the author SHALL be able to choose what area of the 
 - **WHEN** the author drags the image beyond the edge of the map
 - **THEN** it stops there, without an empty side that the zoom could avoid
 
+#### Scenario: Wheel of the mouse
+- **WHEN** the author turns the wheel over the proposal
+- **THEN** it zooms at the pointer without scrolling the page, which scrolls only when there is no more zoom that way
+
 #### Scenario: On a phone
 - **WHEN** the author drags the zoomed proposal with one finger, or spreads two over it
 - **THEN** the image moves or zooms, and neither the page nor its zoom do

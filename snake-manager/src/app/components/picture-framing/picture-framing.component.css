@@ -1,0 +1,34 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+/* whole, one finger scrolls the page: there is nothing to move */
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.picture.zoomed {
+  cursor: grab;
+  touch-action: none;
+}
+
+.picture.zoomed:active {
+  cursor: grabbing;
+}
+
+.picture.disabled {
+  cursor: default;
+}
+
+/* inside: the frame around it hides what is out */
+.picture:focus-visible {
+  outline: 3px solid #f5b82e;
+  outline-offset: -3px;
+}

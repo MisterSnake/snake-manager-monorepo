@@ -112,11 +112,15 @@ export class AdventureContext {
    */
   readonly expanded = signal<object | null>({});
   /** The configuration as stored by the server, with the dependency lists it computed. */
-  private readonly stored = signal<object>({});
+  readonly stored = signal<object>({});
   /** The adventure's database id, for expanding; null when there is none to ask about. */
   adventureId: string | null = null;
   private expansions = 0;
   private warned = false;
+  /** The configuration as last loaded or saved: unlike `configuration`, without what a failed save or a change of version left in the editor. */
+  readonly saved = signal<object>({});
+  /** The last configuration sent to expand, and its answer. */
+  private expansion: { configuration: object; expanded: Promise<object | null> } | null = null;
   /** Why the last expansion failed, as the API said it; null when it did not. */
   readonly expansionError = signal<string | null>(null);
   private readonly adventures = inject(AdventureService, { optional: true });
@@ -167,7 +171,9 @@ export class AdventureContext {
       void this.loader.warnIfUnsupported('graphics');
     }
     const run = ++this.expansions;
-    const expanded = await this.expand(configuration);
+    const expansion = this.expand(configuration);
+    this.expansion = { configuration, expanded: expansion };
+    const expanded = await expansion;
     if (run !== this.expansions) {
       return;
     }
@@ -186,6 +192,20 @@ export class AdventureContext {
     // the variables used inside library templates count too
     this.registry.set(buildVariableRegistry(expanded));
     await this.check(expanded);
+  }
+
+  /** `saved` as the game would receive it, or null when the API could not expand it. Asked for once per configuration. */
+  async expandSaved(): Promise<object | null> {
+    const configuration = this.saved();
+    if (this.expansion?.configuration !== configuration) {
+      this.expansion = { configuration, expanded: this.expand(configuration) };
+    }
+    const expansion = this.expansion;
+    const expanded = await expansion.expanded;
+    if (expanded === null && this.expansion === expansion) {
+      this.expansion = null; // asked for again the next time
+    }
+    return expanded;
   }
 
   /** The configuration as the game would receive it, or null when the API could not expand it (warned once). */

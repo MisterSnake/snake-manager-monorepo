@@ -10,12 +10,15 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
 }
 
-/* Zoomed in around the board, since the pictures leave wide empty margins. */
+/* The generic pictures are zoomed in around the board, since they leave wide empty margins. */
 .thumb img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.thumb .generic {
   transform: scale(1.3);
   transform-origin: 53% 47%;
 }

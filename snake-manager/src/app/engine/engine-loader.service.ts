@@ -34,13 +34,17 @@ export const STYLES_MINOR = 9;
 /** Minor version of the contract that adds the colour formulas outside graphics' bodies, the generated colour of walls and `resolverColor`. */
 export const COLOR_FORMULAS_MINOR = 10;
 
+/** Minor version of the contract that draws a map outside a game (`dibujarMapa`). */
+export const MAP_PICTURES_MINOR = 11;
+
 /** The features that need a minor version of the engine; the editor warns once per session for each one in use. */
 export const ENGINE_FEATURES = {
   variables: { minor: VARIABLES_MINOR, uses: 'game values or calculations' },
   operations: { minor: OPERATIONS_MINOR, uses: 'calculations such as "Kept between", "Rescaled", "Rounded" or "If"' },
   graphics: { minor: GRAPHICS_MINOR, uses: 'graphics written where they are used' },
   styles: { minor: STYLES_MINOR, uses: "a background with its own color, graphic styles, beveled blocks or the game's graphics with settings" },
-  colorFormulas: { minor: COLOR_FORMULAS_MINOR, uses: 'colors made from others, the color or the outline of each wall, or lights and tints that only lighten' }
+  colorFormulas: { minor: COLOR_FORMULAS_MINOR, uses: 'colors made from others, the color or the outline of each wall, or lights and tints that only lighten' },
+  mapPictures: { minor: MAP_PICTURES_MINOR, uses: 'pictures of maps' }
 } as const;
 export type EngineFeature = keyof typeof ENGINE_FEATURES;
 
@@ -138,6 +142,11 @@ export class EngineLoaderService {
     } catch {
       return null;
     }
+  }
+
+  /** Draws a map on a canvas, from engine 1.11.0 or later; null with an older engine or none. It does not warn. */
+  async loadMapPictures(): Promise<SnakeEngine['dibujarMapa'] | null> {
+    return await this.supports('mapPictures') ? (await this.loadEngine()).dibujarMapa : null;
   }
 
   /** Whether the engine has a feature; false without one. It does not warn. */

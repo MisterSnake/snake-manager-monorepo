@@ -3,7 +3,7 @@
   "$id": "snake-engine.schema.json",
   "title": "HiperSnake adventure configuration (resolved)",
   "description": "A configuration after template resolution (resolverConfiguracion): template keys are gone. Objects allow keys the engine does not read, except in graphics (graphic_* definitions). README_CONFIGURACION.md is the human reference; keep both in sync.",
-  "x-engine-api": "1.10.0",
+  "x-engine-api": "1.11.0",
   "$ref": "#/$defs/adventure",
   "$defs": {
     "adventure": {
