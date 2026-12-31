@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true })
 const express = require('express')
 const router = express.Router()
 const Adventure = require('../models/adventure')
+const AdventurePreview = require('../models/adventurePreview')
 const util = require('util')
 const { requireUser } = require('../auth')
 const { expandConfiguration } = require('../templates/expand')
@@ -11,10 +12,16 @@ const { httpError } = require('../errors')
 const { parseIntParam, escapeRegex } = require('./query')
 
 
-const LIST_FIELDS = 'name description date ready'
+const LIST_FIELDS = 'name description date ready previews.version'
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 100
 const SORT_FIELDS = ['date', 'name']
+
+// An adventure as the lists give it: of its images, only the versions, which their addresses need.
+function listItem(adventure) {
+    const { previews = [], ...item } = adventure.toObject()
+    return { ...item, preview_versions: previews.map(preview => preview.version) }
+}
 
 function badRequest(message) {
     const err = new Error(message)
@@ -37,7 +44,7 @@ router.get('/mine', requireUser, async (req,res,next) => {
         const adventures = await Adventure.find({ userId: req.auth.sub })
             .select(LIST_FIELDS)
             .sort({ date: -1 });
-        res.json(adventures);
+        res.json(adventures.map(listItem));
     } catch (err){
         next(err)
     }
@@ -84,7 +91,7 @@ router.get('/', requireUser, async (req,res,next) => {
                 .limit(limit),
             Adventure.countDocuments(filter)
         ])
-        res.json({ items, page, limit, total, totalPages: Math.ceil(total / limit) })
+        res.json({ items: items.map(listItem), page, limit, total, totalPages: Math.ceil(total / limit) })
     } catch (err){
         next(err)
     }
@@ -94,7 +101,7 @@ router.get('/', requireUser, async (req,res,next) => {
 
 
 // Get one
-// Drafts are visible only to their owner; `userId` is only shown to the owner.
+// Drafts are visible only to their owner; `userId` and `previews` are only shown to the owner.
 // The configuration comes ready to play, expanded with the owner's templates; `?view=stored` gives the owner the
 // stored form, for editing.
 router.get('/:id', requireUser, getAdventure, async (req,res) => {
@@ -112,6 +119,7 @@ router.get('/:id', requireUser, getAdventure, async (req,res) => {
     }
     if(!isOwner){
         delete body.userId
+        delete body.previews
     }
     res.json(body)
 });
@@ -128,6 +136,8 @@ router.post('/:id/expand', requireUser, getAdventure, async (req, res) => {
     res.json({ configuration: await expandConfiguration(configuration, req.auth.sub, loadUserTemplates) })
 })
 
+
+router.use('/:id/preview-images', require('./previewImages'))
 
 // Create one
 router.post('/',requireUser, async (req,res) => {
@@ -161,6 +171,8 @@ router.delete('/:id',requireUser, getAdventure, async (req, res) => {
         return;
     }
     try{
+        // the images first: if the adventure cannot be deleted afterwards, deleting it again leaves nothing behind
+        await AdventurePreview.deleteMany({ adventure_id: res.adventure._id })
         await res.adventure.deleteOne()
         res.json({success: true})
     }catch(err){
@@ -178,6 +190,14 @@ router.patch('/:id', requireUser,getAdventure,async (req, res) => {
     }
     // Express 5 leaves req.body undefined when no body was parsed
     const body = req.body ?? {}
+    const wasReady = res.adventure.ready
+    if(body.ready  != null){
+        res.adventure.ready = body.ready
+    }
+    // only when it is published: one published before images existed can still be saved
+    if(res.adventure.ready && !wasReady && !res.adventure.previews?.length){
+        throw httpError(409, 'A preview image is needed to publish the adventure', { code: 'preview_image_required' })
+    }
     if(body.name != null){
         res.adventure.name = body.name
     }
@@ -188,9 +208,6 @@ router.patch('/:id', requireUser,getAdventure,async (req, res) => {
     }
     if(body.description  != null){
         res.adventure.description = body.description
-    }
-    if(body.ready  != null){
-        res.adventure.ready = body.ready
     }
     try{
 

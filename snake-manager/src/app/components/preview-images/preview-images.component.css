@@ -1,0 +1,279 @@
+/* the image, large, with the strip of all of them beside it, as high as it */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.frame,
+.framing {
+  grid-column: 1;
+}
+
+.strip {
+  display: grid;
+  grid-row: 1;
+  grid-column: 2;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+/* on a phone, below it */
+@media (max-width: 575.98px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .strip {
+    grid-row: auto;
+    grid-column: 1;
+    grid-template-rows: none;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.4rem;
+  }
+
+  .strip > * {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+.thumb {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid var(--ed-line);
+  border-radius: 0.6rem;
+  background: var(--ed-deep);
+  transition: transform 0.12s;
+}
+
+.thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumb.active {
+  border-color: #b07a2a;
+  box-shadow: 0 0 0 2px var(--ed-gold);
+}
+
+.thumb:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.thumb:focus-visible {
+  outline: 3px solid var(--ed-navy);
+  outline-offset: 3px;
+}
+
+.thumb:disabled {
+  opacity: 0.6;
+}
+
+.thumb--add {
+  border-color: var(--ed-line-strong);
+  border-style: dashed;
+  background: var(--ed-soft);
+  color: var(--ed-link);
+  font-size: 1.4rem;
+}
+
+.free-place {
+  border: 2px dashed var(--ed-line);
+  border-radius: 0.6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb {
+    transition: none;
+  }
+}
+
+.cover {
+  position: absolute;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  padding: 0 0.45rem;
+  border-radius: 1rem;
+  background: var(--ed-gold);
+  color: var(--ed-deep);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+@media (max-width: 575.98px) {
+  .cover {
+    bottom: 0.1rem;
+    left: 0.1rem;
+    padding: 0 0.3rem;
+    font-size: 0.65rem;
+  }
+
+  .cover .fas {
+    display: none;
+  }
+}
+
+.old {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  display: grid;
+  width: 1.3rem;
+  height: 1.3rem;
+  place-content: center;
+  border-radius: 50%;
+  background: #f6db8c;
+  color: var(--sb-ink);
+  font-size: 0.7rem;
+}
+
+.needed {
+  margin: 0;
+  color: var(--sb-ink-soft);
+  font-size: 0.95rem;
+}
+
+.question {
+  align-self: center;
+  font-weight: 600;
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 2px solid var(--ed-line-strong);
+  border-radius: 0.9rem;
+  background: var(--ed-deep);
+}
+
+.frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* its border leaves the frame a hair off these proportions */
+}
+
+.tag {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  padding: 0.15rem 0.7rem;
+  border: 2px solid #b07a2a;
+  border-radius: 1rem;
+  background: #f6db8c;
+  color: var(--sb-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.empty,
+.working {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1rem;
+  color: var(--ed-on-dark);
+  font-weight: 600;
+  text-align: center;
+}
+
+.empty .fas {
+  color: var(--ed-line-strong);
+  font-size: 2.6rem;
+}
+
+/* a place to fill, not a dark picture */
+.frame:has(> .empty) {
+  border-style: dashed;
+  background: var(--ed-soft);
+}
+
+.empty {
+  color: var(--ed-navy);
+}
+
+/* over the image being saved */
+.frame :is(img, app-picture-framing) ~ .working:not(:empty) {
+  background: rgba(var(--ed-deep-rgb), 0.7);
+}
+
+/* it covers the image, which is what is dragged */
+.working:empty {
+  display: none;
+}
+
+.framing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 2.6rem auto;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+}
+
+.framing label {
+  font-weight: 600;
+}
+
+.framing output {
+  text-align: right;
+}
+
+.framing-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--sb-ink-soft);
+  font-size: 0.95rem;
+}
+
+/* room for a finger */
+.zoom {
+  height: 2.5rem;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 0.7rem;
+  background: var(--ed-soft);
+  color: var(--sb-ink);
+}
+
+.notice--outdated {
+  border-color: #b07a2a;
+  background: #fff8e6;
+}
+
+.form-label {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+/* the map and the buttons on one line where they fit */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.choice {
+  flex: 1 1 13rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

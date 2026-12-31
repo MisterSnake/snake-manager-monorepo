@@ -1,6 +1,6 @@
 // Public contract of the game engine (/play/engine/snake-engine.js), copied from the game's release.
 // Do not edit by hand: when the major VERSION_API changes, copy the new file and update
-// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.10.0; snake-engine.schema.json is copied from the
+// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.11.0; snake-engine.schema.json is copied from the
 // same release.
 
 export declare const VERSION_API: string;
@@ -332,6 +332,25 @@ export interface OpcionesVariables {
  * the colour of a map without `base_color`, is one possible draw. A mounted game is not affected.
  */
 export declare function variablesIniciales(configuracion: unknown, opciones?: OpcionesVariables): Partial<VariablesMotor>;
+
+export interface OpcionesMapa {
+  /** Map (1 = first). Default 1. */
+  mapa?: number;
+  /** Default 'desktop'. It chooses the sections that are read, not the size nor the detail. */
+  dispositivo?: Dispositivo;
+  /** Most pixels that the picture can have, across and down. Default 800 and 500. */
+  ancho?: number;
+  alto?: number;
+}
+
+/**
+ * Draws the board of a map on a canvas as a game shows it when the map starts (API 1.11.0): background, walls, snake, enemies and items,
+ * without score, buttons or messages. The canvas ends with the proportions of the board, as large as fits in `ancho` x `alto`, whatever the
+ * window and the screen are. What a game decides at random is different in each call. Without a configuration, or for a level without a map
+ * of its own, the map is generated. It ends before returning; a mounted game and the document are not affected.
+ * When the map cannot be drawn it throws, and the canvas keeps what it had.
+ */
+export declare function dibujarMapa(canvas: HTMLCanvasElement, configuracion?: unknown, opciones?: OpcionesMapa): void;
 
 export interface OpcionesColor {
   /** Values of the engine variables; each one not given has a sample value. */

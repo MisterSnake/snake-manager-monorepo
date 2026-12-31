@@ -1,0 +1,106 @@
+<h3 class="group-title" id="previewImagesTitle">Preview images <small class="count">{{previews().length}} of {{max}} images</small></h3>
+
+<div class="detail-tile">
+  <div class="stage">
+    <div class="frame" [attr.aria-busy]="busy() !== null">
+      @if (busy() !== 'drawing' && proposal(); as proposal) {
+        <app-picture-framing [board]="proposal.board" [(framing)]="framing" [disabled]="busy() !== null"></app-picture-framing>
+        <span class="tag">Not saved yet</span>
+      } @else if (busy() !== 'drawing' && url(); as url) {
+        <img [src]="url" alt="The chosen image" width="800" height="500">
+      } @else if (busy() !== 'drawing') {
+        <p class="empty">
+          <span class="fas fa-image" aria-hidden="true"></span>
+          {{selected() === null ? (previews().length === 0 ? 'No images yet' : 'New image') : loaded().get(selected()!) === null ? 'The image could not be loaded.' : 'Loading the image…'}}
+        </p>
+      }
+      <!-- always there, so that a screen reader says what it is given -->
+      <p class="working" role="status">{{busy() === 'drawing' ? 'Drawing the map…' : busy() === 'saving' ? 'Saving…' : ''}}</p>
+    </div>
+    @if (proposal() && busy() !== 'drawing') {
+      <div class="framing">
+        <label for="previewImageZoom">Zoom</label>
+        <input type="range" class="form-range zoom" id="previewImageZoom" min="1" [max]="maxZoom" step="0.1" [value]="framing().zoom"
+          [attr.aria-valuetext]="framing().zoom.toFixed(1) + ' times'" [disabled]="busy() !== null" #zoomInput (input)="zoom(zoomInput.valueAsNumber)">
+        <output for="previewImageZoom">{{framing().zoom.toFixed(1)}}x</output>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--navy whole-map" [disabled]="busy() !== null || framing().zoom === 1" (click)="showWhole()">Whole map</button>
+        <p class="framing-hint">Drag the image to choose the area of the map. Zoom with the mouse wheel, or by pinching on a touch screen.</p>
+      </div>
+    }
+    <div class="strip" role="group" aria-label="Images of the adventure">
+      @for (image of previews(); track image.version; let i = $index) {
+        <button type="button" class="thumb" [class.active]="image.version === selected()" [attr.aria-pressed]="image.version === selected()"
+          [disabled]="busy() !== null || proposal() !== null" (click)="selected.set(image.version)">
+          @if (loaded().get(image.version); as address) {
+            <img [src]="address" alt="" width="800" height="500">
+          }
+          <span class="visually-hidden">Image {{i + 1}}</span>
+          @if (i === 0) {
+            <span class="cover"><span class="fas fa-star" aria-hidden="true"></span> Cover</span>
+          }
+          @if (outdated().has(image)) {
+            <span class="old" title="The map has changed"><span class="fas fa-clock-rotate-left" aria-hidden="true"></span><span class="visually-hidden">The map has changed</span></span>
+          }
+        </button>
+      }
+      @if (previews().length > 0 && previews().length < max) {
+        <button type="button" class="thumb thumb--add" [class.active]="selected() === null" [attr.aria-pressed]="selected() === null"
+          [disabled]="busy() !== null || proposal() !== null" (click)="selected.set(null)">
+          <span class="fas fa-plus" aria-hidden="true"></span><span class="visually-hidden">Add image</span>
+        </button>
+      }
+      <!-- the room left -->
+      @for (place of free(); track place) {
+        <span class="free-place" aria-hidden="true"></span>
+      }
+    </div>
+  </div>
+
+  @if (shownOutdated() && busy() === null) {
+    <p class="notice notice--outdated" role="status"><span class="fas fa-clock-rotate-left" aria-hidden="true"></span> The map has changed since the image was generated.</p>
+  }
+  @if (unsaved()) {
+    <p class="notice notice--unsaved"><span class="fas fa-circle-info" aria-hidden="true"></span> There are unsaved changes: they will not be in the image until you save them.</p>
+  }
+  @if (unavailable(); as reason) {
+    <p class="notice notice--unavailable" id="previewImageUnavailable"><span class="fas fa-circle-info" aria-hidden="true"></span> {{reason}}</p>
+  }
+
+  <div class="controls">
+    <div class="choice">
+      <label class="form-label" for="previewImageMap">Map in the image</label>
+      <select class="form-select" id="previewImageMap" [ngModel]="chosen()" (ngModelChange)="chosen.set($event)" [disabled]="busy() !== null || unavailable() !== null">
+        @for (choice of choices(); track choice.key) {
+          <option [value]="choice.key">{{choice.label}}</option>
+        }
+      </select>
+    </div>
+    @if (confirming() && current(); as image) {
+      <div class="actions" role="group" aria-label="Delete this image?">
+        <span class="question">Delete this image?</span>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--red confirm-delete" [disabled]="busy() !== null" (click)="remove(image)">Delete</button>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--navy keep-image" [disabled]="busy() !== null" (click)="confirming.set(false)">Keep it</button>
+      </div>
+    } @else {
+      <div class="actions">
+        @if (proposal()) {
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--green use-image" [disabled]="busy() !== null" (click)="accept()">Use this image</button>
+        }
+        <button type="button" class="sb-btn sb-btn--sm generate-image" [class]="proposal() || current() ? 'sb-btn--navy' : 'sb-btn--green'" [disabled]="busy() !== null || unavailable() !== null"
+          [attr.aria-describedby]="unavailable() ? 'previewImageUnavailable' : null" (click)="draw()">{{proposal() || current() ? 'Generate again' : 'Generate image'}}</button>
+        @if (proposal()) {
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--red cancel-image" [disabled]="busy() !== null" (click)="cancel()">Cancel</button>
+        } @else if (current(); as image) {
+          @if (image !== previews()[0]) {
+            <button type="button" class="sb-btn sb-btn--sm sb-btn--navy cover-image" [disabled]="busy() !== null" (click)="useAsCover(image)">Use as cover</button>
+          }
+          <button type="button" class="sb-btn sb-btn--sm sb-btn--red delete-image" [disabled]="busy() !== null || (published() && previews().length === 1)"
+            [attr.aria-describedby]="published() && previews().length === 1 ? 'previewImageNeeded' : null" (click)="confirming.set(true)">Delete</button>
+        }
+      </div>
+    }
+  </div>
+  @if (published() && previews().length === 1 && !proposal() && !confirming()) {
+    <p class="needed" id="previewImageNeeded">A published adventure needs at least one image, so its only one cannot be deleted.</p>
+  }
+</div>

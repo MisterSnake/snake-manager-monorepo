@@ -1781,3 +1781,33 @@ body:has(app-home) .critters {
 .modal-content > .modal-footer {
   margin: 0 4px 4px;
 }
+
+/* The two sections of the Description panel: a group-title over white tiles, as in a section of the editor. */
+.app-content .detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.app-content .detail-section > .group-title {
+  margin: 0;
+}
+
+.app-content .detail-section > .group-title small {
+  color: var(--ed-ink-mute);
+  font-family: var(--bs-body-font-family);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.app-content .detail-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem 1.1rem;
+  border: 2px solid var(--ed-line);
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--ed-line), 0 0.5rem 1rem rgba(31, 26, 51, 0.07);
+}

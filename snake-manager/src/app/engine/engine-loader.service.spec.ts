@@ -220,6 +220,20 @@ describe('EngineLoaderService', () => {
       expect(toastr.warning.mock.calls[0][0]).toContain('need game engine 1.10.0 or later (this one is 1.9.0)');
     });
 
+    it('draws maps from engine 1.11.0 only, without a warning (spec: Engine without pictures of maps)', async () => {
+      const dibujarMapa = vi.fn();
+      importer.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue({ VERSION_API: '1.11.0', dibujarMapa });
+      await expect(service.loadMapPictures()).resolves.toBeNull();
+      await expect(service.loadMapPictures()).resolves.toBe(dibujarMapa);
+      expect(toastr.warning).not.toHaveBeenCalled();
+    });
+
+    it('does not draw maps with engine 1.10.0', async () => {
+      importer.mockResolvedValue({ VERSION_API: '1.10.0' });
+      await expect(service.loadMapPictures()).resolves.toBeNull();
+      expect(toastr.warning).not.toHaveBeenCalled();
+    });
+
     it('supports nothing without an engine', async () => {
       importer.mockRejectedValue(new TypeError('Failed to fetch'));
       await expect(service.supports('styles')).resolves.toBe(false);

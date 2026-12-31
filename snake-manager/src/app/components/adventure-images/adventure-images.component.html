@@ -1,0 +1,24 @@
+<div class="stage">
+  @if (shown()?.url; as url) {
+    <img class="image" [src]="url" [alt]="'Image ' + (index() + 1) + ' of ' + name()" width="800" height="500">
+  } @else {
+    <p class="message">{{shown()?.url === null ? 'The image could not be loaded.' : 'Loading the image…'}}</p>
+  }
+  @if (list().length > 1) {
+    <button type="button" class="arrow arrow--previous" aria-label="Previous image" (click)="move(-1)"><span class="fas fa-chevron-left" aria-hidden="true"></span></button>
+    <button type="button" class="arrow arrow--next" aria-label="Next image" (click)="move(1)"><span class="fas fa-chevron-right" aria-hidden="true"></span></button>
+  }
+</div>
+@if (list().length > 1) {
+  <div class="choices">
+    @for (image of list(); track image.version; let i = $index) {
+      <button type="button" class="choice" [class.active]="i === index()" [attr.aria-current]="i === index() ? 'true' : null"
+        [attr.aria-label]="'Image ' + (i + 1)" (click)="index.set(i)">
+        @if (image.url; as url) {
+          <img [src]="url" alt="" width="800" height="500">
+        }
+      </button>
+    }
+    <p class="position" role="status">{{index() + 1}} of {{list().length}}</p>
+  </div>
+}

@@ -44,3 +44,7 @@ app-adventure-list-element.open {
   color: var(--sb-ink-soft);
   font-size: 0.95rem;
 }
+
+app-adventure-images {
+  margin-bottom: 1rem;
+}

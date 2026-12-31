@@ -3,13 +3,18 @@ import { HttpClient } from '@angular/common/http'
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { parseJsonWithComments } from '../utils';
-import { AdventureDto, AdventurePage, AdventureUpdate } from '../models/adventureDto';
+import { AdventureDto, AdventurePage, AdventureUpdate, PreviewImageInfo } from '../models/adventureDto';
 
 
 /** An adventure's stored configuration as the game takes it: an old one may be saved as text. */
 export async function loadPlayableConfiguration(service: AdventureService, dbId: string): Promise<unknown> {
   const { configuration } = await firstValueFrom(service.getAdventure(dbId));
   return typeof configuration === 'string' ? parseJsonWithComments(configuration) : configuration;
+}
+
+/** The preview images of an adventure, the cover first. */
+interface PreviewImages {
+  previews: PreviewImageInfo[];
 }
 
 @Injectable({
@@ -51,6 +56,30 @@ export class AdventureService {
       "name": adventureName
     }
     );
+  }
+
+  private previewImages(dbId: string, version?: string) {
+    return `${environment.baseUrl}/adventures/${dbId}/preview-images${version === undefined ? '' : `/${version}`}`;
+  }
+
+  /** Adds a preview image to an adventure of the user's, or replaces `version`. Without a map it is of the first one. All the changes answer the new list. */
+  public storePreviewImage(dbId: string, image: Blob, info: Omit<PreviewImageInfo, 'version'>, version?: string) {
+    const options = { params: { ...info } };
+    return version === undefined ? this._http.post<PreviewImages>(this.previewImages(dbId), image, options)
+      : this._http.put<PreviewImages>(this.previewImages(dbId, version), image, options);
+  }
+
+  public useAsCover(dbId: string, version: string) {
+    return this._http.post<PreviewImages>(`${this.previewImages(dbId, version)}/cover`, null);
+  }
+
+  public deletePreviewImage(dbId: string, version: string) {
+    return this._http.delete<PreviewImages>(this.previewImages(dbId, version));
+  }
+
+  /** An address never gives another image, so the browser keeps them. */
+  public getPreviewImage(dbId: string, version: string) {
+    return this._http.get(this.previewImages(dbId, version), { responseType: 'blob' });
   }
 
   // A null argument is left out of the PATCH.

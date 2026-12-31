@@ -94,6 +94,65 @@
     0 0.4rem 1rem rgba(31, 26, 51, 0.1);
 }
 
+.adventure-card {
+  position: relative;
+}
+
+.adventure-card:hover {
+  box-shadow:
+    inset 0 0 0 4px var(--ac-band),
+    inset 0 0 0 5px rgba(255, 255, 255, 0.9),
+    0 0.6rem 1.4rem rgba(31, 26, 51, 0.25);
+}
+
+/* the picture; its click is the whole card's, except PLAY's */
+.open-card::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.1rem;
+  content: '';
+}
+
+.adventure-card .play-button {
+  position: relative;
+  z-index: 1;
+}
+
+.open-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.7rem;
+  background: none;
+}
+
+.open-card:focus-visible {
+  outline: none;
+}
+
+.open-card:focus-visible::after {
+  outline: 3px solid var(--sb-ink);
+  outline-offset: 2px;
+}
+
+/* room for an image at its size, 800 pixels, and what is around it */
+.adventure-dialog {
+  max-width: min(54rem, 100% - 1rem);
+  margin-inline: auto;
+}
+
+.no-images {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.full-description {
+  margin: 1rem 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .adventure-card--purple {
   --ac-edge: #a08cc6;
   --ac-band: #ded3f3;

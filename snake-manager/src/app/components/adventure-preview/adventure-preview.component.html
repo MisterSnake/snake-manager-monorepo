@@ -1,30 +1,55 @@
 <div class="details">
-  <div class="part">
-  <div>
-    <label class="form-label" for="adventureName">Name</label>
-    <input class="form-control" id="adventureName" [ngModel]="adventureName()" (ngModelChange)="setName($event)" />
-  </div>
-  <div>
-    <label class="form-label" for="adventureDescription">Description</label>
-    <textarea class="form-control" id="adventureDescription" rows="4" [ngModel]="adventureDescription()" (ngModelChange)="setDescription($event)"></textarea>
-  </div>
-  </div>
-  <div class="part">
-  <div class="publication" [class.publication--on]="publish()">
-    <div class="form-check form-switch">
-      <input type="checkbox" class="form-check-input" id="published" name="published" [ngModel]="publish()" (ngModelChange)="setPublish($event)">
-      <label class="form-check-label" for="published">Publish this Adventure</label>
+  <section class="detail-section" aria-labelledby="adventureDetailsTitle">
+    <h3 class="group-title" id="adventureDetailsTitle">The adventure
+      @if (adventure().dateTime) {
+        <small>Created {{adventure().dateTime | date:'mediumDate'}}</small>
+      }
+    </h3>
+    <div class="detail-tile">
+      <div class="tile-head">
+        <app-menu-art class="tile-art" name="adventure"></app-menu-art>
+        <div class="tile-text">
+          <label class="tile-title" for="adventureName">Name</label>
+          <p>How players find it in the list</p>
+        </div>
+      </div>
+      <input class="form-control name" id="adventureName" [ngModel]="adventureName()" (ngModelChange)="setName($event)" />
     </div>
-    <p>{{publish() ? 'Other players can find it and play it.' : 'Only you can see it and play it.'}}</p>
-  </div>
-  @if (adventure().dateTime) {
-    <p class="created"><span class="fas fa-calendar-days" aria-hidden="true"></span> Created {{adventure().dateTime | date:'medium'}}</p>
-  }
-  </div>
-  @if (changesMade()) {
-    <div class="d-flex gap-2 buttons">
-      <button type="button" class="sb-btn sb-btn--sm sb-btn--green" (click)=changeDescription()>Save Changes</button>
-      <button type="button" class="sb-btn sb-btn--sm sb-btn--red" (click)=cancelDescription()>Cancel</button>
+    <div class="detail-tile description">
+      <div class="tile-head">
+        <app-menu-art class="tile-art tile-art--description" name="map"></app-menu-art>
+        <div class="tile-text">
+          <label class="tile-title" for="adventureDescription">Description</label>
+          <p>What players read before they play</p>
+        </div>
+      </div>
+      <textarea class="form-control" id="adventureDescription" rows="3" [ngModel]="adventureDescription()" (ngModelChange)="setDescription($event)"></textarea>
     </div>
+    <div class="detail-tile">
+      <div class="tile-head">
+        <app-menu-art class="tile-art tile-art--publish" [class.on]="publish()" [icon]="publish() ? 'fa-earth-americas' : 'fa-lock'"></app-menu-art>
+        <div class="tile-text">
+          <label class="tile-title" for="published">Publish this Adventure</label>
+          <p>{{publish() ? 'Other players can find it and play it.' : 'Only you can see it and play it.'}}</p>
+          @if (needsImage()) {
+            <p class="publish-reason" id="publishReason"><span class="fas fa-circle-info" aria-hidden="true"></span> To publish it, generate a preview image and press "Use this image".</p>
+          }
+        </div>
+        <div class="form-check form-switch">
+          <input type="checkbox" class="form-check-input" id="published" name="published" [ngModel]="publish()" (ngModelChange)="setPublish($event)"
+            [disabled]="needsImage()" [attr.aria-describedby]="needsImage() ? 'publishReason' : null">
+        </div>
+      </div>
+    </div>
+    @if (changesMade()) {
+      <div class="buttons">
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--green" (click)=changeDescription()>Save Changes</button>
+        <button type="button" class="sb-btn sb-btn--sm sb-btn--red" (click)=cancelDescription()>Cancel</button>
+      </div>
+    }
+  </section>
+  @if (adventure().dbId; as id) {
+    <app-preview-images class="detail-section" role="region" aria-labelledby="previewImagesTitle"
+      [adventureId]="id" [previews]="previews()" [published]="published()" (changed)="imagesChanged($event)"></app-preview-images>
   }
 </div>
