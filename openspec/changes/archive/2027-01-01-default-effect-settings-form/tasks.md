@@ -29,4 +29,4 @@
 ## 4. Integration
 
 - [x] 4.1 Lint, tests and build of both projects, and screenshots of the settings of a wall crash and of eating at about 1915 px and on a phone; verify all pass
-- [ ] 4.2 [user] With both dev servers: a long crash with white and blue stars, a green crash for one enemy, two fruits with different effects, a zone with its own crash; test the map as desktop and as mobile
+- [x] 4.2 [user] With both dev servers: a long crash with white and blue stars, a green crash for one enemy, two fruits with different effects, a zone with its own crash; test the map as desktop and as mobile
