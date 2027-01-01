@@ -14,7 +14,7 @@ The expected behaviour is in `openspec/specs/`; finished changes, with their des
 
 `adventure-preview-image` needs engine 1.11.0: deploy the engine first, then the API and the site (its `checklist.md`).
 
-`default-effect-settings-form` needs engine 1.14.0: deploy the engine first, then the API and the site (its `checklist.md`).
+`default-effect-settings-form` is archived and deployed with engine 1.14.0 (the last check in production is in its `checklist.md`).
 
 `themed-menus`, the look of the editor, is archived: it changes only the site. So are `test-unsaved-changes`, map tests with what is not saved, and `map-graphics-usability`, the Map graphics menu.
 
