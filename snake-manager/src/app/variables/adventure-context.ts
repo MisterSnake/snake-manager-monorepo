@@ -12,7 +12,7 @@ import { VariableRegistry, buildVariableRegistry } from './variable-registry';
 import { TemplateEntry, TemplateRename, applyTemplateRenames, collectTemplateEntries } from './template-registry';
 import { ConvertedTemplate } from './template-conversion';
 import { ConfigurationTools } from '../engine/engine-loader.service';
-import { GraphicStyles, stylesInEffect, usesStyles } from '../models/graphicStyles';
+import { GraphicStyles, stylesInEffect, usesEffectSettings, usesStyles } from '../models/graphicStyles';
 import { usesColorFormulas } from '../models/colorFormula';
 import { SectionAppearance, usesGraphics } from '../models/sectionGraphics';
 import { LibrarySource, replacePublicReferences } from '../models/templateUse';
@@ -181,6 +181,9 @@ export class AdventureContext {
     // the shapes of library templates count too
     if (usesStyles(expanded ?? configuration)) {
       void this.loader.warnIfUnsupported('styles');
+    }
+    if (usesEffectSettings(expanded ?? configuration)) {
+      void this.loader.warnIfUnsupported('effectSettings');
     }
     if (usesColorFormulas(expanded ?? configuration)) {
       void this.loader.warnIfUnsupported('colorFormulas');

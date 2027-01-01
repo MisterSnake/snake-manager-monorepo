@@ -36,7 +36,7 @@ export class GraphicValueComponent {
   readonly kind = input.required<string>();
   readonly value = input.required<unknown>();
   /** Where it is used, which says what the game's own graphic is; null: told by its type. */
-  readonly place = input<LugarGrafica | DefaultGraphicPlace | null>(null);
+  readonly place = input<DefaultGraphicPlace | null>(null);
   readonly label = input('Preview of the graphic');
   /** Small and alone, for a row. */
   readonly compact = input(true);

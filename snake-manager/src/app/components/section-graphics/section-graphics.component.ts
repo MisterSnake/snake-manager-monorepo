@@ -39,7 +39,7 @@ type Group = 'elements' | 'effects' | 'walls';
           @if (open()[group.key]) {
             <div class="graphics-group-body">
               @for (place of group.places; track place.label) {
-                <app-graphic-slot class="d-block" [attr.data-param-field]="paramField(place)" [slot]="graphics().slot(place)" [kind]="place.kind" [place]="defaultPlace(place)" [label]="place.label"
+                <app-graphic-slot class="d-block" [attr.data-param-field]="paramField(place)" [slot]="graphics().slot(place)" [kind]="place.kind" [place]="defaultPlace(place)" [label]="place.label" [note]="place.note ?? null"
                   [key]="key() + '_' + place.entity + '_' + place.role" [inherited]="inheritedAt(place)" [emptyText]="emptyText()"
                   [paramField]="paramField(place)" [pairKind]="pairOf(place)?.kind ?? null" (pairChosen)="choosePair(place, $event)" 
                   [settingsPanel]="isWalls(place) ? wallSettings : null" [panelSet]="isWalls(place) && wallsSet()" [panelCopy]="isWalls(place) ? copyWalls : null" (panelCleared)="graphics().styles.unsetGroup('walls')" (changed)="edited()"></app-graphic-slot>

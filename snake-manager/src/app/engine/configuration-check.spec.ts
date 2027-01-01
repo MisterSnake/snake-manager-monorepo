@@ -102,6 +102,21 @@ describe('checkConfiguration', () => {
       ]);
     });
 
+    it("tells which setting of the game's effects is wrong (spec: Out of range)", () => {
+      const own = (settings: object) => ({ default_graphic: settings });
+      const check = (settings: object) => checkConfiguration({ custom_maps: [{ general: { appearance: { graphic_defaults: {
+        item: { on_eat: own(settings) }, walls: { regions: [{ x: 0, on_player_crash: own({ points: 2, colors: [] }) }] }
+      } } } }] }, tools).map(({ path, message }) => `${path}: ${message}`);
+      const zone = '/appearance/graphic_defaults/walls/regions/0/on_player_crash/default_graphic';
+      const problems = check({ rays: 40, points: 5 });
+      expect(problems).toContain('/appearance/graphic_defaults/item/on_eat/default_graphic/rays: must be at most 16');
+      expect(problems).toContain('/appearance/graphic_defaults/item/on_eat/default_graphic/points: is not a key the game knows');
+      expect(problems).toContain(`${zone}/points: must be at least 3`);
+      expect(problems.some(problem => problem.startsWith(`${zone}/colors: `))).toBe(true);
+      // a value of the game is a valid one
+      expect(check({ duration: '{{map_current_level}}' }).some(problem => problem.includes('duration'))).toBe(false);
+    });
+
     it('keeps the place of a problem in the range of a zone', () => {
       const configuration = { custom_maps: [{ general: { appearance: { graphic_defaults: { walls: { regions: [{ x: 'a', entity: drawable }] } } } } }] };
       expect(checkConfiguration(configuration, tools).map(problem => problem.path)).toEqual(['/appearance/graphic_defaults/walls/regions/0/x']);

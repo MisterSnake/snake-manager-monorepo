@@ -1,6 +1,6 @@
 // Public contract of the game engine (/play/engine/snake-engine.js), copied from the game's release.
 // Do not edit by hand: when the major VERSION_API changes, copy the new file and update
-// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.11.0; snake-engine.schema.json is copied from the
+// ENGINE_API_MAJOR in engine-loader.service.ts. Matches engine API 1.14.0; snake-engine.schema.json is copied from the
 // same release.
 
 export declare const VERSION_API: string;
@@ -207,9 +207,10 @@ export interface EstilosGraficos {
 /**
  * The content of a `default_graphic` (API 1.9.0). Each place reads its own: `color`, `light_colors` and `softness` the
  * snake, the enemies and the item; `eyes_color` and `pupils_color` the head and the enemies; `turns_per_lap` the enemies; `leaves_color`
- * and `stem_color` the item; `color` and those of `EstiloMuros` the walls. The schema has the usual value of each one.
+ * and `stem_color` the item; `color` and those of `EstiloMuros` the walls; those of `ParametrosEfectoPorDefecto` the effects. The schema has
+ * the usual value of each one.
  */
-export interface ParametrosGraficaPorDefecto extends EstiloMuros {
+export interface ParametrosGraficaPorDefecto extends EstiloMuros, ParametrosEfectoPorDefecto {
   color?: ColorAjuste;
   eyes_color?: ColorAjuste;
   pupils_color?: ColorAjuste;
@@ -219,6 +220,28 @@ export interface ParametrosGraficaPorDefecto extends EstiloMuros {
   softness?: number;
   /** Turns that the spheres of an enemy take to go around once: 1 to 100. */
   turns_per_lap?: number;
+}
+
+/**
+ * The settings that only the default effects have (API 1.14.0). They also read `transparency`, and `size` as a percentage from 1 to 200; those
+ * of a crash with an enemy and of eating, `color`, `light_colors` and `softness`; that of a crash with a wall, `border_color`.
+ */
+export interface ParametrosEfectoPorDefecto {
+  /** Whole turns that it lasts: 1 to 100. */
+  duration?: number;
+  /** Cells that the burst travels: 0 to 10. */
+  reach?: number;
+  /** Directions in which it spreads, evenly spaced from the one that goes up: 1 to 16. */
+  rays?: number;
+  /** Degrees that the burst turns until it ends, clockwise when positive: -720 to 720. */
+  rotation?: number;
+  movement?: 'slow_down' | 'steady' | 'speed_up';
+  /** Percent of its duration from which it fades out: 0 to 100, and 100 does not fade. */
+  fade_from?: number;
+  /** Crash with a wall: the colours its stars take in turn, 1 to 12. */
+  colors?: ColorAjuste[];
+  /** Crash with a wall: points of each star, 3 to 12. */
+  points?: number;
 }
 
 export interface OpcionesRevision {
@@ -393,10 +416,11 @@ export type LugarGrafica =
 
 /**
  * Draws and animates what the game shows in that place when no graphic is chosen (API 1.8.0), on a canvas whose size it
- * sets. The wall has the colour of `variables`; an enemy, larger than its cell in a game, is reduced to fit. By default it shows 1 cell, 5 for a crash and 11 for an eaten item. A
- * crash is played slower than in a game, where it lasts one turn. The snake's head and the enemies look to
+ * sets. The wall has the colour of `variables`; an enemy, larger than its cell in a game, is reduced to fit. By default it shows 1 cell, 5 for a crash and
+ * 11 for an eaten item, or as many more as the settings of the effect need. An effect lasts the turns it does in a game (10 without settings), or 0.6 s when that is shorter. The snake's head and the enemies look to
  * `direccion` ('right' by default). Null for a place that does not exist. A mounted game
- * is not affected. `estilos` and `parametros`, the content of its `default_graphic`, need API 1.9.0; an effect has no `parametros`.
+ * is not affected. `estilos` and `parametros`, the content of its `default_graphic`, need API 1.9.0, and 1.14.0 those
+ * of an effect.
  */
 export declare function crearPreviewPorDefecto(
   canvas: HTMLCanvasElement, lugar: LugarGrafica,

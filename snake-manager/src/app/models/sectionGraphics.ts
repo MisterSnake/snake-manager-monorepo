@@ -26,6 +26,8 @@ export interface GraphicPlace {
     /** The type of the templates it takes. */
     kind: GraphicKind;
     label: string;
+    /** When else it is used, under its label. */
+    note?: string;
 }
 
 /** The default graphics of a section, in the order shown. */
@@ -39,13 +41,10 @@ export const ELEMENT_PLACES: readonly GraphicPlace[] = [
 ];
 export const EFFECT_PLACES: readonly GraphicPlace[] = [
     { entity: 'item', role: 'on_eat', kind: 'graphic_effect', label: 'When an item is eaten' },
-    { entity: 'walls', role: 'on_player_crash', kind: 'graphic_effect', label: 'Crash into a wall' },
+    { entity: 'walls', role: 'on_player_crash', kind: 'graphic_effect', label: 'Crash into a wall', note: 'Also when the snake crashes into itself.' },
     { entity: 'normal_enemy', role: 'on_player_crash', kind: 'graphic_effect', label: 'Crash into a normal enemy' },
     { entity: 'erratic_enemy', role: 'on_player_crash', kind: 'graphic_effect', label: 'Crash into an erratic enemy' }
 ];
-
-/** The roles of an element's look: they can have the game's own graphic with settings; an effect cannot. */
-const LOOK_ROLES: readonly string[] = ['head', 'body', 'entity'];
 
 /** True when the value is a graphic by itself, not an object with one per role. */
 function isGraphicItself(value: unknown): boolean {
@@ -61,11 +60,10 @@ export class GraphicSlot {
     settings: DefaultGraphicSettings | null = null;
     kept: unknown = undefined;
 
-    /** `effect`: the place of an effect, where the game's own graphic cannot be chosen. */
-    static from(value: unknown, effect = false): GraphicSlot {
+    static from(value: unknown): GraphicSlot {
         const slot = new GraphicSlot();
         const use = editableUse(value);
-        const settings = effect ? null : defaultGraphicSettings(value);
+        const settings = defaultGraphicSettings(value);
         // keys next to the template would change the graphic itself
         if (use !== null && !hasKeys(use.overrides)) {
             slot.use = use;
@@ -136,7 +134,7 @@ export class EntityGraphics {
         roles.forEach(role => { graphics.slots[role] = new GraphicSlot(); });
         for (const value of Object.values(values)) {
             if (isRecord(value) && !isGraphicItself(value)) {
-                roles.filter(role => isSet(value[role])).forEach(role => { graphics.slots[role] = GraphicSlot.from(value[role], !LOOK_ROLES.includes(role)); });
+                roles.filter(role => isSet(value[role])).forEach(role => { graphics.slots[role] = GraphicSlot.from(value[role]); });
                 Object.assign(graphics.extra, unknownKeys(value, roles));
             } else if (isSet(value)) {
                 (roles.includes('entity') ? ['entity' as const] : roles).forEach(role => { graphics.slots[role] = GraphicSlot.from(value); });
@@ -245,7 +243,7 @@ export class WallZone {
         zone.x = ZoneRange.from(value['x']);
         zone.y = ZoneRange.from(value['y']);
         zone.entity = GraphicSlot.from(value['entity']);
-        zone.crash = GraphicSlot.from(value['on_player_crash'], true);
+        zone.crash = GraphicSlot.from(value['on_player_crash']);
         zone.extra = unknownKeys(value, ['x', 'y', 'entity', 'on_player_crash']);
         return zone;
     }

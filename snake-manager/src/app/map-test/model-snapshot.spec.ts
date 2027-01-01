@@ -92,7 +92,7 @@ describe('ModelSnapshot', () => {
       on_start: { set_conditions: [{ global_condition_name: 'door', set_value: true }] },
       on_die: { reset_item_list: true },
       appearance: {
-        graphic_defaults: { snake: { head: { template: 'Dragon' } }, walls: { entity: { default_graphic: {} }, regions: [{ x: 0, entity: { template: 'Ice' } }] } },
+        graphic_defaults: { snake: { head: { template: 'Dragon' } }, walls: { entity: { default_graphic: {} }, on_player_crash: { default_graphic: { duration: 30, colors: [{ red: 1, green: 2, blue: 3 }] } }, regions: [{ x: 0, entity: { template: 'Ice' } }] } },
         graphic_styles: { walls: { color: { red: 1, green: 2, blue: 3 } } }
       },
       define_templates: [{ template_name: 'Ice', _editor: { kind: 'graphic_wall' }, template_value: { shape: 'x' }, inner_templates: [{ template_name: 'in', template_value: 1 }] }],

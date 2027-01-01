@@ -11,13 +11,17 @@ interface StyleSettingBase {
     label: string;
     /** What it does, under its name. */
     about: string;
+    /** The heading it goes under, in a place with many settings. */
+    group?: string;
 }
 /** A number with its limits, those of the engine's schema (a spec compares them). */
 export interface NumberSetting<Key extends string = string> extends StyleSettingBase {
     key: Key;
     min: number;
     max: number;
-    unit: '%' | '°' | '';
+    unit: '%' | '°' | 'cells' | 'turns' | '';
+    /** What its slider moves by; left out: 1. */
+    step?: number;
     /** The value it starts with when it is turned on. */
     start: number;
     /** True to mark `start` under the slider, as the game's own value. */
@@ -33,6 +37,17 @@ export interface StyleListSetting extends StyleSettingBase {
     key: StyleListKey;
     start: readonly unknown[];
 }
+/** One of a few values. */
+export interface ChoiceSetting extends StyleSettingBase {
+    key: 'movement';
+    options: readonly { key: string; label: string }[];
+    start: string;
+}
+/** A list of colours, taken in turn. */
+export interface ColorListSetting extends StyleSettingBase {
+    key: 'colors';
+    start: readonly unknown[];
+}
 export type StyleSetting = StyleNumberSetting | StyleListSetting | ColorSetting<'color' | 'border_color'>;
 
 export function isColorSetting<Setting extends { key: string }>(setting: Setting): setting is Extract<Setting, ColorSetting> {
@@ -43,15 +58,26 @@ export function isNumberSetting<Setting extends { key: string }>(setting: Settin
     return 'min' in setting;
 }
 
+export function isChoiceSetting<Setting extends { key: string }>(setting: Setting): setting is Extract<Setting, ChoiceSetting> {
+    return 'options' in setting;
+}
+
+export function isColorListSetting<Setting extends { key: string }>(setting: Setting): setting is Extract<Setting, ColorListSetting> {
+    return setting.key === 'colors';
+}
+
 /** True for a colour of the styles the editor edits: a fixed one, one of the map or a formula. They take no transparency. */
-function isEditableColor(value: unknown): boolean {
+export function isEditableColor(value: unknown): boolean {
     return ColorFormula.load(value) !== null && !(isRecord(value) && 'alpha' in value);
 }
 
-/** True for a value the editor can edit: a plain number, a list, or a colour or a formula of colours. Any other is kept, and saved unchanged. */
-export function isReadableStyle(setting: NumberSetting | StyleListSetting | ColorSetting, value: unknown): boolean {
+/** True for a value the editor can edit: a plain number, one of the values to choose from, a list, or a colour or a formula of colours. Any other is kept, and saved unchanged. */
+export function isReadableStyle(setting: NumberSetting | StyleListSetting | ColorSetting | ChoiceSetting | ColorListSetting, value: unknown): boolean {
     if (isColorSetting(setting)) {
         return isEditableColor(value);
+    }
+    if (isChoiceSetting(setting)) {
+        return setting.options.some(({ key }) => key === value);
     }
     return isNumberSetting(setting) ? num(value) !== null : Array.isArray(value);
 }
@@ -59,6 +85,9 @@ export function isReadableStyle(setting: NumberSetting | StyleListSetting | Colo
 /** The most entries the editor adds to a list; a longer loaded one is kept. */
 export const MAX_LIGHTS = 10;
 export const MAX_TINTS = 20;
+/** The colours of the stars of a crash with a wall, as the engine's schema limits them (a spec compares them). */
+export const MIN_STAR_COLORS = 1;
+export const MAX_STAR_COLORS = 12;
 
 /** The game's own sides of a block. */
 export const USUAL_TINTS: readonly unknown[] = [
@@ -388,14 +417,30 @@ export function stylesInEffect(sections: readonly GraphicStyles[], saved: JsonOb
 
 const SPHERE_KEYS = ['light_colors', 'softness', 'degradation_direction', 'keep_graphic_defaults'];
 
-/** True when a configuration uses a background of its own, styles or their shapes, or the game's graphics with settings, which need engine 1.9.0. */
-export function usesStyles(value: unknown): boolean {
+/** The entries of a value that is the place of an effect or is inside one, as a parameter's default, told apart from the others. */
+function entriesByPlace(value: JsonObject, effect: boolean): { entry: unknown; effect: boolean }[] {
+    return Object.entries(value).map(([key, entry]) => ({ entry, effect: key === 'on_eat' || key === 'on_player_crash' || effect && key === 'default_value' }));
+}
+
+/**
+ * True when a configuration uses a background of its own, styles or their shapes, or the game's graphics with settings, which need engine 1.9.0.
+ * Those of the game's effects need a later one (`usesEffectSettings`). `effect`: the value is the graphic of an effect.
+ */
+export function usesStyles(value: unknown, effect = false): boolean {
     if (Array.isArray(value)) {
-        return value.some(usesStyles);
+        return value.some(entry => usesStyles(entry));
     }
     if (!isRecord(value)) {
         return false;
     }
-    return ['background_base_color', 'background_color_variation', 'graphic_styles', 'beveled_block', 'default_graphic'].some(key => isSet(value[key]))
-        || SPHERE_KEYS.some(key => isSet(asRecord(value['sphere'])[key])) || Object.values(value).some(usesStyles);
+    return ['background_base_color', 'background_color_variation', 'graphic_styles', 'beveled_block'].some(key => isSet(value[key])) || !effect && isSet(value['default_graphic'])
+        || SPHERE_KEYS.some(key => isSet(asRecord(value['sphere'])[key])) || entriesByPlace(value, effect).some(inside => usesStyles(inside.entry, inside.effect));
+}
+
+/** True when a configuration chooses the game's own effect somewhere, with or without settings, which needs engine 1.14.0. */
+export function usesEffectSettings(value: unknown, effect = false): boolean {
+    if (Array.isArray(value)) {
+        return value.some(entry => usesEffectSettings(entry));
+    }
+    return isRecord(value) && (effect && isSet(value['default_graphic']) || entriesByPlace(value, effect).some(inside => usesEffectSettings(inside.entry, inside.effect)));
 }

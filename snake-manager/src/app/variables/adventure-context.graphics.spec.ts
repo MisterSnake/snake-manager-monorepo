@@ -67,6 +67,16 @@ describe('AdventureContext with graphics in use (spec: graphic-assignment)', () 
     expect(warn).toHaveBeenCalledExactlyOnceWith('styles');
   });
 
+  it("warns once about the settings of the game's effects, and not about styles (spec: Engine without effect settings)", async () => {
+    const { context, warn } = create();
+    const crash = (graphic: object) => ({ custom_maps: [{ general: { appearance: { graphic_defaults: { walls: { on_player_crash: graphic } } } } }] });
+    await context.refresh(crash({ animation: [], duration: 3 }));
+    expect(warn.mock.calls).toEqual([['graphics']]);
+    warn.mockClear();
+    await context.refresh(crash({ default_graphic: { duration: 30 } }));
+    expect(warn).toHaveBeenCalledExactlyOnceWith('effectSettings');
+  });
+
   it('asks for an engine with colour formulas for one in the use of a graphic or in a template (spec: Older engine)', async () => {
     const { context, warn } = create();
     const formula = { darken: { color: '{{map_base_color}}', quantity: 20 } };

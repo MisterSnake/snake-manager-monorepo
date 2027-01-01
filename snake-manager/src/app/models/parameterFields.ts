@@ -122,6 +122,15 @@ const LABELS: Readonly<Record<string, string>> = {
     leaves_color: 'Leaves',
     stem_color: 'Stem',
     turns_per_lap: 'Turns per lap',
+    // of the game's effects
+    duration: 'Duration',
+    reach: 'Reach',
+    rays: 'Rays',
+    rotation: 'Rotation',
+    movement: 'Movement',
+    fade_from: 'Fades out from',
+    colors: 'Colors of the stars',
+    points: 'Points',
     graphic_styles: 'Styles',
     spheres: 'Spheres',
     beveled_blocks: 'Beveled blocks',
@@ -148,7 +157,8 @@ const ENTRY_NAMES: Readonly<Record<string, string>> = {
     secuency: 'Condition',
     compare_equal: 'Number',
     value: 'Number',
-    fruit_list: 'Item'
+    fruit_list: 'Item',
+    colors: 'Color'
 };
 
 function isReferenceKey(step: string | number): step is string {
@@ -205,7 +215,7 @@ export function fieldLabel(body: unknown, path: Path, kind: string | null): stri
             reference = null;
         } else if (step === 'on_eat' && (listName === 'graphic' || listName === 'item')) {
             parts.push('Effect when eaten');
-        } else if (step === 'color' && listName === 'default_graphic' && (path.includes('graphic') || path.includes('item'))) {
+        } else if (step === 'color' && listName === 'default_graphic' && !path.includes('on_eat') && (path.includes('graphic') || path.includes('item'))) {
             parts.push('Fruit');
         } else if (step === 'graphic_styles' && path.includes('walls')) {
             // edited in the place of the walls
