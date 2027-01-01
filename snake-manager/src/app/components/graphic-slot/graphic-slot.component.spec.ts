@@ -5,6 +5,7 @@ import { noGraphics, sampleGraphic, stubEngine, stubGraphics } from '../../../te
 import { testImports, testProviders } from '../../../testing/test-setup';
 import { EngineLoaderService } from '../../engine/engine-loader.service';
 import { GraphicSlot, InheritedGraphic } from '../../models/sectionGraphics';
+import { asRecord } from '../../utils';
 import { UserTemplate } from '../../models/userTemplate';
 import { PublicTemplateService } from '../../services/public-template.service';
 import { TemplateOption, userTemplateOptions } from '../../variables/template-registry';
@@ -283,12 +284,8 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
       expect(element.querySelector('.graphic-slot-inherited')).not.toBeNull();
     });
 
-    it('is not offered for an effect', async () => {
+    it('is not offered where the place is not known', async () => {
       setUp([]);
-      await render(undefined, { kind: 'graphic_effect', place: 'item.on_eat' });
-      expect(element.querySelector('#k_adjust')).toBeNull();
-      await click('#k_choose');
-      expect(element.querySelector('[data-option="default"]')).toBeNull();
       await render(undefined, { kind: 'graphic_effect', place: null });
       await click('#k_choose');
       expect(element.querySelector('[data-option="default"]')).toBeNull();
@@ -309,6 +306,125 @@ describe('GraphicSlotComponent (spec: graphic-assignment)', () => {
       // the one in the row and the large one follow it (One enemy)
       expect(live()).toHaveLength(2);
       expect(live().every(({ place, options }) => place === 'normal_enemy.entity' && JSON.stringify(options).includes('"parametros":{"turns_per_lap":3}'))).toBe(true);
+    });
+
+    describe('of an effect', () => {
+      const frame = async () => { await new Promise(resolve => requestAnimationFrame(resolve)); await settle(); };
+      const inherited = (setting: string) => element.querySelector(`[data-setting="${setting}"] .style-inherited`)!.textContent;
+      const effect = (place: string, value?: unknown) => render(value, { kind: 'graphic_effect', place });
+      const saved = () => asRecord(slot.getSnakeParams())['default_graphic'];
+      const turnOn = (setting: string) => click(`#k_default_${setting}_define`);
+
+      it("is offered, and comes before the inherited one (Back to the game's crash)", async () => {
+        setUp(library());
+        await render(undefined, { kind: 'graphic_effect', place: 'walls.on_player_crash', inherited: { source: 'the global section', value: { user_template: 'a' } } });
+        await click('#k_choose');
+        await click('[data-option="default"]');
+        expect(slot.getSnakeParams()).toEqual({ default_graphic: {} });
+        expect(element.querySelector('.graphic-slot-replaces')!.textContent).toBe('Instead of the one from the global section');
+      });
+
+      it('has the settings of its shapes, under headings (Settings of its shapes)', async () => {
+        const engine = stubEngine();
+        setUp([], engine.loader);
+        const keys = () => Array.from(element.querySelectorAll('[data-setting]'), row => row.getAttribute('data-setting'));
+        const common = ['size', 'transparency', 'reach', 'rays', 'rotation', 'movement', 'duration', 'fade_from'];
+        await effect('walls.on_player_crash');
+        await click('#k_adjust');
+        expect(keys()).toEqual(['colors', 'border_color', 'points', ...common]);
+        expect(Array.from(element.querySelectorAll('.setting-group'), heading => heading.textContent)).toEqual(['Look', 'Spread', 'Time']);
+        expect(['reach', 'fade_from', 'movement', 'duration'].map(inherited)).toEqual(['1.5 cells, as the game does', '50 %, as the game does', 'Slows down, as the game does', '10 turns, as the game does']);
+        expect(element.querySelectorAll('[data-setting="colors"] .color-in-effect')).toHaveLength(3);
+        await effect('item.on_eat');
+        await click('#k_adjust');
+        expect(keys()).toEqual(['color', 'light_colors', 'softness', ...common]);
+        expect(['reach', 'fade_from', 'softness'].map(inherited)).toEqual(['5 cells, as the game does', '100 %, as the game does', 'The game decides']);
+        await render(undefined);
+        await click('#k_adjust');
+        expect(element.querySelector('.setting-group')).toBeNull();
+      });
+
+      it('starts each setting at what the game uses, and stays chosen without any (Reach with decimals, Turning a setting off)', async () => {
+        const engine = stubEngine();
+        setUp([], engine.loader);
+        await effect('walls.on_player_crash');
+        await click('#k_adjust');
+        await turnOn('reach');
+        expect(saved()).toEqual({ reach: 1.5 });
+        const reach = element.querySelector<HTMLInputElement>('#k_default_reach')!;
+        reach.stepUp();
+        reach.dispatchEvent(new Event('input'));
+        await settle();
+        expect(saved()).toEqual({ reach: 1.6 });
+        expect(element.querySelector('[data-setting="reach"] .number-value')!.textContent).toBe('1.6 cells');
+        await turnOn('reach');
+        expect(slot.getSnakeParams()).toEqual({ default_graphic: {} });
+        await turnOn('movement');
+        const movement = element.querySelector<HTMLSelectElement>('#k_default_movement')!;
+        expect(movement.value).toBe('slow_down');
+        movement.value = 'speed_up';
+        movement.dispatchEvent(new Event('change'));
+        await settle();
+        expect(saved()).toEqual({ movement: 'speed_up' });
+        await click('#k_cancel');
+        expect(slot.isSet).toBe(false);
+      });
+
+      it('edits the colours of the stars, always with one left and twelve at most (White and blue stars, Limits of the list)', async () => {
+        const engine = stubEngine();
+        setUp([], engine.loader);
+        await effect('walls.on_player_crash');
+        await click('#k_adjust');
+        await turnOn('colors');
+        expect(saved()).toEqual({ colors: [{ red: 255, green: 100, blue: 0 }, { red: 150, green: 0, blue: 0 }, { red: 255, green: 255, blue: 100 }] });
+        await click('#k_default_colors_2_remove');
+        await slide('#k_default_colors_0_color', '#ffffff');
+        await slide('#k_default_colors_1_color', '#0000ff');
+        await click('#k_default_colors_1_up');
+        const [blue, white] = [{ red: 0, green: 0, blue: 255 }, { red: 255, green: 255, blue: 255 }];
+        expect(saved()).toEqual({ colors: [blue, white] });
+        await click('#k_default_colors_0_remove');
+        expect(element.querySelector<HTMLButtonElement>('#k_default_colors_0_remove')!.disabled).toBe(true);
+        const add = () => element.querySelector<HTMLButtonElement>('#k_default_colors_add')!;
+        while (!add().disabled) {
+          await click('#k_default_colors_add');
+        }
+        expect(asRecord(saved())['colors']).toHaveLength(12);
+      });
+
+      it('is drawn in a box of a fixed size, with the cells its settings need, once per frame (Reach of 10 cells)', async () => {
+        const engine = stubEngine();
+        setUp([], engine.loader);
+        await effect('item.on_eat', { default_graphic: { reach: 9 } });
+        expect(engine.defaults[0].options).not.toHaveProperty('celdas');
+        const box = () => Array.from(element.querySelectorAll<HTMLElement>('app-default-graphic > span'), span => span.style.width);
+        expect(box()).toEqual(['66px']);
+        await click('#k_adjust');
+        expect(box()).toEqual(['66px', '240px']);
+        const drawn = engine.defaults.length;
+        const reach = element.querySelector<HTMLInputElement>('#k_default_reach')!;
+        for (const value of ['9.5', '9.8', '10']) {
+          reach.value = value;
+          reach.dispatchEvent(new Event('input'));
+          fixture.detectChanges();
+        }
+        await frame();
+        expect(engine.defaults.slice(drawn).map(({ options }) => asRecord(asRecord(options)['parametros'])['reach'])).toEqual([10, 10]);
+        expect(engine.defaults.filter(({ destroyed }) => !destroyed)).toHaveLength(2);
+        expect(box()).toEqual(['66px', '240px']);
+      });
+
+      it('keeps a value it cannot edit (Setting with a game value)', async () => {
+        const engine = stubEngine();
+        setUp([], engine.loader);
+        const value = { default_graphic: { duration: '{{map_current_level}}', movement: 'other', colors: ['{{map_base_color}}', { template: 'Red' }] } };
+        await effect('walls.on_player_crash', value);
+        await click('#k_adjust');
+        expect(element.querySelectorAll('app-setting-row > app-templated-badge')).toHaveLength(2);
+        expect(element.querySelectorAll('app-effect-colors .entry-row > app-templated-badge')).toHaveLength(1);
+        await click('#k_ok');
+        expect(slot.getSnakeParams()).toEqual(value);
+      });
     });
 
     it('does not take back a setting being opened when a template is chosen instead', async () => {

@@ -5,6 +5,7 @@ import { EngineLoaderService } from '../../engine/engine-loader.service';
 import { FruitData } from '../../models/FruitData';
 import { TemplateDefinition } from '../../models/templateLibrary';
 import { fieldLabel } from '../../models/parameterFields';
+import { asRecord } from '../../utils';
 import { AdventureContext } from '../../variables/adventure-context';
 import { collectTemplateEntries, visibleTemplates } from '../../variables/template-registry';
 import { FruitListDetailComponent } from '../fruit-list-detail/fruit-list-detail.component';
@@ -105,8 +106,14 @@ describe('Graphic of an item (spec: graphic-assignment)', () => {
     await click('[id$="_entity_default_color_define"]');
     expect(fruit.getSnakeParams()['graphic']).toEqual({ entity: { default_graphic: { color: { red: 150, green: 0, blue: 0 } } } });
     expect(Array.from(element.querySelectorAll('[data-setting] label'), label => label.textContent)).toEqual(['Fruit', 'Leaves', 'Stem', 'Light colors', 'Softness']);
+    await click('[id$="_graphic_entity_ok"]');
     await click('[id$="_graphic_on_eat_choose"]');
-    expect(element.querySelector('[data-param-field="graphic.on_eat"] [data-option="default"]')).toBeNull();
+    await click('[data-param-field="graphic.on_eat"] [data-option="default"]');
+    await click('[id$="_graphic_on_eat_adjust"]');
+    await click('[id$="_on_eat_default_color_define"]');
+    // its effect is its own, instead of the one of its map (Two fruits)
+    expect(asRecord(fruit.getSnakeParams()['graphic'])['on_eat']).toEqual({ default_graphic: { color: { red: 150, green: 20, blue: 20 } } });
+    expect(element.querySelector('[data-param-field="graphic.on_eat"] .graphic-slot-replaces')!.textContent).toBe('Instead of the one from this section');
   });
 
   it('lets one of its two graphics be edited at a time (Item)', async () => {
@@ -208,11 +215,23 @@ describe('Graphic of an item (spec: graphic-assignment)', () => {
         color: { template_parameter: 'color', default_value: { red: 200, green: 200, blue: 0 } }, softness: { template_parameter: 'fade' }
       } } } });
     });
+
+    it("can make a setting of the game's effect a parameter (Duration as a parameter)", async () => {
+      const definition = await body({ graphic: { on_eat: { default_graphic: { duration: 20 } } } });
+      await click('[id$="_graphic_on_eat_adjust"]');
+      await click('#d_pickParam');
+      element.querySelector('[data-setting="duration"] input[type="range"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle();
+      expect(element.textContent).toContain("Look › Effect when eaten › Game's default › Duration");
+      (fixture.componentInstance as TemplateDefinitionEditorComponent).addPicked('turns');
+      expect(definition.value).toEqual({ graphic: { on_eat: { default_graphic: { duration: { template_parameter: 'turns', default_value: 20 } } } } });
+    });
   });
 
   it('names its fields as the editor does', () => {
     expect(fieldLabel({}, ['graphic', 'entity'], 'fruit_item')).toBe('Look › Graphic');
     expect(fieldLabel({}, ['graphic', 'on_eat'], 'fruit_item')).toBe('Look › Effect when eaten');
+    expect(fieldLabel({}, ['graphic', 'on_eat', 'default_graphic', 'color'], 'fruit_item')).toBe("Look › Effect when eaten › Game's default › Color");
     expect(fieldLabel({}, ['on_eat', 'add_score'], 'fruit_item')).toBe('When it is eaten › Score');
     expect(fieldLabel({}, ['appearance', 'graphic_defaults', 'walls', 'on_player_crash'], 'map_section')).toBe('Map graphics › Graphics › Walls › Crash effect');
   });

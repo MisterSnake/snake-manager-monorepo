@@ -37,6 +37,9 @@ export const COLOR_FORMULAS_MINOR = 10;
 /** Minor version of the contract that draws a map outside a game (`dibujarMapa`). */
 export const MAP_PICTURES_MINOR = 11;
 
+/** Minor version of the contract that adds the settings of the game's own effects. */
+export const EFFECT_SETTINGS_MINOR = 14;
+
 /** The features that need a minor version of the engine; the editor warns once per session for each one in use. */
 export const ENGINE_FEATURES = {
   variables: { minor: VARIABLES_MINOR, uses: 'game values or calculations' },
@@ -44,7 +47,8 @@ export const ENGINE_FEATURES = {
   graphics: { minor: GRAPHICS_MINOR, uses: 'graphics written where they are used' },
   styles: { minor: STYLES_MINOR, uses: "a background with its own color, graphic styles, beveled blocks or the game's graphics with settings" },
   colorFormulas: { minor: COLOR_FORMULAS_MINOR, uses: 'colors made from others, the color or the outline of each wall, or lights and tints that only lighten' },
-  mapPictures: { minor: MAP_PICTURES_MINOR, uses: 'pictures of maps' }
+  mapPictures: { minor: MAP_PICTURES_MINOR, uses: 'pictures of maps' },
+  effectSettings: { minor: EFFECT_SETTINGS_MINOR, uses: "settings of the game's own effects" }
 } as const;
 export type EngineFeature = keyof typeof ENGINE_FEATURES;
 

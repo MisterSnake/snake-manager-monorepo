@@ -163,6 +163,14 @@ describe('WallZone', () => {
     expect(WallZone.from(value).getSnakeParams()).toEqual(value);
   });
 
+  it("is complete with only the game's effect (spec: Zone with only an effect)", () => {
+    const value = { x: 0, on_player_crash: { default_graphic: {} } };
+    const zone = WallZone.from(value);
+    expect(zone.crash.settings).not.toBeNull();
+    expect(zone.complete).toBe(true);
+    expect(zone.getSnakeParams()).toEqual(value);
+  });
+
   it('is incomplete without a graphic or an effect', () => {
     expect(WallZone.from({ x: 1 }).complete).toBe(false);
     expect(WallZone.from({ x: 1, on_player_crash: 'a' }).complete).toBe(true);

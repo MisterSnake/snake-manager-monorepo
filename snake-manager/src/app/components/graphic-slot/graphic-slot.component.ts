@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, TemplateRef, afterNextRender, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import type { LugarGrafica } from '../../engine/snake-engine';
-import { DefaultGraphicPlace, DefaultGraphicSettings, defaultGraphicPlace, defaultGraphicSettings, drawnPlace } from '../../models/defaultGraphic';
+import { DefaultGraphicPlace, DefaultGraphicSettings, defaultGraphicSettings, drawnPlace } from '../../models/defaultGraphic';
 import { graphicControls } from '../../models/graphicTemplate';
 import { GraphicSlot, InheritedGraphic } from '../../models/sectionGraphics';
 import { GraphicKind } from '../../models/templateLibrary';
@@ -48,8 +47,10 @@ export class GraphicSlotComponent implements GraphicEdit {
   readonly label = input.required<string>();
   /** How the other places name it while it is edited, when its label says too little. */
   readonly fullLabel = input<string | null>(null);
+  /** When else it is used, under its row. */
+  readonly note = input<string | null>(null);
   /** Its place in the game's defaults (`walls.entity`) or a wall zone, to draw the game's own graphic and to choose it; null: it has none. */
-  readonly place = input<LugarGrafica | DefaultGraphicPlace | null>(null);
+  readonly place = input<DefaultGraphicPlace | null>(null);
   /** Where it is in a template's body, for the settings of the game's graphic that can be parameters. */
   readonly paramField = input<string | null>(null);
   /** Prefix of the element ids. */
@@ -80,8 +81,6 @@ export class GraphicSlotComponent implements GraphicEdit {
     const place = this.place();
     return this.emptyText() === GAME_DEFAULT && place !== null ? drawnPlace(place) : null;
   });
-  /** The place, where the game's own graphic can be chosen; null for an effect. */
-  readonly ownPlace = computed(() => defaultGraphicPlace(this.place()));
   readonly chosenDefault = CHOSEN_DEFAULT;
   readonly drawnPlace = drawnPlace;
 
@@ -100,7 +99,7 @@ export class GraphicSlotComponent implements GraphicEdit {
   readonly drawnSettings = computed(() => { this.revision(); return this.settings()?.getSnakeParams() ?? null; });
   /** The game's own graphic is what is seen here, so its settings are offered. */
   readonly canAdjustDefault = computed(() => {
-    const place = this.ownPlace();
+    const place = this.place();
     const value = this.value();
     if (place === null || this.kept() !== undefined) {
       return false;

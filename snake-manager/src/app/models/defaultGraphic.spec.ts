@@ -1,10 +1,12 @@
 import schema from '../engine/snake-engine.schema.json';
 import { JsonObject, asRecord } from '../utils';
 import {
-  DEFAULT_GRAPHIC_DEFINITIONS, DEFAULT_GRAPHIC_FIELDS, DefaultGraphicPlace, defaultGraphicPlace, defaultGraphicSettings, gameDefaults, settingStyle, startingSetting
+  DEFAULT_GRAPHIC_DEFINITIONS, DEFAULT_GRAPHIC_FIELDS, DefaultGraphicPlace, defaultGraphicSettings, gameDefaults, isEffectPlace, settingStyle, startingSetting, withGameDefault
 } from './defaultGraphic';
 import { FruitData } from './FruitData';
-import { isColorSetting, LIGHTS, SOFTNESS, TINTS, isNumberSetting, usesStyles } from './graphicStyles';
+import {
+  LIGHTS, MAX_STAR_COLORS, MIN_STAR_COLORS, SOFTNESS, TINTS, isChoiceSetting, isColorListSetting, isColorSetting, isNumberSetting, usesEffectSettings, usesStyles
+} from './graphicStyles';
 import { MapParameters } from './mapParameters';
 import { EntityGraphics, SectionGraphics, WallZone, boardGraphics, inheritedGraphic, usesGraphics } from './sectionGraphics';
 
@@ -22,8 +24,15 @@ describe('settings of the default graphics', () => {
         const property = asRecord(properties[field.key]);
         const definition = '$ref' in property ? defs[String(property['$ref']).replace('#/$defs/', '')] : property;
         if (isNumberSetting(field)) {
-          expect((definition['anyOf'] as unknown[])[0], `${place} ${field.key}`).toEqual({ type: 'number', minimum: field.min, maximum: field.max });
-          expect(definition['default']).toBe(field.start);
+          const { type, ...limits } = asRecord((definition['anyOf'] as unknown[])[0]);
+          expect(limits, `${place} ${field.key}`).toEqual({ minimum: field.min, maximum: field.max });
+          expect(type === 'integer' && field.step !== undefined, `${place} ${field.key}`).toBe(false);
+          expect(property['default'] ?? definition['default'], `${place} ${field.key}`).toBe(field.start);
+        } else if (isChoiceSetting(field)) {
+          expect(field.options.map(({ key }) => key)).toEqual(definition['enum']);
+          expect(field.start).toBe(definition['default']);
+        } else if (isColorListSetting(field)) {
+          expect(definition).toMatchObject({ minItems: MIN_STAR_COLORS, maxItems: MAX_STAR_COLORS, default: field.start });
         } else if (isColorSetting(field)) {
           expect(gameDefaults(schema, place)[field.key], `${place} ${field.key}`).toBeDefined();
         }
@@ -33,10 +42,21 @@ describe('settings of the default graphics', () => {
     expect(gameDefaults(null, 'item.entity')).toEqual({});
   });
 
-  it('are offered for elements and zones, not for effects', () => {
-    expect(defaultGraphicPlace('walls.zone')).toBe('walls.zone');
-    expect(defaultGraphicPlace('item.on_eat')).toBeNull();
-    expect(defaultGraphicPlace(null)).toBeNull();
+  it('start, in an effect, at the value the schema gives in its place', () => {
+    const start = (place: DefaultGraphicPlace, key: string, defaults = gameDefaults(schema, place)) => {
+      const setting = withGameDefault(DEFAULT_GRAPHIC_FIELDS[place].find(field => field.key === key)!, place, defaults);
+      return isColorSetting(setting) ? null : startingSetting(setting, undefined);
+    };
+    expect(start('walls.on_player_crash', 'reach')).toBe(1.5);
+    expect(start('item.on_eat', 'reach')).toBe(5);
+    expect(start('item.on_eat', 'fade_from')).toBe(100);
+    expect(start('item.on_eat', 'movement')).toBe('slow_down');
+    // another engine can have others; without one, those known here
+    expect(start('item.on_eat', 'duration', { duration: 12, movement: 'steady' })).toBe(12);
+    expect(start('item.on_eat', 'movement', { movement: 'steady' })).toBe('steady');
+    expect(start('item.on_eat', 'movement', { movement: 'other' })).toBe('slow_down');
+    expect(start('walls.on_player_crash', 'colors', {})).toHaveLength(3);
+    expect((Object.keys(DEFAULT_GRAPHIC_FIELDS) as DefaultGraphicPlace[]).filter(isEffectPlace)).toHaveLength(4);
   });
 
   it('take the style in effect: of the spheres, or of the walls and then the blocks', () => {
@@ -87,8 +107,8 @@ describe("the game's own graphic in a slot", () => {
     expect(defaultsOf(map)).toEqual({ item: { entity: own({ ...settings, color: blue }) } });
   });
 
-  it('is kept as loaded where the game does not take it, or with other keys', () => {
-    const graphics = new SectionGraphics({ graphic_defaults: { item: { entity: { ...own(), duration: 3 }, on_eat: own() }, walls: { entity: own({ template: 'x' } as JsonObject) } } });
+  it('is kept as loaded with other keys', () => {
+    const graphics = new SectionGraphics({ graphic_defaults: { item: { entity: { ...own(), duration: 3 }, on_eat: { ...own(), duration: 3 } }, walls: { entity: own({ template: 'x' } as JsonObject) } } });
     for (const place of [{ entity: 'item', role: 'entity' }, { entity: 'item', role: 'on_eat' }, { entity: 'walls', role: 'entity' }] as const) {
       expect(graphics.slot(place).settings).toBeNull();
       expect(graphics.slot(place).kept).toBeDefined();
@@ -134,5 +154,21 @@ describe("the game's own graphic in a slot", () => {
     const configuration = { custom_maps: [{ general: { appearance: { graphic_defaults: { item: { entity: own() } } } } }] };
     expect(usesStyles(configuration)).toBe(true);
     expect(usesGraphics(configuration)).toBe(false);
+    expect(usesEffectSettings(configuration)).toBe(false);
+  });
+
+  it('needs, in an effect, the engine with their settings and not the one with styles', () => {
+    const crash = { on_player_crash: own({ duration: 30 }) };
+    for (const general of [
+      { appearance: { graphic_defaults: { walls: crash } } },
+      { appearance: { graphic_defaults: { walls: { regions: [{ x: 0, ...crash }] } } } },
+      { fruit_list: [{ x: 0, y: 0, graphic: { on_eat: own() } }] },
+      { define_templates: [{ template_name: 'a', template_value: { graphic: { on_eat: { template_parameter: 'e', default_value: own() } } } }] }
+    ]) {
+      const configuration = { custom_maps: [{ general }] };
+      expect([usesEffectSettings(configuration), usesStyles(configuration)], JSON.stringify(general)).toEqual([true, false]);
+    }
+    // what an item does when it is eaten is not its effect
+    expect(usesEffectSettings({ fruit_list: [{ on_eat: { add_score: 1 }, graphic: { on_eat: { template: 'Sparks' } } }] })).toBe(false);
   });
 });

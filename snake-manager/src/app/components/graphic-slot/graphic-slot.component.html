@@ -62,8 +62,11 @@
       </span>
     }
   </div>
+  @if (note(); as note) {
+    <p class="small text-body-secondary mb-0 graphic-slot-note">{{note}}</p>
+  }
   @if (choosing(); as use) {
-    @if (ownPlace(); as own) {
+    @if (place(); as own) {
       <div class="border rounded p-2 mt-1 own-graphic">
         <h6 class="small mb-1">The game's graphic</h6>
         <button type="button" class="btn btn-sm btn-outline-secondary graphic-option" data-option="default" [class.active]="slot().settings !== null"
@@ -81,7 +84,7 @@
   }
   @if (adjusting() && canAdjustDefault() && settingsPanel(); as panel) {
     <div class="border rounded p-2 mt-1 d-flex gap-4 flex-wrap graphic-slot-adjust">
-      @if (ownPlace(); as place) {
+      @if (place(); as place) {
         <app-default-graphic [place]="drawnPlace(place)" [size]="120" [label]="label()"></app-default-graphic>
       }
       <ng-container [ngTemplateOutlet]="panel"></ng-container>
@@ -89,7 +92,7 @@
   } @else if (adjusting() && settings(); as own) {
     <div class="border rounded p-2 mt-1 d-flex gap-4 flex-wrap graphic-slot-adjust">
       <app-graphic-value [kind]="kind()" [value]="drawnSettings()" [place]="place()" [label]="label()" [compact]="false"></app-graphic-value>
-      @if (ownPlace(); as place) {
+      @if (place(); as place) {
         <app-default-graphic-settings [settings]="own" [place]="place" [label]="label()" [key]="key() + '_default'" [paramField]="paramField()"
           (changed)="settingsChanged()"></app-default-graphic-settings>
       }

@@ -101,6 +101,30 @@ describe("The game's graphics with settings, in a section (spec: graphic-assignm
     expect(defaults()).toBeUndefined();
   });
 
+  it("saves the settings of the game's effects, of the section and of a zone (Longer crash, One enemy, Zone with only an effect)", async () => {
+    await open({ map: { walls, appearance: { graphic_defaults: { walls: { regions: [{ x: 0 }] } } } } });
+    await click('#k_graphics_effectsToggle');
+    expect(Array.from(element.querySelectorAll('.graphic-slot-note'), note => note.textContent)).toEqual(['Also when the snake crashes into itself.']);
+    await click('#k_graphics_walls_on_player_crash_adjust');
+    await click('#k_graphics_walls_on_player_crash_default_duration_define');
+    await pick('#k_graphics_walls_on_player_crash_default_duration', '30');
+    await click('#k_graphics_walls_on_player_crash_ok');
+    await click('#k_graphics_normal_enemy_on_player_crash_adjust');
+    await click('#k_graphics_normal_enemy_on_player_crash_default_color_define');
+    await pick('#k_graphics_normal_enemy_on_player_crash_default_color', '#00c800');
+    await click('#k_graphics_normal_enemy_on_player_crash_ok');
+    expect(text('[data-group="effects"] .group-summary')).toBe('Crash into a wall, Crash into a normal enemy');
+    await click('#k_graphics_wallsToggle');
+    expect(element.querySelector('.zone-incomplete')).not.toBeNull();
+    await click('#k_graphics_zone_0_crash_choose');
+    await click('.graphic-slot--open [data-option="default"]');
+    expect(element.querySelector('.zone-incomplete')).toBeNull();
+    expect(defaults()).toEqual({
+      walls: { on_player_crash: own({ duration: 30 }), regions: [{ x: 0, on_player_crash: own() }] },
+      normal_enemy: { on_player_crash: own({ color: { red: 0, green: 200, blue: 0 } }) }
+    });
+  });
+
   it('saves the colour alone, counts it, and the board follows it (Blue snake)', async () => {
     await open({ map: { walls, snake: { head: { x: 3, y: 3 }, tail: [{ x: 2, y: 3 }] } } });
     await click('#k_graphics_elementsToggle');

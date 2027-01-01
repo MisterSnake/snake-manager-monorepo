@@ -193,6 +193,21 @@ test('saving an adventure with graphics', async t => {
         assert.deepStrictEqual(valueOf(on_eat.template), sample('graphic_effect').template)
     })
 
+    // spec graphic-assignment, "Duration as a parameter"
+    await t.test("a Fruit template with the game's own effect and its duration as a parameter is saved, published and expanded", async () => {
+        const graphic = { on_eat: { default_graphic: { duration: { template_parameter: 'turns', default_value: 20 }, reach: 2.5, movement: 'steady' } } }
+        const fruit = await createTemplate('ana', 'Slow', 'fruit_item', { graphic })
+        const version = await publish('ana', fruit._id)
+        assert.strictEqual(version.status, 201, version.body.message)
+        const { _id: id, parameters } = version.body.public_template
+        assert.deepStrictEqual(parameters.map(({ name }) => name), ['turns'])
+        const own = { appearance: { graphic_defaults: { walls: { on_player_crash: { default_graphic: {} } } } } }
+        const adventure = await createAdventure('ben', { custom_maps: [map('m1', { ...own, fruit_list: [{ public_template: { template_name: id, turns: 40 } }] })] })
+        const { body } = await as('ben').get(`/adventures/${adventure}`)
+        assert.deepStrictEqual(body.configuration.custom_maps[0].general, { ...own, fruit_list: [{ template: { turns: 40, template_name: `__pt_${id}` } }] })
+        assert.deepStrictEqual(body.configuration.general_configurations.general.define_templates[0].template_value, { graphic })
+    })
+
     // spec graphic-assignment, "Colour as a parameter"
     await t.test("a Fruit template with the game's own fruit and a parameter in it is saved, published and expanded", async () => {
         const graphic = { entity: { default_graphic: {

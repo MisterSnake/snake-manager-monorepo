@@ -79,7 +79,7 @@
             }
             <app-graphic-slot class="d-block" [slot]="zone.entity" kind="graphic_wall" place="walls.zone" label="Walls" [fullLabel]="'Walls of zone ' + (i + 1)" [key]="key() + '_' + i + '_entity'"
               emptyText="Not changed" (changed)="edited()"></app-graphic-slot>
-            <app-graphic-slot class="d-block" [slot]="zone.crash" kind="graphic_effect" label="Crash effect" [fullLabel]="'Crash effect of zone ' + (i + 1)" [key]="key() + '_' + i + '_crash'"
+            <app-graphic-slot class="d-block" [slot]="zone.crash" kind="graphic_effect" place="walls.on_player_crash" label="Crash effect" [fullLabel]="'Crash effect of zone ' + (i + 1)" [key]="key() + '_' + i + '_crash'"
               emptyText="Not changed" (changed)="edited()"></app-graphic-slot>
             @if (incomplete(zone)) {
               <div class="form-text text-danger mt-0 zone-incomplete">Choose a graphic or an effect, or remove the zone: the section cannot be saved until then.</div>
